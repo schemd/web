@@ -151,7 +151,9 @@ export interface HeroNet {
 export interface LandingFigures {
 	readonly hero: {
 		readonly title: string;
+		readonly source: string;
 		readonly svg: string;
+		readonly sheet: { readonly width: number; readonly height: number };
 		readonly lines: readonly HeroLine[];
 		readonly nets: readonly HeroNet[];
 		readonly issues: number;
@@ -166,6 +168,7 @@ export interface LandingFigures {
 		readonly family: string;
 		readonly title: string;
 		readonly line: string;
+		readonly source: string;
 		readonly svg: string;
 	}[];
 	readonly figures: Readonly<Record<string, string>>;
@@ -203,11 +206,18 @@ export function landingFigures(): LandingFigures {
 	cache = {
 		hero: {
 			title: HERO_SPEC.title,
-			/* Cropped to the drawn area for display; the fence keeps its margins. */
-			svg: result.svg.replace(
-				/viewBox="0 0 840 600" width="840" height="600"/,
-				'viewBox="40 92 800 500"'
-			),
+			source: HERO_SPEC.source,
+			/* Cropped to the drawn area for display; the fence keeps its margins.
+			   The surface and grid rects move with the crop's origin, or they would
+			   stop short of the new view box and leave a hard edge through it. */
+			svg: result.svg
+				.replace(/viewBox="0 0 840 600" width="840" height="600"/, 'viewBox="40 92 800 500"')
+				/* Attributes joined from parts: a literal with a space would be
+				   collected into the message catalogue as if it were prose. */
+				.replace(/<rect class="schematic-(?:surface|grid)"(?! x=)/g, (tag) =>
+					[tag, 'x="40"', 'y="92"'].join(' ')
+				),
+			sheet: { width: result.sheet.width, height: result.sheet.height },
 			lines: HERO_SPEC.source
 				.split('\n')
 				.map((line, index) => ({ n: index + 1, html: highlightLineHtml(line) })),
@@ -227,6 +237,7 @@ export function landingFigures(): LandingFigures {
 			family: spec.family,
 			title: spec.title,
 			line: spec.line,
+			source: spec.source,
 			svg: compile(spec, 'default').svg
 		})),
 		figures: Object.fromEntries(FIGURE_SPECS.map((spec) => [spec.id, compile(spec, 'default').svg]))
