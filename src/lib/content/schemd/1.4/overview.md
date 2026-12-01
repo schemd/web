@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.4.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with measured sheets and draft placement.; category=Get started; order=10 -->
 
-`schemd` is pronounced "skemd" (`/skɛmd/`). Version 1.4 lets a document leave out its canvas bounds and the coordinates of its parts: the compiler measures the smallest integer `sheet` around the drawing (`bounds="auto"` or omitted `bounds`), and drafts positions for unplaced declarations from their wires. Both are opt-in by syntax — every explicit document compiles byte-for-byte identically to 1.3.1, now 2×–5× faster and with a >53% smaller shipped package and a 75.5% smaller `@schemd/core/schema` entry. Everything from earlier 1.x releases remains intact: the component schema and [datasheets](/components) (1.3), optional labels (1.2), [`fit=wires`](/docs/1.4/fit) and [terminal alignment](/docs/1.4/placement#terminals) (1.1), and tree routing with measured text and column-accurate [diagnostics](/docs/1.4/diagnostics) (1.0).
+`schemd` is pronounced "skemd" (`/skɛmd/`). Version 1.4.0, published to npm on 1 December 2026, lets a document leave out its canvas bounds and the coordinates of its parts. The compiler measures the smallest integer `sheet` around the drawing when `bounds` is omitted or given as `"auto"`, and it drafts a position for each unplaced declaration from its wires. Both behaviours are opt-in by syntax. Hence a document that states its bounds and every position compiles to the same bytes as it did under 1.3.1, although it now compiles 2× to 5× faster. The shipped `dist/` output is more than 53% smaller, and the `@schemd/core/schema` entry has shrunk by 75.5%. Earlier 1.x features remain in place: the component schema and [datasheets](/components) (1.3), optional labels (1.2), [`fit=wires`](/docs/1.4/fit) and [terminal alignment](/docs/1.4/placement#terminals) (1.1), and tree routing with measured text and column-accurate [diagnostics](/docs/1.4/diagnostics) (1.0).
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Microphone preamplifier; example-summary=A coupling capacitor, a bias resistor and a non-inverting amplifier with a gain of about 46. -->
 
@@ -105,10 +105,9 @@ Both junctions and the ground are declared without labels. The values that matte
 
 <!-- schemd-section: id=draft-and-auto; title=1.4: measured sheets and draft placement; example-title=Drafted RC low-pass filter; example-summary=Neither canvas bounds nor component coordinates are written; the compiler drafts every part from its wires and measures the sheet around them. -->
 
-Version **1.4.0** removes two sources of boilerplate when sketching a circuit:
+Version 1.4.0 removes two kinds of boilerplate from a sketch. The first is the canvas. When `bounds` is left out of a fence (`schemd title="..."`) or an options object, or is given as `bounds="auto"`, the wires route on an open canvas and `compileSchematic` returns `sheet: { x, y, width, height }`, measured with a 24-unit margin around every part, label, trace and wire label.
 
-- **Measured sheet (`bounds="auto"` or omitted `bounds`).** Leave `bounds` out of a fence (`schemd title="..."`) or options object, or pass `bounds="auto"`. Wires route on an open canvas and `compileSchematic` returns `sheet: { x, y, width, height }` with a 24-unit margin around every part, label, trace, and wire label.
-- **Draft placement.** Leave `at (x, y)` out of any declaration (`resistor:R1 "10 k\Omega" #amber`). A deterministic breadth-first lowering pass places each unplaced part from its wires in source order, keeps author-placed parts untouched, and reports every derived coordinate in `placements`.
+The second is the position of each part: a declaration may omit `at (x, y)`, say `resistor:R1 "10 k\Omega" #amber`, and a deterministic breadth-first lowering pass then places every such part from its wires in source order. Parts placed by the author stay where they are. Each derived coordinate is reported in `placements`.
 
 ```schemd title="Drafted RC low-pass filter"
 source:VS "5 V" #slate [type=voltage-dc]
@@ -122,7 +121,7 @@ CS.out -> GS.in #slate [ortho]
 VS.negative -> GS.in #slate [ortho]
 ```
 
-Every document that states explicit `bounds` and coordinates compiles byte-for-byte identically to **1.3.1**. See [Performance](/docs/1.4/performance) for the 1.4.0 speed and size figures.
+A document that states explicit `bounds` and coordinates compiles to the same bytes as it did under 1.3.1. The speed and size figures for 1.4.0 are on the [Performance](/docs/1.4/performance) page.
 
 <!-- /schemd-section -->
 

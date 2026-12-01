@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Release; title=1.4 measures the sheet and drafts omitted positions; example-title=Cross-domain 1.4 specimen -->
 
-1.4 lets a document leave out its canvas bounds (`bounds="auto"` or omitted `bounds`) and the coordinates of its parts (drafted deterministically from wires), while cutting compilation and routing time by 2×–5×, shrinking shipped `dist/` output by over 53%, and cutting `@schemd/core/schema` by 75.5%. Every explicit document remains byte-for-byte identical to 1.3.1.
+1.4, published on 1 December 2026, lets a document leave out its canvas bounds (`bounds="auto"` or omitted `bounds`) and the coordinates of its parts, which are then drafted deterministically from the wires. Compilation and routing are 2× to 5× faster. The shipped `dist/` output is over 53% smaller and `@schemd/core/schema` is 75.5% smaller, while every explicit document still compiles to the same bytes as under 1.3.1.
 
 1.3 stated what every component kind accepts, as data. `@schemd/core/schema` gives each kind its options, with their types, ranges and defaults, and `describeComponentPorts` lists a part's terminals with any options. A test in the compiler proves the schema against the parser for every kind and option, so it cannot drift. 1.3.1 fixed battery and source polarity drawings so every symbol matches its named terminals.
 
@@ -19,7 +19,7 @@ Earlier releases remain part of the same compiler: 0.8's sub-circuits and trunk 
 
 `^1.4.0` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
 
-```schemd bounds="980x420" title="Cross-domain 1.3 specimen"
+```schemd bounds="980x420" title="Cross-domain 1.4 specimen"
 source:PU4 "pulse" at (90, 120) #violet [type=voltage-pulse]
 inductor:LX4 "L" at (280, 120) #cyan
 decoder:DC4 "DEC" at (500, 120) #amber
@@ -41,7 +41,7 @@ The order matters because a linked `dist/` proves only local integration. It nev
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI4 "1" at (100, 120) #violet [type=high]
-testpoint:TAG4 "tag v1.3.0" at (340, 120) #cyan
+testpoint:TAG4 "tag v1.4.0" at (340, 120) #cyan
 load:BZ4 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI4.out -> TAG4.node #purple [digital line]

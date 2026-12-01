@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.4.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con hojas medidas y colocación inicial.; category=Primeros pasos; order=10 -->
 
-`schemd` se pronuncia «skemd» (`/skɛmd/`). La versión 1.4 permite omitir los límites del lienzo y las coordenadas de los componentes: el compilador mide la hoja entera más pequeña `sheet` alrededor del dibujo (`bounds="auto"` o `bounds` omitido) y coloca las declaraciones sin posición a partir de sus cables. Ambas formas son opcionales: cualquier documento explícito se compila de forma idéntica byte por byte a 1.3.1, ahora entre 2× y 5× más rápido y con un paquete distribuido más de un 53% más pequeño y `@schemd/core/schema` un 75.5% más compacto. Todo lo introducido en 1.x sigue intacto: el esquema y las [fichas técnicas](/components) (1.3), las etiquetas opcionales (1.2), [`fit=wires`](/docs/1.4/fit) y la [alineación de terminales](/docs/1.4/placement#terminals) (1.1), y el trazado en árbol con texto medido y [diagnósticos](/docs/1.4/diagnostics) con columnas (1.0).
+`schemd` se pronuncia «skemd» (`/skɛmd/`). La versión 1.4.0, publicada en npm el 1 de diciembre de 2026, permite que un documento omita los límites del lienzo y las coordenadas de sus componentes. El compilador mide la hoja entera más pequeña, `sheet`, alrededor del dibujo cuando `bounds` se omite o vale `"auto"`, y coloca cada declaración sin posición a partir de sus cables. Ambos comportamientos son opcionales y se activan por sintaxis. Por ello, un documento que declara sus límites y todas sus posiciones se compila a los mismos bytes que con 1.3.1, aunque ahora entre 2× y 5× más rápido. La salida `dist/` distribuida es más de un 53% más pequeña, y la entrada `@schemd/core/schema` se ha reducido un 75.5%. Las funciones anteriores de 1.x se mantienen: el esquema y las [fichas técnicas](/components) (1.3), las etiquetas opcionales (1.2), [`fit=wires`](/docs/1.4/fit) y la [alineación de terminales](/docs/1.4/placement#terminals) (1.1), y el trazado en árbol con texto medido y [diagnósticos](/docs/1.4/diagnostics) con columnas (1.0).
 
 <!-- schemd-section: id=install; eyebrow=01 / Instalación; title=Compile en el servidor; example-title=Microphone preamplifier; example-summary=Un condensador de acoplamiento, una resistencia de polarización y un amplificador no inversor con una ganancia aproximada de 46. -->
 
@@ -105,10 +105,9 @@ Ambas uniones y la tierra se declaran sin etiquetas. Los valores que importan, l
 
 <!-- schemd-section: id=draft-and-auto; title=1.4: hojas medidas y colocación inicial; example-title=Drafted RC low-pass filter; example-summary=No se escriben ni los límites del lienzo ni las coordenadas; el compilador coloca cada componente a partir de sus cables y mide la hoja alrededor. -->
 
-La versión **1.4.0** elimina dos fuentes de repetición al esbozar un circuito:
+La versión 1.4.0 elimina dos tipos de repetición al esbozar un circuito. El primero es el lienzo. Cuando se omite `bounds` en un bloque (`schemd title="..."`) o en las opciones, o se escribe `bounds="auto"`, los cables se trazan sobre un lienzo abierto y `compileSchematic` devuelve `sheet: { x, y, width, height }`, medida con un margen de 24 unidades alrededor de cada componente, etiqueta, traza y etiqueta de cable.
 
-- **Hoja medida (`bounds="auto"` o `bounds` omitido).** Omita `bounds` en un bloque (`schemd title="..."`) o en las opciones, o escriba `bounds="auto"`. Los cables se trazan sobre un lienzo abierto y `compileSchematic` devuelve `sheet: { x, y, width, height }` con un margen de 24 unidades alrededor de componentes, etiquetas, trazas y etiquetas de cables.
-- **Colocación inicial.** Omita `at (x, y)` en cualquier declaración (`resistor:R1 "10 k\Omega" #amber`). Una pasada determinista en anchura coloca cada componente sin posición a partir de sus cables en orden de aparición, mantiene intactos los componentes situados por el autor e informa de cada coordenada derivada en `placements`.
+El segundo es la posición de cada componente: una declaración puede omitir `at (x, y)`, por ejemplo `resistor:R1 "10 k\Omega" #amber`, y una pasada determinista en anchura coloca entonces cada uno de esos componentes a partir de sus cables, en orden de aparición. Los componentes situados por el autor se quedan donde están. Cada coordenada derivada se informa en `placements`.
 
 ```schemd title="Drafted RC low-pass filter"
 source:VS "5 V" #slate [type=voltage-dc]
@@ -122,7 +121,7 @@ CS.out -> GS.in #slate [ortho]
 VS.negative -> GS.in #slate [ortho]
 ```
 
-Todo documento que declare `bounds` y coordenadas explícitos se compila de forma idéntica byte por byte a **1.3.1**. Consulte [Rendimiento](/docs/1.4/performance) para ver las cifras de velocidad y tamaño de 1.4.0.
+Un documento que declara `bounds` y coordenadas explícitos se compila a los mismos bytes que con 1.3.1. Las cifras de velocidad y tamaño de 1.4.0 están en la página de [Rendimiento](/docs/1.4/performance).
 
 <!-- /schemd-section -->
 

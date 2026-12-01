@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Versión; title=1.4 mide la hoja y coloca las posiciones omitidas; example-title=Cross-domain 1.4 specimen -->
 
-1.4 permite omitir los límites del lienzo (`bounds="auto"` o `bounds` omitido) y las coordenadas de los componentes (colocados de forma determinista a partir de sus cables), a la vez que acelera la compilación y el trazado entre 2× y 5×, reduce la salida `dist/` distribuida en más de un 53% y recorta `@schemd/core/schema` un 75.5%. Todo documento explícito sigue siendo idéntico byte por byte a 1.3.1.
+1.4, publicada el 1 de diciembre de 2026, permite omitir los límites del lienzo (`bounds="auto"` o `bounds` omitido) y las coordenadas de los componentes, que entonces se colocan de forma determinista a partir de los cables. La compilación y el trazado son entre 2× y 5× más rápidos. La salida `dist/` distribuida es más de un 53% más pequeña y `@schemd/core/schema` un 75.5% más pequeña, y todo documento explícito sigue compilándose a los mismos bytes que con 1.3.1.
 
 1.3 especificó lo que acepta cada tipo de componente mediante datos. `@schemd/core/schema` proporciona las opciones de cada tipo, con sus tipos de datos, intervalos y valores predeterminados, y `describeComponentPorts` enumera los terminales de un componente con cualquier conjunto de opciones. Una prueba del compilador verifica el esquema frente al analizador para cada tipo y opción, por lo que no puede desactualizarse. 1.3.1 corrigió los símbolos de polaridad de baterías y fuentes para que coincidan con sus terminales.
 
@@ -19,7 +19,7 @@ Las versiones anteriores siguen formando parte del mismo compilador: los subcirc
 
 `^1.4.0` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
 
-```schemd bounds="980x420" title="Cross-domain 1.3 specimen"
+```schemd bounds="980x420" title="Cross-domain 1.4 specimen"
 source:PU4 "pulse" at (90, 120) #violet [type=voltage-pulse]
 inductor:LX4 "L" at (280, 120) #cyan
 decoder:DC4 "DEC" at (500, 120) #amber
@@ -41,7 +41,7 @@ El orden importa porque un `dist/` enlazado solo demuestra integración local. N
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI4 "1" at (100, 120) #violet [type=high]
-testpoint:TAG4 "tag v1.3.0" at (340, 120) #cyan
+testpoint:TAG4 "tag v1.4.0" at (340, 120) #cyan
 load:BZ4 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI4.out -> TAG4.node #purple [digital line]
