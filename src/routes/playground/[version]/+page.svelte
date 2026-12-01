@@ -1491,7 +1491,7 @@
 						>
 							{t('Explode')}
 						</button>
-						<button type="button" class="layer-toggle pulse-action" onclick={pulsePreview}>
+						<button type="button" class="layer-toggle" onclick={pulsePreview}>
 							{t('Pulse')}
 						</button>
 					</div>
@@ -2145,12 +2145,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1);
-	}
-
-	.pulse-action {
-		background: var(--ink);
-		border-color: var(--ink);
-		color: var(--bg);
 	}
 
 	.preview-geometry {

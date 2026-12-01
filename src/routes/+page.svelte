@@ -399,7 +399,7 @@ VS.negative -> GS.in #slate [ortho]`;
 								{t('Nets')}
 							</button>
 						{/if}
-						<button type="button" class="pulse-btn" onclick={() => plotter?.pulse()}>
+						<button type="button" onclick={() => plotter?.pulse()}>
 							{t('Pulse')}
 						</button>
 					</div>
@@ -514,7 +514,7 @@ VS.negative -> GS.in #slate [ortho]`;
 					{t(data.hero.nets.length)}
 					{t('nets, compiled in')}
 					{t(data.hero.ms)}
-					{t('ms. Hover a line to find its wire.')}
+					{t('ms')}.
 				{/if}
 			</p>
 		</div>
@@ -751,9 +751,13 @@ VS.negative -> GS.in #slate [ortho]`;
 		list-style: none;
 		max-block-size: 300px;
 		overflow: auto;
+		padding-block-end: 2.25rem;
 		font-family: var(--font-mono);
 		font-size: 0.78rem;
 		line-height: 1.5;
+		/* The listing is longer than its window; fade the bottom edge so a cut
+		   line reads as "more below" rather than as a rendering fault. */
+		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.25rem), transparent);
 	}
 
 	.ln {
@@ -918,17 +922,6 @@ VS.negative -> GS.in #slate [ortho]`;
 				background: var(--mark);
 				color: var(--mark-ink);
 				border-color: var(--mark);
-			}
-		}
-
-		& .pulse-btn {
-			background: var(--ink);
-			border-color: var(--ink);
-			color: var(--bg);
-
-			&:hover {
-				color: var(--bg);
-				background: color-mix(in srgb, var(--ink) 86%, var(--bg));
 			}
 		}
 	}

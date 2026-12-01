@@ -797,8 +797,10 @@ kbd {
 	}
 }
 
-/* The full-mode surface rect inherits `stroke="currentColor"`; it is a fill. */
-.schematic-surface {
+/* The full-mode surface and grid rects inherit `stroke="currentColor"`; both
+   are fills, and an inherited stroke draws a frame around the sheet. */
+.schematic-surface,
+.schematic-grid {
 	stroke: none;
 }
 

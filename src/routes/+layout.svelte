@@ -398,6 +398,14 @@
 			border-block-start: 1px solid var(--line);
 		}
 
+		/* Both rows scroll sideways with no scrollbar; a faded trailing edge
+		   says so, where a hard cut would read as a clipped word. */
+		.nav-links,
+		.nav-tools {
+			mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+			padding-inline-end: 2rem;
+		}
+
 		.nav-tools kbd {
 			display: none;
 		}

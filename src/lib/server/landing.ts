@@ -207,11 +207,15 @@ export function landingFigures(): LandingFigures {
 		hero: {
 			title: HERO_SPEC.title,
 			source: HERO_SPEC.source,
-			/* Cropped to the drawn area for display; the fence keeps its margins. */
-			svg: result.svg.replace(
-				/viewBox="0 0 840 600" width="840" height="600"/,
-				'viewBox="40 92 800 500"'
-			),
+			/* Cropped to the drawn area for display; the fence keeps its margins.
+			   The surface and grid rects move with the crop's origin, or they would
+			   stop short of the new view box and leave a hard edge through it. */
+			svg: result.svg
+				.replace(/viewBox="0 0 840 600" width="840" height="600"/, 'viewBox="40 92 800 500"')
+				.replace(
+					/<rect class="schematic-(surface|grid)"(?! x=)/g,
+					'<rect class="schematic-$1" x="40" y="92"'
+				),
 			sheet: { width: result.sheet.width, height: result.sheet.height },
 			lines: HERO_SPEC.source
 				.split('\n')

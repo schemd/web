@@ -199,6 +199,10 @@
 
 		/* Stage 100 -> 200: orthogonal copper wires trace into place via stroke-dashoffset. */
 		const routeP = Math.max(0, Math.min(1, (val - 100) / 100));
+		/* Junction dots belong to routed nets, so they land with the copper, not before it. */
+		for (const dot of svgEl.querySelectorAll<SVGElement>('.schematic-wire .schematic-node-fill')) {
+			dot.style.opacity = routeP >= 0.995 ? '' : Math.max(0, routeP * 1.6 - 0.6).toFixed(2);
+		}
 		for (const wire of wires) {
 			if (routeP >= 0.995) {
 				wire.style.strokeDasharray = '';
@@ -416,7 +420,8 @@
 			onfocusline?.(undefined);
 		}
 		if (!orbitDrag.moved) return;
-		tiltX = Math.max(12, Math.min(78, orbitDrag.baseTilt - dy * 0.34));
+		/* Past ~70° the plates turn edge-on and their drawings collapse to slivers. */
+		tiltX = Math.max(12, Math.min(70, orbitDrag.baseTilt - dy * 0.34));
 		spinZ = Math.max(-120, Math.min(120, orbitDrag.baseSpin - dx * 0.36));
 		hudText = `ORBIT ${Math.round(tiltX)}° / ${Math.round(spinZ)}°`;
 	}
@@ -621,6 +626,8 @@
 <style>
 	.plotter-bed {
 		position: relative;
+		display: grid;
+		align-items: center;
 		min-block-size: 360px;
 		padding: var(--space-5);
 		border: 1px solid var(--line-strong);
@@ -633,6 +640,12 @@
 
 		&.compact {
 			min-block-size: 200px;
+			padding: var(--space-3);
+		}
+
+		/* A phone-width drawing is short; a fixed floor would leave it floating. */
+		@media (max-width: 720px) {
+			min-block-size: 240px;
 			padding: var(--space-3);
 		}
 	}
@@ -685,19 +698,16 @@
 		position: relative;
 		transform-style: preserve-3d;
 		transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
-		transform: rotateX(0deg) rotateZ(0deg) scale(1);
+		transform: translateY(0) rotateX(0deg) rotateZ(0deg) scale(1);
 	}
 
+	/* The bed keeps its padding when exploded: the canonical drawing stays in
+	   flow (transparent) and holds the height, so nothing below it jumps. */
 	.plotter-bed.exploded {
 		overflow: visible;
-		padding-block: var(--space-8);
 		cursor: grab;
 		user-select: none;
 		touch-action: none;
-
-		&.compact {
-			padding-block: var(--space-6);
-		}
 
 		&.orbiting {
 			cursor: grabbing;
@@ -708,8 +718,8 @@
 		}
 
 		& .iso-rig {
-			transform: rotateX(var(--tilt-x, 54deg)) rotateZ(var(--spin-z, -26deg)) scale(0.8)
-				translateY(-10px);
+			transform: translateY(-3%) rotateX(var(--tilt-x, 54deg)) rotateZ(var(--spin-z, -26deg))
+				scale(0.7);
 		}
 	}
 
@@ -729,6 +739,12 @@
 
 		& :global(figcaption) {
 			display: none;
+		}
+
+		/* The bed already paints the sheet colour; an opaque surface rect would
+		   hide the construction grid that shows through during early stages. */
+		& :global(.schematic-surface) {
+			fill: transparent;
 		}
 
 		& :global(svg) {
@@ -790,35 +806,38 @@
 			0 22px 38px -14px color-mix(in srgb, var(--mark) 45%, transparent);
 	}
 
+	/* Evenly spaced plates. The gap has to be wide enough that each sheet reads
+	   as its own layer at the default tilt; tighter, the stack looks like one
+	   blurred drawing. */
+	.iso-scene {
+		--plate-gap: 56px;
+	}
+
+	.compact .iso-scene {
+		--plate-gap: 34px;
+	}
+
+	@media (max-width: 720px) {
+		.iso-scene {
+			--plate-gap: 36px;
+		}
+	}
+
 	.iso-scene.exploded .plate-0 {
-		transform: translateZ(-36px);
+		transform: translateZ(calc(var(--plate-gap) * -1.5));
 		background: color-mix(in srgb, var(--bg-inset) 62%, transparent);
 	}
 
 	.iso-scene.exploded .plate-1 {
-		transform: translateZ(-10px);
+		transform: translateZ(calc(var(--plate-gap) * -0.5));
 	}
 
 	.iso-scene.exploded .plate-2 {
-		transform: translateZ(14px);
+		transform: translateZ(calc(var(--plate-gap) * 0.5));
 	}
 
 	.iso-scene.exploded .plate-3 {
-		transform: translateZ(42px);
-	}
-
-	/* Compact depth scale for Docs sidebar */
-	.compact .iso-scene.exploded .plate-0 {
-		transform: translateZ(-24px);
-	}
-	.compact .iso-scene.exploded .plate-1 {
-		transform: translateZ(-6px);
-	}
-	.compact .iso-scene.exploded .plate-2 {
-		transform: translateZ(10px);
-	}
-	.compact .iso-scene.exploded .plate-3 {
-		transform: translateZ(28px);
+		transform: translateZ(calc(var(--plate-gap) * 1.5));
 	}
 
 	/* Measured overlay SVG (Plate 01 footprints & Plate 04 source-map callouts) */
@@ -846,10 +865,12 @@
 			filter var(--dur-fast) var(--ease-precise);
 	}
 
+	/* Footprints are clearance outlines, not shapes: a filled box on the lowest
+	   plate shows through every plate above it as a muddy block. */
 	.footprint-box {
-		fill: color-mix(in srgb, var(--mark) 10%, transparent);
-		stroke: color-mix(in srgb, var(--mark) 72%, transparent);
-		stroke-width: 1.25;
+		fill: none;
+		stroke: color-mix(in srgb, var(--mark) 60%, transparent);
+		stroke-width: 1;
 		stroke-dasharray: 3 3;
 		vector-effect: non-scaling-stroke;
 	}
@@ -1085,6 +1106,14 @@
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
 		pointer-events: none;
+	}
+
+	/* A phone-width bed has room for one readout; while exploded, the orbit
+	   control is the one that matters. */
+	@media (max-width: 720px) {
+		.plotter-bed.exploded .plotter-hud {
+			display: none;
+		}
 	}
 
 	.orbit-hud {
