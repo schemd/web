@@ -14,8 +14,8 @@
 /* ---------- Type, measure, depth ---------- */
 :root {
 	--font-sans:
-		'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI',
-		sans-serif;
+		'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next Fallback', 'Atkinson Hyperlegible',
+		system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--font-mono:
 		'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas,
 		monospace;

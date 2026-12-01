@@ -165,13 +165,20 @@ VS.negative -> GS.in #slate [ortho]`;
 	/* ---------- Source-line <-> copper highlighting ---------- */
 	let focusLine = $state<number | undefined>(undefined);
 	let focusNet = $state<string | undefined>(undefined);
+	/* The pen plot marks the line it is drawing. It is kept apart from the
+	   reader's own focus, so a plot never clears a net the reader traced. */
+	let plotLine = $state<number | undefined>(undefined);
+	/* The plot runs once per visit, not each time the drawing view remounts. */
+	let heroPlotted = $state(false);
 
 	const focusLines = $derived(
 		focusLine !== undefined
 			? [focusLine]
-			: focusNet === undefined
-				? undefined
-				: (data.hero.nets.find((entry) => entry.id === focusNet)?.lines ?? [])
+			: focusNet !== undefined
+				? (data.hero.nets.find((entry) => entry.id === focusNet)?.lines ?? [])
+				: plotLine !== undefined
+					? [plotLine]
+					: undefined
 	);
 	const focusStyle = $derived.by(() => {
 		if (focusLines === undefined) return '';
@@ -413,14 +420,24 @@ VS.negative -> GS.in #slate [ortho]`;
 					bind:exploded
 					grid={showGrid}
 					heroHost={true}
-					autoPlot={true}
+					autoPlot={!heroPlotted}
 					svg={data.hero.svg}
 					sheetWidth={data.hero.sheet.width}
 					sheetHeight={data.hero.sheet.height}
 					ms={data.hero.ms}
 					onfocusline={(line) => {
+						/* Hovering a wire picks its line; moving off one only drops
+						   the hovered line and leaves a traced net in place. */
+						if (line === undefined) {
+							focusLine = undefined;
+							return;
+						}
 						focusNet = undefined;
 						focusLine = line;
+					}}
+					onplotline={(line) => {
+						plotLine = line;
+						if (line !== undefined) heroPlotted = true;
 					}}
 				/>
 				{#if showNets}
@@ -762,7 +779,9 @@ VS.negative -> GS.in #slate [ortho]`;
 
 	.ln {
 		display: flex;
-		min-block-size: 22px;
+		/* WCAG 2.2 target size: each line is a button, so 24 px is the floor. */
+		min-block-size: 24px;
+		align-items: center;
 		gap: var(--space-2);
 		inline-size: 100%;
 		padding-inline: var(--space-1);

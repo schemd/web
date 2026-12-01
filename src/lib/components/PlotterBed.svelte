@@ -32,8 +32,10 @@
 		autoPlot?: boolean;
 		/** Compact sizing for narrow sidebars like the Docs Living Notebook Rail. */
 		compact?: boolean;
-		/** Notify parent when hovering/plotting focuses a specific source line. */
+		/** Notify parent when the reader hovers a specific source line. */
 		onfocusline?: (line: number | undefined) => void;
+		/** Notify parent of the line the pen plot is drawing; undefined when it stops. */
+		onplotline?: (line: number | undefined) => void;
 	}
 
 	let {
@@ -47,7 +49,8 @@
 		heroHost = false,
 		autoPlot = false,
 		compact = false,
-		onfocusline
+		onfocusline,
+		onplotline
 	}: Props = $props();
 
 	let bedEl = $state<HTMLDivElement | undefined>();
@@ -135,6 +138,7 @@
 		if (plotRaf !== undefined) {
 			cancelAnimationFrame(plotRaf);
 			plotRaf = undefined;
+			onplotline?.(undefined);
 		}
 		if (cancelPulse) {
 			cancelPulse();
@@ -290,7 +294,7 @@
 					moveCarriageToSvgPoint(svgEl, activePt.x, activePt.y, activeLine);
 				}
 			}
-			onfocusline?.(progress < 1 ? activeLine : undefined);
+			onplotline?.(progress < 1 ? activeLine : undefined);
 
 			if (progress < 1) {
 				plotRaf = requestAnimationFrame(tick);
