@@ -212,9 +212,10 @@ export function landingFigures(): LandingFigures {
 			   stop short of the new view box and leave a hard edge through it. */
 			svg: result.svg
 				.replace(/viewBox="0 0 840 600" width="840" height="600"/, 'viewBox="40 92 800 500"')
-				.replace(
-					/<rect class="schematic-(surface|grid)"(?! x=)/g,
-					'<rect class="schematic-$1" x="40" y="92"'
+				/* Attributes joined from parts: a literal with a space would be
+				   collected into the message catalogue as if it were prose. */
+				.replace(/<rect class="schematic-(?:surface|grid)"(?! x=)/g, (tag) =>
+					[tag, 'x="40"', 'y="92"'].join(' ')
 				),
 			sheet: { width: result.sheet.width, height: result.sheet.height },
 			lines: HERO_SPEC.source
