@@ -6,8 +6,8 @@ This evolves the earlier **Vellum** design onto an archival cotton-rag drafting 
 
 1. **XY Pen-Plotter Carriage (`Plot` vs. real `0.11 ms` flash):** Orthogonal rails track real routed `.schematic-trace` paths via `getPointAtLength()`, highlighting each declaring source line as it draws.
 2. **4-Stage Compiler Vernier Scrubber (`1 · Source → 2 · Draft → 3 · Route → 4 · Ink`):** Scrubs live compiled SVGs from margin-stacked parts through BFS draft placement, Manhattan routing, and final typography.
-3. **Exploded 3D Isometric 4-Plate Acetate Stack (`Explode`):** Projects real compiled SVGs across four hover-interactive translucent optical plates along the Z-axis (`01 · Lattice & sheet`, `02 · Symbols & pins`, `03 · Routed copper`, `04 · Labels & source map`) on Home, Playground, and Docs.
-4. **Live Signal Propagation (`Pulse`):** Fires luminous signal packets along routed copper paths (both flat and on floating 3D Plate 03 when exploded) with junction ripple rings.
+3. **Exploded 4-Plate Stack (`Explode`):** Each plate draws one thing the compiler did, read from its own record (`plotter-evidence.ts`) rather than from the pixels: `01 · Sheet & keep-outs` (the fixed or measured sheet with its 24u margin, and each part's router keep-out at 12u clearance), `02 · Draft` (pinned parts, relative arrows with their relation, drafted parts numbered in placement order), `03 · Route` (copper over the router's 64u congestion cells, ripped-up wires marked) and `04 · Ink` (parts and text in their own colours, with source-line callouts). Vias rise from each wire end on Plate 03 to its pin on Plate 04; hovering a wire lights its whole net, its vias and the parts it joins. The stage scrubber lifts the plate for the current stage and fades the ones not made yet. `Plan`, `Angle` and `Section` views, arrow keys and a sideways drag turn the stack. On Home, Playground and Docs.
+4. **Live Signal Propagation (`Pulse`):** Fires luminous signal packets along routed copper paths (flat, or on Plate 03 when exploded) with junction ripple rings.
 
 ---
 

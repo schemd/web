@@ -16,6 +16,7 @@ import {
 	type CompileOutcome,
 	type CompileRequest
 } from '#lib/compile-contract.ts';
+import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
 	readonly id: number;
@@ -78,6 +79,9 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 			mode: normalized.mode,
 			idPrefix: 'play'
 		});
+		/* Timed before the evidence pass, which reads geometry back for the
+		   plates and is not part of what a reader's compile costs. */
+		const ms = Math.round((performance.now() - startedAt) * 100) / 100;
 		return {
 			id: message.id,
 			result: {
@@ -90,7 +94,8 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 				ports: Object.fromEntries(
 					core.buildNetlist(compiled.document).nodes.map((node) => [node.id, node.ports])
 				),
-				ms: Math.round((performance.now() - startedAt) * 100) / 100
+				evidence: plotterEvidence(core, compiled, options),
+				ms
 			}
 		};
 	} catch (failure) {

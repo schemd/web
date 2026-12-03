@@ -8,7 +8,9 @@
  * picture. Only the 0.8 comparison is a recording, because the site runs one
  * compiler.
  */
+import * as core from '@schemd/core';
 import { buildNetlist, compileSchematic, verifyNetlist } from '@schemd/core';
+import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
 import { highlightLineHtml } from '#lib/tokenizer.ts';
 
 /** A canonical source with the fence it compiles under. */
@@ -154,6 +156,8 @@ export interface LandingFigures {
 		readonly source: string;
 		readonly svg: string;
 		readonly sheet: { readonly width: number; readonly height: number };
+		/** What the compiler did, for the Explode plates. */
+		readonly evidence: PlotterEvidence;
 		readonly lines: readonly HeroLine[];
 		readonly nets: readonly HeroNet[];
 		readonly issues: number;
@@ -174,13 +178,12 @@ export interface LandingFigures {
 	readonly figures: Readonly<Record<string, string>>;
 }
 
+function fence(spec: Spec) {
+	return { bounds: { width: spec.width, height: spec.height }, title: spec.title };
+}
+
 function compile(spec: Spec, mode: 'default' | 'full') {
-	return compileSchematic(spec.source, {
-		bounds: { width: spec.width, height: spec.height },
-		title: spec.title,
-		mode,
-		idPrefix: `landing-${spec.id}`
-	});
+	return compileSchematic(spec.source, { ...fence(spec), mode, idPrefix: `landing-${spec.id}` });
 }
 
 /** The first lines of the SVG a reader would get, for the "SVG out" view. */
@@ -218,6 +221,7 @@ export function landingFigures(): LandingFigures {
 					[tag, 'x="40"', 'y="92"'].join(' ')
 				),
 			sheet: { width: result.sheet.width, height: result.sheet.height },
+			evidence: plotterEvidence(core, result, fence(HERO_SPEC)),
 			lines: HERO_SPEC.source
 				.split('\n')
 				.map((line, index) => ({ n: index + 1, html: highlightLineHtml(line) })),

@@ -13,6 +13,7 @@
 	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { ui, setDocsNavCollapsed } from '#lib/ui.svelte.ts';
 	import 'katex/dist/katex.min.css';
 
@@ -49,6 +50,7 @@
 	let RailCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
 	let railSource = $state('');
 	let railSvg = $state<string | undefined>();
+	let railEvidence = $state<PlotterEvidence | undefined>();
 	let railError = $state<string | undefined>();
 	let railErrorLine = $state<number | undefined>();
 	let railMs = $state<number | undefined>();
@@ -61,6 +63,7 @@
 		railExploded = false;
 		railSource = example?.source ?? '';
 		railSvg = undefined;
+		railEvidence = undefined;
 		railError = undefined;
 		railErrorLine = undefined;
 		railMs = undefined;
@@ -83,6 +86,7 @@
 				railError = undefined;
 				railErrorLine = undefined;
 				railSvg = outcome.svg;
+				railEvidence = outcome.evidence;
 				railMs = outcome.ms;
 			} else {
 				railErrorLine = outcome.line === undefined ? undefined : outcome.line - 1;
@@ -109,6 +113,7 @@
 		if (!railEditing && activeExample) {
 			railSource = activeExample.source;
 			railSvg = undefined;
+			railEvidence = undefined;
 			railError = undefined;
 			railErrorLine = undefined;
 			railMs = undefined;
@@ -272,8 +277,10 @@
 				type="button"
 				class="show-contents"
 				onclick={() => setDocsNavCollapsed(false)}
-				aria-expanded="false">{t('Show contents')}</button
+				aria-expanded="false"
 			>
+				{t('Show contents')}
+			</button>
 		{/if}
 		<header class="doc-header">
 			<p class="doc-group">{t(data.meta.group)}</p>
@@ -347,6 +354,7 @@
 							grid={railGeometry}
 							compact={true}
 							svg={railSvg ?? activeExample.svg}
+							evidence={railSvg ? railEvidence : activeExample.evidence}
 							ms={railMs}
 						/>
 						<figcaption class="rail-caption">
