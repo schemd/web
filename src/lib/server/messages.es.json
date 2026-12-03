@@ -141,7 +141,7 @@
 	"$RC$ loop filter": "filtro $RC$ del lazo",
 	"$X/Z$ correction gates": "puertas de corrección $X/Z$",
 	"01 · Sheet & keep-outs": "01 · Pliego y zonas de exclusión",
-	"01 · Sheet & parts": "01 · Pliego y piezas",
+	"01 · Sheet": "01 · Pliego",
 	"02 · Copper & symbols": "02 · Cobre y símbolos",
 	"02 · Draft": "02 · Colocación",
 	"02 · Symbols & pins": "02 · Símbolos y terminales",

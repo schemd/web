@@ -355,7 +355,6 @@
 							compact={true}
 							svg={railSvg ?? activeExample.svg}
 							evidence={railSvg ? railEvidence : activeExample.evidence}
-							source={railSvg ? railSource : activeExample.source}
 							ms={railMs}
 						/>
 						<figcaption class="rail-caption">

@@ -2,12 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { browser } from '$app/env';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import {
-		measurePlateOverlays,
-		projectLayerSvg,
-		pulseSvgWires,
-		type PlateOverlayGeometry
-	} from '#lib/plotter-layers.ts';
+	import { projectLayerSvg, pulseSvgWires } from '#lib/plotter-layers.ts';
 	import type { EvidenceWire, PlotterEvidence } from '#lib/plotter-evidence.ts';
 
 	const { t } = useLanguage();
@@ -26,11 +21,9 @@
 		ms?: number | undefined;
 		/**
 		 * The compiler's record of the sheet, keep-outs, drafting, congestion and
-		 * pins. Without it the plates fall back to what the drawing shows and say so.
+		 * pins. Without it (the public endpoint) the plates carry only the drawing.
 		 */
 		evidence?: PlotterEvidence | undefined;
-		/** The source the drawing came from, so a callout can quote its line. */
-		source?: string | undefined;
 		/** Compiler stage scrubber: 0..300, where 300 is the finished drawing. */
 		stage?: number;
 		/** Show the drawing as its four plates in 3D. */
@@ -55,7 +48,6 @@
 		sheetHeight = undefined,
 		ms = undefined,
 		evidence = undefined,
-		source = undefined,
 		stage = $bindable(300),
 		exploded = $bindable(false),
 		grid = false,
@@ -70,7 +62,8 @@
 	let svgHost = $state<HTMLDivElement | undefined>();
 	let copperPlateHost = $state<HTMLDivElement | undefined>();
 	let inkPlateHost = $state<HTMLDivElement | undefined>();
-	let overlays = $state<PlateOverlayGeometry | undefined>();
+	/* Schematic units per CSS pixel of the flat drawing, for sizing overlay text. */
+	let unit = $state(1);
 	let carriageActive = $state(false);
 	let railX = $state(50);
 	let railY = $state(50);
@@ -133,10 +126,7 @@
 		if (exploded) {
 			stackMounted = true;
 			explodeRaf = requestAnimationFrame(() => {
-				const canonicalSvg = svgHost?.querySelector('svg');
-				if (canonicalSvg instanceof SVGSVGElement) {
-					overlays = measurePlateOverlays(canonicalSvg);
-				}
+				measureUnit();
 				stackExpanded = true;
 				applyStageAll(stage);
 				explodeRaf = undefined;
@@ -169,7 +159,6 @@
 	 * cover the parts they name.
 	 */
 	const textSize = $derived.by(() => {
-		const unit = overlays?.unit ?? 1;
 		const drawnWidth = viewBox ? viewBox.width / unit : 720;
 		return (unit * clamp(drawnWidth / 60, 8, 12)) / RIG_SCALE;
 	});
@@ -235,33 +224,22 @@
 
 	/** Callouts sit just off each part's keep-out, on the plate that draws the part. */
 	const callouts = $derived(
-		evidence
-			? evidence.parts
-					.filter((part) => part.line > 0)
-					.map((part) => ({
-						x: part.keepOut.x + part.keepOut.width + textSize * 0.2,
-						y: part.keepOut.y,
-						line: part.line
-					}))
-			: (overlays?.callouts.map((callout) => ({
-					x: callout.x,
-					y: callout.y - 10,
-					line: callout.line
-				})) ?? [])
+		(evidence?.parts ?? [])
+			.filter((part) => part.line > 0)
+			.map((part) => ({
+				x: part.keepOut.x + part.keepOut.width + textSize * 0.2,
+				y: part.keepOut.y,
+				line: part.line
+			}))
 	);
 
-	const sourceLines = $derived(source?.split('\n') ?? []);
-	let hoverSource = $state<string | undefined>();
-	function describeLine(line: number): string {
-		const text = (sourceLines[line - 1] ?? '').trim();
-		const clipped = text.length > 64 ? `${text.slice(0, 63)}…` : text;
-		return `L${String(line).padStart(2, '0')}${clipped ? ` · ${clipped}` : ''}`;
+	/** `PEN DOWN · L03 · (120, 80)`: the pen's state, the line it draws, and where. */
+	function penReadout(state: string, x: number, y: number, line: number | undefined): string {
+		const at = `(${Math.round(x)}, ${Math.round(y)})`;
+		return [state, line === undefined ? '' : `L${String(line).padStart(2, '0')}`, at]
+			.filter(Boolean)
+			.join(' · ');
 	}
-
-	const percentX = (x: number): string =>
-		viewBox ? `${(((x - viewBox.x) / viewBox.width) * 100).toFixed(3)}%` : '0';
-	const percentY = (y: number): string =>
-		viewBox ? `${(((y - viewBox.y) / viewBox.height) * 100).toFixed(3)}%` : '0';
 
 	let plotRaf: number | undefined;
 	let cancelPulse: (() => void) | undefined;
@@ -281,6 +259,12 @@
 			cancelPulse = undefined;
 		}
 		carriageActive = false;
+	}
+
+	function measureUnit(): void {
+		/* Layout width, which a 3D transform on an ancestor does not change. */
+		const width = svgHost?.querySelector('svg')?.clientWidth ?? 0;
+		unit = viewBox && width > 0 ? viewBox.width / width : 1;
 	}
 
 	/** A plate's drawing, not one of the overlays that share its host. */
@@ -312,10 +296,7 @@
 		railX = Math.max(0, Math.min(100, ((screenPt.x - bedRect.left) / bedRect.width) * 100));
 		railY = Math.max(0, Math.min(100, ((screenPt.y - bedRect.top) / bedRect.height) * 100));
 		carriageActive = true;
-		hudText =
-			line !== undefined
-				? `PEN DOWN · L${String(line).padStart(2, '0')} · (${Math.round(x)}, ${Math.round(y)})`
-				: `PEN DOWN · (${Math.round(x)}, ${Math.round(y)})`;
+		hudText = penReadout('PEN DOWN', x, y, line);
 	}
 
 	/** Apply the stage scrubber (0..300) to one SVG. */
@@ -427,10 +408,7 @@
 
 			if (activePt) {
 				if (is3d) {
-					hudText =
-						activeLine !== undefined
-							? `PLOTTING 3D · L${String(activeLine).padStart(2, '0')} · (${Math.round(activePt.x)}, ${Math.round(activePt.y)})`
-							: `PLOTTING 3D · (${Math.round(activePt.x)}, ${Math.round(activePt.y)})`;
+					hudText = penReadout('PLOTTING 3D', activePt.x, activePt.y, activeLine);
 				} else {
 					moveCarriageToSvgPoint(svgEl, activePt.x, activePt.y, activeLine);
 				}
@@ -484,18 +462,13 @@
 		cancelPulse = pulseSvgWires(svgEl);
 	}
 
-	/* Keep stage projection and measured overlays in step with the scrubber and fresh compiles. */
+	/* Keep stage projection and overlay text size in step with the scrubber and fresh compiles. */
 	$effect(() => {
 		const currentSvg = svg;
 		const currentStage = stage;
 		if (!browser || !currentSvg) return;
 		queueMicrotask(() => {
-			if (stackMounted) {
-				const canonicalSvg = svgHost?.querySelector('svg');
-				if (canonicalSvg instanceof SVGSVGElement) {
-					overlays = measurePlateOverlays(canonicalSvg);
-				}
-			}
+			if (stackMounted) measureUnit();
 			applyStageAll(currentStage);
 		});
 	});
@@ -533,14 +506,11 @@
 		const raw = target?.closest('[data-source-line]')?.getAttribute('data-source-line');
 		onfocusline?.(raw ? Number(raw) : undefined);
 		hoverNet = target?.closest('[data-net]')?.getAttribute('data-net') ?? undefined;
-		const callout = target?.closest('[data-callout-line]')?.getAttribute('data-callout-line');
-		hoverSource = callout ? describeLine(Number(callout)) : undefined;
 	}
 
 	function onRigLeave(): void {
 		onfocusline?.(undefined);
 		hoverNet = undefined;
-		hoverSource = undefined;
 	}
 
 	function onBedPointerDown(event: PointerEvent): void {
@@ -679,9 +649,9 @@
 				     the keep-out the router steers every wire around. -->
 				<div class="acetate-plate plate-0" data-state={plateState(0)} aria-hidden="true">
 					<span class="plate-tag">
-						{evidence ? t('01 · Sheet & keep-outs') : t('01 · Sheet & parts')}
+						{evidence ? t('01 · Sheet & keep-outs') : t('01 · Sheet')}
 					</span>
-					{#if viewBox}
+					{#if evidence && viewBox}
 						<svg
 							class="overlay-svg clipped"
 							viewBox={viewBox.attr}
@@ -698,61 +668,46 @@
 									<line class="hatch-line" x1="0" y1="0" x2="0" y2={textSize * 0.6} />
 								</pattern>
 							</defs>
-							{#if evidence}
-								{@const sheet = evidence.sheet}
-								{@const margin = evidence.margin}
+							<rect
+								class="sheet-edge"
+								x={evidence.sheet.x}
+								y={evidence.sheet.y}
+								width={evidence.sheet.width}
+								height={evidence.sheet.height}
+							/>
+							{#if evidence.bounds === 'auto'}
 								<rect
-									class="sheet-edge"
-									x={sheet.x}
-									y={sheet.y}
-									width={sheet.width}
-									height={sheet.height}
+									class="sheet-margin"
+									x={evidence.sheet.x + evidence.margin}
+									y={evidence.sheet.y + evidence.margin}
+									width={Math.max(0, evidence.sheet.width - evidence.margin * 2)}
+									height={Math.max(0, evidence.sheet.height - evidence.margin * 2)}
 								/>
-								{#if evidence.bounds === 'auto'}
-									<rect
-										class="sheet-margin"
-										x={sheet.x + margin}
-										y={sheet.y + margin}
-										width={Math.max(0, sheet.width - margin * 2)}
-										height={Math.max(0, sheet.height - margin * 2)}
-									/>
-									<path
-										class="dim-line"
-										d={`M ${sheet.x} ${sheet.y + sheet.height / 2} h ${margin}`}
-									/>
-									<text
-										class="dim-text"
-										x={sheet.x + margin / 2}
-										y={sheet.y + sheet.height / 2 - textSize * 0.4}
-										font-size={textSize * 0.8}
-										text-anchor="middle"
-									>
-										{margin}
-									</text>
-								{/if}
-								{#each evidence.parts as part (part.id)}
-									<rect
-										class="keep-out"
-										data-source-line={part.line || undefined}
-										x={part.keepOut.x}
-										y={part.keepOut.y}
-										width={part.keepOut.width}
-										height={part.keepOut.height}
-										fill={`url(#${uid}-hatch)`}
-									/>
-								{/each}
-							{:else if overlays}
-								{#each overlays.footprints as fp, i (i)}
-									<rect
-										class="footprint-box"
-										data-source-line={fp.line}
-										x={fp.x}
-										y={fp.y}
-										width={fp.width}
-										height={fp.height}
-									/>
-								{/each}
+								<path
+									class="dim-line"
+									d={`M ${evidence.sheet.x} ${evidence.sheet.y + evidence.sheet.height / 2} h ${evidence.margin}`}
+								/>
+								<text
+									class="dim-text"
+									x={evidence.sheet.x + evidence.margin / 2}
+									y={evidence.sheet.y + evidence.sheet.height / 2 - textSize * 0.4}
+									font-size={textSize * 0.8}
+									text-anchor="middle"
+								>
+									{evidence.margin}
+								</text>
 							{/if}
+							{#each evidence.parts as part (part.id)}
+								<rect
+									class="keep-out"
+									data-source-line={part.line || undefined}
+									x={part.keepOut.x}
+									y={part.keepOut.y}
+									width={part.keepOut.width}
+									height={part.keepOut.height}
+									fill={`url(#${uid}-hatch)`}
+								/>
+							{/each}
 						</svg>
 					{/if}
 					{#if evidence}
@@ -765,8 +720,6 @@
 									])
 								: t('{0}×{1} · fixed sheet', [evidence.sheet.width, evidence.sheet.height])}
 						</span>
-					{:else if sheetWidth && sheetHeight}
-						<span class="plate-chip tabular">{sheetWidth}×{sheetHeight}</span>
 					{/if}
 				</div>
 
@@ -775,7 +728,7 @@
 				     that order, against the part their arrow starts from. -->
 				<div class="acetate-plate plate-1" data-state={plateState(1)} aria-hidden="true">
 					<span class="plate-tag">{t('02 · Draft')}</span>
-					{#if viewBox}
+					{#if evidence && viewBox}
 						<svg class="overlay-svg" viewBox={viewBox.attr} preserveAspectRatio="xMidYMid meet">
 							<defs>
 								<marker
@@ -790,69 +743,59 @@
 									<path class="arrow-head" d="M 0 0 L 8 4 L 0 8 z" />
 								</marker>
 							</defs>
-							{#if evidence}
-								{#each relationLinks as link (link.key)}
-									<g class="relation" data-source-line={link.line || undefined}>
-										<path class="relation-line" d={link.d} marker-end={`url(#${uid}-arrow)`} />
-										<text
-											class="relation-text"
-											x={link.x}
-											y={link.y - textSize * 0.35}
-											font-size={textSize * 0.8}
-											text-anchor="middle"
-										>
-											{link.label}
-										</text>
-									</g>
-								{/each}
-								{#each evidence.parts as part (part.id)}
-									{@const arm = textSize * 0.7}
-									<g
-										class="anchor"
-										class:pinned={part.placed === 'explicit'}
-										data-source-line={part.line || undefined}
+							{#each relationLinks as link (link.key)}
+								<g class="relation" data-source-line={link.line || undefined}>
+									<path class="relation-line" d={link.d} marker-end={`url(#${uid}-arrow)`} />
+									<text
+										class="relation-text"
+										x={link.x}
+										y={link.y - textSize * 0.35}
+										font-size={textSize * 0.8}
+										text-anchor="middle"
 									>
-										<path
-											class="anchor-cross"
-											d={`M ${part.x - arm} ${part.y} H ${part.x + arm} M ${part.x} ${part.y - arm} V ${part.y + arm}`}
-										/>
-										{#if part.order !== undefined}
-											<circle
-												class="order-badge"
-												cx={part.keepOut.x}
-												cy={part.keepOut.y}
-												r={textSize * 0.75}
-											/>
-											<text
-												class="order-text"
-												x={part.keepOut.x}
-												y={part.keepOut.y}
-												font-size={textSize * 0.85}
-												text-anchor="middle"
-												dominant-baseline="central"
-											>
-												{part.order}
-											</text>
-										{:else}
-											<rect
-												class="pin-mark"
-												x={part.x - arm * 0.35}
-												y={part.y - arm * 0.35}
-												width={arm * 0.7}
-												height={arm * 0.7}
-											/>
-										{/if}
-									</g>
-								{/each}
-							{:else if overlays}
-								{#each overlays.footprints as fp, i (i)}
+										{link.label}
+									</text>
+								</g>
+							{/each}
+							{#each evidence.parts as part (part.id)}
+								{@const arm = textSize * 0.7}
+								<g
+									class="anchor"
+									class:pinned={part.placed === 'explicit'}
+									data-source-line={part.line || undefined}
+								>
 									<path
 										class="anchor-cross"
-										data-source-line={fp.line}
-										d={`M ${fp.cx - 5} ${fp.cy} H ${fp.cx + 5} M ${fp.cx} ${fp.cy - 5} V ${fp.cy + 5}`}
+										d={`M ${part.x - arm} ${part.y} H ${part.x + arm} M ${part.x} ${part.y - arm} V ${part.y + arm}`}
 									/>
-								{/each}
-							{/if}
+									{#if part.order !== undefined}
+										<circle
+											class="order-badge"
+											cx={part.keepOut.x}
+											cy={part.keepOut.y}
+											r={textSize * 0.75}
+										/>
+										<text
+											class="order-text"
+											x={part.keepOut.x}
+											y={part.keepOut.y}
+											font-size={textSize * 0.85}
+											text-anchor="middle"
+											dominant-baseline="central"
+										>
+											{part.order}
+										</text>
+									{:else}
+										<rect
+											class="pin-mark"
+											x={part.x - arm * 0.35}
+											y={part.y - arm * 0.35}
+											width={arm * 0.7}
+											height={arm * 0.7}
+										/>
+									{/if}
+								</g>
+							{/each}
 						</svg>
 					{/if}
 					{#if evidence}
@@ -954,26 +897,20 @@
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- prefixed clone of compiler output -->
 						{@html inkLayerSvg}
 					</div>
-					{#if viewBox}
+					{#if evidence && viewBox}
 						<svg class="overlay-svg" viewBox={viewBox.attr} preserveAspectRatio="xMidYMid meet">
-							{#if evidence}
-								{#each evidence.parts.filter((part) => litParts.has(part.id)) as part (part.id)}
-									<rect
-										class="part-lit"
-										x={part.keepOut.x}
-										y={part.keepOut.y}
-										width={part.keepOut.width}
-										height={part.keepOut.height}
-										rx={textSize * 0.3}
-									/>
-								{/each}
-							{/if}
+							{#each evidence.parts.filter((part) => litParts.has(part.id)) as part (part.id)}
+								<rect
+									class="part-lit"
+									x={part.keepOut.x}
+									y={part.keepOut.y}
+									width={part.keepOut.width}
+									height={part.keepOut.height}
+									rx={textSize * 0.3}
+								/>
+							{/each}
 							{#each callouts as callout (`${callout.line}:${callout.x}:${callout.y}`)}
-								<g
-									class="callout-pill"
-									data-source-line={callout.line}
-									data-callout-line={callout.line}
-								>
+								<g class="callout-pill" data-source-line={callout.line}>
 									<rect
 										x={callout.x}
 										y={callout.y}
@@ -1001,6 +938,10 @@
 				{#if evidence && viewBox}
 					<div
 						class="via-layer"
+						style:--vx={viewBox.x}
+						style:--vy={viewBox.y}
+						style:--vw={viewBox.width}
+						style:--vh={viewBox.height}
 						class:net-focus={litWires.length > 0}
 						data-state={activePlate === 4 ? 'done' : 'pending'}
 						aria-hidden="true"
@@ -1011,15 +952,15 @@
 								class="via"
 								class:lit
 								data-source-line={wire.line}
-								style:left={percentX(wire.from.x)}
-								style:top={percentY(wire.from.y)}
+								style:--x={wire.from.x}
+								style:--y={wire.from.y}
 							></span>
 							<span
 								class="via"
 								class:lit
 								data-source-line={wire.line}
-								style:left={percentX(wire.to.x)}
-								style:top={percentY(wire.to.y)}
+								style:--x={wire.to.x}
+								style:--y={wire.to.y}
 							></span>
 						{/each}
 					</div>
@@ -1053,8 +994,8 @@
 
 	{#if !compact}
 		<div class="plotter-hud tabular" aria-hidden="true">
-			<span>{hoverSource ?? hudText}</span>
-			{#if sheetWidth && sheetHeight && hoverSource === undefined}
+			<span>{hudText}</span>
+			{#if sheetWidth && sheetHeight}
 				<span>· {sheetWidth}×{sheetHeight}</span>
 			{/if}
 		</div>
@@ -1376,15 +1317,6 @@
 		transition: opacity var(--dur-fast) var(--ease-precise);
 	}
 
-	/* Without evidence these are drawn extents, so they are outlines only. */
-	.footprint-box {
-		fill: none;
-		stroke: color-mix(in srgb, var(--ink-mute) 60%, transparent);
-		stroke-width: 1;
-		stroke-dasharray: 3 3;
-		vector-effect: non-scaling-stroke;
-	}
-
 	.anchor-cross {
 		fill: none;
 		stroke: var(--accent);
@@ -1645,8 +1577,11 @@
 
 	/* Each via stands on the route plate at a wire's end and rises one plate
 	   gap to the pin above it. */
+	/* Placed in the drawing's own units, against the view box on the layer. */
 	.via {
 		position: absolute;
+		inset-inline-start: calc((var(--x) - var(--vx)) / var(--vw) * 100%);
+		inset-block-start: calc((var(--y) - var(--vy)) / var(--vh) * 100%);
 		inline-size: 1.5px;
 		block-size: var(--plate-gap);
 		margin-inline-start: -0.75px;

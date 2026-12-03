@@ -432,7 +432,6 @@ VS.negative -> GS.in #slate [ortho]`;
 					sheetWidth={data.hero.sheet.width}
 					sheetHeight={data.hero.sheet.height}
 					evidence={data.hero.evidence}
-					source={data.hero.source}
 					ms={data.hero.ms}
 					onfocusline={(line) => {
 						/* Hovering a wire picks its line; moving off one only drops
@@ -477,7 +476,6 @@ VS.negative -> GS.in #slate [ortho]`;
 						sheetWidth={liveStats?.width}
 						sheetHeight={liveStats?.height}
 						evidence={liveEvidence}
-						source={liveSource}
 						ms={liveStats?.ms}
 					/>
 				{:else}

@@ -1515,7 +1515,6 @@
 							sheetWidth={result.sheet?.width ?? boundsWidth}
 							sheetHeight={result.sheet?.height ?? boundsHeight}
 							evidence={result.evidence}
-							{source}
 							ms={result.ms}
 						/>
 					{:else}

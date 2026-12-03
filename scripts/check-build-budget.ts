@@ -165,7 +165,13 @@ const MAX_COMPILER_JS_GZIP = 52 * 1024;
  * source-map callouts, drag-to-orbit slant controls, live signal pulse engine,
  * calibrated ruler chrome, and shared compact CodeEditor wiring). The compiler
  * remains strictly in its lazy worker (50.4 KiB / 52.0 KiB). */
-const MAX_DOCUMENT_JS_GZIP = 234 * 1024;
+/* Raised from 234 to 235 KiB for the evidence-drawn Explode plates. They
+ * first measured 234.9 KiB; dropping the pixel-measured fallback overlays and
+ * the HUD's source quote brought them to 234.0 KiB (44 bytes under), too
+ * close to hold across Bun releases. The new plates add keep-out, draft,
+ * congestion, via and net-isolation overlays, scrubber-synced plates, and
+ * keyboard and preset views; the compiler stays in its worker. */
+const MAX_DOCUMENT_JS_GZIP = 235 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -254,7 +260,11 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
    interactivity, home plotter sheet workspace, calibrated top ruler, and
    shared compact CodeEditor; compiler worker stays under its separate 52 KiB gz
    budget). */
-const MAX_CLIENT_OUTPUT = 1_416 * 1024;
+/* Raised from 1,416 to 1,424 KiB for the evidence-drawn Explode plates,
+   measured 1,422.7 KiB (+7 KiB raw: the four plates' keep-out, draft,
+   congestion, via and net overlays with their scoped CSS, and the evidence
+   pass in the compiler worker). */
+const MAX_CLIENT_OUTPUT = 1_424 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

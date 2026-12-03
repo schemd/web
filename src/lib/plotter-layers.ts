@@ -5,31 +5,6 @@
  * comes from `plotter-evidence.ts`; what is here works on the rendered SVG.
  */
 
-export interface PlateFootprint {
-	readonly x: number;
-	readonly y: number;
-	readonly width: number;
-	readonly height: number;
-	readonly cx: number;
-	readonly cy: number;
-	readonly line?: number;
-}
-
-export interface PlateCallout {
-	readonly x: number;
-	readonly y: number;
-	readonly line: number;
-	readonly tag: string;
-}
-
-export interface PlateOverlayGeometry {
-	readonly viewBox: string;
-	/** Schematic units per CSS pixel of the flat drawing, for sizing overlay text. */
-	readonly unit: number;
-	readonly footprints: readonly PlateFootprint[];
-	readonly callouts: readonly PlateCallout[];
-}
-
 /**
  * Create a self-contained, optically transparent, aria-hidden SVG clone for one
  * acetate layer: strips opaque background rects/grids, duplicate style blocks,
@@ -52,97 +27,6 @@ export function projectLayerSvg(rawSvg: string, suffix: string): string {
 		.replace(/\sid="([^"]+)"/g, (_, id: string) => ` id="${prefix}${id}"`)
 		.replace(/\bhref="#([^"]+)"/g, (_, id: string) => `href="#${prefix}${id}"`)
 		.replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${prefix}${id})`);
-}
-
-/**
- * Measure drawn part outlines and source-line callout positions from the
- * rendered drawing. This is the fallback for a compile that carried no
- * evidence (the public endpoint): these are drawn extents, not the router's
- * keep-outs, and the plates say so.
- */
-export function measurePlateOverlays(svgEl: SVGSVGElement): PlateOverlayGeometry | undefined {
-	const rawVb = svgEl.getAttribute('viewBox');
-	if (!rawVb) return undefined;
-	const parts = rawVb
-		.trim()
-		.split(/[\s,]+/)
-		.map(Number);
-	if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return undefined;
-	const [, , vw, vh] = parts as [number, number, number, number];
-	if (vw <= 0 || vh <= 0) return undefined;
-
-	const footprints: PlateFootprint[] = [];
-	const callouts: PlateCallout[] = [];
-
-	const parseTranslate = (transform: string | null): { tx: number; ty: number } => {
-		if (!transform) return { tx: 0, ty: 0 };
-		const m = /translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/.exec(transform);
-		if (!m) return { tx: 0, ty: 0 };
-		return { tx: Number(m[1]) || 0, ty: Number(m[2]) || 0 };
-	};
-
-	const svgCtm = svgEl.getCTM();
-	const svgInv = svgCtm ? svgCtm.inverse() : null;
-
-	const transformBox = (
-		el: SVGGraphicsElement,
-		box: DOMRect
-	): { x: number; y: number; w: number; h: number } | undefined => {
-		const elCtm = el.getCTM();
-		if (!elCtm || !svgInv) return undefined;
-		const rel = svgInv.multiply(elCtm);
-		const corners = [
-			new DOMPoint(box.x, box.y).matrixTransform(rel),
-			new DOMPoint(box.x + box.width, box.y).matrixTransform(rel),
-			new DOMPoint(box.x, box.y + box.height).matrixTransform(rel),
-			new DOMPoint(box.x + box.width, box.y + box.height).matrixTransform(rel)
-		];
-		const xs = corners.map((p) => p.x);
-		const ys = corners.map((p) => p.y);
-		const x0 = Math.min(...xs);
-		const y0 = Math.min(...ys);
-		return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
-	};
-
-	for (const comp of svgEl.querySelectorAll<SVGGElement>('.schematic-component')) {
-		const { tx, ty } = parseTranslate(comp.getAttribute('transform'));
-		const rawLine = comp.getAttribute('data-source-line');
-		const line = rawLine ? Number(rawLine) : undefined;
-		const symbolUse = comp.querySelector<SVGGraphicsElement>('.schematic-component-vector');
-		const target = symbolUse ?? comp;
-		let box: DOMRect | undefined;
-		try {
-			box = target.getBBox();
-		} catch {
-			box = undefined;
-		}
-		if (!box || box.width <= 0 || box.height <= 0) continue;
-		const mapped = transformBox(target, box) ?? {
-			x: tx + box.x,
-			y: ty + box.y,
-			w: box.width,
-			h: box.height
-		};
-		const pad = 6;
-		const fx = mapped.x - pad;
-		const fy = mapped.y - pad;
-		const fw = mapped.w + pad * 2;
-		const fh = mapped.h + pad * 2;
-		footprints.push({ x: fx, y: fy, width: fw, height: fh, cx: tx, cy: ty, line });
-		if (line !== undefined && Number.isFinite(line)) {
-			callouts.push({
-				x: fx + fw + 2,
-				y: fy + 6,
-				line,
-				tag: `L${String(line).padStart(2, '0')}`
-			});
-		}
-	}
-
-	/* Layout width, which a 3D transform on an ancestor does not change. */
-	const width = svgEl.clientWidth;
-	const unit = width > 0 ? vw / width : 1;
-	return { viewBox: rawVb, unit, footprints, callouts };
 }
 
 /**
