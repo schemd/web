@@ -9,6 +9,7 @@
 	import Pronounce from '#lib/components/Pronounce.svelte';
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
+	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { encodeWorkspaceState } from '#lib/state-uri.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
 	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
@@ -89,6 +90,7 @@ VS.negative -> GS.in #slate [ortho]`;
 	let liveSource = $state(DRAFTED_RC);
 	let liveTitle = $state('Drafted RC filter');
 	let liveSvg = $state('');
+	let liveEvidence = $state<PlotterEvidence | undefined>();
 	let liveError = $state<string | undefined>();
 	let liveErrorLine = $state<number | undefined>();
 	let LiveCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
@@ -143,6 +145,7 @@ VS.negative -> GS.in #slate [ortho]`;
 				liveError = undefined;
 				liveErrorLine = undefined;
 				liveSvg = outcome.svg;
+				liveEvidence = outcome.evidence;
 				liveStats = {
 					ms: outcome.ms,
 					components: outcome.metrics.components,
@@ -309,15 +312,18 @@ VS.negative -> GS.in #slate [ortho]`;
 								<button
 									type="button"
 									aria-pressed={livePreset === preset.id}
-									onclick={() => selectPreset(preset)}>{t(preset.label)}</button
+									onclick={() => selectPreset(preset)}
 								>
+									{t(preset.label)}
+								</button>
 							{/each}
 						</div>
 						<a
 							class="live-open"
 							href={href(`/playground/${data.latest}?code=${encodeWorkspaceState(liveSource)}`)}
-							>{t('Open in playground')}</a
 						>
+							{t('Open in playground')}
+						</a>
 					</div>
 					<div class="live-editor-host">
 						{#if LiveCodeEditor}
@@ -383,8 +389,9 @@ VS.negative -> GS.in #slate [ortho]`;
 							role="tab"
 							aria-selected={view === option.id}
 							onclick={() => (option.id === 'live' ? openLiveEditor() : (view = option.id))}
-							>{t(option.label)}</button
 						>
+							{t(option.label)}
+						</button>
 					{/each}
 				</div>
 
@@ -424,6 +431,8 @@ VS.negative -> GS.in #slate [ortho]`;
 					svg={data.hero.svg}
 					sheetWidth={data.hero.sheet.width}
 					sheetHeight={data.hero.sheet.height}
+					evidence={data.hero.evidence}
+					source={data.hero.source}
 					ms={data.hero.ms}
 					onfocusline={(line) => {
 						/* Hovering a wire picks its line; moving off one only drops
@@ -467,6 +476,8 @@ VS.negative -> GS.in #slate [ortho]`;
 						svg={liveSvg}
 						sheetWidth={liveStats?.width}
 						sheetHeight={liveStats?.height}
+						evidence={liveEvidence}
+						source={liveSource}
 						ms={liveStats?.ms}
 					/>
 				{:else}
@@ -495,8 +506,10 @@ VS.negative -> GS.in #slate [ortho]`;
 											type="button"
 											class="net-id"
 											onclick={() => traceNet(net.id)}
-											aria-label={t('Trace net {0} on the drawing', [net.id])}>{t(net.id)}</button
+											aria-label={t('Trace net {0} on the drawing', [net.id])}
 										>
+											{t(net.id)}
+										</button>
 									</td>
 									<td><code>{net.terminals.join(', ')}</code></td>
 									<td class="tabular">{t(net.lines.join(', '))}</td>
@@ -552,8 +565,10 @@ VS.negative -> GS.in #slate [ortho]`;
 							onclick={() => {
 								if (view !== 'split' && view !== 'live') view = 'split';
 								setStageStep(stop.id);
-							}}>{t(stop.label)}</button
+							}}
 						>
+							{t(stop.label)}
+						</button>
 					{/each}
 				</div>
 			</div>
@@ -578,8 +593,10 @@ VS.negative -> GS.in #slate [ortho]`;
 								type="button"
 								role="tab"
 								aria-selected={pm === manager}
-								onclick={() => (pm = manager)}>{t(manager)}</button
+								onclick={() => (pm = manager)}
 							>
+								{t(manager)}
+							</button>
 						{/each}
 					</div>
 					<div class="command">
@@ -595,19 +612,20 @@ VS.negative -> GS.in #slate [ortho]`;
 					</div>
 				</div>
 				<div class="tb-actions">
-					<a class="btn btn-solid" href={href(`/playground/${data.latest}`)}
-						>{t('Open the playground')}</a
-					>
-					<a class="btn" href={href(`/docs/${data.latest}/overview`)}
-						>{t('Read the documentation')}</a
-					>
+					<a class="btn btn-solid" href={href(`/playground/${data.latest}`)}>
+						{t('Open the playground')}
+					</a>
+					<a class="btn" href={href(`/docs/${data.latest}/overview`)}>
+						{t('Read the documentation')}
+					</a>
 				</div>
 			</div>
 			<div class="tb-foot tabular">
 				<span><Pronounce /></span>
-				<span class="tb-meta"
-					>REV {t(data.latest)} · {t(data.evidence.kinds)} {t('kinds')} · 0 {t('deps')}</span
-				>
+				<span class="tb-meta">
+					REV {t(data.latest)} · {t(data.evidence.kinds)}
+					{t('kinds')} · 0 {t('deps')}
+				</span>
 			</div>
 		</div>
 	</section>
@@ -689,9 +707,11 @@ VS.negative -> GS.in #slate [ortho]`;
 				<tr>
 					<th scope="row">{t('Design rules')}</th>
 					<td>
-						<a href={href('/conformance')}
-							>{t(data.evidence.clean)} {t('of')} {t(data.evidence.diagrams)}</a
-						>
+						<a href={href('/conformance')}>
+							{t(data.evidence.clean)}
+							{t('of')}
+							{t(data.evidence.diagrams)}
+						</a>
 						{t('documentation diagrams pass')}
 					</td>
 				</tr>

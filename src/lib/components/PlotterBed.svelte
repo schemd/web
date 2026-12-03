@@ -8,8 +8,12 @@
 		pulseSvgWires,
 		type PlateOverlayGeometry
 	} from '#lib/plotter-layers.ts';
+	import type { EvidenceWire, PlotterEvidence } from '#lib/plotter-evidence.ts';
 
 	const { t } = useLanguage();
+	/* Pattern and marker IDs must be unique per bed: the home page, the docs
+	   rail and the playground can each hold one. */
+	const uid = $props.id();
 
 	interface Props {
 		/** Compiled schematic SVG markup from @schemd/core. */
@@ -20,17 +24,24 @@
 		sheetHeight?: number | undefined;
 		/** Compile latency in milliseconds (shown on real-speed flash). */
 		ms?: number | undefined;
-		/** Continuous 4-stage compiler scrubber value: 0..300 (300 = finished ink). */
+		/**
+		 * The compiler's record of the sheet, keep-outs, drafting, congestion and
+		 * pins. Without it the plates fall back to what the drawing shows and say so.
+		 */
+		evidence?: PlotterEvidence | undefined;
+		/** The source the drawing came from, so a callout can quote its line. */
+		source?: string | undefined;
+		/** Compiler stage scrubber: 0..300, where 300 is the finished drawing. */
 		stage?: number;
-		/** Toggle 3D isometric exploded 4-plate acetate stack. */
+		/** Show the drawing as its four plates in 3D. */
 		exploded?: boolean;
-		/** Show calibrated architectural drafting geometry grid. */
+		/** Show the drafting grid behind the flat drawing. */
 		grid?: boolean;
-		/** Attach data-hero-drawing / data-hero-stack so bidirectional source tracing binds in 2D & 3D. */
+		/** Attach data-hero-drawing / data-hero-stack so source tracing binds in 2D and 3D. */
 		heroHost?: boolean;
-		/** Run the mechanical XY pen-plotter trace once on initial mount (unless reduced motion). */
+		/** Run the pen plot once on first mount (never under reduced motion). */
 		autoPlot?: boolean;
-		/** Compact sizing for narrow sidebars like the Docs Living Notebook Rail. */
+		/** Compact sizing for narrow sidebars like the docs rail. */
 		compact?: boolean;
 		/** Notify parent when the reader hovers a specific source line. */
 		onfocusline?: (line: number | undefined) => void;
@@ -43,6 +54,8 @@
 		sheetWidth = undefined,
 		sheetHeight = undefined,
 		ms = undefined,
+		evidence = undefined,
+		source = undefined,
 		stage = $bindable(300),
 		exploded = $bindable(false),
 		grid = false,
@@ -56,8 +69,7 @@
 	let bedEl = $state<HTMLDivElement | undefined>();
 	let svgHost = $state<HTMLDivElement | undefined>();
 	let copperPlateHost = $state<HTMLDivElement | undefined>();
-	let symbolsPlateHost = $state<HTMLDivElement | undefined>();
-	let labelsPlateHost = $state<HTMLDivElement | undefined>();
+	let inkPlateHost = $state<HTMLDivElement | undefined>();
 	let overlays = $state<PlateOverlayGeometry | undefined>();
 	let carriageActive = $state(false);
 	let railX = $state(50);
@@ -68,6 +80,10 @@
 
 	const DEFAULT_TILT_X = 54;
 	const DEFAULT_SPIN_Z = -26;
+	/* The rig is drawn at this scale when exploded; overlay text is sized
+	   against it. */
+	const RIG_SCALE = 0.7;
+	const MAX_TILT = 84;
 	let tiltX = $state(DEFAULT_TILT_X);
 	let spinZ = $state(DEFAULT_SPIN_Z);
 	let orbiting = $state(false);
@@ -83,18 +99,26 @@
 		  }
 		| undefined;
 
-	const isCustomOrbit = $derived(
-		Math.abs(tiltX - DEFAULT_TILT_X) > 0.5 || Math.abs(spinZ - DEFAULT_SPIN_Z) > 0.5
-	);
+	/* Plan looks straight down the stack, so the plates line up as the flat
+	   drawing does; Section turns it edge-on to show the layers and the vias
+	   between them, like a board's stack-up. */
+	const VIEWS = [
+		{ id: 'plan', label: 'Plan', tilt: 0, spin: 0 },
+		{ id: 'angle', label: 'Angle', tilt: DEFAULT_TILT_X, spin: DEFAULT_SPIN_Z },
+		{ id: 'section', label: 'Section', tilt: MAX_TILT, spin: 0 }
+	] as const;
 
-	function resetOrbit(): void {
-		tiltX = DEFAULT_TILT_X;
-		spinZ = DEFAULT_SPIN_Z;
+	function setView(tilt: number, spin: number): void {
+		tiltX = tilt;
+		spinZ = spin;
 	}
 
+	const clamp = (value: number, low: number, high: number): number =>
+		Math.max(low, Math.min(high, value));
+
 	/**
-	 * Keep optical layer plates mounted once Explode is opened so collapse
-	 * animates smoothly back to z=0 before handing focus back to the live SVG.
+	 * Keep the plates mounted once Explode is opened so collapse animates back
+	 * to z=0 before handing focus back to the live SVG.
 	 */
 	let stackMounted = $state(false);
 	let stackExpanded = $state(false);
@@ -122,10 +146,122 @@
 		}
 	});
 
-	/* Self-contained, uniquely ID-prefixed SVG clones for the 3 optical drawing plates. */
-	const symbolsLayerSvg = $derived(stackMounted ? projectLayerSvg(svg, 'sym') : '');
+	/* Prefixed clones of the compiled drawing for the two drawing plates. */
 	const copperLayerSvg = $derived(stackMounted ? projectLayerSvg(svg, 'cu') : '');
-	const labelsLayerSvg = $derived(stackMounted ? projectLayerSvg(svg, 'lbl') : '');
+	const inkLayerSvg = $derived(stackMounted ? projectLayerSvg(svg, 'ink') : '');
+
+	/** The drawing's own view box, which every overlay shares so they register 1:1. */
+	const viewBox = $derived.by(() => {
+		const match = /viewBox="([^"]+)"/.exec(svg);
+		const values = (match?.[1] ?? '')
+			.trim()
+			.split(/[\s,]+/)
+			.map(Number);
+		if (values.length !== 4 || values.some((value) => !Number.isFinite(value))) return undefined;
+		const [x, y, width, height] = values as [number, number, number, number];
+		if (width <= 0 || height <= 0) return undefined;
+		return { x, y, width, height, attr: match![1]! };
+	});
+
+	/**
+	 * Overlay text size in schematic units. On screen it is 12px on a wide bed
+	 * and shrinks to 8px on a docs rail or a phone, where 12px callouts would
+	 * cover the parts they name.
+	 */
+	const textSize = $derived.by(() => {
+		const unit = overlays?.unit ?? 1;
+		const drawnWidth = viewBox ? viewBox.width / unit : 720;
+		return (unit * clamp(drawnWidth / 60, 8, 12)) / RIG_SCALE;
+	});
+
+	/*
+	 * The scrubber's stage, as the plate the compiler is working on. Source is
+	 * the sheet, Draft the placement plate, Route the copper and Ink the
+	 * drawn parts. Plates above the current stage have not been made yet.
+	 */
+	const activePlate = $derived(stage >= 300 ? 4 : Math.min(3, Math.round(stage / 100)));
+	function plateState(index: number): 'done' | 'active' | 'pending' {
+		if (activePlate === 4 || index < activePlate) return 'done';
+		return index === activePlate ? 'active' : 'pending';
+	}
+
+	const placedCounts = $derived.by(() => {
+		const counts = { explicit: 0, relative: 0, drafted: 0 };
+		for (const part of evidence?.parts ?? []) counts[part.placed] += 1;
+		return counts;
+	});
+	const peakLoad = $derived(Math.max(0, ...(evidence?.congestion.map((cell) => cell.load) ?? [])));
+
+	/** One arrow per part and the part it was placed against, labelled with the relation. */
+	const relationLinks = $derived.by(() => {
+		if (!evidence) return [];
+		const byId = new Map(evidence.parts.map((part) => [part.id, part]));
+		const links: { key: string; d: string; x: number; y: number; label: string; line: number }[] =
+			[];
+		for (const part of evidence.parts) {
+			const byRef: Record<string, string[]> = {};
+			for (const relation of part.relations) {
+				(byRef[relation.ref] ??= []).push(
+					relation.gap === undefined ? relation.kind : [relation.kind, relation.gap].join(' ')
+				);
+			}
+			for (const [ref, words] of Object.entries(byRef)) {
+				const from = byId.get(ref);
+				if (!from) continue;
+				links.push({
+					key: `${part.id}<${ref}`,
+					/* Joined from parts: a template with spaces would be collected
+					   into the message catalogue as prose. */
+					d: ['M', from.x, from.y, 'L', part.x, part.y].join(' '),
+					x: (from.x + part.x) / 2,
+					y: (from.y + part.y) / 2,
+					label: words.join(' · '),
+					line: part.line
+				});
+			}
+		}
+		return links;
+	});
+
+	/** Wires without a named net are their own net. */
+	const netKey = (wire: EvidenceWire, index: number): string => wire.netId ?? `wire-${index}`;
+	let hoverNet = $state<string | undefined>();
+	const litWires = $derived(
+		evidence && hoverNet !== undefined
+			? evidence.wires.filter((wire, index) => netKey(wire, index) === hoverNet)
+			: []
+	);
+	const litParts = $derived(new Set(litWires.flatMap((wire) => [wire.from.id, wire.to.id])));
+
+	/** Callouts sit just off each part's keep-out, on the plate that draws the part. */
+	const callouts = $derived(
+		evidence
+			? evidence.parts
+					.filter((part) => part.line > 0)
+					.map((part) => ({
+						x: part.keepOut.x + part.keepOut.width + textSize * 0.2,
+						y: part.keepOut.y,
+						line: part.line
+					}))
+			: (overlays?.callouts.map((callout) => ({
+					x: callout.x,
+					y: callout.y - 10,
+					line: callout.line
+				})) ?? [])
+	);
+
+	const sourceLines = $derived(source?.split('\n') ?? []);
+	let hoverSource = $state<string | undefined>();
+	function describeLine(line: number): string {
+		const text = (sourceLines[line - 1] ?? '').trim();
+		const clipped = text.length > 64 ? `${text.slice(0, 63)}…` : text;
+		return `L${String(line).padStart(2, '0')}${clipped ? ` · ${clipped}` : ''}`;
+	}
+
+	const percentX = (x: number): string =>
+		viewBox ? `${(((x - viewBox.x) / viewBox.width) * 100).toFixed(3)}%` : '0';
+	const percentY = (y: number): string =>
+		viewBox ? `${(((y - viewBox.y) / viewBox.height) * 100).toFixed(3)}%` : '0';
 
 	let plotRaf: number | undefined;
 	let cancelPulse: (() => void) | undefined;
@@ -145,6 +281,11 @@
 			cancelPulse = undefined;
 		}
 		carriageActive = false;
+	}
+
+	/** A plate's drawing, not one of the overlays that share its host. */
+	function layerSvg(host: HTMLElement | undefined): SVGSVGElement | null {
+		return host?.querySelector<SVGSVGElement>('.layer-svg svg') ?? null;
 	}
 
 	function queryWires(svgEl: SVGSVGElement): SVGPathElement[] {
@@ -177,7 +318,7 @@
 				: `PEN DOWN · (${Math.round(x)}, ${Math.round(y)})`;
 	}
 
-	/** Apply continuous 4-stage compiler scrubbing (0..300) onto one SVG element. */
+	/** Apply the stage scrubber (0..300) to one SVG. */
 	function applyStageToSvg(svgEl: SVGSVGElement | null | undefined, val: number): void {
 		if (!svgEl) return;
 
@@ -227,25 +368,25 @@
 		}
 	}
 
-	/** Keep both the canonical SVG and all mounted 3D optical plates synced with stage. */
+	/** Keep the flat drawing and both drawing plates on the same stage. */
 	function applyStageAll(val: number): void {
 		applyStageToSvg(svgHost?.querySelector('svg'), val);
 		if (stackMounted) {
-			applyStageToSvg(copperPlateHost?.querySelector('svg'), val);
-			applyStageToSvg(symbolsPlateHost?.querySelector('svg'), val);
-			applyStageToSvg(labelsPlateHost?.querySelector('svg'), val);
+			applyStageToSvg(layerSvg(copperPlateHost), val);
+			applyStageToSvg(layerSvg(inkPlateHost), val);
 		}
 	}
 
-	/** Mechanically trace every real wire path (2D with XY carriage, or live on 3D Plate 02). */
+	/** Trace every real wire path: in 2D with the XY carriage, or on the route plate in 3D. */
 	export function plot(): void {
 		if (!browser) return;
 		cancelAnimations();
 		stage = 300;
 		applyStageAll(300);
 
-		const targetHost = stackExpanded && copperPlateHost ? copperPlateHost : svgHost;
-		const svgEl = targetHost?.querySelector('svg');
+		const svgEl = stackExpanded
+			? layerSvg(copperPlateHost)
+			: (svgHost?.querySelector('svg') ?? null);
 		if (!svgEl) return;
 		const wires = queryWires(svgEl);
 		if (wires.length === 0 || reducedMotion()) {
@@ -329,20 +470,21 @@
 		pulse();
 	}
 
-	/** Propagate luminous signal packets along every real routed copper path (2D or floating 3D Plate 02). */
+	/** Send signal packets along every routed wire: flat, or on the route plate in 3D. */
 	export function pulse(): void {
 		if (!browser || reducedMotion()) return;
 		if (cancelPulse) {
 			cancelPulse();
 			cancelPulse = undefined;
 		}
-		const targetHost = stackExpanded && copperPlateHost ? copperPlateHost : svgHost;
-		const svgEl = targetHost?.querySelector('svg');
+		const svgEl = stackExpanded
+			? layerSvg(copperPlateHost)
+			: (svgHost?.querySelector('svg') ?? null);
 		if (!svgEl) return;
 		cancelPulse = pulseSvgWires(svgEl);
 	}
 
-	/* Keep stage projection & measured overlays synchronized with scrubber or fresh SVG compiles. */
+	/* Keep stage projection and measured overlays in step with the scrubber and fresh compiles. */
 	$effect(() => {
 		const currentSvg = svg;
 		const currentStage = stage;
@@ -358,7 +500,7 @@
 		});
 	});
 
-	/* Optional first-load mechanical plot trace (never runs under reduced motion). */
+	/* Optional first-load pen plot (never under reduced motion). */
 	$effect(() => {
 		const currentSvg = svg;
 		if (!browser || !autoPlot || hasAutoPlotted || !currentSvg) return;
@@ -380,7 +522,7 @@
 		const el = target instanceof Element ? target : null;
 		return Boolean(
 			el?.closest(
-				'.schematic-trace, .schematic-wire, .schematic-component, [data-node-id], .callout-pill'
+				'.schematic-trace, .schematic-wire, .schematic-component, [data-node-id], .callout-pill, .net-hit'
 			)
 		);
 	}
@@ -390,6 +532,15 @@
 		const target = event.target instanceof Element ? event.target : null;
 		const raw = target?.closest('[data-source-line]')?.getAttribute('data-source-line');
 		onfocusline?.(raw ? Number(raw) : undefined);
+		hoverNet = target?.closest('[data-net]')?.getAttribute('data-net') ?? undefined;
+		const callout = target?.closest('[data-callout-line]')?.getAttribute('data-callout-line');
+		hoverSource = callout ? describeLine(Number(callout)) : undefined;
+	}
+
+	function onRigLeave(): void {
+		onfocusline?.(undefined);
+		hoverNet = undefined;
+		hoverSource = undefined;
 	}
 
 	function onBedPointerDown(event: PointerEvent): void {
@@ -421,12 +572,11 @@
 		if (!orbitDrag.moved && Math.hypot(dx, dy) >= 4) {
 			orbitDrag.moved = true;
 			orbiting = true;
-			onfocusline?.(undefined);
+			onRigLeave();
 		}
 		if (!orbitDrag.moved) return;
-		/* Past ~70° the plates turn edge-on and their drawings collapse to slivers. */
-		tiltX = Math.max(12, Math.min(70, orbitDrag.baseTilt - dy * 0.34));
-		spinZ = Math.max(-120, Math.min(120, orbitDrag.baseSpin - dx * 0.36));
+		tiltX = clamp(orbitDrag.baseTilt - dy * 0.34, 0, MAX_TILT);
+		spinZ = clamp(orbitDrag.baseSpin - dx * 0.36, -120, 120);
 		hudText = `ORBIT ${Math.round(tiltX)}° / ${Math.round(spinZ)}°`;
 	}
 
@@ -442,8 +592,38 @@
 			pulse();
 		}
 	}
+
+	/** Arrow keys turn and tilt the stack; Shift takes bigger steps; Home resets. */
+	function onBedKeydown(event: KeyboardEvent): void {
+		if (!stackExpanded || event.target !== bedEl) return;
+		const step = event.shiftKey ? 15 : 5;
+		switch (event.key) {
+			case 'ArrowLeft':
+				spinZ = clamp(spinZ + step, -120, 120);
+				break;
+			case 'ArrowRight':
+				spinZ = clamp(spinZ - step, -120, 120);
+				break;
+			case 'ArrowUp':
+				tiltX = clamp(tiltX + step, 0, MAX_TILT);
+				break;
+			case 'ArrowDown':
+				tiltX = clamp(tiltX - step, 0, MAX_TILT);
+				break;
+			case 'Home':
+				setView(DEFAULT_TILT_X, DEFAULT_SPIN_Z);
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		hudText = `ORBIT ${Math.round(tiltX)}° / ${Math.round(spinZ)}°`;
+	}
 </script>
 
+<!-- The bed is tabbable only while exploded, and then its role is
+     application: the check cannot see that the two travel together. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	bind:this={bedEl}
 	class="plotter-bed"
@@ -451,27 +631,36 @@
 	class:flashing
 	class:orbiting
 	class:exploded={stackExpanded}
-	class:show-grid={grid || stage < 260 || stackExpanded}
+	class:show-grid={(grid || stage < 260) && !stackExpanded}
+	role={stackExpanded ? 'application' : undefined}
+	tabindex={stackExpanded ? 0 : undefined}
+	aria-label={stackExpanded
+		? t('Drawing in layers. Arrow keys turn and tilt the stack; Home resets it.')
+		: undefined}
 	onpointerdown={onBedPointerDown}
 	onpointermove={onBedPointerMove}
 	onpointerup={onBedPointerUp}
 	onpointercancel={onBedPointerUp}
+	onkeydown={onBedKeydown}
 >
 	{#if flashing && !stackExpanded}
 		<div class="flash-veil" aria-hidden="true"></div>
 	{/if}
 
-	<!-- Isometric 3D Optical 4-Plate Acetate Rig -->
 	<div class="iso-scene" class:exploded={stackExpanded}>
+		<!-- Hover here only mirrors the source line a reader points at; the
+		     same lines are reachable from the source list and the net buttons. -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="iso-rig"
 			style:--tilt-x={`${tiltX}deg`}
 			style:--spin-z={`${spinZ}deg`}
 			data-hero-stack={heroHost ? '' : undefined}
 			onpointerover={onPointerOver}
-			onpointerleave={() => onfocusline?.(undefined)}
+			onpointerleave={onRigLeave}
 		>
-			<!-- Canonical Live Compiled Schematic (in flow for zero CLS, interactive when flat) -->
+			<!-- The live drawing: in flow so the bed never changes height, and the
+			     only interactive copy while flat. -->
 			<div
 				bind:this={svgHost}
 				class="canonical-host"
@@ -486,96 +675,355 @@
 			</div>
 
 			{#if stackMounted}
-				<!-- Plate 01 (-62px): Channel Lattice, Measured 24u Sheet Frame & Component Footprints -->
-				<div class="acetate-plate plate-0 plotter-grid" aria-hidden="true">
-					<span class="plate-tag">{t('01 · Lattice & sheet')}</span>
-					{#if overlays}
-						<svg class="overlay-svg" viewBox={overlays.viewBox} preserveAspectRatio="xMidYMid meet">
-							<rect
-								class="sheet-outline"
-								x={overlays.sheetBox.x}
-								y={overlays.sheetBox.y}
-								width={overlays.sheetBox.width}
-								height={overlays.sheetBox.height}
-								rx="6"
-							/>
-							{#each overlays.footprints as fp, i (i)}
-								<g class="footprint-item" data-source-line={fp.line}>
+				<!-- Plate 01: the sheet the fence gave or the compiler measured, and
+				     the keep-out the router steers every wire around. -->
+				<div class="acetate-plate plate-0" data-state={plateState(0)} aria-hidden="true">
+					<span class="plate-tag">
+						{evidence ? t('01 · Sheet & keep-outs') : t('01 · Sheet & parts')}
+					</span>
+					{#if viewBox}
+						<svg
+							class="overlay-svg clipped"
+							viewBox={viewBox.attr}
+							preserveAspectRatio="xMidYMid meet"
+						>
+							<defs>
+								<pattern
+									id={`${uid}-hatch`}
+									width={textSize * 0.6}
+									height={textSize * 0.6}
+									patternUnits="userSpaceOnUse"
+									patternTransform="rotate(45)"
+								>
+									<line class="hatch-line" x1="0" y1="0" x2="0" y2={textSize * 0.6} />
+								</pattern>
+							</defs>
+							{#if evidence}
+								{@const sheet = evidence.sheet}
+								{@const margin = evidence.margin}
+								<rect
+									class="sheet-edge"
+									x={sheet.x}
+									y={sheet.y}
+									width={sheet.width}
+									height={sheet.height}
+								/>
+								{#if evidence.bounds === 'auto'}
+									<rect
+										class="sheet-margin"
+										x={sheet.x + margin}
+										y={sheet.y + margin}
+										width={Math.max(0, sheet.width - margin * 2)}
+										height={Math.max(0, sheet.height - margin * 2)}
+									/>
+									<path
+										class="dim-line"
+										d={`M ${sheet.x} ${sheet.y + sheet.height / 2} h ${margin}`}
+									/>
+									<text
+										class="dim-text"
+										x={sheet.x + margin / 2}
+										y={sheet.y + sheet.height / 2 - textSize * 0.4}
+										font-size={textSize * 0.8}
+										text-anchor="middle"
+									>
+										{margin}
+									</text>
+								{/if}
+								{#each evidence.parts as part (part.id)}
+									<rect
+										class="keep-out"
+										data-source-line={part.line || undefined}
+										x={part.keepOut.x}
+										y={part.keepOut.y}
+										width={part.keepOut.width}
+										height={part.keepOut.height}
+										fill={`url(#${uid}-hatch)`}
+									/>
+								{/each}
+							{:else if overlays}
+								{#each overlays.footprints as fp, i (i)}
 									<rect
 										class="footprint-box"
+										data-source-line={fp.line}
 										x={fp.x}
 										y={fp.y}
 										width={fp.width}
 										height={fp.height}
-										rx="4"
 									/>
-									<path
-										class="anchor-cross"
-										d={`M ${fp.cx - 4} ${fp.cy} H ${fp.cx + 4} M ${fp.cx} ${fp.cy - 4} V ${fp.cy + 4}`}
-									/>
-								</g>
-							{/each}
+								{/each}
+							{/if}
 						</svg>
 					{/if}
-					{#if sheetWidth && sheetHeight}
-						<span class="sheet-dim tabular">
-							{sheetWidth}×{sheetHeight} · 24u
+					{#if evidence}
+						<span class="plate-chip tabular">
+							{evidence.bounds === 'auto'
+								? t('{0}×{1} · measured, {2}u margin', [
+										evidence.sheet.width,
+										evidence.sheet.height,
+										evidence.margin
+									])
+								: t('{0}×{1} · fixed sheet', [evidence.sheet.width, evidence.sheet.height])}
+						</span>
+					{:else if sheetWidth && sheetHeight}
+						<span class="plate-chip tabular">{sheetWidth}×{sheetHeight}</span>
+					{/if}
+				</div>
+
+				<!-- Plate 02: where each part was put, and how. Pinned parts were
+				     written `at (x, y)`; numbered ones were placed by the compiler in
+				     that order, against the part their arrow starts from. -->
+				<div class="acetate-plate plate-1" data-state={plateState(1)} aria-hidden="true">
+					<span class="plate-tag">{t('02 · Draft')}</span>
+					{#if viewBox}
+						<svg class="overlay-svg" viewBox={viewBox.attr} preserveAspectRatio="xMidYMid meet">
+							<defs>
+								<marker
+									id={`${uid}-arrow`}
+									viewBox="0 0 8 8"
+									refX="7"
+									refY="4"
+									markerWidth="6"
+									markerHeight="6"
+									orient="auto"
+								>
+									<path class="arrow-head" d="M 0 0 L 8 4 L 0 8 z" />
+								</marker>
+							</defs>
+							{#if evidence}
+								{#each relationLinks as link (link.key)}
+									<g class="relation" data-source-line={link.line || undefined}>
+										<path class="relation-line" d={link.d} marker-end={`url(#${uid}-arrow)`} />
+										<text
+											class="relation-text"
+											x={link.x}
+											y={link.y - textSize * 0.35}
+											font-size={textSize * 0.8}
+											text-anchor="middle"
+										>
+											{link.label}
+										</text>
+									</g>
+								{/each}
+								{#each evidence.parts as part (part.id)}
+									{@const arm = textSize * 0.7}
+									<g
+										class="anchor"
+										class:pinned={part.placed === 'explicit'}
+										data-source-line={part.line || undefined}
+									>
+										<path
+											class="anchor-cross"
+											d={`M ${part.x - arm} ${part.y} H ${part.x + arm} M ${part.x} ${part.y - arm} V ${part.y + arm}`}
+										/>
+										{#if part.order !== undefined}
+											<circle
+												class="order-badge"
+												cx={part.keepOut.x}
+												cy={part.keepOut.y}
+												r={textSize * 0.75}
+											/>
+											<text
+												class="order-text"
+												x={part.keepOut.x}
+												y={part.keepOut.y}
+												font-size={textSize * 0.85}
+												text-anchor="middle"
+												dominant-baseline="central"
+											>
+												{part.order}
+											</text>
+										{:else}
+											<rect
+												class="pin-mark"
+												x={part.x - arm * 0.35}
+												y={part.y - arm * 0.35}
+												width={arm * 0.7}
+												height={arm * 0.7}
+											/>
+										{/if}
+									</g>
+								{/each}
+							{:else if overlays}
+								{#each overlays.footprints as fp, i (i)}
+									<path
+										class="anchor-cross"
+										data-source-line={fp.line}
+										d={`M ${fp.cx - 5} ${fp.cy} H ${fp.cx + 5} M ${fp.cx} ${fp.cy - 5} V ${fp.cy + 5}`}
+									/>
+								{/each}
+							{/if}
+						</svg>
+					{/if}
+					{#if evidence}
+						<span class="plate-chip tabular">
+							{t('{0} pinned · {1} relative · {2} drafted', [
+								placedCounts.explicit,
+								placedCounts.relative,
+								placedCounts.drafted
+							])}
 						</span>
 					{/if}
 				</div>
 
-				<!-- Plate 02 (-14px): Routed Orthogonal Copper & Junctions ONLY -->
+				<!-- Plate 03: the routed copper over the router's own 64-unit cells,
+				     shaded by how many wire spans each one carried. -->
 				<div
 					bind:this={copperPlateHost}
-					class="acetate-plate plate-1 layer-copper"
+					class="acetate-plate plate-2 layer-copper"
+					class:net-focus={litWires.length > 0}
+					data-state={plateState(2)}
 					aria-hidden="true"
 				>
-					<span class="plate-tag">{t('02 · Routed copper')}</span>
+					<span class="plate-tag">{t('03 · Route')}</span>
+					{#if evidence && viewBox}
+						<svg
+							class="overlay-svg clipped"
+							viewBox={viewBox.attr}
+							preserveAspectRatio="xMidYMid meet"
+						>
+							<defs>
+								<pattern
+									id={`${uid}-cells`}
+									width={evidence.cell}
+									height={evidence.cell}
+									patternUnits="userSpaceOnUse"
+								>
+									<path class="cell-line" d={`M ${evidence.cell} 0 H 0 V ${evidence.cell}`} />
+								</pattern>
+							</defs>
+							<rect
+								class="cell-grid"
+								x={viewBox.x}
+								y={viewBox.y}
+								width={viewBox.width}
+								height={viewBox.height}
+								fill={`url(#${uid}-cells)`}
+							/>
+							{#each evidence.congestion as cell (`${cell.x},${cell.y}`)}
+								<rect
+									class="heat"
+									x={cell.x}
+									y={cell.y}
+									width={evidence.cell}
+									height={evidence.cell}
+									opacity={0.05 + 0.22 * (cell.load / Math.max(1, peakLoad))}
+								/>
+							{/each}
+						</svg>
+					{/if}
 					<div class="layer-svg">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- prefixed clone of compiler output -->
 						{@html copperLayerSvg}
 					</div>
+					{#if evidence && viewBox}
+						<svg class="overlay-svg" viewBox={viewBox.attr} preserveAspectRatio="xMidYMid meet">
+							{#each evidence.wires as wire, index (index)}
+								{#if wire.ripped}
+									<path class="ripped" d={wire.d} />
+								{/if}
+							{/each}
+							{#each litWires as wire, index (index)}
+								<path class="net-lit" d={wire.d} />
+							{/each}
+							{#each evidence.wires as wire, index (index)}
+								<path
+									class="net-hit"
+									d={wire.d}
+									data-net={netKey(wire, index)}
+									data-source-line={wire.line}
+								/>
+							{/each}
+						</svg>
+						<span class="plate-chip tabular">
+							{t('Peak load {0} · {1} ripped up', [peakLoad, evidence.rippedUp.length])}
+						</span>
+					{/if}
 				</div>
 
-				<!-- Plate 03 (+36px): Component Symbols & Pins ONLY -->
+				<!-- Plate 04: the parts and their text as drawn, in their own colours,
+				     with a callout naming the source line of each. -->
 				<div
-					bind:this={symbolsPlateHost}
-					class="acetate-plate plate-2 layer-symbols"
+					bind:this={inkPlateHost}
+					class="acetate-plate plate-3 layer-ink"
+					data-state={plateState(3)}
 					aria-hidden="true"
 				>
-					<span class="plate-tag">{t('03 · Symbols & pins')}</span>
+					<span class="plate-tag">{t('04 · Ink')}</span>
 					<div class="layer-svg">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -- prefixed clone of compiler output -->
-						{@html symbolsLayerSvg}
+						{@html inkLayerSvg}
 					</div>
-				</div>
-
-				<!-- Plate 04 (+86px): Labels, Math & Source-Map Callout Badges ONLY -->
-				<div
-					bind:this={labelsPlateHost}
-					class="acetate-plate plate-3 layer-labels"
-					aria-hidden="true"
-				>
-					<span class="plate-tag">{t('04 · Labels & source map')}</span>
-					<div class="layer-svg">
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- prefixed clone of compiler output -->
-						{@html labelsLayerSvg}
-					</div>
-					{#if overlays && overlays.callouts.length > 0}
-						<svg
-							class="overlay-svg callouts-svg"
-							viewBox={overlays.viewBox}
-							preserveAspectRatio="xMidYMid meet"
-						>
-							{#each overlays.callouts as c (c.line + ':' + c.x + ':' + c.y)}
-								<g class="callout-pill" data-source-line={c.line}>
-									<rect x={c.x} y={c.y - 10} width="28" height="14" rx="3" />
-									<text x={c.x + 14} y={c.y + 0.5} text-anchor="middle">{c.tag}</text>
+					{#if viewBox}
+						<svg class="overlay-svg" viewBox={viewBox.attr} preserveAspectRatio="xMidYMid meet">
+							{#if evidence}
+								{#each evidence.parts.filter((part) => litParts.has(part.id)) as part (part.id)}
+									<rect
+										class="part-lit"
+										x={part.keepOut.x}
+										y={part.keepOut.y}
+										width={part.keepOut.width}
+										height={part.keepOut.height}
+										rx={textSize * 0.3}
+									/>
+								{/each}
+							{/if}
+							{#each callouts as callout (`${callout.line}:${callout.x}:${callout.y}`)}
+								<g
+									class="callout-pill"
+									data-source-line={callout.line}
+									data-callout-line={callout.line}
+								>
+									<rect
+										x={callout.x}
+										y={callout.y}
+										width={textSize * 2.6}
+										height={textSize * 1.45}
+										rx={textSize * 0.3}
+									/>
+									<text
+										x={callout.x + textSize * 1.3}
+										y={callout.y + textSize * 0.75}
+										font-size={textSize * 0.85}
+										text-anchor="middle"
+										dominant-baseline="central"
+									>
+										{`L${String(callout.line).padStart(2, '0')}`}
+									</text>
 								</g>
 							{/each}
 						</svg>
 					{/if}
 				</div>
+
+				<!-- Vias: from each wire's end on the route plate up to the pin it
+				     lands on in the ink plate. The pins are the compiler's port points. -->
+				{#if evidence && viewBox}
+					<div
+						class="via-layer"
+						class:net-focus={litWires.length > 0}
+						data-state={activePlate === 4 ? 'done' : 'pending'}
+						aria-hidden="true"
+					>
+						{#each evidence.wires as wire, index (index)}
+							{@const lit = netKey(wire, index) === hoverNet}
+							<span
+								class="via"
+								class:lit
+								data-source-line={wire.line}
+								style:left={percentX(wire.from.x)}
+								style:top={percentY(wire.from.y)}
+							></span>
+							<span
+								class="via"
+								class:lit
+								data-source-line={wire.line}
+								style:left={percentX(wire.to.x)}
+								style:top={percentY(wire.to.y)}
+							></span>
+						{/each}
+					</div>
+				{/if}
 			{/if}
 		</div>
 	</div>
@@ -603,26 +1051,26 @@
 		<span class="nib"></span>
 	</div>
 
-	<!-- Bottom-left mechanical plotter readout -->
 	{#if !compact}
 		<div class="plotter-hud tabular" aria-hidden="true">
-			<span>{hudText}</span>
-			{#if sheetWidth && sheetHeight}
+			<span>{hoverSource ?? hudText}</span>
+			{#if sheetWidth && sheetHeight && hoverSource === undefined}
 				<span>· {sheetWidth}×{sheetHeight}</span>
 			{/if}
 		</div>
 	{/if}
 
-	<!-- Bottom-right 3D orbit hint / reset button while Exploded -->
 	{#if stackExpanded}
-		<div class="orbit-hud tabular">
-			{#if isCustomOrbit}
-				<button type="button" class="orbit-reset" onclick={resetOrbit}>
-					{Math.round(tiltX)}° / {Math.round(spinZ)}° · {t('Reset angle')}
+		<div class="orbit-hud" role="group" aria-label={t('View the layers from')}>
+			{#each VIEWS as view (view.id)}
+				<button
+					type="button"
+					aria-pressed={Math.abs(tiltX - view.tilt) < 0.5 && Math.abs(spinZ - view.spin) < 0.5}
+					onclick={() => setView(view.tilt, view.spin)}
+				>
+					{t(view.label)}
 				</button>
-			{:else}
-				<span class="orbit-hint">{t('Drag to tilt')}</span>
-			{/if}
+			{/each}
 		</div>
 	{/if}
 </div>
@@ -645,6 +1093,11 @@
 		&.compact {
 			min-block-size: 200px;
 			padding: var(--space-3);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
 		}
 
 		/* A phone-width drawing is short; a fixed floor would leave it floating. */
@@ -711,7 +1164,9 @@
 		overflow: visible;
 		cursor: grab;
 		user-select: none;
-		touch-action: none;
+		/* A vertical swipe still scrolls the page on a phone; a sideways drag
+		   turns the stack, and the view buttons cover tilt. */
+		touch-action: pan-y;
 
 		&.orbiting {
 			cursor: grabbing;
@@ -773,8 +1228,10 @@
 		}
 	}
 
-	/* ---------- True 4-Plate Optical Acetate Stack ---------- */
+	/* ---------- The four plates ---------- */
 	.acetate-plate {
+		--z: 0;
+		--lift: 0;
 		position: absolute;
 		inset: 0;
 		border-radius: var(--radius-md);
@@ -789,25 +1246,6 @@
 			border-color 360ms ease,
 			background-color 360ms ease,
 			opacity 240ms ease;
-	}
-
-	.iso-scene.exploded .acetate-plate {
-		opacity: 1;
-		pointer-events: none;
-		border-color: color-mix(in srgb, var(--line-strong) 85%, transparent);
-		background: color-mix(in srgb, var(--bg-raised) 14%, transparent);
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
-			0 20px 34px -18px rgb(0 0 0 / 0.28);
-	}
-
-	/* Real-speed flash pulse directly on the 3D optical plates */
-	.plotter-bed.flashing.exploded .acetate-plate {
-		border-color: var(--mark);
-		background: color-mix(in srgb, var(--mark) 22%, transparent);
-		box-shadow:
-			0 0 0 1px var(--mark),
-			0 22px 38px -14px color-mix(in srgb, var(--mark) 45%, transparent);
 	}
 
 	/* Evenly spaced plates. The gap has to be wide enough that each sheet reads
@@ -827,24 +1265,57 @@
 		}
 	}
 
+	.iso-scene.exploded .acetate-plate {
+		opacity: 1;
+		border-color: color-mix(in srgb, var(--line-strong) 85%, transparent);
+		background: color-mix(in srgb, var(--bg-raised) 14%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent),
+			0 20px 34px -18px rgb(0 0 0 / 0.28);
+		transform: translateZ(calc(var(--plate-gap) * (var(--z) + var(--lift))));
+	}
+
+	.plate-0 {
+		--z: -1.5;
+	}
+
+	.plate-1 {
+		--z: -0.5;
+	}
+
+	.plate-2 {
+		--z: 0.5;
+	}
+
+	.plate-3 {
+		--z: 1.5;
+	}
+
 	.iso-scene.exploded .plate-0 {
-		transform: translateZ(calc(var(--plate-gap) * -1.5));
 		background: color-mix(in srgb, var(--bg-inset) 62%, transparent);
 	}
 
-	.iso-scene.exploded .plate-1 {
-		transform: translateZ(calc(var(--plate-gap) * -0.5));
+	/* The scrubber's current stage lifts its plate; plates the compiler has
+	   not reached yet are only an outline. */
+	.iso-scene.exploded .acetate-plate[data-state='active'] {
+		--lift: 0.3;
+		border-color: var(--accent);
 	}
 
-	.iso-scene.exploded .plate-2 {
-		transform: translateZ(calc(var(--plate-gap) * 0.5));
+	.iso-scene.exploded .acetate-plate[data-state='pending'] {
+		opacity: 0.16;
 	}
 
-	.iso-scene.exploded .plate-3 {
-		transform: translateZ(calc(var(--plate-gap) * 1.5));
+	/* Real-speed flash on the plates */
+	.plotter-bed.flashing.exploded .acetate-plate {
+		border-color: var(--mark);
+		background: color-mix(in srgb, var(--mark) 22%, transparent);
+		box-shadow:
+			0 0 0 1px var(--mark),
+			0 22px 38px -14px color-mix(in srgb, var(--mark) 45%, transparent);
 	}
 
-	/* Measured overlay SVG (Plate 01 footprints & Plate 04 source-map callouts) */
+	/* Overlays share the drawing's view box, so they register with it 1:1. */
 	.overlay-svg {
 		position: absolute;
 		inset: 0;
@@ -853,27 +1324,62 @@
 		display: block;
 		overflow: visible;
 		pointer-events: none;
+
+		&.clipped {
+			overflow: hidden;
+		}
 	}
 
-	.sheet-outline {
-		fill: color-mix(in srgb, var(--accent) 4%, transparent);
-		stroke: color-mix(in srgb, var(--accent) 62%, transparent);
+	/* Quiet on purpose: on a cropped view the sheet's edge can sit on the
+	   plate's own border. The margin inside it is the measured part. */
+	.sheet-edge {
+		fill: none;
+		stroke: color-mix(in srgb, var(--ink-mute) 55%, transparent);
 		stroke-width: 1.5;
-		stroke-dasharray: 6 4;
 		vector-effect: non-scaling-stroke;
 	}
 
-	.footprint-item {
-		transition:
-			opacity var(--dur-fast) var(--ease-precise),
-			filter var(--dur-fast) var(--ease-precise);
+	.sheet-margin {
+		fill: none;
+		stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+		stroke-width: 1;
+		stroke-dasharray: 5 4;
+		vector-effect: non-scaling-stroke;
 	}
 
-	/* Footprints are clearance outlines, not shapes: a filled box on the lowest
-	   plate shows through every plate above it as a muddy block. */
+	.dim-line {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.dim-text,
+	.relation-text {
+		fill: var(--accent);
+		font-family: var(--font-mono);
+		stroke: var(--bg);
+		stroke-width: 3px;
+		paint-order: stroke;
+	}
+
+	.hatch-line {
+		stroke: color-mix(in srgb, var(--ink-mute) 50%, transparent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.keep-out {
+		stroke: color-mix(in srgb, var(--ink-mute) 70%, transparent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+		transition: opacity var(--dur-fast) var(--ease-precise);
+	}
+
+	/* Without evidence these are drawn extents, so they are outlines only. */
 	.footprint-box {
 		fill: none;
-		stroke: color-mix(in srgb, var(--mark) 60%, transparent);
+		stroke: color-mix(in srgb, var(--ink-mute) 60%, transparent);
 		stroke-width: 1;
 		stroke-dasharray: 3 3;
 		vector-effect: non-scaling-stroke;
@@ -881,8 +1387,83 @@
 
 	.anchor-cross {
 		fill: none;
-		stroke: color-mix(in srgb, var(--accent) 68%, transparent);
-		stroke-width: 1.1;
+		stroke: var(--accent);
+		stroke-width: 1.2;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.pin-mark {
+		fill: var(--bg-raised);
+		stroke: var(--accent);
+		stroke-width: 1.5;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.order-badge {
+		fill: var(--accent);
+	}
+
+	.order-text {
+		fill: var(--bg);
+		font-family: var(--font-mono);
+		font-weight: 700;
+	}
+
+	.relation-line {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 1.2;
+		stroke-dasharray: 4 3;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.arrow-head {
+		fill: var(--accent);
+	}
+
+	.cell-line {
+		fill: none;
+		stroke: color-mix(in srgb, var(--line-strong) 70%, transparent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.heat {
+		fill: var(--mark);
+	}
+
+	.ripped {
+		fill: none;
+		stroke: var(--danger, #c0392b);
+		stroke-width: 6;
+		stroke-opacity: 0.35;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.net-lit {
+		fill: none;
+		stroke: var(--mark);
+		stroke-width: 7;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+		filter: drop-shadow(0 0 2px var(--ink));
+	}
+
+	/* A wide transparent stroke along each wire, so a net is easy to point at. */
+	.net-hit {
+		fill: none;
+		stroke: transparent;
+		stroke-width: 12;
+		vector-effect: non-scaling-stroke;
+		pointer-events: stroke;
+		cursor: pointer;
+	}
+
+	.part-lit {
+		fill: color-mix(in srgb, var(--mark) 22%, transparent);
+		stroke: var(--mark);
+		stroke-width: 2;
 		vector-effect: non-scaling-stroke;
 	}
 
@@ -894,8 +1475,8 @@
 			filter var(--dur-fast) var(--ease-precise);
 
 		& rect {
-			fill: color-mix(in srgb, var(--bg-raised) 92%, transparent);
-			stroke: color-mix(in srgb, var(--accent) 70%, transparent);
+			fill: var(--bg-raised);
+			stroke: var(--accent);
 			stroke-width: 1;
 			vector-effect: non-scaling-stroke;
 		}
@@ -903,56 +1484,71 @@
 		& text {
 			fill: var(--accent);
 			font-family: var(--font-mono);
-			font-size: 9px;
 			font-weight: 700;
 			stroke: none;
 		}
+
+		&:hover rect {
+			fill: var(--accent);
+		}
+
+		&:hover text {
+			fill: var(--bg);
+		}
 	}
 
-	/* Plate edge tabs tucked along bottom-left edge so they never collide with symbols */
-	.plate-tag {
+	/* Plate name, on the bottom-left edge where it never covers a part. */
+	.plate-tag,
+	.plate-chip {
 		position: absolute;
 		inset-block-end: 0.45rem;
-		inset-inline-start: 0.55rem;
 		z-index: 4;
 		padding: 0.1rem 0.42rem;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-tag);
 		background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
-		color: var(--ink-mute);
 		font-family: var(--font-mono);
-		font-size: 0.66rem;
-		letter-spacing: 0.03em;
-		text-transform: uppercase;
+		font-size: 0.7rem;
 		pointer-events: none;
 		opacity: 0;
 		transition: opacity 320ms ease;
 	}
 
-	.iso-scene.exploded .plate-tag {
+	.plate-tag {
+		inset-inline-start: 0.55rem;
+		color: var(--ink);
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		text-transform: uppercase;
+	}
+
+	/* What the compiler reports for this plate, on the opposite edge. */
+	.plate-chip {
+		inset-inline-end: 0.6rem;
+		color: var(--ink-mute);
+	}
+
+	.iso-scene.exploded :is(.plate-tag, .plate-chip) {
 		opacity: 1;
 	}
 
-	.sheet-dim {
-		position: absolute;
-		inset-block-end: 0.45rem;
-		inset-inline-end: 0.6rem;
-		z-index: 4;
-		padding: 0.1rem 0.42rem;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-tag);
-		background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
-		color: var(--ink);
-		font-family: var(--font-mono);
-		font-size: 0.66rem;
-		pointer-events: none;
+	/* A narrow rail or a phone has room for the plate names only. */
+	.compact .plate-chip {
+		display: none;
 	}
 
-	/* Synchronized SVG optical projections — aligned 1:1 with canonical-host */
+	@media (max-width: 720px) {
+		.plate-chip {
+			display: none;
+		}
+	}
+
+	/* The plates' drawings, aligned 1:1 with the canonical host. */
 	.layer-svg {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
+		transition: opacity var(--dur-fast) var(--ease-precise);
 
 		& :global(figure) {
 			margin: 0;
@@ -995,7 +1591,7 @@
 		}
 	}
 
-	/* Plate 02: Routed copper & junction dots ONLY (hide component symbols & text) */
+	/* Plate 03: routed copper and junction dots only. */
 	.layer-copper {
 		& :global(.schematic-component),
 		& :global(.schematic-wire-label),
@@ -1003,40 +1599,74 @@
 		& :global(text) {
 			display: none !important;
 		}
+
+		/* Tracing a net: the rest of the copper steps back. */
+		&.net-focus .layer-svg {
+			opacity: 0.25;
+		}
 	}
 
-	/* Plate 03: Component symbols & pins ONLY (hide routed wires, junction dots, labels) */
-	.layer-symbols {
+	/* Plate 04: the parts and their text, in the colours they were drawn in.
+	   The wires and their junction dots live on the route plate. */
+	.layer-ink {
 		& :global(.schematic-wire),
 		& :global(.schematic-trace),
-		& :global(.schematic-node-fill),
-		& :global(.schematic-wire-label),
-		& :global(.schematic-annotation),
 		& :global([data-connection-index]),
-		& :global(text) {
-			display: none !important;
-		}
-	}
-
-	/* Plate 04: Floating labels, math & source-map typography ONLY */
-	.layer-labels {
-		& :global(.schematic-vectors use),
-		& :global(.schematic-vectors path),
-		& :global(.schematic-vectors circle),
-		& :global(.schematic-vectors line),
-		& :global(.schematic-vectors polygon),
-		& :global(.schematic-vectors polyline),
-		& :global(.schematic-vectors rect:not(.schematic-label-bg)) {
+		& :global(.schematic-node-fill:not(.schematic-component *)) {
 			display: none !important;
 		}
 
 		& :global(text) {
-			fill: var(--ink) !important;
 			stroke: var(--bg);
 			stroke-width: 2.5px;
 			paint-order: stroke;
-			font-weight: 600;
 		}
+	}
+
+	/* ---------- Vias ---------- */
+	.via-layer {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		transform-style: preserve-3d;
+		opacity: 0;
+		transition:
+			transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 240ms ease;
+	}
+
+	.iso-scene.exploded .via-layer {
+		transform: translateZ(calc(var(--plate-gap) * 0.5));
+
+		&[data-state='done'] {
+			opacity: 1;
+		}
+	}
+
+	/* Each via stands on the route plate at a wire's end and rises one plate
+	   gap to the pin above it. */
+	.via {
+		position: absolute;
+		inline-size: 1.5px;
+		block-size: var(--plate-gap);
+		margin-inline-start: -0.75px;
+		background: color-mix(in srgb, var(--accent) 55%, transparent);
+		transform-origin: top center;
+		transform: rotateX(90deg);
+		transition:
+			background-color var(--dur-fast) var(--ease-precise),
+			opacity var(--dur-fast) var(--ease-precise);
+
+		&.lit {
+			inline-size: 3px;
+			margin-inline-start: -1.5px;
+			background: var(--mark);
+			box-shadow: 0 0 0 1px var(--ink);
+		}
+	}
+
+	.via-layer.net-focus .via:not(.lit) {
+		opacity: 0.2;
 	}
 
 	/* ---------- Mechanical XY Plotter Carriage ---------- */
@@ -1102,6 +1732,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
+		max-inline-size: calc(100% - 14rem);
 		padding: 0.12rem 0.45rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-tag);
@@ -1109,11 +1740,14 @@
 		color: var(--ink-mute);
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		pointer-events: none;
 	}
 
-	/* A phone-width bed has room for one readout; while exploded, the orbit
-	   control is the one that matters. */
+	/* A phone-width bed has room for one readout; while exploded, the view
+	   buttons are the one that matters. */
 	@media (max-width: 720px) {
 		.plotter-bed.exploded .plotter-hud {
 			display: none;
@@ -1125,38 +1759,41 @@
 		inset-block-end: var(--space-2);
 		inset-inline-end: var(--space-3);
 		z-index: 10;
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-	}
-
-	.orbit-hint {
-		display: inline-block;
-		padding: 0.12rem 0.45rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-tag);
-		background: color-mix(in srgb, var(--bg-raised) 90%, transparent);
-		color: var(--ink-mute);
-		pointer-events: none;
-	}
-
-	.orbit-reset {
-		padding: 0.14rem 0.5rem;
+		display: inline-flex;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-tag);
 		background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
-		color: var(--ink);
-		font: inherit;
-		cursor: pointer;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
 
-		&:hover {
-			border-color: var(--accent);
-			color: var(--accent);
+		& button {
+			min-block-size: 24px;
+			padding: 0.1rem 0.5rem;
+			color: var(--ink-mute);
+			font: inherit;
+			cursor: pointer;
+
+			& + button {
+				border-inline-start: 1px solid var(--line);
+			}
+
+			&:hover {
+				color: var(--ink);
+			}
+
+			&[aria-pressed='true'] {
+				background: var(--mark);
+				color: var(--mark-ink);
+			}
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.iso-rig,
 		.acetate-plate,
+		.via-layer,
+		.via,
+		.layer-svg,
 		.canonical-host :global(.schematic-component),
 		.canonical-host :global([data-node-id]),
 		.layer-svg :global(.schematic-component),

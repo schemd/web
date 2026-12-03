@@ -1,6 +1,8 @@
 /**
- * Shared helpers for The Plotter Sheet's optical 4-plate 3D Explode stack
- * and real-wire signal pulse propagation.
+ * Helpers for the Explode stack's drawing plates and the wire pulse.
+ *
+ * The plates' own geometry (sheet, keep-outs, drafting, congestion, pins)
+ * comes from `plotter-evidence.ts`; what is here works on the rendered SVG.
  */
 
 export interface PlateFootprint {
@@ -22,12 +24,8 @@ export interface PlateCallout {
 
 export interface PlateOverlayGeometry {
 	readonly viewBox: string;
-	readonly sheetBox: {
-		readonly x: number;
-		readonly y: number;
-		readonly width: number;
-		readonly height: number;
-	};
+	/** Schematic units per CSS pixel of the flat drawing, for sizing overlay text. */
+	readonly unit: number;
 	readonly footprints: readonly PlateFootprint[];
 	readonly callouts: readonly PlateCallout[];
 }
@@ -57,9 +55,10 @@ export function projectLayerSvg(rawSvg: string, suffix: string): string {
 }
 
 /**
- * Measure real component footprints and source-line callout positions from a
- * rendered canonical schematic SVG so Plate 01 (obstacle clearance boxes) and
- * Plate 04 (source-map badges) align 1:1 with the actual drawing.
+ * Measure drawn part outlines and source-line callout positions from the
+ * rendered drawing. This is the fallback for a compile that carried no
+ * evidence (the public endpoint): these are drawn extents, not the router's
+ * keep-outs, and the plates say so.
  */
 export function measurePlateOverlays(svgEl: SVGSVGElement): PlateOverlayGeometry | undefined {
 	const rawVb = svgEl.getAttribute('viewBox');
@@ -69,23 +68,11 @@ export function measurePlateOverlays(svgEl: SVGSVGElement): PlateOverlayGeometry
 		.split(/[\s,]+/)
 		.map(Number);
 	if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return undefined;
-	const [vx, vy, vw, vh] = parts as [number, number, number, number];
+	const [, , vw, vh] = parts as [number, number, number, number];
 	if (vw <= 0 || vh <= 0) return undefined;
 
 	const footprints: PlateFootprint[] = [];
 	const callouts: PlateCallout[] = [];
-	let minX = Infinity;
-	let minY = Infinity;
-	let maxX = -Infinity;
-	let maxY = -Infinity;
-
-	const includeBounds = (x: number, y: number, w: number, h: number): void => {
-		if (!Number.isFinite(x) || !Number.isFinite(y) || w <= 0 || h <= 0) return;
-		if (x < minX) minX = x;
-		if (y < minY) minY = y;
-		if (x + w > maxX) maxX = x + w;
-		if (y + h > maxY) maxY = y + h;
-	};
 
 	const parseTranslate = (transform: string | null): { tx: number; ty: number } => {
 		if (!transform) return { tx: 0, ty: 0 };
@@ -142,7 +129,6 @@ export function measurePlateOverlays(svgEl: SVGSVGElement): PlateOverlayGeometry
 		const fw = mapped.w + pad * 2;
 		const fh = mapped.h + pad * 2;
 		footprints.push({ x: fx, y: fy, width: fw, height: fh, cx: tx, cy: ty, line });
-		includeBounds(fx, fy, fw, fh);
 		if (line !== undefined && Number.isFinite(line)) {
 			callouts.push({
 				x: fx + fw + 2,
@@ -153,32 +139,10 @@ export function measurePlateOverlays(svgEl: SVGSVGElement): PlateOverlayGeometry
 		}
 	}
 
-	for (const wire of svgEl.querySelectorAll<SVGPathElement>('path.schematic-trace')) {
-		try {
-			const wb = wire.getBBox();
-			includeBounds(wb.x, wb.y, wb.width, wb.height);
-		} catch {
-			/* ignore unmeasured path */
-		}
-	}
-
-	const margin = Math.max(18, Math.min(vw, vh) * 0.05);
-	const sheetBox =
-		Number.isFinite(minX) && maxX > minX
-			? {
-					x: Math.max(vx + 6, minX - margin),
-					y: Math.max(vy + 6, minY - margin),
-					width: Math.min(vw - 12, maxX - minX + margin * 2),
-					height: Math.min(vh - 12, maxY - minY + margin * 2)
-				}
-			: {
-					x: vx + 16,
-					y: vy + 16,
-					width: Math.max(20, vw - 32),
-					height: Math.max(20, vh - 32)
-				};
-
-	return { viewBox: rawVb, sheetBox, footprints, callouts };
+	/* Layout width, which a 3D transform on an ancestor does not change. */
+	const width = svgEl.clientWidth;
+	const unit = width > 0 ? vw / width : 1;
+	return { viewBox: rawVb, unit, footprints, callouts };
 }
 
 /**

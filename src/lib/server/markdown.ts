@@ -9,7 +9,9 @@
  * in the right rail. Every vector on the docs site is engine output.
  */
 import { Marked } from 'marked';
+import * as core from '@schemd/core';
 import { compileSchematic, parseSchematicFence, SchematicSyntaxError } from '@schemd/core';
+import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
 import { highlightSourceHtml } from '#lib/tokenizer.ts';
 import mathExtension from './math-extension';
 import { schemdFencePattern } from '#lib/schemd-fence.ts';
@@ -30,6 +32,8 @@ export interface DocExample {
 	readonly source: string;
 	readonly sourceHtml: string;
 	readonly svg: string;
+	/** What the compiler did, for the rail's Explode plates. */
+	readonly evidence: PlotterEvidence;
 }
 
 /** Page-level metadata parsed from the `schemd-doc` directive. */
@@ -168,7 +172,8 @@ function extractSchemdFences(
 			title: exampleTitle || fence.title,
 			source,
 			sourceHtml,
-			svg: describedDiagram(compiled)
+			svg: describedDiagram(compiled),
+			evidence: plotterEvidence(core, compiled, fence)
 		});
 		const placeholder = `%%SCHEMD_FENCE_${counter.value}%%`;
 		figures.set(

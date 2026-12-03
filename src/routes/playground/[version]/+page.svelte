@@ -18,6 +18,7 @@
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { COMPILE_LIMITS } from '#lib/compile-contract.ts';
+	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { rasterExportScale } from '#lib/playground-export.ts';
 	import {
 		decodeWorkspaceState,
@@ -227,6 +228,8 @@
 		};
 		sourceMap?: SchematicSourceMap;
 		placements?: readonly { id: string; line: number; resolved: { x: number; y: number } }[];
+		/* Only the in-tab worker reports it; the endpoint fallback does not. */
+		evidence?: PlotterEvidence;
 		ms?: number;
 		error?: { message: string; line: number | undefined };
 	}
@@ -356,6 +359,7 @@
 						sheet,
 						sourceMap: parseSourceMap(record['sourceMap']),
 						placements,
+						...(local?.ok && local.evidence ? { evidence: local.evidence } : {}),
 						ms: Number(record['ms'] ?? 0)
 					};
 					if (isRecord(record['ports'])) {
@@ -1224,16 +1228,18 @@
 
 			{#if selectedPart}
 				<section class="part" aria-labelledby="part-title">
-					<button type="button" class="part-back" onclick={() => (selectedKind = undefined)}
-						>{t('All parts')}</button
-					>
+					<button type="button" class="part-back" onclick={() => (selectedKind = undefined)}>
+						{t('All parts')}
+					</button>
 					<h2 id="part-title"><code>{selectedPart.kind}</code></h2>
 					<div class="part-actions">
 						<button
 							type="button"
 							class="btn btn-solid"
-							onclick={() => insertKind(selectedPart.kind)}>{t('Insert')}</button
+							onclick={() => insertKind(selectedPart.kind)}
 						>
+							{t('Insert')}
+						</button>
 						<a href={href(`/components/${selectedPart.kind}`)}>{t('Datasheet')}</a>
 					</div>
 					<p class="part-heading">{t('Pins')}</p>
@@ -1254,12 +1260,12 @@
 									<dd>
 										{t(option.accepts)}{#if option.values.length > 1}:{/if}
 										{#if option.values.length > 0}
-											<span class="values"
-												>{#each option.values as value, index (value)}<code>{value}</code>{index <
+											<span class="values">
+												{#each option.values as value, index (value)}<code>{value}</code>{index <
 													option.values.length - 1
 														? t(', ')
-														: t('')}{/each}</span
-											>
+														: t('')}{/each}
+											</span>
 										{/if}
 										{#if option.defaultValue !== undefined}
 											<span class="default">{t('Default')} <code>{option.defaultValue}</code></span>
@@ -1280,9 +1286,9 @@
 						<ul>
 							{#each group.kinds as entry (entry.kind)}
 								<li>
-									<button type="button" onclick={() => (selectedKind = entry.kind)}
-										><code>{entry.kind}</code></button
-									>
+									<button type="button" onclick={() => (selectedKind = entry.kind)}>
+										<code>{entry.kind}</code>
+									</button>
 								</li>
 							{/each}
 						</ul>
@@ -1342,10 +1348,10 @@
 				<h2>{t('Colours')}</h2>
 				<p class="colors">
 					{#each data.colors as color (color)}
-						<span class="color-chip"
-							><span class="swatch" style={`background: var(--schematic-color-${color})`}
-							></span><code>#{color}</code></span
-						>
+						<span class="color-chip">
+							<span class="swatch" style={`background: var(--schematic-color-${color})`}
+							></span><code>#{color}</code>
+						</span>
 					{/each}
 				</p>
 				<p class="part-note">
@@ -1508,6 +1514,8 @@
 							svg={result.svg}
 							sheetWidth={result.sheet?.width ?? boundsWidth}
 							sheetHeight={result.sheet?.height ?? boundsHeight}
+							evidence={result.evidence}
+							{source}
 							ms={result.ms}
 						/>
 					{:else}

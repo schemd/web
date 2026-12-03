@@ -105,6 +105,52 @@ test('hero views switch freely and a traced net lights only its own copper', asy
 		.toEqual(['0.14', '1']);
 });
 
+test('Explode draws the compiler record on four plates and isolates a net', async ({ page }) => {
+	failOnClientErrors(page);
+	/* Reduced motion skips the opening pen plot, so nothing animates under the checks. */
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Explode', exact: true }).click();
+
+	await expect(page.locator('.plate-tag')).toHaveText([
+		'01 · Sheet & keep-outs',
+		'02 · Draft',
+		'03 · Route',
+		'04 · Ink'
+	]);
+	/* The hero declares every position on a fixed 840 × 600 fence. */
+	await expect(page.locator('.plate-chip').first()).toHaveText('840×600 · fixed sheet');
+	await expect(page.locator('.plate-chip').nth(1)).toHaveText('11 pinned · 0 relative · 0 drafted');
+	await expect(page.locator('.keep-out')).toHaveCount(11);
+	await expect(page.locator('.net-hit')).toHaveCount(12);
+	await expect(page.locator('.via')).toHaveCount(24);
+
+	/* Net $2 joins R1, N1, U1 and C1 through three wires. */
+	await page.locator('.net-hit[data-net="$2"]').first().dispatchEvent('pointerover');
+	await expect(page.locator('.net-lit')).toHaveCount(3);
+	await expect(page.locator('.part-lit')).toHaveCount(4);
+
+	/* Scrubbing to Draft lifts the draft plate; route and ink are not made yet. */
+	await page
+		.getByRole('group', { name: 'Pipeline stages' })
+		.getByRole('button', { name: '2 · Draft' })
+		.click();
+	await expect(page.locator('.plate-1')).toHaveAttribute('data-state', 'active');
+	await expect(page.locator('.plate-2')).toHaveAttribute('data-state', 'pending');
+
+	const view = (name: string) =>
+		page.getByRole('group', { name: 'View the layers from' }).getByRole('button', { name });
+	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'true');
+	const bed = page.getByRole('application');
+	await bed.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'false');
+	await page.keyboard.press('Home');
+	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'true');
+	await view('Plan').click();
+	await expect(view('Plan')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('version selector preserves the slug and snaps future releases to the documented line', async ({
 	page,
 	request

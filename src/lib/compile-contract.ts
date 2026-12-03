@@ -24,6 +24,7 @@ import type {
 	SchematicLimitOptions,
 	SchematicSourceMap
 } from '@schemd/core';
+import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 
 /** Ceilings the compiler enforces, applied before it is ever reached. */
 export const COMPILE_LIMITS = {
@@ -99,6 +100,12 @@ export interface CompileSuccess {
 	readonly placements: SchematicCompilation['placements'];
 	/** Each part's canonical terminals, by ID, so the editor can offer real ports. */
 	readonly ports: Readonly<Record<string, readonly string[]>>;
+	/**
+	 * The compiler's own record of the sheet, keep-outs, drafting order,
+	 * congestion and pins, which the Explode plates draw. The browser worker
+	 * fills it; the public endpoint leaves it out to keep its payload stable.
+	 */
+	readonly evidence?: PlotterEvidence;
 	readonly ms: number;
 }
 
