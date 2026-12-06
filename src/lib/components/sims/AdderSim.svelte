@@ -230,9 +230,9 @@
 	<div class="result-readout">
 		<div>
 			<span>{t('Σ decimal')}</span>
-			<output data-lab-signal="total" aria-label={t('nine-bit result equals {0}', [total])}
-				>{t(total)}</output
-			>
+			<output data-lab-signal="total" aria-label={t('nine-bit result equals {0}', [total])}>
+				{t(total)}
+			</output>
 		</div>
 		<div>
 			<span>{t('Binary result')}</span>
@@ -240,17 +240,17 @@
 		</div>
 		<div>
 			<span>{t('Carry out')}</span>
-			<output data-lab-signal="carryOut" aria-label={t('carry out equals {0}', [result.carry])}
-				>{t(result.carry)}</output
-			>
+			<output data-lab-signal="carryOut" aria-label={t('carry out equals {0}', [result.carry])}>
+				{t(result.carry)}
+			</output>
 		</div>
 	</div>
 	<div class="signal-health">
 		<span><i class="high"></i>{t(highNetCount)} {t('high paths')}</span>
 		<span><i></i>{t('Low paths muted')}</span>
-		<span class:warning={stuckCarry}
-			>{stuckCarry ? t('carry chain interrupted') : t('propagation nominal')}</span
-		>
+		<span class:warning={stuckCarry}>
+			{stuckCarry ? t('carry chain interrupted') : t('propagation nominal')}
+		</span>
 	</div>
 {/snippet}
 

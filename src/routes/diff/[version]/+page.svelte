@@ -155,20 +155,26 @@
 					type="button"
 					role="tab"
 					aria-selected={compareView === 'side'}
-					onclick={() => (compareView = 'side')}>{t('Side by side')}</button
+					onclick={() => (compareView = 'side')}
 				>
+					{t('Side by side')}
+				</button>
 				<button
 					type="button"
 					role="tab"
 					aria-selected={compareView === 'curtain'}
-					onclick={() => (compareView = 'curtain')}>{t('Curtain')}</button
+					onclick={() => (compareView = 'curtain')}
 				>
+					{t('Curtain')}
+				</button>
 				<button
 					type="button"
 					role="tab"
 					aria-selected={compareView === 'onion'}
-					onclick={() => (compareView = 'onion')}>{t('Onion skin')}</button
+					onclick={() => (compareView = 'onion')}
 				>
+					{t('Onion skin')}
+				</button>
 			</div>
 			<div class="stage-right">
 				{#if compareView === 'curtain'}

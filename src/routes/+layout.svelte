@@ -78,9 +78,9 @@
 
 <header class="ruler-bar">
 	<div class="ruler-inner">
-		<a class="wordmark" href={href('/')} aria-label={t('schemd home')}
-			><span class="reg-glyph" aria-hidden="true">⌖</span><Mark size={24} />{t('schemd')}</a
-		>
+		<a class="wordmark" href={href('/')} aria-label={t('schemd home')}>
+			<span class="reg-glyph" aria-hidden="true">⌖</span><Mark size={24} />{t('schemd')}
+		</a>
 		<span class="coord-chip tabular" aria-hidden="true">
 			({String(cursorX).padStart(3, '0')}, {String(cursorY).padStart(3, '0')})
 		</span>
@@ -143,8 +143,10 @@
 				href="https://github.com/schemd/core"
 				rel="noopener"
 				target="_blank"
-				aria-label={t('schemd on GitHub (opens in a new tab)')}>{t('GitHub')}</a
+				aria-label={t('schemd on GitHub (opens in a new tab)')}
 			>
+				{t('GitHub')}
+			</a>
 		</div>
 	</div>
 </header>

@@ -21,7 +21,10 @@
 	let { entries }: { entries: readonly PaletteEntry[] } = $props();
 
 	let query = $state('');
-	let activeIndex = $state(0);
+	let rawActiveIndex = $state<{ readonly query: string; readonly index: number }>({
+		query: '',
+		index: 0
+	});
 	let input = $state<HTMLInputElement | undefined>();
 	let closeButton = $state<HTMLButtonElement | undefined>();
 	let restoreFocus: HTMLElement | undefined;
@@ -41,10 +44,15 @@
 			.map((scored) => scored.entry);
 	});
 
-	$effect(() => {
-		void results;
-		activeIndex = 0;
-	});
+	const activeIndex = $derived(
+		rawActiveIndex.query === query && rawActiveIndex.index < results.length
+			? rawActiveIndex.index
+			: 0
+	);
+
+	function setActiveIndex(index: number): void {
+		rawActiveIndex = { query, index };
+	}
 
 	$effect(() => {
 		if (ui.paletteOpen) {
@@ -89,10 +97,10 @@
 	function onInputKeydown(event: KeyboardEvent): void {
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
-			activeIndex = Math.min(activeIndex + 1, results.length - 1);
+			setActiveIndex(Math.min(activeIndex + 1, Math.max(0, results.length - 1)));
 		} else if (event.key === 'ArrowUp') {
 			event.preventDefault();
-			activeIndex = Math.max(activeIndex - 1, 0);
+			setActiveIndex(Math.max(0, activeIndex - 1));
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
 			const target = results[activeIndex];
@@ -145,8 +153,10 @@
 					type="button"
 					class="palette-close"
 					onclick={() => (ui.paletteOpen = false)}
-					aria-label={t('Close command palette')}>×</button
+					aria-label={t('Close command palette')}
 				>
+					×
+				</button>
 			</div>
 			<ul id="palette-results" role="listbox" aria-label={t('Search results')}>
 				{#each results as entry, index (entry.href)}
@@ -162,7 +172,7 @@
 								if (index === activeIndex) node.scrollIntoView({ block: 'nearest' });
 							}}
 							onclick={() => activate(entry)}
-							onpointerenter={() => (activeIndex = index)}
+							onpointerenter={() => setActiveIndex(index)}
 						>
 							<span class="entry-title">{t(entry.title)}</span>
 							<span class="entry-hint">{t(entry.hint)}</span>

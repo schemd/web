@@ -57,6 +57,7 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 		bounds: normalized.autoBounds
 			? ('auto' as const)
 			: { width: normalized.width, height: normalized.height },
+		...(normalized.labels ? { labels: normalized.labels } : {}),
 		title: normalized.title,
 		limits: HOST_COMPILER_LIMITS
 	};

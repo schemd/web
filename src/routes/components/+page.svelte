@@ -73,15 +73,19 @@
 					type="button"
 					role="tab"
 					aria-selected={familyFilter === 'all'}
-					onclick={() => (familyFilter = 'all')}>{t('All')}</button
+					onclick={() => (familyFilter = 'all')}
 				>
+					{t('All')}
+				</button>
 				{#each data.families as group (group.family)}
 					<button
 						type="button"
 						role="tab"
 						aria-selected={familyFilter === group.family}
-						onclick={() => (familyFilter = group.family)}>{t(group.label)}</button
+						onclick={() => (familyFilter = group.family)}
 					>
+						{t(group.label)}
+					</button>
 				{/each}
 			</div>
 			<div class="atlas-right">
@@ -93,12 +97,12 @@
 					aria-label={t('Filter component kinds')}
 				/>
 				<div class="mode-tabs" role="group" aria-label={t('Display mode')}>
-					<button type="button" aria-pressed={mode === 'atlas'} onclick={() => (mode = 'atlas')}
-						>{t('Atlas')}</button
-					>
-					<button type="button" aria-pressed={mode === 'table'} onclick={() => (mode = 'table')}
-						>{t('Table')}</button
-					>
+					<button type="button" aria-pressed={mode === 'atlas'} onclick={() => (mode = 'atlas')}>
+						{t('Atlas')}
+					</button>
+					<button type="button" aria-pressed={mode === 'table'} onclick={() => (mode = 'table')}>
+						{t('Table')}
+					</button>
 				</div>
 			</div>
 		</div>
@@ -164,9 +168,9 @@
 		<aside class="drawer" aria-label={t('Component preview')}>
 			<div class="drawer-head">
 				<h3><code>{selected.kind}</code></h3>
-				<button type="button" class="drawer-close" onclick={() => (selectedKind = undefined)}
-					>{t('Close')}</button
-				>
+				<button type="button" class="drawer-close" onclick={() => (selectedKind = undefined)}>
+					{t('Close')}
+				</button>
 			</div>
 			<div class="drawer-glyph">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->

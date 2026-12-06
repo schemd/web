@@ -87,12 +87,20 @@ async function fetchJson(url: string, token?: string): Promise<unknown> {
 }
 
 /**
+ * Preserve authentic Markdown release notes with normalized line endings so
+ * offline SSR matches live GitHub release rendering via `marked`.
+ */
+export function normalizeNotes(body: string | undefined): string | undefined {
+	if (!body) return undefined;
+	const cleaned = body.replace(/\r\n?/g, '\n').trim();
+	return cleaned === '' ? undefined : cleaned;
+}
+
+/**
  * Collapse a GitHub release body into one paragraph.
  *
- * Release bodies carry headings, bullet lists, and trailing changelog links.
- * The changelog page renders one prose block per release, so the markdown
- * scaffolding is stripped and the prose is joined — anything longer than a
- * screen is cut at a sentence boundary rather than mid-word.
+ * Kept for plain-text previews and callers that want a single sentence block
+ * without Markdown formatting.
  */
 export function summarizeNotes(body: string | undefined, limit = 900): string | undefined {
 	if (!body) return undefined;
@@ -126,21 +134,22 @@ async function fetchText(url: string): Promise<string> {
 }
 
 /**
- * Split a Keep-a-Changelog document into `version → prose`.
+ * Split a Keep-a-Changelog document into `version → markdown`.
  *
- * Sections are `## [0.4.0] - 07/26/2026`, each carrying `### Fixed` / `###
- * Added` subheadings. The subheadings are dropped and the entries joined,
- * because the changelog page renders one paragraph per release, not a nested
- * document. An `Unreleased` section names no version and is skipped.
+ * Sections are `## [0.4.0] - 07/26/2026`, preserving `### Fixed` / `### Added`
+ * subheadings, lists, code spans, and links for server-side `marked` rendering.
+ * An `Unreleased` section names no version and is skipped.
  */
 export function parseChangelog(markdown: string): ReadonlyMap<string, string> {
 	const notes = new Map<string, string>();
 	const sections = markdown.split(/^## +/m).slice(1);
 	for (const section of sections) {
-		const heading = section.slice(0, section.indexOf('\n'));
+		const newline = section.indexOf('\n');
+		if (newline === -1) continue;
+		const heading = section.slice(0, newline);
 		const version = /\[?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?/.exec(heading)?.[1];
 		if (!version) continue;
-		const body = summarizeNotes(section.slice(heading.length));
+		const body = normalizeNotes(section.slice(newline + 1));
 		if (body) notes.set(version, body);
 	}
 	return notes;
@@ -165,7 +174,7 @@ export function buildSnapshot(
 		for (const entry of githubReleases) {
 			if (!isRecord(entry)) continue;
 			const tag = asString(entry['tag_name'])?.replace(/^v/, '');
-			const notes = summarizeNotes(asString(entry['body']) ?? undefined);
+			const notes = normalizeNotes(asString(entry['body']) ?? undefined);
 			if (tag && notes) notesByTag.set(tag, notes);
 		}
 	}

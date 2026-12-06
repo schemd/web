@@ -220,15 +220,15 @@
 		<section class="probability-panel" aria-label={t('Live basis-state probability distribution')}>
 			<div class="probability-heading">
 				<span>{t('state vector, Z basis')}</span>
-				<strong
-					>{brokenEntangler
+				<strong>
+					{brokenEntangler
 						? t('separable')
 						: stage >= 2
 							? t('|Φ⁺⟩')
 							: stage === 1
 								? t('|+0⟩')
-								: t('|00⟩')}</strong
-				>
+								: t('|00⟩')}
+				</strong>
 			</div>
 			<svg
 				viewBox="0 0 260 238"
@@ -254,22 +254,22 @@
 						height={barHeight}
 						rx="3"
 					/>
-					<text class="value" x={26 + index * 58} y={Math.max(29, 181 - barHeight)}
-						>{t(Math.round(probability * 100))}%</text
-					>
+					<text class="value" x={26 + index * 58} y={Math.max(29, 181 - barHeight)}>
+						{t(Math.round(probability * 100))}%
+					</text>
 					<text class="basis" x={26 + index * 58} y="211">|{t(basis)}⟩</text>
 				{/each}
 			</svg>
 			<div class="probability-footer">
 				<span><i></i>{t('theoretical amplitude²')}</span>
-				<span
-					>{t('ΣP =')}
+				<span>
+					{t('ΣP =')}
 					{t(
 						Object.values(probabilities)
 							.reduce((sum, value) => sum + value, 0)
 							.toFixed(2)
-					)}</span
-				>
+					)}
+				</span>
 			</div>
 		</section>
 	</div>

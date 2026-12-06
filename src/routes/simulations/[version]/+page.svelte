@@ -155,9 +155,9 @@
 		</div>
 		<div class="tier-filters" role="group" aria-label={t('Filter simulations by complexity tier')}>
 			{#each tiers as option (option)}
-				<button type="button" aria-pressed={tier === option} onclick={() => (tier = option)}
-					>{t(option)}</button
-				>
+				<button type="button" aria-pressed={tier === option} onclick={() => (tier = option)}>
+					{t(option)}
+				</button>
 			{/each}
 		</div>
 	</div>
@@ -218,11 +218,9 @@
 						href={href(`/simulations/${data.version}/${environment.id}`)}
 						onmouseenter={() => ui.audio && playTick(520 + index * 30)}
 					>
-						<span class="init-label"
-							>{isLabComplete(progress, environment.id)
-								? t('Revisit the lab')
-								: t('Open the lab')}</span
-						>
+						<span class="init-label">
+							{isLabComplete(progress, environment.id) ? t('Revisit the lab') : t('Open the lab')}
+						</span>
 					</a>
 				</div>
 			</li>

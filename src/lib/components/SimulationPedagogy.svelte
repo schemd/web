@@ -250,15 +250,20 @@
 
 <section class="learning-loop" aria-labelledby={`prediction-${id}`}>
 	<div class="curriculum-line">
-		<span class="microlabel">{t('Recommended lab')} {t(curriculum.order)} {t('of')} {t(total)}</span
-		>
+		<span class="microlabel">
+			{t('Recommended lab')}
+			{t(curriculum.order)}
+			{t('of')}
+			{t(total)}
+		</span>
 		<p>{t(curriculum.objective)}</p>
 		{#if prerequisites.length > 0}
 			<p class="prerequisites">
 				<span>{t('Builds on:')}</span>
 				{#each prerequisites as prerequisite, index (prerequisite.id)}
-					<a href={href(`/simulations/${version}/${prerequisite.id}`)}>{t(prerequisite.title)}</a
-					>{index < prerequisites.length - 1 ? t(', ') : t('')}
+					<a href={href(`/simulations/${version}/${prerequisite.id}`)}>
+						{t(prerequisite.title)}
+					</a>{index < prerequisites.length - 1 ? t(', ') : t('')}
 				{/each}
 			</p>
 		{:else}
@@ -351,8 +356,9 @@
 				<p class="prerequisite-warning">
 					{t('Recommended first:')}
 					{#each incompletePrerequisites as prerequisite, index (prerequisite.id)}
-						<a href={href(`/simulations/${version}/${prerequisite.id}`)}>{t(prerequisite.title)}</a
-						>{index < incompletePrerequisites.length - 1 ? t(', ') : t('')}
+						<a href={href(`/simulations/${version}/${prerequisite.id}`)}>
+							{t(prerequisite.title)}
+						</a>{index < incompletePrerequisites.length - 1 ? t(', ') : t('')}
 					{/each}{t('. You may continue; this is guidance, not a lock.')}
 				</p>
 			{/if}
@@ -391,9 +397,9 @@
 					<div class="diagnosis-reveal" role="status">
 						<span class="diagnosis-state">{t('Diagnosis attempt recorded. Authored answer:')}</span>
 						<strong>{t(fault)}</strong>
-						<span class="diagnosis-state"
-							>{t('Compare the evidence—not your wording—to decide what you missed.')}</span
-						>
+						<span class="diagnosis-state">
+							{t('Compare the evidence—not your wording—to decide what you missed.')}
+						</span>
 					</div>
 				{:else if expectedAction}
 					<span class="diagnosis-state">

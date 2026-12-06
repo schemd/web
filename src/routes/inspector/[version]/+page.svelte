@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, href } = useLanguage();
+	const { t, href, locale } = useLanguage();
 
 	/**
 	 * Seven stages of one compilation, scrubbable.
@@ -125,8 +125,10 @@
 										{#each line.tokens as token, tokenIndex (tokenIndex)}
 											<span
 												class="tok {token.cls ? `tok-${token.cls}` : ''}"
-												title={t(token.cls ?? 'text')}>{t(token.text)}</span
+												title={t(token.cls ?? 'text')}
 											>
+												{t(token.text)}
+											</span>
 										{/each}
 									</span>
 									<span class="line-kind">{t(line.kind)}</span>
@@ -171,11 +173,11 @@
 					{:else}
 						<table class="grid">
 							<thead>
-								<tr
-									><th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th
-										>{t('Resolved')}</th
-									></tr
-								>
+								<tr>
+									<th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th>
+										{t('Resolved')}
+									</th>
+								</tr>
 							</thead>
 							<tbody>
 								{#each data.placements as placement (placement.id)}
@@ -253,8 +255,9 @@
 								height={data.congestionCell}
 								class="heat-cell"
 								opacity={0.15 + 0.85 * (cell.load / peakLoad)}
-								><title>{t(cell.load)} {t('spans')}</title></rect
 							>
+								<title>{t(cell.load)} {t('spans')}</title>
+							</rect>
 						{/each}
 					</svg>
 
@@ -319,7 +322,7 @@
 					<dl class="tiles">
 						<div>
 							<dt>{t('SVG bytes')}</dt>
-							<dd>{t(data.metrics.svgBytes.toLocaleString('en-US'))}</dd>
+							<dd>{data.metrics.svgBytes.toLocaleString(locale() === 'es' ? 'es-ES' : 'en-US')}</dd>
 						</div>
 						<div>
 							<dt>{t('Components')}</dt>
@@ -331,7 +334,11 @@
 						</div>
 						<div>
 							<dt>{t('Source chars')}</dt>
-							<dd>{t(data.metrics.sourceCharacters.toLocaleString('en-US'))}</dd>
+							<dd>
+								{data.metrics.sourceCharacters.toLocaleString(
+									locale() === 'es' ? 'es-ES' : 'en-US'
+								)}
+							</dd>
 						</div>
 					</dl>
 					<div class="preview sheet-grid trace-on">{@html data.svg}</div>

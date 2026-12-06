@@ -209,13 +209,13 @@
 			{#if deadlocked}
 				<span class="deadlock">{t('⛔ deadlocked in YELLOW — no guard enabled')}</span>
 			{:else}
-				<span class="guard"
-					><LiveMath
+				<span class="guard">
+					<LiveMath
 						id="statechart.guard"
 						label={t('{0} to {1} when {2}', [active.from, active.to, active.event])}
 						values={{ from: active.from, guard: active.event, to: active.to }}
-					/></span
-				>
+					/>
+				</span>
 			{/if}
 		</div>
 	</div>
@@ -244,10 +244,10 @@
 	<div class="current" class:deadlocked aria-live="polite" aria-atomic="true">
 		<span class="microlabel">{t('Active state')}</span>
 		<strong>{t(current)}</strong>
-		<span class="visually-hidden"
-			>{deadlocked ? t('No exit guard is enabled; state machine deadlocked.') : t('')}
-			{autoRunning ? t('Auto-run active.') : t('Auto-run paused.')}</span
-		>
+		<span class="visually-hidden">
+			{deadlocked ? t('No exit guard is enabled; state machine deadlocked.') : t('')}
+			{autoRunning ? t('Auto-run active.') : t('Auto-run paused.')}
+		</span>
 	</div>
 	<div class="residency">
 		<span class="microlabel">{t('State residency')}</span>

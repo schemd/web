@@ -371,28 +371,28 @@
 		<p class="microlabel">{t('Readouts')}</p>
 		<div class="bench-readouts">
 			{#if mode === 'astable'}
-				<span
-					><LiveMath
+				<span>
+					<LiveMath
 						id="timer.readout.f"
 						label={t('frequency {0}', [formatSi(frequency, 'Hz')])}
 						values={{ value: formatSi(frequency, 'Hz') }}
-					/></span
-				>
-				<span
-					><LiveMath
+					/>
+				</span>
+				<span>
+					<LiveMath
 						id="timer.readout.duty"
 						label={t('duty {0} percent', [(duty * 100).toFixed(1)])}
 						values={{ value: (duty * 100).toFixed(1) }}
-					/></span
-				>
+					/>
+				</span>
 			{:else}
-				<span
-					><LiveMath
+				<span>
+					<LiveMath
 						id="timer.readout.pulse"
 						label={t('pulse width {0}', [formatSi(pulseWidth, 's')])}
 						values={{ value: formatSi(pulseWidth, 's') }}
-					/></span
-				>
+					/>
+				</span>
 				<span class:on={oneShot}>{oneShot ? t('HIGH (timing)') : t('idle (LOW)')}</span>
 			{/if}
 			<span class:on={output}>{t('pin 3 output:')} {output ? t('HIGH') : t('LOW')}</span>
@@ -415,16 +415,20 @@
 				role="radio"
 				aria-checked={mode === 'astable'}
 				class="mode"
-				onclick={() => (mode = 'astable')}>{t('Astable')}</button
+				onclick={() => (mode = 'astable')}
 			>
+				{t('Astable')}
+			</button>
 			<button
 				type="button"
 				data-timeline-input
 				role="radio"
 				aria-checked={mode === 'monostable'}
 				class="mode"
-				onclick={() => (mode = 'monostable')}>{t('Monostable')}</button
+				onclick={() => (mode = 'monostable')}
 			>
+				{t('Monostable')}
+			</button>
 		</div>
 		{#if mode === 'monostable'}
 			<button
@@ -432,8 +436,10 @@
 				class="btn btn-solid"
 				data-timeline-input
 				onclick={trigger}
-				disabled={oneShot}>{oneShot ? t('pulse in flight…') : t('trigger one-shot')}</button
+				disabled={oneShot}
 			>
+				{oneShot ? t('pulse in flight…') : t('trigger one-shot')}
+			</button>
 		{/if}
 	</div>
 	<ProbeSelects {nets} bind:a={probeA} bind:b={probeB} />
