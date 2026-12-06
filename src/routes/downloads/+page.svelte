@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t } = useLanguage();
+	const { t, locale } = useLanguage();
 
 	/**
 	 * Live install telemetry.
@@ -19,16 +19,21 @@
 	const stream = liveDownloads();
 	const snapshot = $derived(stream.ready ? stream.current : undefined);
 
-	const clock = new Intl.DateTimeFormat('en-US', {
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-		hour12: false
-	});
-	const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+	const intlLocale = $derived(locale() === 'es' ? 'es-ES' : 'en-US');
+	const clock = $derived(
+		new Intl.DateTimeFormat(intlLocale, {
+			hour: '2-digit',
+			minute: '2-digit',
+			second: '2-digit',
+			hour12: false
+		})
+	);
+	const dayFormat = $derived(
+		new Intl.DateTimeFormat(intlLocale, { month: 'short', day: 'numeric' })
+	);
 
 	function count(value: number): string {
-		return value.toLocaleString('en-US');
+		return value.toLocaleString(intlLocale);
 	}
 
 	function dayLabel(day: string): string {
@@ -209,6 +214,12 @@
 		}
 		50% {
 			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.stream.live .stream-dot {
+			animation: none;
 		}
 	}
 

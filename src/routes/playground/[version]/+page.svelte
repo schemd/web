@@ -1085,7 +1085,7 @@
 			{
 				id: 'toggle-auto-bounds',
 				label: autoBounds ? 'Use fixed sheet bounds' : 'Use auto sheet bounds',
-				detail: 'Measure sheet from the drawing (1.4 bounds="auto")',
+				detail: 'Measure sheet from the drawing (bounds="auto")',
 				run: () => {
 					autoBounds = !autoBounds;
 				}

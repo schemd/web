@@ -19,8 +19,16 @@
 
 	let { data }: PageProps = $props();
 
-	/* ---------- Bi-directional scroll alignment ---------- */
-	let activeSectionId = $state('intro');
+	/* ---------- Bi-directional scroll alignment ----------
+	 * Scope the observed heading to the current `data.doc` instance so a route
+	 * change resets `activeSectionId` synchronously without a cascading `$effect`
+	 * write racing against the rail `{#key}` block (sveltejs/svelte#19371). */
+	let observedSection = $state<
+		{ readonly doc: typeof data.doc; readonly id: string } | undefined
+	>();
+	const activeSectionId = $derived(
+		observedSection?.doc === data.doc ? observedSection.id : 'intro'
+	);
 	let prose = $state<HTMLElement | undefined>();
 	let railOpenMobile = $state(false);
 	let mobileIndexOpen = $state(false);
@@ -42,35 +50,69 @@
 
 	const activeExample = $derived(exampleForSection.get(activeSectionId) ?? data.doc.examples[0]);
 
-	/* ---------- Living notebook rail: inline IDE, geometry grid, 4-plate explode, pulse, copy SVG ---------- */
-	let railEditing = $state(false);
+	/* ---------- Living notebook rail: inline IDE, geometry grid, 4-plate explode, pulse, copy SVG ----------
+	 * Scope per-example edits to `activeExample.id` so switching sections or
+	 * documents drops stale overrides in derivation instead of a second `$effect`. */
+	interface RailOverride {
+		readonly id: string;
+		editing: boolean;
+		exploded: boolean;
+		source: string;
+		svg: string | undefined;
+		evidence: PlotterEvidence | undefined;
+		error: string | undefined;
+		errorLine: number | undefined;
+		ms: number | undefined;
+	}
+	let railOverride = $state<RailOverride | undefined>();
 	let railGeometry = $state(false);
-	let railExploded = $state(false);
 	let railPlotter = $state<PlotterBed | undefined>();
 	let RailCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
-	let railSource = $state('');
-	let railSvg = $state<string | undefined>();
-	let railEvidence = $state<PlotterEvidence | undefined>();
-	let railError = $state<string | undefined>();
-	let railErrorLine = $state<number | undefined>();
-	let railMs = $state<number | undefined>();
 	let railCopied = $state(false);
 	let railGeneration = 0;
 
-	$effect(() => {
-		const example = activeExample;
-		railEditing = false;
-		railExploded = false;
-		railSource = example?.source ?? '';
-		railSvg = undefined;
-		railEvidence = undefined;
-		railError = undefined;
-		railErrorLine = undefined;
-		railMs = undefined;
-	});
+	const currentRail = $derived(
+		activeExample && railOverride?.id === activeExample.id ? railOverride : undefined
+	);
+	const railEditing = $derived(currentRail?.editing ?? false);
+	const railExploded = $derived(currentRail?.exploded ?? false);
+	const railSource = $derived(currentRail?.source ?? activeExample?.source ?? '');
+	const railSvg = $derived(currentRail?.svg);
+	const railEvidence = $derived(currentRail?.evidence);
+	const railError = $derived(currentRail?.error);
+	const railErrorLine = $derived(currentRail?.errorLine);
+	const railMs = $derived(currentRail?.ms);
+
+	function ensureRail(): RailOverride | undefined {
+		if (!activeExample) return undefined;
+		if (railOverride?.id === activeExample.id) return railOverride;
+		railOverride = {
+			id: activeExample.id,
+			editing: false,
+			exploded: false,
+			source: activeExample.source,
+			svg: undefined,
+			evidence: undefined,
+			error: undefined,
+			errorLine: undefined,
+			ms: undefined
+		};
+		return railOverride;
+	}
+
+	function setRailExploded(next: boolean): void {
+		const slot = ensureRail();
+		if (slot) slot.exploded = next;
+	}
+
+	function setRailSource(next: string): void {
+		const slot = ensureRail();
+		if (slot) slot.source = next;
+	}
 
 	$effect(() => {
 		if (!browser || !railEditing || !activeExample) return;
+		const exampleId = activeExample.id;
 		const source = railSource;
 		const title = activeExample.title;
 		const generation = ++railGeneration;
@@ -81,16 +123,16 @@
 				controller.signal
 			);
 			if (generation !== railGeneration || controller.signal.aborted) return;
-			if (!outcome) return;
+			if (!outcome || railOverride?.id !== exampleId) return;
 			if (outcome.ok) {
-				railError = undefined;
-				railErrorLine = undefined;
-				railSvg = outcome.svg;
-				railEvidence = outcome.evidence;
-				railMs = outcome.ms;
+				railOverride.error = undefined;
+				railOverride.errorLine = undefined;
+				railOverride.svg = outcome.svg;
+				railOverride.evidence = outcome.evidence;
+				railOverride.ms = outcome.ms;
 			} else {
-				railErrorLine = outcome.line === undefined ? undefined : outcome.line - 1;
-				railError =
+				railOverride.errorLine = outcome.line === undefined ? undefined : outcome.line - 1;
+				railOverride.error =
 					outcome.line === undefined ? outcome.message : `Line ${outcome.line}: ${outcome.message}`;
 			}
 		}, 24);
@@ -101,7 +143,9 @@
 	});
 
 	function toggleRailEdit(): void {
-		if (!railEditing && browser) {
+		const slot = ensureRail();
+		if (!slot || !activeExample) return;
+		if (!slot.editing && browser) {
 			prefetchCompiler();
 			if (!RailCodeEditor) {
 				void import('#lib/components/CodeEditor.svelte').then((mod) => {
@@ -109,14 +153,14 @@
 				});
 			}
 		}
-		railEditing = !railEditing;
-		if (!railEditing && activeExample) {
-			railSource = activeExample.source;
-			railSvg = undefined;
-			railEvidence = undefined;
-			railError = undefined;
-			railErrorLine = undefined;
-			railMs = undefined;
+		slot.editing = !slot.editing;
+		if (!slot.editing) {
+			slot.source = activeExample.source;
+			slot.svg = undefined;
+			slot.evidence = undefined;
+			slot.error = undefined;
+			slot.errorLine = undefined;
+			slot.ms = undefined;
 		}
 	}
 
@@ -134,15 +178,14 @@
 
 	$effect(() => {
 		/* Re-arm the observer whenever the rendered document changes. */
-		void data.doc;
+		const doc = data.doc;
 		const root = prose;
 		if (!root) return;
 		const headings = Array.from(root.querySelectorAll<HTMLElement>('h2[id]'));
-		activeSectionId = 'intro';
 		const observer = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
-					if (entry.isIntersecting) activeSectionId = entry.target.id;
+					if (entry.isIntersecting) observedSection = { doc, id: entry.target.id };
 				}
 			},
 			{ rootMargin: '-15% 0px -70% 0px' }
@@ -336,7 +379,7 @@
 						<button
 							type="button"
 							aria-pressed={railExploded}
-							onclick={() => (railExploded = !railExploded)}
+							onclick={() => setRailExploded(!railExploded)}
 						>
 							{t('Explode')}
 						</button>
@@ -350,7 +393,7 @@
 					<figure class="rail-figure">
 						<PlotterBed
 							bind:this={railPlotter}
-							bind:exploded={railExploded}
+							bind:exploded={() => railExploded, setRailExploded}
 							grid={railGeometry}
 							compact={true}
 							svg={railSvg ?? activeExample.svg}
@@ -368,7 +411,7 @@
 						<div class="rail-editor-host">
 							{#if RailCodeEditor}
 								<RailCodeEditor
-									bind:value={railSource}
+									bind:value={() => railSource, setRailSource}
 									errorLine={railErrorLine}
 									ariaLabel={t('Edit active example source')}
 									compact={true}

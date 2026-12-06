@@ -18,6 +18,12 @@
 	interface Point {
 		readonly label: string;
 		readonly value: number;
+		readonly note?: string;
+	}
+
+	interface Annotation {
+		readonly label: string;
+		readonly text: string;
 	}
 
 	interface Props {
@@ -28,6 +34,16 @@
 		format?: (value: number) => string;
 		/** Noun for one observation, used in the readout and table header. */
 		unit?: string;
+		/** Header label for the first column of the fallback data table. */
+		axisLabel?: string;
+		/** Idle hint displayed below the plot when no crosshair point is active. */
+		hint?: string;
+		/** Optional vertical milestone callouts matched by point label. */
+		annotations?: readonly Annotation[];
+		/** Optional inclusive `[startIndex, endIndex]` band highlighted in `--mark`. */
+		highlightRange?: readonly [number, number] | null;
+		/** Optional handler fired on click or Enter/Space for the active point. */
+		onselect?: (label: string, index: number) => void;
 		height?: number;
 	}
 
@@ -36,6 +52,11 @@
 		summary,
 		format = (value: number) => value.toLocaleString('en-US'),
 		unit = 'value',
+		axisLabel,
+		hint,
+		annotations = [],
+		highlightRange = null,
+		onselect,
 		height = 220
 	}: Props = $props();
 
@@ -74,6 +95,25 @@
 
 	const end = $derived(laid.at(-1));
 
+	const markers = $derived.by(() => {
+		if (annotations.length === 0 || laid.length === 0) return [];
+		const byLabel = new Map(laid.map((point) => [point.label, point]));
+		return annotations.flatMap((entry) => {
+			const match = byLabel.get(entry.label);
+			return match ? [{ ...entry, x: match.x, y: match.y }] : [];
+		});
+	});
+
+	const band = $derived.by(() => {
+		if (!highlightRange || laid.length < 2) return null;
+		const lo = Math.max(0, Math.min(highlightRange[0], highlightRange[1]));
+		const hi = Math.min(laid.length - 1, Math.max(highlightRange[0], highlightRange[1]));
+		const a = laid[lo];
+		const b = laid[hi];
+		if (!a || !b) return null;
+		return { x: a.x, width: Math.max(2, b.x - a.x) };
+	});
+
 	let active = $state<number | null>(null);
 	const current = $derived(active === null ? null : (laid[active] ?? null));
 
@@ -104,8 +144,16 @@
 		else if (event.key === 'Home') active = 0;
 		else if (event.key === 'End') active = last;
 		else if (event.key === 'Escape') active = null;
-		else return;
+		else if ((event.key === 'Enter' || event.key === ' ') && current && onselect) {
+			onselect(current.label, current.index);
+		} else return;
 		event.preventDefault();
+	}
+
+	function onClick(event: MouseEvent): void {
+		if (!onselect || laid.length === 0) return;
+		locate(event as unknown as PointerEvent);
+		if (active !== null && laid[active]) onselect(laid[active]!.label, active);
 	}
 </script>
 
@@ -128,13 +176,37 @@
 			style={`--plot-height:${height}px`}
 			onpointermove={locate}
 			onpointerleave={() => (active = null)}
+			onclick={onselect ? onClick : undefined}
+			class:selectable={Boolean(onselect)}
 			onkeydown={onKeydown}
 			onblur={() => (active = null)}
 		>
 			{#each ticks as tick (tick)}
 				{@const y = PAD_TOP + plotHeight - (tick / peak) * plotHeight}
 				<line class="grid" x1={PAD_X} x2={WIDTH - PAD_X} y1={y} y2={y} />
-				<text class="axis" x={PAD_X - 8} y={y + 4} text-anchor="end">{t(format(tick))}</text>
+				<text class="axis" x={PAD_X - 8} y={y + 4} text-anchor="end">{format(tick)}</text>
+			{/each}
+
+			{#if band}
+				<rect class="range-band" x={band.x} y={PAD_TOP} width={band.width} height={plotHeight} />
+			{/if}
+
+			{#each markers as marker (marker.label)}
+				<line
+					class="annotation-line"
+					x1={marker.x}
+					x2={marker.x}
+					y1={PAD_TOP}
+					y2={PAD_TOP + plotHeight}
+				/>
+				<text
+					class="annotation-text"
+					x={marker.x}
+					y={PAD_TOP - 6}
+					text-anchor={marker.x > WIDTH - 95 ? 'end' : 'middle'}
+				>
+					{marker.text}
+				</text>
 			{/each}
 
 			<path class="area" d={areaPath} />
@@ -159,20 +231,23 @@
 					y={end.y - 8}
 					text-anchor={end.x > WIDTH - 90 ? 'end' : 'start'}
 				>
-					{t(format(end.value))}
+					{format(end.value)}
 				</text>
-				<text class="axis" x={PAD_X} y={height - 8}>{t(laid[0]!.label)}</text>
-				<text class="axis" x={WIDTH - PAD_X} y={height - 8} text-anchor="end">{t(end.label)}</text>
+				<text class="axis" x={PAD_X} y={height - 8}>{laid[0]!.label}</text>
+				<text class="axis" x={WIDTH - PAD_X} y={height - 8} text-anchor="end">{end.label}</text>
 			{/if}
 		</svg>
 
 		<p class="readout" aria-live="polite">
 			{#if current}
-				<strong>{t(format(current.value))}</strong>
-				<span>{t(unit)}, {t(current.label)}</span>
+				<strong>{format(current.value)}</strong>
+				<span>
+					{t(unit)}, {current.label}{#if current.note}
+						· {current.note}{/if}
+				</span>
 			{:else}
 				<span class="hint">
-					{t('Hover or focus the chart, then use ← → to step through days.')}
+					{hint ? t(hint) : t('Hover or focus the chart, then use ← → to step through days.')}
 				</span>
 			{/if}
 		</p>
@@ -186,11 +261,13 @@
 			<table>
 				<caption class="visually-hidden">{t(summary)}</caption>
 				<thead>
-					<tr><th scope="col">{t('Day')}</th><th scope="col">{t(unit)}</th></tr>
+					<tr>
+						<th scope="col">{axisLabel ? t(axisLabel) : t('Day')}</th><th scope="col">{t(unit)}</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each points as point (point.label)}
-						<tr><th scope="row">{t(point.label)}</th><td>{t(format(point.value))}</td></tr>
+						<tr><th scope="row">{point.label}</th><td>{format(point.value)}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -210,6 +287,29 @@
 			outline: 2px solid var(--accent);
 			outline-offset: 2px;
 		}
+
+		&.selectable {
+			cursor: crosshair;
+		}
+	}
+
+	.range-band {
+		fill: var(--mark);
+		opacity: 0.24;
+	}
+
+	.annotation-line {
+		stroke: var(--ink-faint);
+		stroke-width: 1;
+		stroke-dasharray: 2 3;
+	}
+
+	.annotation-text {
+		fill: var(--ink-mute);
+		font-family: var(--font-sans);
+		font-variant-numeric: tabular-nums;
+		font-size: 9.5px;
+		font-weight: 500;
 	}
 
 	.grid {

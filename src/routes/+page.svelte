@@ -65,7 +65,7 @@
 		stage = index * 100;
 	}
 
-	/* ---------- Live 1.4 drafting presets ---------- */
+	/* ---------- Live drafting presets ---------- */
 	const DRAFTED_RC = `source:VS "5 V" #slate [type=voltage-dc]
 resistor:RS "10 k\\Omega" #amber
 capacitor:CS "100 nF" #cyan [orientation=down]

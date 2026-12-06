@@ -168,7 +168,6 @@
 			block-size: 100%;
 			background: var(--ink);
 			transform-origin: left;
-			box-shadow: 0 0 8px var(--glow);
 			transition: transform var(--dur-kinetic) var(--ease-kinetic);
 		}
 	}

@@ -10,7 +10,6 @@
 	", active": ["simulations"],
 	", as release": ["components"],
 	", Col": ["global"],
-	", commit": ["changelog"],
 	", documentation line": ["global"],
 	", opens the command palette": ["global"],
 	", opens the playground command palette": ["playground"],
@@ -38,7 +37,7 @@
 	"(latest)": ["global"],
 	"(max-width: 860px)": ["playground"],
 	"(prefers-color-scheme: dark)": ["global"],
-	"(prefers-reduced-motion: reduce)": ["global", "playground", "simulations"],
+	"(prefers-reduced-motion: reduce)": ["changelog", "global", "playground", "simulations"],
 	"[data-port-id], [data-wire-source], [data-node-id]": ["simulations"],
 	"[data-timeline-input], .sim-stage [data-node-id] [role=\"button\"]": ["simulations"],
 	"[left=\"a,b\" right=\"y\"]": ["global"],
@@ -84,7 +83,6 @@
 	"{0} KB": ["playground"],
 	"{0} kHz": ["simulations"],
 	"{0} KiB": ["changelog"],
-	"{0} L {1} {2} L {3} {4} Z": ["changelog"],
 	"{0} L{1} {2} L{3} {4} Z": ["global"],
 	"{0} m{1}": ["simulations"],
 	"{0} M{1}": ["simulations"],
@@ -111,6 +109,7 @@
 	"{0} rad/s": ["simulations"],
 	"{0} reference": ["playground"],
 	"{0} relabelled": ["global"],
+	"{0} releases": ["changelog"],
 	"{0} responded {1}": ["global"],
 	"{0} running.": ["simulations"],
 	"{0} s": ["simulations"],
@@ -329,6 +328,7 @@
 	"0x{0} {1}": ["simulations"],
 	"1 · Source": ["home"],
 	"1-bit quantizer, clocked": ["simulations"],
+	"1.0 router": ["changelog"],
 	"1.00 kHz": ["simulations"],
 	"1.00 ms": ["simulations"],
 	"1.000 V p-p": ["simulations"],
@@ -582,7 +582,7 @@
 	"Alice’s state $|\\psi\\rangle$ is parameterised on the Bloch angles. Stepped playback advances the register through entanglement, Bell measurement, and the classically controlled $X^{m_2}/Z^{m_1}$ corrections; hovering any gate reveals its action in Dirac notation.": [
 		"simulations"
 	],
-	"All": ["components", "global", "simulations"],
+	"All": ["changelog", "components", "global", "simulations"],
 	"All four bit strings with equal probability.": ["simulations"],
 	"All labs": ["simulations"],
 	"All nine result bits settle at the same instant.": ["simulations"],
@@ -616,6 +616,7 @@
 	"and:N2_{0} \"A\" at ({1}, {2}) #amber": ["simulations"],
 	"Angle": ["global"],
 	"answers the only question a build asks. The badge below reports this corpus:": ["conformance"],
+	"Any": ["changelog"],
 	"Any hex,": ["playground"],
 	"Any text": ["components", "playground"],
 	"Any text, or empty": ["components", "playground"],
@@ -676,7 +677,7 @@
 	"average of {0} bits": ["simulations"],
 	"Average the bitstream": ["simulations"],
 	"awaiting sample": ["simulations"],
-	"B": ["changelog", "simulations"],
+	"B": ["simulations"],
 	"B register": ["simulations"],
 	"b_{mathrm{fb}}=q_3oplus q_4={0}": ["simulations"],
 	"b_{next} = Q_3 \\oplus Q_4": ["simulations"],
@@ -737,6 +738,7 @@
 	"Builds on": ["simulations"],
 	"Builds on:": ["global"],
 	"bun add @schemd/core": ["home"],
+	"Bus": ["changelog"],
 	"button, input, select, textarea, [role=\"button\"], [role=\"radio\"], [role=\"switch\"]": [
 		"global"
 	],
@@ -744,6 +746,7 @@
 	"Bypass the edit debounce": ["playground"],
 	"BYTE": ["simulations"],
 	"byte + TX shift register": ["simulations"],
+	"Byte-identical": ["changelog"],
 	"C 1 nF – 10 µF": ["simulations"],
 	"C branch OPEN (fault)": ["simulations"],
 	"C_{mathrm{out}}={0},mathrm{mu F}": ["simulations"],
@@ -802,6 +805,7 @@
 	"Charging goes through $R_A + R_B$ but discharging only through $R_B$. As $R_B$ dominates, the two times become more alike, so duty approaches—but never reaches—$50\\%$ in this topology.": [
 		"simulations"
 	],
+	"Chart metric": ["changelog"],
 	"Cheap RC clock (+6 %)": ["simulations"],
 	"Check the stop bit and parity": ["simulations"],
 	"Check your own diagrams": ["conformance"],
@@ -842,6 +846,7 @@
 	"clean audio, carrier {0} dB down": ["simulations"],
 	"clean kickback, P(1) = {0}": ["simulations"],
 	"Cleanliness": ["simulations"],
+	"Clear": ["changelog"],
 	"Click a gate or a qubit to read its action and state.": ["simulations"],
 	"Click a gate or qubit in the drawing to read it here.": ["simulations"],
 	"Click a part or wire in the drawing to read it here.": ["simulations"],
@@ -895,6 +900,7 @@
 	"Commit Cₒᵤₜ and Σ": ["simulations"],
 	"Commit hypothesis and reveal answer": ["global"],
 	"Compare audio with the carrier": ["simulations"],
+	"Compare in diff": ["changelog"],
 	"Compare releases": ["global"],
 	"Compare the evidence—not your wording—to decide what you missed.": ["global"],
 	"Compare the phases": ["simulations"],
@@ -993,10 +999,10 @@
 	"controlled two-qubit operator": ["simulations"],
 	"controlled-phase CP(φ)": ["simulations"],
 	"Cookie": ["global"],
-	"Copied": ["components", "docs", "home", "playground", "simulations"],
+	"Copied": ["changelog", "components", "docs", "home", "playground", "simulations"],
 	"Copies a link that opens this document": ["playground"],
 	"Copies an iframe you can paste into a page": ["playground"],
-	"Copy": ["components", "home"],
+	"Copy": ["changelog", "components", "home"],
 	"Copy bounds, title, and source": ["playground"],
 	"Copy embed code": ["playground"],
 	"Copy fence": ["playground"],
@@ -1010,6 +1016,7 @@
 	"Copy SVG": ["docs"],
 	"COR": ["simulations"],
 	"Core": ["simulations"],
+	"Corpus": ["changelog"],
 	"Corpus / Design rules": ["conformance"],
 	"Corpus usage by family": ["coverage"],
 	"Correct the identified rail": ["simulations"],
@@ -1149,6 +1156,7 @@
 	"Diagram diff": ["diff"],
 	"Diagrams": ["conformance"],
 	"Dial an arbitrary $|\\psi\\rangle$ on the Bloch sphere.": ["simulations"],
+	"Diff": ["changelog"],
 	"DIFF": ["simulations"],
 	"Diffuser": ["simulations"],
 	"diffusion $2|s\\rangle\\langle s|-I$": ["simulations"],
@@ -1195,6 +1203,7 @@
 	"Disturb the threshold network and watch $V_C$. Which missing threshold crossing best explains the output becoming motionless?": [
 		"simulations"
 	],
+	"Doc": ["examples"],
 	"Docs": ["changelog", "global"],
 	"docs · v{0}": ["global"],
 	"docs · v{0} · {1}": ["global"],
@@ -1237,8 +1246,11 @@
 		"simulations"
 	],
 	"Drawing": ["playground"],
+	"Drawing changes": ["changelog"],
 	"Drawing in layers. Arrow keys turn and tilt the stack; Home resets it.": ["global"],
 	"Drawing sheet": ["playground"],
+	"Drawing updates in": ["changelog"],
+	"Drawings changed": ["changelog"],
 	"drive": ["simulations"],
 	"Drive a PWM power stage across CCM, boundary, and discontinuous conduction.": ["simulations"],
 	"Drive and discharge": ["simulations"],
@@ -1338,6 +1350,9 @@
 	"Every line as the tokenizer sees it.": ["inspector"],
 	"Every one of the": ["conformance"],
 	"Every option, pin and variant of": ["components"],
+	"Every published release of @schemd/core with signed footprint deltas, byte-identity compatibility seals, and live compiled specimens. The server returns a deterministic snapshot immediately, then refreshes npm and GitHub in the background.": [
+		"changelog"
+	],
 	"Every schemd documentation example compiled to accessible SVG and openable in the playground — circuits, logic, quantum, and UML.": [
 		"examples"
 	],
@@ -1349,7 +1364,6 @@
 	"Evidence steps complete. Inject the hidden fault and inspect what changes before diagnosing it.": [
 		"global"
 	],
-	"exact UTF-8 bytes reported by the compiler's own metrics": ["changelog"],
 	"Exactly {0}": ["components", "playground"],
 	"Exactly at the setpoint, once it has stopped oscillating.": ["simulations"],
 	"Exactly zero; lock means the waves line up.": ["simulations"],
@@ -1432,7 +1446,9 @@
 	"fidelity unavailable": ["simulations"],
 	"field names one of the": ["simulations"],
 	"Fifty-fifty, because the control was in superposition.": ["simulations"],
+	"files": ["changelog"],
 	"Files": ["changelog"],
+	"Filter and upgrade inspector": ["changelog"],
 	"Filter capacitance": ["simulations"],
 	"Filter component kinds": ["components"],
 	"filter cutoff {0}": ["simulations"],
@@ -1440,6 +1456,7 @@
 	"Filter into the load": ["simulations"],
 	"Filter kind or pin…": ["components"],
 	"Filter playground commands": ["playground"],
+	"Filter releases": ["changelog"],
 	"Filter response: audio at {0}, carrier at {1}, cutoff {2}": ["simulations"],
 	"Filter simulations by complexity tier": ["simulations"],
 	"Filter the carrier": ["simulations"],
@@ -1484,6 +1501,7 @@
 	"Frequency response": ["simulations"],
 	"frequency-domain transfer function": ["simulations"],
 	"Frontier": ["simulations"],
+	"Full notes & compiled specimen": ["changelog"],
 	"gain": ["simulations"],
 	"Gain": ["simulations"],
 	"gain {0}; mu {1}": ["simulations"],
@@ -1569,6 +1587,7 @@
 	"Hover a line to find its wire.": ["home"],
 	"Hover an active operator to inspect its transform": ["simulations"],
 	"Hover or focus the chart, then use ← → to step through days.": ["global"],
+	"Hover, focus, or click a release; use ← → and Enter to jump to its row.": ["changelog"],
 	"How many documented diagrams each design rule fired on, by severity.": ["conformance"],
 	"htmlData{math-slot={0}}{ ext{{1}}}": ["simulations"],
 	"hybrid charge/discharge integrator": ["simulations"],
@@ -1610,6 +1629,7 @@
 		"simulations"
 	],
 	"initial pseudostate": ["simulations"],
+	"Initial release": ["changelog"],
 	"Inject a bit flip, then step the timeline through syndrome, decode, and correct. Click a qubit or gate to read it.": [
 		"simulations"
 	],
@@ -1728,10 +1748,10 @@
 	"Inspect compiler markup": ["playground"],
 	"Inspect the portable fenced source": ["playground"],
 	"Inspection failed unexpectedly.": ["global"],
-	"Inspector": ["global"],
+	"Inspector": ["changelog", "global"],
 	"Inspector document": ["inspector"],
 	"Install": ["changelog"],
-	"Install footprint per release": ["changelog"],
+	"Install size": ["changelog"],
 	"Install telemetry": ["downloads", "global"],
 	"Install telemetry · schemd": ["downloads"],
 	"installed engine": ["changelog"],
@@ -1828,6 +1848,7 @@
 	"Last 7 days": ["downloads"],
 	"last sample off by {0} bit": ["simulations"],
 	"last, |{0}⟩": ["simulations"],
+	"Latest": ["changelog"],
 	"latest install": ["changelog"],
 	"lattice (bounce) diagram of a lossless line": ["simulations"],
 	"Launch a step down a cable and watch the far end answer back.": ["simulations"],
@@ -1873,6 +1894,7 @@
 	"ListItem": ["simulations"],
 	"Literal search in source": ["playground"],
 	"Live basis-state probability distribution": ["simulations"],
+	"Live benchmark workload": ["changelog"],
 	"Live circuit": ["simulations"],
 	"live circuits on three tracks: digital, analog, and quantum. Start at the left of a track; every lab to its right builds on the one it is wired to. Each is compiled from": [
 		"simulations"
@@ -1945,7 +1967,6 @@
 	"lvertpsi_{mathrm{out}} angle=alphalvert0 angle+\betalvert1 anglequad F={0}": ["simulations"],
 	"M {0} {1}": ["simulations"],
 	"M {0} {1} H {2}": ["simulations"],
-	"M {0} {1} L {2} {3}": ["changelog"],
 	"m_1={0}quad m_2={1}": ["simulations"],
 	"M_Zlongrightarrow m_{{0}};{1}": ["simulations"],
 	"m₁ = 0 → identity": ["simulations"],
@@ -1978,6 +1999,7 @@
 	"matched source, one echo, then quiet": ["simulations"],
 	"mathrm{ENOB}={0}; ext{bits}": ["simulations"],
 	"mathrm{OUT}={0}quad @quad f={1}": ["simulations"],
+	"max": ["changelog"],
 	"max-age=31536000; includeSubDomains": ["global"],
 	"Maximal-Length LFSR": ["simulations"],
 	"Mean": ["simulations"],
@@ -1990,7 +2012,7 @@
 	"Measure one qubit and you instantly know the other — not because a signal raced across, but because they were never really two things.": [
 		"simulations"
 	],
-	"Measure sheet from the drawing (1.4 bounds=\"auto\")": ["playground"],
+	"Measure sheet from the drawing (bounds=\"auto\")": ["playground"],
 	"Measure state": ["simulations"],
 	"Measure the control": ["simulations"],
 	"Measure the speed": ["simulations"],
@@ -2007,11 +2029,11 @@
 	"Measuring a qubit destroys its superposition, so the classical trick of \"read it and fix it\" is off the table. The bit-flip code sidesteps this beautifully. Encode $\\alpha|0\\rangle + \\beta|1\\rangle$ as $\\alpha|000\\rangle + \\beta|111\\rangle$ — the amplitudes are untouched, just spread across three qubits. Now measure two **parities**: $s_0 = q_0 \\oplus q_1$ and $s_1 = q_1 \\oplus q_2$. A parity reveals whether two qubits *differ*, never their actual values, so the delicate $\\alpha, \\beta$ survive. Yet the syndrome $(s_0, s_1)$ points straight at the flipped qubit: $10$ means $q_0$, $11$ means $q_1$, $01$ means $q_2$, $00$ means clean. Flip it back and the logical state is exactly restored. This is the whole reason scalable quantum computing is believed possible.": [
 		"simulations"
 	],
+	"median": ["changelog"],
 	"median compile": ["changelog"],
-	"median of 9 passes over an 11-declaration workload, measured live on this server against the installed compiler (v": [
-		"changelog"
-	],
 	"Meet the load": ["simulations"],
+	"min": ["changelog"],
+	"Minor & major": ["changelog"],
 	"Missing learning design for simulation \"{0}\".": ["simulations"],
 	"MIT": ["home"],
 	"MIT licence, ©": ["global"],
@@ -2041,7 +2063,7 @@
 	],
 	"Move the carrier closer to the audio.": ["simulations"],
 	"move the carrier frequency and compare the cleanliness": ["simulations"],
-	"ms": ["changelog", "docs", "home"],
+	"ms": ["docs", "home"],
 	"multiplies |11⟩ by e^(i·{0}°)": ["simulations"],
 	"must be written.": ["components"],
 	"My laboratory": ["simulations"],
@@ -2075,6 +2097,7 @@
 	"Next match": ["global"],
 	"Next step": ["simulations"],
 	"Next,": ["simulations"],
+	"Nine passes from {0} ms to {1} ms, median {2} ms": ["changelog"],
 	"nine-bit result": ["simulations"],
 	"nine-bit result equals {0}": ["simulations"],
 	"no correction needed": ["simulations"],
@@ -2107,6 +2130,7 @@
 	"No simulation component registered for {0}.": ["simulations"],
 	"No simulation release named {0}.": ["simulations"],
 	"No topological change. The two revisions describe the same circuit.": ["diff"],
+	"No-op tag": ["changelog"],
 	"No. The state graph can split into shorter cycles.": ["simulations"],
 	"Node.js 24 or newer, browsers, web workers": ["home"],
 	"Node.js 24+": ["home"],
@@ -2133,6 +2157,7 @@
 	"npm could not be reached, so release figures may be out of date.": ["global"],
 	"Npm dist metadata unavailable in this snapshot.": ["changelog"],
 	"npm i @schemd/core": ["home"],
+	"npm i @schemd/core@{0}": ["changelog"],
 	"npm latest": ["changelog"],
 	"npm publishes counts, not a feed, so this page holds one streaming connection open and the server polls the registry once a minute on behalf of every reader. The counts step rather than tick — npm settles a day hours after it closes — so the header reports when it last looked instead of animating a number that has not moved.": [
 		"downloads"
@@ -2299,6 +2324,7 @@
 	"Peak load {0} · {1} ripped up": ["global"],
 	"peak P(target) ≈ 0.945": ["simulations"],
 	"PEN DOWN": ["global"],
+	"pending": ["changelog"],
 	"per-gate propagation delay": ["simulations"],
 	"period $2^4-1=15$": ["simulations"],
 	"period 2⁴ − 1 = 15": ["simulations"],
@@ -2403,6 +2429,7 @@
 	"power stage off": ["simulations"],
 	"Power-on follows the initial transition into Red.": ["simulations"],
 	"Pr(00)=Pr(11)= frac12": ["simulations"],
+	"Pre-corpus": ["changelog"],
 	"Predict averaged buck-converter output and recognize conduction-mode boundaries.": [
 		"simulations"
 	],
@@ -2475,6 +2502,7 @@
 	"Publication not confirmed": ["changelog"],
 	"Publication unconfirmed": ["changelog"],
 	"Publish date not in the seed": ["changelog"],
+	"Published file count by release": ["changelog"],
 	"Pulse": ["docs", "home", "playground"],
 	"pulse in flight…": ["simulations"],
 	"pulse width {0}": ["simulations"],
@@ -2544,6 +2572,7 @@
 	"RC waveform and frequency-response animation": ["simulations"],
 	"RCLK": ["simulations"],
 	"Read a reflection coefficient from a near-end echo and terminate a line.": ["simulations"],
+	"Read full release notes": ["changelog"],
 	"Read the documentation": ["home"],
 	"Read the syndrome, not the data.": ["simulations"],
 	"Reading": ["simulations"],
@@ -2582,7 +2611,7 @@
 	"register value": ["simulations"],
 	"Registered inverter": ["global"],
 	"registry synced {0}": ["changelog"],
-	"Registry-synced release timeline for @schemd/core: install footprint, file counts, publication dates, and compiler benchmarks measured on this server.": [
+	"Registry-synced release ledger for @schemd/core: compatibility seals, install footprint deltas, compiled specimens, and live compiler benchmarks.": [
 		"changelog"
 	],
 	"registry. Every primitive carries a canonical, compiling example, so coverage is a genuine 100% — and the documentation's": [
@@ -2593,7 +2622,7 @@
 	"Relations": ["inspector"],
 	"Relations lowered to coordinates.": ["inspector"],
 	"relative phase to population": ["simulations"],
-	"Release": ["global"],
+	"Release": ["changelog", "global"],
 	"Release figures are read from npm.": ["global"],
 	"Release history": ["changelog"],
 	"releases recorded.": ["global"],
@@ -2633,7 +2662,8 @@
 	"Review /": ["diff"],
 	"Review a diagram change · schemd v{0}": ["diff"],
 	"Review the completed curriculum": ["global"],
-	"Revision": ["global", "simulations"],
+	"Revision": ["changelog", "global", "simulations"],
+	"Revision ledger": ["changelog"],
 	"revisions": ["diff"],
 	"Revisions": ["diff"],
 	"Revisit the lab": ["simulations"],
@@ -2802,6 +2832,7 @@
 	"shared clock": ["simulations"],
 	"Shared document; save it yourself": ["playground"],
 	"Sheet": ["playground"],
+	"Shipped file count per @schemd/core release.": ["changelog"],
 	"shots": ["simulations"],
 	"Show": ["playground"],
 	"Show compiled example": ["docs"],
@@ -2942,6 +2973,7 @@
 	"Stop-bit drift": ["simulations"],
 	"stopband attenuation": ["simulations"],
 	"Store energy in L": ["simulations"],
+	"Stored SVGs stay byte-identical": ["changelog"],
 	"Strip chart": ["simulations"],
 	"subcircuit lc [l=\"10 \\mu H\" c=\"100 nF\"] { inductor:L \"{{l}}\" at (0, 0) #purple junction:N right-of L by 50 #cyan capacitor:C \"{{c}}\" below N by 50 aligned-x with N #cyan [orientation=down] L.out -> N.node #purple [ortho] N.node -> C.in #cyan [ortho] expose in = L.in expose out = N.node expose gnd = C.out } source:SW \"V_{sw}\" at (90, 160) #blue [type=voltage-pulse] lc:F1 at (260, 160) lc:F2 at (540, 160) [l=\"4.7 \\mu H\" c=\"47 nF\"] port:VF \"V_{f}\" at (820, 160) #emerald ground:GND \"0 V\" at (420, 450) #slate SW.positive -> F1.in #blue [ortho] F1.out -> F2.in #cyan [ortho] F2.out -> VF.in #emerald [ortho] SW.negative -> GND.in #slate [ortho] F1.gnd -> GND.in #slate [ortho] F2.gnd -> GND.in #slate [ortho]": [
 		"templates"
@@ -3009,9 +3041,6 @@
 	"TACH": ["simulations"],
 	"tachometer feedback inverted": ["simulations"],
 	"Tachometer feedback inverted": ["simulations"],
-	"tag identifies the public release after a live refresh; the installed engine version is read independently from its package manifest. Unpublished local builds and cold-start seeds remain explicitly marked as publication-unconfirmed.": [
-		"changelog"
-	],
 	"Target": ["simulations"],
 	"target must address an item in the search space.": ["simulations"],
 	"target prepared in {0}": ["simulations"],
@@ -3115,6 +3144,7 @@
 	"The error $e = \\omega_{set} - \\omega$ drives three paths. **Proportional** $K_pe$ pushes harder the further off you are, but a motor fighting friction needs a steady push, and a P-only loop can only make one by keeping some error: a steady-state offset. **Integral** $K_i\\int e\\,dt$ keeps adding while any error remains, so it removes that offset, at the price of overshoot if it accumulates too eagerly. **Derivative** $K_d\\,\\dot e$ reacts to how fast the error is shrinking and brakes the approach. The driver saturates at its supply, so an integrator that keeps adding while the output is pinned **winds up**; this controller stops integrating then, which is the anti-windup the lab shows.": [
 		"simulations"
 	],
+	"The exact 11-declaration circuit timed across 9 passes on this server (v{0}).": ["changelog"],
 	"The fault is hidden. Work it out from the changed outputs first.": ["simulations"],
 	"The filter cutoff must be positive.": ["global"],
 	"The filter rejects switching ripple, not the PWM average. Changing duty changes the average energy delivered each cycle.": [
@@ -3241,9 +3271,6 @@
 		"simulations"
 	],
 	"The series RC path passes the zero-phase Wien frequency preferentially.": ["simulations"],
-	"The server returns a deterministic snapshot immediately, then refreshes npm and GitHub in the background. npm’s": [
-		"changelog"
-	],
 	"The short warning interval completes the safe cycle.": ["simulations"],
 	"The shunt RC branch makes the positive-feedback factor exactly 1/3 at resonance.": [
 		"simulations"
@@ -3356,6 +3383,7 @@
 	"timing capacitor $C_T$": ["simulations"],
 	"timing capacitor C_T": ["simulations"],
 	"Title": ["playground"],
+	"To": ["changelog"],
 	"to close the loop and sing.": ["simulations"],
 	"Toggle carry-in with an all-ones operand.": ["simulations"],
 	"Toggle line comment": ["playground"],
@@ -3445,16 +3473,20 @@
 	"Unknown fault": ["global"],
 	"Unknown language": ["locale"],
 	"Unknown simulation environment: {0}": ["simulations"],
+	"unpacked": ["changelog"],
 	"Unpacked install footprint by release": ["changelog"],
+	"Unpacked install footprint per @schemd/core release.": ["changelog"],
 	"Unreachable: canonical benchmark fence.": ["changelog"],
 	"Unreachable: canonical fence for {0}.": ["simulations"],
 	"Unreachable: canonical fence.": ["api"],
 	"Unsaved changes": ["playground"],
+	"Upgrade from": ["changelog"],
+	"Upgrade from version": ["changelog"],
+	"Upgrade to version": ["changelog"],
 	"USD": ["home"],
 	"Use auto sheet bounds": ["playground"],
 	"Use fixed sheet bounds": ["playground"],
 	"Use loop gain and phase to predict oscillator startup or decay.": ["simulations"],
-	"v": ["changelog"],
 	"V {0}": ["simulations"],
 	"V_{CC}={0},mathrm V": ["simulations"],
 	"V_{mathrm{in}}; ext{versus};V_{mathrm{out}}": ["simulations"],

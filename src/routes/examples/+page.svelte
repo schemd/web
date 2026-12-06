@@ -54,14 +54,17 @@
 						<span class="card-title">{t(item.title)}</span>
 						<span class="microlabel">{t(item.doc)}</span>
 					</div>
-					<a
-						class="open"
-						href={href(
-							`/playground/${data.latest}?code=${item.code}&w=${item.width}&h=${item.height}&t=${encodeURIComponent(item.title)}`
-						)}
-					>
-						{t('Open')}
-					</a>
+					<div class="card-actions">
+						<a class="doc-link" href={href(`/docs/latest/${item.doc}`)}>{t('Doc')}</a>
+						<a
+							class="open"
+							href={href(
+								`/playground/${data.latest}?code=${item.code}&w=${item.width}&h=${item.height}&t=${encodeURIComponent(item.title)}`
+							)}
+						>
+							{t('Open')}
+						</a>
+					</div>
 				</div>
 			</li>
 		{/each}
@@ -142,11 +145,30 @@
 		}
 	}
 
+	.card-actions {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.doc-link,
 	.open {
 		flex: none;
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
 		font-size: var(--text-2xs);
+	}
+
+	.doc-link {
+		color: var(--ink-mute);
+
+		&:hover {
+			color: var(--ink);
+		}
+	}
+
+	.open {
 		color: var(--ink);
 
 		&:hover {

@@ -185,8 +185,12 @@ const MAX_COMPILER_JS_GZIP = 54 * 1024;
  * keyboard and preset views; the compiler stays in its worker. */
 /* Raised from 235 to 240 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
  * measured 238.45 KiB (+4.45 KiB gzip against the identical 1.5.0 source tree
- * built under Svelte 5.57.2; 4.19 KiB of the rise is `index-client`). */
-const MAX_DOCUMENT_JS_GZIP = 240 * 1024;
+ * built under Svelte 5.57.2; 4.19 KiB of the rise is `index-client`).
+ * Raised from 240 to 245 KiB for the /changelog revision-ledger redesign and
+ * shared TimeSeries milestone/range/select props, measured 242.9 KiB (+4.45 KiB
+ * gzip across route-scoped /changelog JS, shared TimeSeries options, and
+ * derived state replacing cascading $effect resets on /docs). */
+const MAX_DOCUMENT_JS_GZIP = 245 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -281,8 +285,12 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
    pass in the compiler worker). */
 /* Raised from 1,424 to 1,440 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
  * measured 1,434.33 KiB (+11.53 KiB raw against 1,422.8 KiB before the framework
- * upgrade; 11.15 kB of the rise is Svelte's `index-client` runtime chunk). */
-const MAX_CLIENT_OUTPUT = 1_440 * 1024;
+ * upgrade; 11.15 kB of the rise is Svelte's `index-client` runtime chunk).
+ * Raised from 1,440 to 1,460 KiB for the /changelog revision-ledger route JS
+ * and scoped stylesheet, shared TimeSeries annotations/band, and /examples doc
+ * link styles, measured 1,455.9 KiB (+21.6 KiB raw); compiler worker stays in
+ * its separate 54 KiB gzip ceiling. */
+const MAX_CLIENT_OUTPUT = 1_460 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both
