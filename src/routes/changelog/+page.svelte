@@ -1405,6 +1405,12 @@
 
 		& figcaption {
 			color: var(--ink-faint);
+
+			& a {
+				text-decoration: underline;
+				text-decoration-thickness: 1px;
+				text-underline-offset: 0.2em;
+			}
 		}
 	}
 
