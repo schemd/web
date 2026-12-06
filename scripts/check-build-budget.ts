@@ -286,11 +286,12 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /* Raised from 1,424 to 1,440 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
  * measured 1,434.33 KiB (+11.53 KiB raw against 1,422.8 KiB before the framework
  * upgrade; 11.15 kB of the rise is Svelte's `index-client` runtime chunk).
- * Raised from 1,440 to 1,460 KiB for the /changelog revision-ledger route JS
- * and scoped stylesheet, shared TimeSeries annotations/band, and /examples doc
- * link styles, measured 1,455.9 KiB (+21.6 KiB raw); compiler worker stays in
- * its separate 54 KiB gzip ceiling. */
-const MAX_CLIENT_OUTPUT = 1_460 * 1024;
+ * Raised from 1,440 to 1,468 KiB for the /changelog revision-ledger route JS
+ * and scoped stylesheet (including sheet pagination controls and compiled
+ * Markdown `.notes` prose styles), shared TimeSeries annotations/band, and
+ * /examples doc link styles, measured 1,462.8 KiB; compiler worker stays in
+ * its separate 54 KiB gzip ceiling and `marked` runs strictly on the server. */
+const MAX_CLIENT_OUTPUT = 1_468 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

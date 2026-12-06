@@ -194,6 +194,10 @@
 	"±1, duty follows the audio": ["simulations"],
 	"<?xml version=\"1.0\" encoding=\"UTF-8\"?>": ["sitemap.xml"],
 	"<?xml-stylesheet type=\"text/xsl\" href=\"/sitemap.xsl\"?>": ["sitemap.xml"],
+	"<a href=\"{0}\"{1}{2}>{3}</a>": ["global"],
+	"<div class=\"notes-table-scroll\"><table><thead><tr>{0}</tr></thead>{1}</table></div>": [
+		"global"
+	],
 	"<figcaption class=\"microlabel\">compiled by @schemd/core → shown in the rail</figcaption>": [
 		"global"
 	],
@@ -228,6 +232,7 @@
 	"<text x=\"{0}\" y=\"14\" fill=\"#fff\" font-family=\"Verdana,DejaVu Sans,sans-serif\" font-size=\"11\" textLength=\"{1}\" lengthAdjust=\"spacingAndGlyphs\">{2}</text>": [
 		"badge"
 	],
+	"<th scope=\"col\"{0}>{1}</th>": ["global"],
 	"<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">": [
 		"sitemap.xml"
 	],
@@ -2092,7 +2097,7 @@
 	"Nets": ["home", "inspector"],
 	"Nets of the drawing, from": ["home"],
 	"nets, compiled in": ["home"],
-	"Next": ["components", "docs", "global", "simulations"],
+	"Next": ["changelog", "components", "docs", "global", "simulations"],
 	"Next lab:": ["simulations"],
 	"Next match": ["global"],
 	"Next step": ["simulations"],
@@ -2125,6 +2130,7 @@
 	"No playground release named {0}.": ["playground"],
 	"No prerequisite": ["simulations"],
 	"No release named {0}.": ["diff"],
+	"No releases match the active filter and upgrade range.": ["changelog"],
 	"No route to this node": ["global"],
 	"No shared clock: the receiver times every bit from one falling edge.": ["simulations"],
 	"No simulation component registered for {0}.": ["simulations"],
@@ -2292,6 +2298,7 @@
 	"Pages that teach a rule must break it. These diagrams declare the diagnostics they expect, so they never masquerade as defects.": [
 		"conformance"
 	],
+	"Paginate ({0} per sheet)": ["changelog"],
 	"parallel $K_p,\\ K_i/s,\\ K_d s$ paths": ["simulations"],
 	"parallel K_p, K_i/s, K_d·s paths": ["simulations"],
 	"Parity": ["simulations"],
@@ -2461,7 +2468,7 @@
 	"Preview": ["global", "playground"],
 	"Preview {0}": ["components"],
 	"Preview channel": ["playground"],
-	"Previous": ["components", "docs", "simulations"],
+	"Previous": ["changelog", "components", "docs", "simulations"],
 	"Previous lab:": ["simulations"],
 	"Previous match": ["global"],
 	"Previous step": ["simulations"],
@@ -2617,6 +2624,7 @@
 	"registry. Every primitive carries a canonical, compiling example, so coverage is a genuine 100% — and the documentation's": [
 		"coverage"
 	],
+	"rel=\"noopener noreferrer\"": ["global"],
 	"Relate modulator order and oversampling to noise shaping and ENOB.": ["simulations"],
 	"Relate RC charge thresholds to oscillator frequency and duty cycle.": ["simulations"],
 	"Relations": ["inspector"],
@@ -2639,6 +2647,7 @@
 	"Reset (seed noise)": ["simulations"],
 	"reset ⭯": ["simulations"],
 	"Reset execution": ["simulations"],
+	"Reset filters": ["changelog"],
 	"Reset state": ["simulations"],
 	"Reset to first step": ["simulations"],
 	"Resistance": ["simulations"],
@@ -2664,6 +2673,7 @@
 	"Review the completed curriculum": ["global"],
 	"Revision": ["changelog", "global", "simulations"],
 	"Revision ledger": ["changelog"],
+	"Revision pages": ["changelog"],
 	"revisions": ["diff"],
 	"Revisions": ["diff"],
 	"Revisit the lab": ["simulations"],
@@ -2832,15 +2842,18 @@
 	"shared clock": ["simulations"],
 	"Shared document; save it yourself": ["playground"],
 	"Sheet": ["playground"],
+	"Sheet {0} of {1}": ["changelog"],
 	"Shipped file count per @schemd/core release.": ["changelog"],
 	"shots": ["simulations"],
 	"Show": ["playground"],
+	"Show all ({0})": ["changelog"],
 	"Show compiled example": ["docs"],
 	"Show contents": ["docs"],
 	"Show Markdown fence": ["playground"],
 	"Show raw SVG": ["playground"],
 	"Show rendered preview": ["playground"],
 	"Show that an eigenstate target moves a controlled phase onto the control.": ["simulations"],
+	"Showing {0}–{1} of {2}": ["changelog"],
 	"shunt capacitor $C$": ["simulations"],
 	"shunt capacitor C": ["simulations"],
 	"Side": ["components"],

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import { goto } from '$app/navigation';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
@@ -7,7 +8,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import type { PageProps } from './$types';
-	import type { CorpusStatus, EnrichedRelease } from './+page.server';
+	import type { CorpusStatus, FilterMode, ReleaseIndexItem } from './+page.server';
 
 	let { data }: PageProps = $props();
 
@@ -41,21 +42,14 @@
 		return value.toLocaleString(intlLocale);
 	}
 
-	/* ---------- Interactive filters, range inspector & chart state ---------- */
+	/* ---------- Interactive chart & clipboard state ---------- */
 	type ChartMetric = 'size' | 'files';
-	type FilterMode = 'all' | 'minor' | 'changed';
 
 	let metric = $state<ChartMetric>('size');
-	let filter = $state<FilterMode>('all');
-	let fromVersion = $state<string | undefined>(undefined);
-	let toVersion = $state<string | undefined>(undefined);
 	let highlighted = $state<string | null>(null);
 	let copiedCmd = $state(false);
 
-	const selectedFrom = $derived(fromVersion ?? data.initialFrom);
-	const selectedTo = $derived(toVersion ?? data.initialTo);
-
-	const chronological = $derived([...data.releases].reverse());
+	const chronological = $derived([...data.index].reverse());
 
 	const chartPoints = $derived.by(() => {
 		if (metric === 'size') {
@@ -84,7 +78,7 @@
 	});
 
 	const cliffAnnotations = $derived.by(() => {
-		const v14 = data.releases.find((release) => release.version === '1.4.0');
+		const v14 = data.index.find((release) => release.version === '1.4.0');
 		let v14Text = 'v1.4';
 		if (
 			metric === 'size' &&
@@ -101,85 +95,82 @@
 		];
 	});
 
-	/* ---------- Upgrade Range Inspector (From vX -> To vY) ---------- */
-	const upgradeRange = $derived.by(() => {
-		if (!selectedFrom || !selectedTo || selectedFrom === selectedTo) return null;
-		const a = chronological.findIndex((release) => release.version === selectedFrom);
-		const b = chronological.findIndex((release) => release.version === selectedTo);
-		if (a < 0 || b < 0) return null;
-		const lo = Math.min(a, b);
-		const hi = Math.max(a, b);
-		const older = chronological[lo]!;
-		const newer = chronological[hi]!;
-		const span = chronological.slice(lo + 1, hi + 1);
-		const drawingChanges = span.filter((release) => release.corpus === 'changed');
-		const sizeDelta =
-			older.unpackedSize !== undefined && newer.unpackedSize !== undefined
-				? newer.unpackedSize - older.unpackedSize
-				: undefined;
-		const fileDelta =
-			older.fileCount !== undefined && newer.fileCount !== undefined
-				? newer.fileCount - older.fileCount
-				: undefined;
-		return {
-			from: older.version,
-			to: newer.version,
-			count: span.length,
-			versions: new Set(chronological.slice(lo, hi + 1).map((release) => release.version)),
-			drawingChanges,
-			sizeDelta,
-			fileDelta
-		};
-	});
-
 	const highlightRange = $derived.by<readonly [number, number] | null>(() => {
-		if (!upgradeRange) return null;
-		const start = chartPoints.findIndex((point) => point.version === upgradeRange.from);
-		const end = chartPoints.findIndex((point) => point.version === upgradeRange.to);
+		if (!data.upgradeRange) return null;
+		const start = chartPoints.findIndex((point) => point.version === data.upgradeRange!.from);
+		const end = chartPoints.findIndex((point) => point.version === data.upgradeRange!.to);
 		if (start < 0 || end < 0) return null;
 		return [start, end];
 	});
 
-	const counts = $derived({
-		all: data.releases.length,
-		minor: data.releases.filter((release) => release.kind === 'major' || release.kind === 'minor')
-			.length,
-		changed: data.releases.filter((release) => release.corpus === 'changed').length
-	});
-
-	const visibleReleases = $derived(
-		data.releases.filter((release) => {
-			if (upgradeRange && !upgradeRange.versions.has(release.version)) return false;
-			if (filter === 'minor') return release.kind === 'major' || release.kind === 'minor';
-			if (filter === 'changed') return release.corpus === 'changed';
-			return true;
-		})
-	);
-
-	function jumpToRelease(label: string): void {
-		const version = label.replace(/^v/, '');
-		if (filter !== 'all' && !visibleReleases.some((release) => release.version === version)) {
-			filter = 'all';
-		}
-		if (upgradeRange && !upgradeRange.versions.has(version)) {
-			fromVersion = '';
-			toVersion = '';
-		}
-		highlighted = version;
-		if (!browser) return;
-		queueMicrotask(() => {
-			const row = document.getElementById(`rev-${version}`);
-			if (!row) return;
-			const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-			row.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-			const details = row.querySelector<HTMLDetailsElement>('details.rev-details');
-			if (details) details.open = true;
-		});
+	/* ---------- URL builder for filter, upgrade range & pagination ---------- */
+	interface LedgerParams {
+		readonly filter?: FilterMode;
+		readonly from?: string;
+		readonly to?: string;
+		readonly page?: number | 'all';
 	}
 
-	function clearRange(): void {
-		fromVersion = '';
-		toVersion = '';
+	function ledgerHref(overrides: LedgerParams): string {
+		const nextFilter = overrides.filter ?? data.filter;
+		const nextFrom = overrides.from ?? data.selectedFrom;
+		const nextTo = overrides.to ?? data.selectedTo;
+		const nextPage = overrides.page ?? (data.pagination.showAll ? 'all' : data.pagination.page);
+		const pairs: string[] = [];
+		if (nextFilter !== 'all') pairs.push(`filter=${encodeURIComponent(nextFilter)}`);
+		if (nextFrom) pairs.push(`from=${encodeURIComponent(nextFrom)}`);
+		if (nextTo) pairs.push(`to=${encodeURIComponent(nextTo)}`);
+		if (nextPage === 'all') pairs.push('page=all');
+		else if (nextPage > 1) pairs.push(`page=${nextPage}`);
+		const query = pairs.join('&');
+		return href(query ? `/changelog?${query}` : '/changelog');
+	}
+
+	function revealRow(version: string): void {
+		if (!browser) return;
+		const row = document.getElementById(`rev-${version}`);
+		if (!row) return;
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		row.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+		const details = row.querySelector<HTMLDetailsElement>('details.rev-details');
+		if (details) details.open = true;
+	}
+
+	async function jumpToRelease(label: string): Promise<void> {
+		const version = label.replace(/^v/, '');
+		highlighted = version;
+		if (!browser) return;
+		if (data.pageReleases.some((release) => release.version === version)) {
+			queueMicrotask(() => revealRow(version));
+			return;
+		}
+		const targetIndex = data.index.findIndex((release) => release.version === version);
+		if (targetIndex < 0) return;
+		const targetPage = data.pagination.showAll
+			? 'all'
+			: Math.floor(targetIndex / data.pagination.pageSize) + 1;
+		await goto(
+			ledgerHref({
+				filter: 'all',
+				from: '',
+				to: '',
+				page: targetPage
+			}),
+			{ reset: false }
+		);
+		queueMicrotask(() => revealRow(version));
+	}
+
+	async function updateRange(nextFrom: string, nextTo: string): Promise<void> {
+		if (!browser) return;
+		await goto(
+			ledgerHref({
+				from: nextFrom,
+				to: nextTo,
+				page: data.pagination.showAll ? 'all' : 1
+			}),
+			{ reset: false }
+		);
 	}
 
 	async function copyInstall(version: string): Promise<void> {
@@ -201,7 +192,7 @@
 		return t('Pre-corpus');
 	}
 
-	function formatDate(release: EnrichedRelease): string {
+	function formatDate(release: ReleaseIndexItem): string {
 		if (release.publishedAt.startsWith('1970')) {
 			return release.released ? t('Publish date not in the seed') : t('Publication not confirmed');
 		}
@@ -209,13 +200,13 @@
 	}
 
 	const taggedRelease = $derived(
-		data.releases.find((release) => release.version === data.latest && release.released)
+		data.index.find((release) => release.version === data.latest && release.released)
 	);
 
 	const stats = $derived([
 		{ label: data.live ? t('npm latest') : t('seed default'), value: `v${data.latest}` },
 		{ label: t('installed engine'), value: `v${data.benchmark.version}` },
-		{ label: t('releases tracked'), value: formatCount(data.releases.length) },
+		{ label: t('releases tracked'), value: formatCount(data.index.length) },
 		{ label: t('median compile'), value: `${data.benchmark.medianMs} ms` },
 		{ label: t('workload output'), value: `${formatCount(data.benchmark.svgBytes)} B` },
 		{
@@ -375,35 +366,41 @@
 
 	<section class="controls plate" aria-label={t('Filter and upgrade inspector')}>
 		<div class="controls-row">
-			<div class="segmented" role="group" aria-label={t('Filter releases')}>
-				<button type="button" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>
-					{t('All')} ({counts.all})
-				</button>
-				<button type="button" aria-pressed={filter === 'minor'} onclick={() => (filter = 'minor')}>
-					{t('Minor & major')} ({counts.minor})
-				</button>
-				<button
-					type="button"
-					aria-pressed={filter === 'changed'}
-					onclick={() => (filter = 'changed')}
+			<nav class="segmented" aria-label={t('Filter releases')} data-sveltekit-reset="false">
+				<a
+					href={ledgerHref({ filter: 'all', page: 1 })}
+					aria-current={data.filter === 'all' ? 'true' : undefined}
 				>
-					{t('Drawing changes')} ({counts.changed})
-				</button>
-			</div>
+					{t('All')} ({data.counts.all})
+				</a>
+				<a
+					href={ledgerHref({ filter: 'minor', page: 1 })}
+					aria-current={data.filter === 'minor' ? 'true' : undefined}
+				>
+					{t('Minor & major')} ({data.counts.minor})
+				</a>
+				<a
+					href={ledgerHref({ filter: 'changed', page: 1 })}
+					aria-current={data.filter === 'changed' ? 'true' : undefined}
+				>
+					{t('Drawing changes')} ({data.counts.changed})
+				</a>
+			</nav>
 
 			<div class="range-pickers">
 				<label class="picker">
 					<span class="microlabel">{t('Upgrade from')}</span>
 					<select
 						aria-label={t('Upgrade from version')}
-						value={selectedFrom}
+						value={data.selectedFrom}
 						onchange={(event) => {
-							fromVersion = event.currentTarget.value;
-							if (!selectedTo && fromVersion) toVersion = data.latest;
+							const nextFrom = event.currentTarget.value;
+							const nextTo = !data.selectedTo && nextFrom ? data.latest : data.selectedTo;
+							void updateRange(nextFrom, nextTo);
 						}}
 					>
 						<option value="">{t('Any')}</option>
-						{#each data.releases as release (release.version)}
+						{#each data.index as release (release.version)}
 							<option value={release.version}>v{release.version}</option>
 						{/each}
 					</select>
@@ -413,66 +410,74 @@
 					<span class="microlabel">{t('To')}</span>
 					<select
 						aria-label={t('Upgrade to version')}
-						value={selectedTo}
+						value={data.selectedTo}
 						onchange={(event) => {
-							toVersion = event.currentTarget.value;
+							void updateRange(data.selectedFrom, event.currentTarget.value);
 						}}
 					>
 						<option value="">{t('Latest')}</option>
-						{#each data.releases as release (release.version)}
+						{#each data.index as release (release.version)}
 							<option value={release.version}>v{release.version}</option>
 						{/each}
 					</select>
 				</label>
-				{#if upgradeRange}
-					<button type="button" class="clear-btn" onclick={clearRange}>{t('Clear')}</button>
+				{#if data.selectedFrom || data.selectedTo}
+					<a
+						class="clear-btn"
+						href={ledgerHref({ from: '', to: '', page: 1 })}
+						data-sveltekit-reset="false"
+					>
+						{t('Clear')}
+					</a>
 				{/if}
 			</div>
 		</div>
 
-		{#if upgradeRange}
+		{#if data.upgradeRange}
 			<div class="range-summary" role="status" aria-live="polite">
 				<div class="range-facts">
-					<strong>v{upgradeRange.from} → v{upgradeRange.to}</strong>
+					<strong>v{data.upgradeRange.from} → v{data.upgradeRange.to}</strong>
 					<span class="tabular">
-						{t('{0} releases', [String(upgradeRange.count)])}
+						{t('{0} releases', [String(data.upgradeRange.count)])}
 					</span>
-					{#if formatSignedBytes(upgradeRange.sizeDelta)}
+					{#if formatSignedBytes(data.upgradeRange.sizeDelta)}
 						<span
 							class="delta-chip"
-							class:shrink={(upgradeRange.sizeDelta ?? 0) < 0}
-							class:grow={(upgradeRange.sizeDelta ?? 0) > 0}
+							class:shrink={(data.upgradeRange.sizeDelta ?? 0) < 0}
+							class:grow={(data.upgradeRange.sizeDelta ?? 0) > 0}
 						>
-							{formatSignedBytes(upgradeRange.sizeDelta)}
+							{formatSignedBytes(data.upgradeRange.sizeDelta)}
 						</span>
 					{/if}
-					{#if formatSignedCount(upgradeRange.fileDelta)}
+					{#if formatSignedCount(data.upgradeRange.fileDelta)}
 						<span class="delta-chip">
-							{formatSignedCount(upgradeRange.fileDelta)}
+							{formatSignedCount(data.upgradeRange.fileDelta)}
 							{t('files')}
 						</span>
 					{/if}
-					{#if upgradeRange.drawingChanges.length === 0}
+					{#if data.upgradeRange.drawingChanges.length === 0}
 						<span class="seal seal-identical">{t('Stored SVGs stay byte-identical')}</span>
 					{:else}
 						<span class="seal seal-changed">
 							{t('Drawing updates in')}
-							{upgradeRange.drawingChanges.map((item) => `v${item.version}`).join(', ')}
+							{data.upgradeRange.drawingChanges.map((version) => `v${version}`).join(', ')}
 						</span>
 					{/if}
 				</div>
 				<div class="range-actions">
-					<button type="button" class="cmd-btn" onclick={() => copyInstall(upgradeRange.to)}>
-						<code>npm i @schemd/core@{upgradeRange.to}</code>
+					<button type="button" class="cmd-btn" onclick={() => copyInstall(data.upgradeRange!.to)}>
+						<code>npm i @schemd/core@{data.upgradeRange.to}</code>
 						<span>{copiedCmd ? t('Copied') : t('Copy')}</span>
 					</button>
-					<a class="diff-link" href={href(`/diff/${upgradeRange.to}`)}>{t('Compare in diff')}</a>
+					<a class="diff-link" href={href(`/diff/${data.upgradeRange.to}`)}>
+						{t('Compare in diff')}
+					</a>
 				</div>
 			</div>
 		{/if}
 	</section>
 
-	<section class="ledger plate" aria-label={t('Release history')}>
+	<section id="revision-ledger" class="ledger plate" aria-label={t('Release history')}>
 		<div class="ledger-head microlabel" aria-hidden="true">
 			<span>{t('Bus')}</span>
 			<span>{t('Revision')}</span>
@@ -481,125 +486,211 @@
 			<span class="num">{t('Files')}</span>
 		</div>
 
-		<ol class="timeline">
-			{#each visibleReleases as release (release.version)}
-				{@const sizeDeltaText = formatSignedBytes(release.sizeDelta)}
-				{@const fileDeltaText = formatSignedCount(release.fileDelta)}
-				<li
-					id={`rev-${release.version}`}
-					class="milestone"
-					class:is-latest={release.version === data.latest}
-					class:is-patch={release.kind === 'patch' || release.kind === 'noop'}
-					class:is-major={release.kind === 'major'}
-					class:is-highlighted={highlighted === release.version}
-				>
-					<div class="bus-cell" aria-hidden="true">
-						<span class="bus-node"></span>
-					</div>
-
-					<div class="rev-content">
-						<div class="rev-grid">
-							<div class="rev-id">
-								<h2>
-									<a
-										class="rev-anchor"
-										href={`#rev-${release.version}`}
-										onclick={() => (highlighted = release.version)}
-									>
-										v{release.version}
-									</a>
-									{#if release.version === data.latest}
-										<span class="latest-tag">
-											{data.live ? t('npm latest') : t('seed default')}
-										</span>
-									{/if}
-									{#if !release.released}
-										<span class="latest-tag unconfirmed">{t('Publication unconfirmed')}</span>
-									{/if}
-								</h2>
-								<p class="rev-meta microlabel">
-									{formatDate(release)}
-									{#if release.gitHead}
-										· <code>{release.gitHead}</code>
-									{/if}
-								</p>
-							</div>
-
-							<div class="rev-seal">
-								<span class={`seal seal-${release.corpus}`}>{corpusLabel(release.corpus)}</span>
-							</div>
-
-							<div class="rev-metric num">
-								<span class="readout">{formatBytes(release.unpackedSize)}</span>
-								{#if sizeDeltaText}
-									<span
-										class="delta"
-										class:shrink={(release.sizeDelta ?? 0) < 0}
-										class:grow={(release.sizeDelta ?? 0) > 0}
-									>
-										{sizeDeltaText}
-									</span>
-								{/if}
-							</div>
-
-							<div class="rev-metric num">
-								<span class="readout">{release.fileCount ?? '—'}</span>
-								{#if fileDeltaText}
-									<span class="delta">{fileDeltaText}</span>
-								{/if}
-							</div>
+		{#if data.pageReleases.length > 0}
+			<ol
+				class="timeline"
+				class:has-prev-page={!data.pagination.showAll && data.pagination.page > 1}
+				class:has-next-page={!data.pagination.showAll &&
+					data.pagination.page < data.pagination.totalPages}
+			>
+				{#each data.pageReleases as release (release.version)}
+					{@const sizeDeltaText = formatSignedBytes(release.sizeDelta)}
+					{@const fileDeltaText = formatSignedCount(release.fileDelta)}
+					<li
+						id={`rev-${release.version}`}
+						class="milestone"
+						class:is-latest={release.version === data.latest}
+						class:is-patch={release.kind === 'patch' || release.kind === 'noop'}
+						class:is-major={release.kind === 'major'}
+						class:is-highlighted={highlighted === release.version}
+					>
+						<div class="bus-cell" aria-hidden="true">
+							<span class="bus-node"></span>
 						</div>
 
-						{#if release.lead}
-							<p class="rev-lead">{release.lead}</p>
-						{/if}
+						<div class="rev-content">
+							<div class="rev-grid">
+								<div class="rev-id">
+									<h2>
+										<a
+											class="rev-anchor"
+											href={`#rev-${release.version}`}
+											onclick={() => (highlighted = release.version)}
+										>
+											v{release.version}
+										</a>
+										{#if release.version === data.latest}
+											<span class="latest-tag">
+												{data.live ? t('npm latest') : t('seed default')}
+											</span>
+										{/if}
+										{#if !release.released}
+											<span class="latest-tag unconfirmed">{t('Publication unconfirmed')}</span>
+										{/if}
+									</h2>
+									<p class="rev-meta microlabel">
+										{formatDate(release)}
+										{#if release.gitHead}
+											· <code>{release.gitHead}</code>
+										{/if}
+									</p>
+								</div>
 
-						{#if release.hasMoreNotes || release.specimen}
-							<details class="rev-details" open={release.version === data.latest}>
-								<summary class="microlabel">
-									{release.specimen
-										? t('Full notes & compiled specimen')
-										: t('Read full release notes')}
-								</summary>
-								<div class="rev-expanded" class:has-specimen={Boolean(release.specimen)}>
-									{#if release.notes}
-										<p class="notes">{release.notes}</p>
-									{/if}
-									{#if release.specimen}
-										<figure class="specimen">
-											<div
-												class="specimen-svg schemd-frame"
-												style={`aspect-ratio: ${release.specimen.width} / ${release.specimen.height}`}
-											>
-												<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted server-compiled SVG -->
-												{@html release.specimen.svg}
-											</div>
-											<figcaption class="microlabel">
-												{release.specimen.title} ·
-												<a href={href(`/docs/${release.line}/${release.specimen.doc}`)}>
-													docs/{release.line}/{release.specimen.doc}
-												</a>
-											</figcaption>
-										</figure>
+								<div class="rev-seal">
+									<span class={`seal seal-${release.corpus}`}>{corpusLabel(release.corpus)}</span>
+								</div>
+
+								<div class="rev-metric num">
+									<span class="readout">{formatBytes(release.unpackedSize)}</span>
+									{#if sizeDeltaText}
+										<span
+											class="delta"
+											class:shrink={(release.sizeDelta ?? 0) < 0}
+											class:grow={(release.sizeDelta ?? 0) > 0}
+										>
+											{sizeDeltaText}
+										</span>
 									{/if}
 								</div>
-							</details>
-						{/if}
 
-						<nav
-							class="milestone-links"
-							aria-label={t('Version {0} destinations', [release.version])}
-						>
-							<a href={href(`/docs/${release.version}/overview`)}>{t('Docs')}</a>
-							<a href={href(`/diff/${release.version}`)}>{t('Diff')}</a>
-							<a href={href(`/inspector/${release.version}`)}>{t('Inspector')}</a>
-							<a href={href(`/playground/${release.version}`)}>{t('Playground')}</a>
-							<a href={href(`/simulations/${release.version}`)}>{t('Labs')}</a>
-						</nav>
-					</div>
-				</li>
-			{/each}
-		</ol>
+								<div class="rev-metric num">
+									<span class="readout">{release.fileCount ?? '—'}</span>
+									{#if fileDeltaText}
+										<span class="delta">{fileDeltaText}</span>
+									{/if}
+								</div>
+							</div>
+
+							{#if release.lead}
+								<p class="rev-lead">{release.lead}</p>
+							{/if}
+
+							{#if (release.hasMoreNotes && release.notesHtml) || release.specimen}
+								<details class="rev-details" open={release.version === data.latest}>
+									<summary class="microlabel">
+										{release.specimen
+											? t('Full notes & compiled specimen')
+											: t('Read full release notes')}
+									</summary>
+									<div class="rev-expanded" class:has-specimen={Boolean(release.specimen)}>
+										{#if release.notesHtml}
+											<div class="notes prose">
+												<!-- eslint-disable-next-line svelte/no-at-html-tags -- server-sanitized Markdown HTML -->
+												{@html release.notesHtml}
+											</div>
+										{/if}
+										{#if release.specimen}
+											<figure class="specimen">
+												<div
+													class="specimen-svg schemd-frame"
+													style={`aspect-ratio: ${release.specimen.width} / ${release.specimen.height}`}
+												>
+													<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted server-compiled SVG -->
+													{@html release.specimen.svg}
+												</div>
+												<figcaption class="microlabel">
+													{release.specimen.title} ·
+													<a href={href(`/docs/${release.line}/${release.specimen.doc}`)}>
+														docs/{release.line}/{release.specimen.doc}
+													</a>
+												</figcaption>
+											</figure>
+										{/if}
+									</div>
+								</details>
+							{/if}
+
+							<nav
+								class="milestone-links"
+								aria-label={t('Version {0} destinations', [release.version])}
+							>
+								<a href={href(`/docs/${release.version}/overview`)}>{t('Docs')}</a>
+								<a href={href(`/diff/${release.version}`)}>{t('Diff')}</a>
+								<a href={href(`/inspector/${release.version}`)}>{t('Inspector')}</a>
+								<a href={href(`/playground/${release.version}`)}>{t('Playground')}</a>
+								<a href={href(`/simulations/${release.version}`)}>{t('Labs')}</a>
+							</nav>
+						</div>
+					</li>
+				{/each}
+			</ol>
+		{:else}
+			<div class="ledger-empty">
+				<p>{t('No releases match the active filter and upgrade range.')}</p>
+				<a href={href('/changelog')} data-sveltekit-reset="false">{t('Reset filters')}</a>
+			</div>
+		{/if}
+
+		{#if data.pagination.totalFiltered > 0}
+			<footer class="ledger-foot">
+				<p class="microlabel tabular page-status">
+					{t('Showing {0}–{1} of {2}', [
+						formatCount(data.pagination.start),
+						formatCount(data.pagination.end),
+						formatCount(data.pagination.totalFiltered)
+					])}
+					{#if !data.pagination.showAll && data.pagination.totalPages > 1}
+						·
+						{t('Sheet {0} of {1}', [
+							formatCount(data.pagination.page),
+							formatCount(data.pagination.totalPages)
+						])}
+					{/if}
+				</p>
+
+				{#if data.pagination.totalPages > 1 || data.pagination.showAll}
+					<nav class="pagination" aria-label={t('Revision pages')} data-sveltekit-reset="false">
+						{#if !data.pagination.showAll}
+							{#if data.pagination.page > 1}
+								<a
+									class="page-btn"
+									rel="prev"
+									href={ledgerHref({ page: data.pagination.page - 1 })}
+								>
+									{t('Previous')}
+								</a>
+							{:else}
+								<span class="page-btn is-disabled" aria-disabled="true">{t('Previous')}</span>
+							{/if}
+
+							{#each data.pagination.tokens as token, index (token === 'gap' ? `gap-${index}` : token)}
+								{#if token === 'gap'}
+									<span class="page-gap" aria-hidden="true">…</span>
+								{:else}
+									<a
+										class="page-btn num-btn"
+										href={ledgerHref({ page: token })}
+										aria-current={token === data.pagination.page ? 'page' : undefined}
+									>
+										{token}
+									</a>
+								{/if}
+							{/each}
+
+							{#if data.pagination.page < data.pagination.totalPages}
+								<a
+									class="page-btn"
+									rel="next"
+									href={ledgerHref({ page: data.pagination.page + 1 })}
+								>
+									{t('Next')}
+								</a>
+							{:else}
+								<span class="page-btn is-disabled" aria-disabled="true">{t('Next')}</span>
+							{/if}
+
+							<a class="page-btn page-all" href={ledgerHref({ page: 'all' })}>
+								{t('Show all ({0})', [formatCount(data.pagination.totalFiltered)])}
+							</a>
+						{:else}
+							<a class="page-btn page-all" href={ledgerHref({ page: 1 })}>
+								{t('Paginate ({0} per sheet)', [formatCount(data.pagination.pageSize)])}
+							</a>
+						{/if}
+					</nav>
+				{/if}
+			</footer>
+		{/if}
 	</section>
 </article>
 
@@ -721,12 +812,13 @@
 		overflow: hidden;
 		background: var(--bg-inset);
 
-		& button {
+		& :is(button, a) {
 			appearance: none;
 			border: 0;
 			border-inline-end: 1px solid var(--line);
 			background: transparent;
 			color: var(--ink-mute);
+			text-decoration: none;
 			font: 500 var(--text-xs) / 1.2 var(--font-sans);
 			font-variant-numeric: tabular-nums;
 			padding: 0.42rem 0.72rem;
@@ -736,7 +828,8 @@
 				border-inline-end: 0;
 			}
 
-			&[aria-pressed='true'] {
+			&[aria-pressed='true'],
+			&[aria-current='true'] {
 				background: var(--ink);
 				color: var(--bg);
 			}
@@ -821,7 +914,7 @@
 
 	.bench-svg,
 	.specimen-svg {
-		background: var(--bg-inset);
+		background: var(--bg-panel);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-sm);
 		padding: var(--space-2);
@@ -832,6 +925,10 @@
 			inline-size: 100%;
 			block-size: auto;
 		}
+	}
+
+	.bench-svg {
+		background: var(--bg-inset);
 	}
 
 	.bench-note {
@@ -887,14 +984,19 @@
 	}
 
 	.clear-btn {
-		appearance: none;
+		display: inline-flex;
+		align-items: center;
 		border: 1px solid var(--line-strong);
 		background: transparent;
 		color: var(--ink-mute);
+		text-decoration: none;
 		border-radius: var(--radius-sm);
 		font: 500 var(--text-xs) / 1.2 var(--font-sans);
 		padding: 0.38rem 0.6rem;
-		cursor: pointer;
+
+		&:hover {
+			color: var(--ink);
+		}
 	}
 
 	.range-summary {
@@ -954,7 +1056,7 @@
 
 	/* ---------- Engineering revision ledger & schematic bus ---------- */
 	.ledger {
-		overflow: hidden;
+		overflow: clip;
 	}
 
 	.ledger-head {
@@ -979,7 +1081,7 @@
 		gap: var(--space-3);
 		padding-inline: var(--space-5);
 		border-block-end: 1px solid var(--line);
-		scroll-margin-top: 5rem;
+		scroll-margin-top: calc(var(--header-h) + var(--space-4));
 		transition: background-color 160ms ease;
 
 		&:last-child {
@@ -1006,11 +1108,11 @@
 		}
 	}
 
-	.milestone:first-child .bus-cell::before {
+	.timeline:not(.has-prev-page) .milestone:first-child .bus-cell::before {
 		inset-block-start: 24px;
 	}
 
-	.milestone:last-child .bus-cell::before {
+	.timeline:not(.has-next-page) .milestone:last-child .bus-cell::before {
 		inset-block-end: calc(100% - 24px);
 	}
 
@@ -1212,31 +1314,94 @@
 
 	.rev-expanded {
 		margin-block-start: var(--space-3);
-		padding: var(--space-3) var(--space-4);
+		padding: var(--space-4) var(--space-5);
 		background: var(--bg-inset);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-sm);
 		display: grid;
-		gap: var(--space-4);
+		gap: var(--space-5);
+		min-inline-size: 0;
 
 		&.has-specimen {
-			grid-template-columns: minmax(0, 1.2fr) minmax(220px, 1fr);
+			grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.95fr);
 			align-items: start;
 		}
 	}
 
+	/* Compact Markdown prose inside expanded release disclosures. */
 	.notes {
-		margin: 0;
-		color: var(--ink-mute);
+		max-inline-size: 100%;
+		min-inline-size: 0;
 		font-size: var(--text-sm);
-		line-height: 1.55;
-		white-space: pre-line;
+		color: var(--ink-mute);
+		overflow-wrap: anywhere;
+	}
+
+	.notes :global {
+		& :first-child {
+			margin-block-start: 0;
+		}
+		& :last-child {
+			margin-block-end: 0;
+		}
+		& :is(h3, h4, h5, h6) {
+			color: var(--ink);
+			font: 650 var(--text-xs) / 1.3 var(--font-sans);
+			margin-block: var(--space-5) var(--space-2);
+		}
+		& h3 {
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			padding-block-end: var(--space-1);
+			border-block-end: 1px solid var(--line);
+		}
+		& p,
+		& ul,
+		& ol {
+			margin-block: var(--space-2) var(--space-3);
+		}
+		& ul,
+		& ol {
+			padding-inline-start: 1.25rem;
+		}
+		& li {
+			margin-block: var(--space-2);
+		}
+		& strong {
+			color: var(--ink);
+			font-weight: 600;
+		}
+		& code:not(pre code) {
+			background: var(--bg-panel);
+			border: 1px solid var(--line);
+			border-radius: 3px;
+		}
+		& pre.codeblock {
+			background: var(--bg-panel);
+			font-size: var(--text-xs);
+			padding: var(--space-3);
+		}
+		& blockquote {
+			margin: var(--space-3) 0;
+			padding-inline-start: var(--space-3);
+			border-inline-start: 2px solid var(--line-strong);
+		}
+		& .notes-table-scroll {
+			overflow-x: auto;
+			margin-block: var(--space-3);
+		}
+		& table {
+			margin-block: 0;
+			font-size: var(--text-xs);
+		}
 	}
 
 	.specimen {
 		margin: 0;
 		display: grid;
 		gap: var(--space-2);
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-4));
 
 		& figcaption {
 			color: var(--ink-faint);
@@ -1250,6 +1415,105 @@
 		font-family: var(--font-sans);
 		font-size: var(--text-xs);
 		padding-block-start: var(--space-1);
+	}
+
+	.ledger-empty {
+		padding: var(--space-8) var(--space-5);
+		text-align: center;
+		color: var(--ink-mute);
+		display: grid;
+		gap: var(--space-2);
+		justify-items: center;
+
+		& p {
+			margin: 0;
+		}
+	}
+
+	/* ---------- Sheet pagination footer ---------- */
+	.ledger-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		flex-wrap: wrap;
+		padding: var(--space-3) var(--space-5);
+		background: var(--bg-inset);
+		border-block-start: 1px solid var(--line-strong);
+	}
+
+	.page-status {
+		margin: 0;
+		color: var(--ink-faint);
+	}
+
+	.pagination {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		flex-wrap: wrap;
+	}
+
+	.page-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-block-size: 30px;
+		padding: 0.28rem 0.62rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--bg-panel);
+		color: var(--ink);
+		text-decoration: none;
+		font: 500 var(--text-xs) / 1.2 var(--font-sans);
+		font-variant-numeric: tabular-nums;
+
+		&.num-btn {
+			min-inline-size: 30px;
+			padding-inline: 0.45rem;
+		}
+
+		&:hover:not(.is-disabled):not([aria-current='page']) {
+			border-color: var(--ink);
+		}
+
+		&[aria-current='page'] {
+			background: var(--ink);
+			border-color: var(--ink);
+			color: var(--bg);
+		}
+
+		&.is-disabled {
+			color: var(--ink-faint);
+			border-color: var(--line);
+			background: transparent;
+			cursor: default;
+		}
+
+		&.page-all {
+			margin-inline-start: var(--space-2);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
+		}
+	}
+
+	.page-gap {
+		padding-inline: 0.25rem;
+		color: var(--ink-faint);
+		font-size: var(--text-xs);
+	}
+
+	@media (max-width: 960px) {
+		.rev-expanded.has-specimen {
+			grid-template-columns: 1fr;
+		}
+
+		.specimen {
+			position: static;
+		}
 	}
 
 	@media (max-width: 860px) {
@@ -1281,10 +1545,6 @@
 			justify-items: start;
 			text-align: start;
 		}
-
-		.rev-expanded.has-specimen {
-			grid-template-columns: 1fr;
-		}
 	}
 
 	@media (max-width: 640px) {
@@ -1294,6 +1554,18 @@
 
 		.milestone {
 			padding-inline: var(--space-3);
+		}
+
+		.rev-expanded {
+			padding: var(--space-3);
+		}
+
+		.ledger-foot {
+			padding-inline: var(--space-3);
+		}
+
+		.page-btn.page-all {
+			margin-inline-start: 0;
 		}
 	}
 </style>
