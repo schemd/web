@@ -73,8 +73,14 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
  * here — the ~1.8 KiB added by measured sheets (`bounds="auto"`) and draft
  * placement for unplaced declarations (`draft.ts`), matching the compiler's own
  * +2 KiB ceiling move (44 → 46 KiB tree-shaken, 47 → 49 KiB whole entry).
+ *
+ * Raised from 52 KiB to 54 for `@schemd/core` 1.5.0, which measured 53.04 KiB
+ * (54,309 B) here — reflecting the +1.5 KiB gzip added to the full package entry
+ * (49,493 → 50,992 B) by declarative label control, 73 new math commands and the
+ * O(E log E) routing/join indexes, on top of the Explode evidence boundary added
+ * in #41. Stays in the lazy worker, off every document's path.
  */
-const MAX_COMPILER_JS_GZIP = 52 * 1024;
+const MAX_COMPILER_JS_GZIP = 54 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share

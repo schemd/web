@@ -53,6 +53,8 @@ function requestKey(request: CompileRequest): string {
 		.update('\0')
 		.update(request.autoBounds ? 'auto' : `${request.width}x${request.height}`)
 		.update('\0')
+		.update(request.labels ?? 'both')
+		.update('\0')
 		.update(request.title)
 		.update('\0')
 		.update(request.source)

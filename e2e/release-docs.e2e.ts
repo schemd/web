@@ -42,6 +42,23 @@ for (const locale of ['en', 'es']) {
 			page.locator('select[aria-label]').filter({ has: page.locator('option[value="1.4"]') })
 		).toHaveValue('1.4');
 	});
+
+	test(`1.5.0 ${locale} docs explain label control and expanded math on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'es' ? '/es' : '';
+		const alias = await request.get(`${prefix}/docs/1.5.0/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.5/overview`);
+		await page.goto(`${prefix}/docs/1.5.0/overview`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.5/overview$`));
+		await expect(page.locator('h1')).toContainText('1.5');
+		await expect(
+			page.locator('select[aria-label]').filter({ has: page.locator('option[value="1.5"]') })
+		).toHaveValue('1.5');
+	});
 }
 
 test('the source sheet leaves the complete hero drawing visible at desktop widths', async ({

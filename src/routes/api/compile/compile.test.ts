@@ -167,4 +167,41 @@ describe('POST /api/compile', () => {
 		expect(response.status).toBe(400);
 		expect(run).not.toHaveBeenCalled();
 	});
+
+	it('validates optional labels mode and separates cache keys by labels', async () => {
+		const run = vi.fn(async (request: CompileRequestPayload, limits: SchematicLimitOptions) => {
+			void request;
+			void limits;
+			return success;
+		});
+		const handler = _createCompileHandler({ run });
+		const title = `labels-${Date.now()}-${Math.random()}`;
+		const post = (labels?: string) =>
+			invoke(
+				handler,
+				new Request('https://schemd.test/api/compile', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({
+						source: 'port:A "A" at (80, 80) #blue',
+						width: 320,
+						height: 180,
+						title,
+						mode: 'full',
+						...(labels === undefined ? {} : { labels })
+					})
+				}),
+				'compile-labels-test'
+			);
+
+		expect((await post('invalid')).status).toBe(400);
+		expect(run).not.toHaveBeenCalled();
+
+		expect((await post()).status).toBe(200);
+		expect((await post('both')).headers.get('server-timing')).toContain('desc="cache"');
+		expect((await post('value')).headers.get('server-timing')).toContain('desc="compile"');
+		expect(run).toHaveBeenCalledTimes(2);
+		expect(run.mock.calls[0]?.[0].labels).toBeUndefined();
+		expect(run.mock.calls[1]?.[0].labels).toBe('value');
+	});
 });

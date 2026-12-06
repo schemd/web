@@ -92,6 +92,7 @@ parentPort.on('message', ({ operation, request, limits }) => {
     const startedAt = performance.now();
     const options = {
       bounds: request.autoBounds ? 'auto' : { width: request.width, height: request.height },
+      ...(request.labels ? { labels: request.labels } : {}),
       title: request.title,
       limits
     };
