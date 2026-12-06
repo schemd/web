@@ -3,18 +3,32 @@
 	const { t, href, locale } = useLanguage();
 
 	import type { PageProps } from './$types';
+	import type { Component } from 'svelte';
+	import { browser } from '$app/env';
 	import Seo from '#lib/components/Seo.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import Pronounce from '#lib/components/Pronounce.svelte';
+	import PlotterBed from '#lib/components/PlotterBed.svelte';
+	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
+	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { ui, setDocsNavCollapsed } from '#lib/ui.svelte.ts';
 	import 'katex/dist/katex.min.css';
 
 	let { data }: PageProps = $props();
 
-	/* ---------- Bi-directional scroll alignment ---------- */
-	let activeSectionId = $state('intro');
+	/* ---------- Bi-directional scroll alignment ----------
+	 * Scope the observed heading to the current `data.doc` instance so a route
+	 * change resets `activeSectionId` synchronously without a cascading `$effect`
+	 * write racing against the rail `{#key}` block (sveltejs/svelte#19371). */
+	let observedSection = $state<
+		{ readonly doc: typeof data.doc; readonly id: string } | undefined
+	>();
+	const activeSectionId = $derived(
+		observedSection?.doc === data.doc ? observedSection.id : 'intro'
+	);
 	let prose = $state<HTMLElement | undefined>();
 	let railOpenMobile = $state(false);
 	let mobileIndexOpen = $state(false);
@@ -36,17 +50,142 @@
 
 	const activeExample = $derived(exampleForSection.get(activeSectionId) ?? data.doc.examples[0]);
 
+	/* ---------- Living notebook rail: inline IDE, geometry grid, 4-plate explode, pulse, copy SVG ----------
+	 * Scope per-example edits to `activeExample.id` so switching sections or
+	 * documents drops stale overrides in derivation instead of a second `$effect`. */
+	interface RailOverride {
+		readonly id: string;
+		editing: boolean;
+		exploded: boolean;
+		source: string;
+		svg: string | undefined;
+		evidence: PlotterEvidence | undefined;
+		error: string | undefined;
+		errorLine: number | undefined;
+		ms: number | undefined;
+	}
+	let railOverride = $state<RailOverride | undefined>();
+	let railGeometry = $state(false);
+	let railPlotter = $state<PlotterBed | undefined>();
+	let RailCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
+	let railCopied = $state(false);
+	let railGeneration = 0;
+
+	const currentRail = $derived(
+		activeExample && railOverride?.id === activeExample.id ? railOverride : undefined
+	);
+	const railEditing = $derived(currentRail?.editing ?? false);
+	const railExploded = $derived(currentRail?.exploded ?? false);
+	const railSource = $derived(currentRail?.source ?? activeExample?.source ?? '');
+	const railSvg = $derived(currentRail?.svg);
+	const railEvidence = $derived(currentRail?.evidence);
+	const railError = $derived(currentRail?.error);
+	const railErrorLine = $derived(currentRail?.errorLine);
+	const railMs = $derived(currentRail?.ms);
+
+	function ensureRail(): RailOverride | undefined {
+		if (!activeExample) return undefined;
+		if (railOverride?.id === activeExample.id) return railOverride;
+		railOverride = {
+			id: activeExample.id,
+			editing: false,
+			exploded: false,
+			source: activeExample.source,
+			svg: undefined,
+			evidence: undefined,
+			error: undefined,
+			errorLine: undefined,
+			ms: undefined
+		};
+		return railOverride;
+	}
+
+	function setRailExploded(next: boolean): void {
+		const slot = ensureRail();
+		if (slot) slot.exploded = next;
+	}
+
+	function setRailSource(next: string): void {
+		const slot = ensureRail();
+		if (slot) slot.source = next;
+	}
+
+	$effect(() => {
+		if (!browser || !railEditing || !activeExample) return;
+		const exampleId = activeExample.id;
+		const source = railSource;
+		const title = activeExample.title;
+		const generation = ++railGeneration;
+		const controller = new AbortController();
+		const timer = setTimeout(async () => {
+			const outcome = await compileInBrowser(
+				{ source, width: 840, height: 520, autoBounds: true, title, mode: 'embedded-css' },
+				controller.signal
+			);
+			if (generation !== railGeneration || controller.signal.aborted) return;
+			if (!outcome || railOverride?.id !== exampleId) return;
+			if (outcome.ok) {
+				railOverride.error = undefined;
+				railOverride.errorLine = undefined;
+				railOverride.svg = outcome.svg;
+				railOverride.evidence = outcome.evidence;
+				railOverride.ms = outcome.ms;
+			} else {
+				railOverride.errorLine = outcome.line === undefined ? undefined : outcome.line - 1;
+				railOverride.error =
+					outcome.line === undefined ? outcome.message : `Line ${outcome.line}: ${outcome.message}`;
+			}
+		}, 24);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	});
+
+	function toggleRailEdit(): void {
+		const slot = ensureRail();
+		if (!slot || !activeExample) return;
+		if (!slot.editing && browser) {
+			prefetchCompiler();
+			if (!RailCodeEditor) {
+				void import('#lib/components/CodeEditor.svelte').then((mod) => {
+					RailCodeEditor = mod.default;
+				});
+			}
+		}
+		slot.editing = !slot.editing;
+		if (!slot.editing) {
+			slot.source = activeExample.source;
+			slot.svg = undefined;
+			slot.evidence = undefined;
+			slot.error = undefined;
+			slot.errorLine = undefined;
+			slot.ms = undefined;
+		}
+	}
+
+	async function copyRailSvg(): Promise<void> {
+		const markup = railSvg ?? activeExample?.svg;
+		if (!markup) return;
+		try {
+			await navigator.clipboard.writeText(markup);
+			railCopied = true;
+			setTimeout(() => (railCopied = false), 1500);
+		} catch {
+			/* Clipboard unavailable. */
+		}
+	}
+
 	$effect(() => {
 		/* Re-arm the observer whenever the rendered document changes. */
-		void data.doc;
+		const doc = data.doc;
 		const root = prose;
 		if (!root) return;
 		const headings = Array.from(root.querySelectorAll<HTMLElement>('h2[id]'));
-		activeSectionId = 'intro';
 		const observer = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
-					if (entry.isIntersecting) activeSectionId = entry.target.id;
+					if (entry.isIntersecting) observedSection = { doc, id: entry.target.id };
 				}
 			},
 			{ rootMargin: '-15% 0px -70% 0px' }
@@ -181,8 +320,10 @@
 				type="button"
 				class="show-contents"
 				onclick={() => setDocsNavCollapsed(false)}
-				aria-expanded="false">{t('Show contents')}</button
+				aria-expanded="false"
 			>
+				{t('Show contents')}
+			</button>
 		{/if}
 		<header class="doc-header">
 			<p class="doc-group">{t(data.meta.group)}</p>
@@ -224,28 +365,79 @@
 		{#if activeExample}
 			{#key activeExample.id}
 				<div class="rail-body">
+					<div class="rail-tools" role="group" aria-label={t('Example controls')}>
+						<button type="button" aria-pressed={railEditing} onclick={toggleRailEdit}>
+							{railEditing ? t('Done editing') : t('Edit here')}
+						</button>
+						<button
+							type="button"
+							aria-pressed={railGeometry}
+							onclick={() => (railGeometry = !railGeometry)}
+						>
+							{t('Geometry')}
+						</button>
+						<button
+							type="button"
+							aria-pressed={railExploded}
+							onclick={() => setRailExploded(!railExploded)}
+						>
+							{t('Explode')}
+						</button>
+						<button type="button" onclick={() => railPlotter?.pulse()}>
+							{t('Pulse')}
+						</button>
+						<button type="button" onclick={copyRailSvg}>
+							{railCopied ? t('Copied') : t('Copy SVG')}
+						</button>
+					</div>
 					<figure class="rail-figure">
-						<div class="schemd-frame trace-on">
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-							{@html activeExample.svg}
-						</div>
+						<PlotterBed
+							bind:this={railPlotter}
+							bind:exploded={() => railExploded, setRailExploded}
+							grid={railGeometry}
+							compact={true}
+							svg={railSvg ?? activeExample.svg}
+							evidence={railSvg ? railEvidence : activeExample.evidence}
+							ms={railMs}
+						/>
 						<figcaption class="rail-caption">
 							{t(activeExample.title)}
+							{#if railEditing && railMs !== undefined}
+								· <span class="tabular">{t(railMs)} {t('ms')}</span>
+							{/if}
 						</figcaption>
 					</figure>
-					<!-- Keyboard focus exposes overflowing source to Safari users. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<pre
-						class="codeblock rail-src"
-						tabindex="0"
-						role="region"
-						aria-label={t('Scrollable active example source')}><code
-							><!-- eslint-disable-next-line svelte/no-at-html-tags -- tokenizer output -->{@html activeExample.sourceHtml}</code
-						></pre>
+					{#if railEditing}
+						<div class="rail-editor-host">
+							{#if RailCodeEditor}
+								<RailCodeEditor
+									bind:value={() => railSource, setRailSource}
+									errorLine={railErrorLine}
+									ariaLabel={t('Edit active example source')}
+									compact={true}
+								/>
+							{:else}
+								<p class="rail-loading">{t('Loading editor…')}</p>
+							{/if}
+						</div>
+						{#if railError}
+							<p class="rail-error" role="alert">{railError}</p>
+						{/if}
+					{:else}
+						<!-- Keyboard focus exposes overflowing source to Safari users. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<pre
+							class="codeblock rail-src"
+							tabindex="0"
+							role="region"
+							aria-label={t('Scrollable active example source')}><code
+								><!-- eslint-disable-next-line svelte/no-at-html-tags -- tokenizer output -->{@html activeExample.sourceHtml}</code
+							></pre>
+					{/if}
 					<a
 						class="btn rail-open"
 						href={href(
-							`/playground/${data.version}?code=${encodeWorkspaceState(activeExample.source)}`
+							`/playground/${data.version}?code=${encodeWorkspaceState(railEditing ? railSource : activeExample.source)}`
 						)}
 					>
 						{t('Open in playground')}
@@ -490,6 +682,56 @@
 	.rail-src {
 		max-block-size: 40vh;
 		font-size: 0.8125rem;
+	}
+
+	.rail-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-block-end: var(--space-2);
+
+		& button {
+			padding: 0.2rem 0.55rem;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			font-size: 0.75rem;
+			font-weight: 600;
+			color: var(--ink-mute);
+			background: var(--wash);
+
+			&:hover {
+				color: var(--ink);
+			}
+
+			&[aria-pressed='true'] {
+				background: var(--mark);
+				color: var(--mark-ink);
+				border-color: var(--mark);
+			}
+		}
+	}
+
+	.rail-editor-host {
+		block-size: 210px;
+		min-block-size: 180px;
+		margin-block-end: var(--space-3);
+	}
+
+	.rail-loading {
+		margin: 0;
+		padding: var(--space-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--wash);
+		color: var(--ink-mute);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+	}
+
+	.rail-error {
+		margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+		font-size: var(--text-sm);
+		color: var(--danger);
 	}
 
 	.rail-open {

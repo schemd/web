@@ -9,7 +9,9 @@
  * in the right rail. Every vector on the docs site is engine output.
  */
 import { Marked } from 'marked';
+import * as core from '@schemd/core';
 import { compileSchematic, parseSchematicFence, SchematicSyntaxError } from '@schemd/core';
+import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
 import { highlightSourceHtml } from '#lib/tokenizer.ts';
 import mathExtension from './math-extension';
 import { schemdFencePattern } from '#lib/schemd-fence.ts';
@@ -30,6 +32,8 @@ export interface DocExample {
 	readonly source: string;
 	readonly sourceHtml: string;
 	readonly svg: string;
+	/** What the compiler did, for the rail's Explode plates. */
+	readonly evidence: PlotterEvidence;
 }
 
 /** Page-level metadata parsed from the `schemd-doc` directive. */
@@ -53,11 +57,184 @@ const ESCAPES: Record<string, string> = {
 	'&': '&amp;',
 	'<': '&lt;',
 	'>': '&gt;',
-	'"': '&quot;'
+	'"': '&quot;',
+	"'": '&#39;'
 };
 
 function escapeHtml(value: string): string {
-	return value.replace(/[&<>"]/g, (char) => ESCAPES[char] ?? char);
+	return value.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
+}
+
+function hasControlChar(value: string): boolean {
+	for (let index = 0; index < value.length; index += 1) {
+		const code = value.charCodeAt(index);
+		if (code < 0x20 || code === 0x7f) return true;
+	}
+	return false;
+}
+
+function safeLinkHref(raw: string | null | undefined): { href: string; external: boolean } | null {
+	if (!raw) return null;
+	const trimmed = raw.trim();
+	if (!trimmed || hasControlChar(trimmed)) return null;
+	if (trimmed.startsWith('/')) {
+		return trimmed.startsWith('//') ? null : { href: trimmed, external: false };
+	}
+	try {
+		const parsed = new URL(trimmed);
+		if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+			return { href: trimmed, external: true };
+		}
+	} catch {
+		return null;
+	}
+	return null;
+}
+
+function createReleaseNotesMarked(minHeadingDepth: number): Marked {
+	const instance = new Marked({ gfm: true });
+	instance.use({
+		renderer: {
+			html({ raw, text }) {
+				return escapeHtml(raw ?? text);
+			},
+			heading({ tokens, depth }) {
+				const level = Math.min(6, 3 + Math.max(0, depth - minHeadingDepth));
+				return `<h${level}>${this.parser.parseInline(tokens)}</h${level}>\n`;
+			},
+			link({ href, title, tokens }) {
+				const label = this.parser.parseInline(tokens);
+				const safe = safeLinkHref(href);
+				if (!safe) return label;
+				const rel = safe.external ? ' rel="noopener noreferrer"' : '';
+				const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+				return `<a href="${escapeHtml(safe.href)}"${titleAttr}${rel}>${label}</a>`;
+			},
+			image({ text }) {
+				return escapeHtml(text);
+			},
+			code({ text, lang }) {
+				const language = lang?.trim().split(/\s+/)[0];
+				const attr = language ? ` data-lang="${escapeHtml(language)}"` : '';
+				const label = language
+					? `Scrollable ${escapeHtml(language)} code`
+					: 'Scrollable code block';
+				const body =
+					language === 'schemd'
+						? highlightSourceHtml(text)
+						: (highlightCodeHtml(text, language) ?? escapeHtml(text));
+				return `<pre class="codeblock" tabindex="0" role="region" aria-label="${label}"${attr}><code>${body}</code></pre>\n`;
+			},
+			table(token) {
+				const headCells = token.header
+					.map((cell, index) => {
+						const align = token.align[index];
+						const style =
+							align === 'left' || align === 'center' || align === 'right'
+								? ` style="text-align:${align}"`
+								: '';
+						return `<th scope="col"${style}>${this.parser.parseInline(cell.tokens)}</th>`;
+					})
+					.join('');
+				const bodyRows = token.rows
+					.map((row) => {
+						const cells = row
+							.map((cell, index) => {
+								const align = token.align[index];
+								const style =
+									align === 'left' || align === 'center' || align === 'right'
+										? ` style="text-align:${align}"`
+										: '';
+								return `<td${style}>${this.parser.parseInline(cell.tokens)}</td>`;
+							})
+							.join('');
+						return `<tr>${cells}</tr>`;
+					})
+					.join('');
+				const tbody = bodyRows ? `<tbody>${bodyRows}</tbody>` : '';
+				return `<div class="notes-table-scroll"><table><thead><tr>${headCells}</tr></thead>${tbody}</table></div>\n`;
+			}
+		}
+	});
+	return instance;
+}
+
+const RELEASE_MARKED_BY_DEPTH = new Map<number, Marked>();
+
+/** Strip fenced code blocks in linear time to avoid regex backtracking. */
+function withoutFencedCode(source: string): string {
+	const kept: string[] = [];
+	let fence: string | null = null;
+	for (const line of source.split('\n')) {
+		const trimmed = line.trimStart();
+		if (fence === null) {
+			if (trimmed.startsWith('```')) {
+				fence = '```';
+				continue;
+			}
+			if (trimmed.startsWith('~~~')) {
+				fence = '~~~';
+				continue;
+			}
+			kept.push(line);
+		} else if (trimmed.startsWith(fence)) {
+			fence = null;
+		}
+	}
+	return kept.join('\n');
+}
+
+/**
+ * Compile untrusted GitHub release or CHANGELOG Markdown into safe HTML.
+ *
+ * Raw HTML is escaped, unsafe link schemes are stripped to plain text, remote
+ * images render as their alt text, headings shift under `<h3>` to sit directly
+ * beneath each release row's `<h2>`, and GFM tables scroll horizontally.
+ */
+export function renderReleaseNotes(source: string): string {
+	const normalized = source.replace(/\r\n?/g, '\n').trim();
+	if (!normalized) return '';
+	let minDepth = 7;
+	for (const line of withoutFencedCode(normalized).split('\n')) {
+		const match = /^ {0,3}(#{1,6})\s/.exec(line);
+		if (match && match[1]!.length < minDepth) minDepth = match[1]!.length;
+	}
+	const baseDepth = minDepth <= 6 ? minDepth : 3;
+	let instance = RELEASE_MARKED_BY_DEPTH.get(baseDepth);
+	if (!instance) {
+		instance = createReleaseNotesMarked(baseDepth);
+		RELEASE_MARKED_BY_DEPTH.set(baseDepth, instance);
+	}
+	return instance.parse(normalized, { async: false }).trim();
+}
+
+/**
+ * Flatten Markdown release notes into clean single-line prose for row previews
+ * without stripping underscores inside code identifiers.
+ */
+export function stripReleaseMarkdown(source: string): string {
+	const normalized = withoutFencedCode(source.replace(/\r\n?/g, '\n'));
+	const lines: string[] = [];
+	for (const rawLine of normalized.split('\n')) {
+		const trimmed = rawLine.trim();
+		if (!trimmed) continue;
+		if (/^#{1,6}\s/.test(trimmed)) continue;
+		if (trimmed.includes('|') && /^[\s|:-]+$/.test(trimmed)) continue;
+		lines.push(trimmed.replace(/^>\s?/, '').replace(/^(?:[-*+]|\d+\.)\s+/, ''));
+	}
+	return lines
+		.join(' ')
+		.replace(/!\[([^\]]*)\]\([^)\n]*\)/g, '$1')
+		.replace(/\[([^\]]+)\]\([^)\n]*\)/g, '$1')
+		.replace(/\[([^\]]+)\]\[[^\]\n]*\]/g, '$1')
+		.replace(/`([^`\n]+)`/g, '$1')
+		.replace(/\*\*([^*\n]+)\*\*/g, '$1')
+		.replace(/~~([^~\n]+)~~/g, '$1')
+		.replace(/(^|[^\w])__([^_\n]+)__(?!\w)/g, '$1$2')
+		.replace(/(^|[^\w])\*([^*\n]+)\*(?!\w)/g, '$1$2')
+		.replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1$2')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 /**
@@ -168,7 +345,8 @@ function extractSchemdFences(
 			title: exampleTitle || fence.title,
 			source,
 			sourceHtml,
-			svg: describedDiagram(compiled)
+			svg: describedDiagram(compiled),
+			evidence: plotterEvidence(core, compiled, fence)
 		});
 		const placeholder = `%%SCHEMD_FENCE_${counter.value}%%`;
 		figures.set(

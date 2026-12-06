@@ -59,18 +59,18 @@
 		<path class="orbit" d={projected} />
 	</svg>
 	<div class="axis-legend">
-		<span
-			>{t('x:')}
+		<span>
+			{t('x:')}
 			{#if xMath}<LiveMath id={xMath.id} label={t(xMath.label)} values={xMath.values} />{:else}{t(
 					xLabel
-				)}{/if}</span
-		>
-		<span
-			>{t('y:')}
+				)}{/if}
+		</span>
+		<span>
+			{t('y:')}
 			{#if yMath}<LiveMath id={yMath.id} label={t(yMath.label)} values={yMath.values} />{:else}{t(
 					yLabel
-				)}{/if}</span
-		>
+				)}{/if}
+		</span>
 	</div>
 	<figcaption class="microlabel">{t(label)}</figcaption>
 </figure>

@@ -1,4 +1,17 @@
-# Design: vellum
+# Design: The Plotter Sheet (v1.5)
+
+`schemd`'s site is a calibrated drafting sheet on a mechanical XY plotter bed. Fine 20 px and 100 px drafting hairlines ground the table; crisp architectural corners (`4px`/`6px`), corner registration crosshairs (`┌ 000 · ORIGIN` / `REV 1.5.0 ┐`), a full-width calibrated top edge ruler with live pointer coordinates, and a ruled draftsman's title block frame every surface. On `/changelog`, the release history adopts the same drafting discipline as a single ruled revision ledger with an orthogonal schematic-bus spine, byte-identity compatibility seals, interactive `From → To` upgrade range inspection, shared `TimeSeries` footprint/file plots, and SSR-compiled minor-line specimens alongside the live benchmark circuit.
+
+This evolves the earlier **Vellum** design onto an archival cotton-rag drafting paper (`#FBFAF7` / `#E9E6DF`, `#18181B` India ink, `#1D4ED8` drafting cobalt, `#F5C842` amber-gold trace highlight) paired with a matte graphite studio dark mode (`#14171D` / `#0D0F12`), Atkinson Hyperlegible Next + Mono typography, the shared `CodeEditor` IDE across every `schemd` authoring surface (Playground, Home `Edit live`, and Docs `Edit here`), and four physics-driven motion instruments (`PlotterBed.svelte` + `plotter-layers.ts`):
+
+1. **XY Pen-Plotter Carriage (`Plot` vs. real `0.11 ms` flash):** Orthogonal rails track real routed `.schematic-trace` paths via `getPointAtLength()`, highlighting each declaring source line as it draws.
+2. **4-Stage Compiler Vernier Scrubber (`1 · Source → 2 · Draft → 3 · Route → 4 · Ink`):** Scrubs live compiled SVGs from margin-stacked parts through BFS draft placement, Manhattan routing, and final typography.
+3. **Exploded 4-Plate Stack (`Explode`):** Each plate draws one thing the compiler did, read from its own record (`plotter-evidence.ts`) rather than from the pixels: `01 · Sheet & keep-outs` (the fixed or measured sheet with its 24u margin, and each part's router keep-out at 12u clearance), `02 · Draft` (pinned parts, relative arrows with their relation, drafted parts numbered in placement order), `03 · Route` (copper over the router's 64u congestion cells, ripped-up wires marked) and `04 · Ink` (parts and text in their own colours, with source-line callouts). Vias rise from each wire end on Plate 03 to its pin on Plate 04; hovering a wire lights its whole net, its vias and the parts it joins. The stage scrubber lifts the plate for the current stage and fades the ones not made yet. `Plan`, `Angle` and `Section` views, arrow keys and a sideways drag turn the stack. On Home, Playground and Docs.
+4. **Live Signal Propagation (`Pulse`):** Fires luminous signal packets along routed copper paths (flat, or on Plate 03 when exploded) with junction ripple rings.
+
+---
+
+# Prior design notes: vellum
 
 schemd's site is a drafting table. Each page is a sheet of vellum lying on it: matte, slightly translucent, with the sheet underneath showing faintly through. Engineers have always worked this way: a tracing laid over a drawing, a checker's copy laid over the original. schemd does the same thing in software, since the text a person writes is traced into a drawing, so the metaphor carries real meaning rather than decoration.
 

@@ -296,36 +296,36 @@
 		<div class="rc-metrics">
 			<div>
 				<span>{t('Cutoff')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="rc.readout.fc"
 						label={t('cutoff frequency {0}', [formatSi(cutoff, 'Hz')])}
 						values={{ value: formatSi(cutoff, 'Hz') }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('gain')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="rc.readout.h"
 						label={t('magnitude {0}, {1} decibels', [
 							magnitude.toFixed(3),
 							attenuationDb.toFixed(1)
 						])}
 						values={{ magnitude: magnitude.toFixed(3), db: attenuationDb.toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('phase')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="rc.readout.phase"
 						label={t('phase {0} degrees', [(phaseShift * 57.2958).toFixed(1)])}
 						values={{ value: (phaseShift * 57.2958).toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>

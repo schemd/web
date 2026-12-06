@@ -16,6 +16,7 @@ import {
 	type CompileOutcome,
 	type CompileRequest
 } from '#lib/compile-contract.ts';
+import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
 	readonly id: number;
@@ -53,7 +54,10 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 	 * create a second parser boundary where a title containing a newline could
 	 * alter syntax instead of remaining inert data. */
 	const options = {
-		bounds: { width: normalized.width, height: normalized.height },
+		bounds: normalized.autoBounds
+			? ('auto' as const)
+			: { width: normalized.width, height: normalized.height },
+		...(normalized.labels ? { labels: normalized.labels } : {}),
 		title: normalized.title,
 		limits: HOST_COMPILER_LIMITS
 	};
@@ -76,18 +80,23 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 			mode: normalized.mode,
 			idPrefix: 'play'
 		});
+		/* Timed before the evidence pass, which reads geometry back for the
+		   plates and is not part of what a reader's compile costs. */
+		const ms = Math.round((performance.now() - startedAt) * 100) / 100;
 		return {
 			id: message.id,
 			result: {
 				ok: true,
 				svg: compiled.svg,
 				metrics: { ...compiled.metrics },
+				sheet: { ...compiled.sheet },
 				sourceMap: compiled.sourceMap,
 				placements: compiled.placements,
 				ports: Object.fromEntries(
 					core.buildNetlist(compiled.document).nodes.map((node) => [node.id, node.ports])
 				),
-				ms: Math.round((performance.now() - startedAt) * 100) / 100
+				evidence: plotterEvidence(core, compiled, options),
+				ms
 			}
 		};
 	} catch (failure) {

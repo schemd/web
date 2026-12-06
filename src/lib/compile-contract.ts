@@ -20,10 +20,12 @@
  */
 import type {
 	SchematicCompilation,
+	SchematicLabelMode,
 	SchemdOutputMode,
 	SchematicLimitOptions,
 	SchematicSourceMap
 } from '@schemd/core';
+import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 
 /** Ceilings the compiler enforces, applied before it is ever reached. */
 export const COMPILE_LIMITS = {
@@ -69,10 +71,23 @@ const OUTPUT_MODES = {
 
 export const COMPILE_OUTPUT_MODES = Object.keys(OUTPUT_MODES) as readonly SchemdOutputMode[];
 
+const LABEL_MODES = {
+	both: true,
+	value: true,
+	id: true,
+	none: true
+} as const satisfies Record<SchematicLabelMode, true>;
+
+export const COMPILE_LABEL_MODES = Object.keys(LABEL_MODES) as readonly SchematicLabelMode[];
+
 export interface CompileRequest {
 	readonly source: string;
 	readonly width: number;
 	readonly height: number;
+	/** Measure the sheet from the drawing (`bounds="auto"`) instead of using width × height. */
+	readonly autoBounds?: boolean;
+	/** Default label visibility for non-UML components; omitted defaults to `'both'`. */
+	readonly labels?: SchematicLabelMode;
 	readonly title: string;
 	readonly mode: SchemdOutputMode;
 }
@@ -86,11 +101,23 @@ export interface CompileSuccess {
 		readonly connections: number;
 		readonly svgBytes: number;
 	};
+	readonly sheet?: {
+		readonly x: number;
+		readonly y: number;
+		readonly width: number;
+		readonly height: number;
+	};
 	readonly sourceMap: SchematicSourceMap;
-	/** What each relative declaration resolved to; empty without relations. */
+	/** What each relative or drafted declaration resolved to; empty when all explicit. */
 	readonly placements: SchematicCompilation['placements'];
 	/** Each part's canonical terminals, by ID, so the editor can offer real ports. */
 	readonly ports: Readonly<Record<string, readonly string[]>>;
+	/**
+	 * The compiler's own record of the sheet, keep-outs, drafting order,
+	 * congestion and pins, which the Explode plates draw. The browser worker
+	 * fills it; the public endpoint leaves it out to keep its payload stable.
+	 */
+	readonly evidence?: PlotterEvidence;
 	readonly ms: number;
 }
 
@@ -118,6 +145,11 @@ export function isCompileOutputMode(value: unknown): value is SchemdOutputMode {
 	return typeof value === 'string' && Object.hasOwn(OUTPUT_MODES, value);
 }
 
+/** Whether a value is one of the compiler's declarative label visibility modes. */
+export function isCompileLabelMode(value: unknown): value is SchematicLabelMode {
+	return typeof value === 'string' && Object.hasOwn(LABEL_MODES, value);
+}
+
 /**
  * Validate and canonicalize an untrusted compile request.
  *
@@ -128,10 +160,12 @@ export function isCompileOutputMode(value: unknown): value is SchemdOutputMode {
  */
 export function normalizeCompileRequest(body: unknown): CompileRequest | undefined {
 	if (!isRecord(body)) return undefined;
-	const { source, width, height, title, mode } = body;
+	const { source, width, height, autoBounds, labels, title, mode } = body;
 	if (typeof source !== 'string' || source.length > COMPILE_LIMITS.maxSourceCharacters) {
 		return undefined;
 	}
+	if (autoBounds !== undefined && typeof autoBounds !== 'boolean') return undefined;
+	if (labels !== undefined && !isCompileLabelMode(labels)) return undefined;
 	if (typeof width !== 'number' || typeof height !== 'number') return undefined;
 	if (!Number.isFinite(width) || !Number.isFinite(height)) return undefined;
 	if (width < COMPILE_LIMITS.minDimension || width > COMPILE_LIMITS.maxDimension) return undefined;
@@ -146,6 +180,8 @@ export function normalizeCompileRequest(body: unknown): CompileRequest | undefin
 		source,
 		width: Math.trunc(width),
 		height: Math.trunc(height),
+		...(autoBounds ? { autoBounds: true } : {}),
+		...(labels !== undefined && labels !== 'both' ? { labels } : {}),
 		title: title.replace(/"/g, '').trim() || DEFAULT_COMPILE_TITLE,
 		mode
 	};

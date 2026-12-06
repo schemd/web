@@ -255,43 +255,43 @@
 		<div class="metrics">
 			<div>
 				<span>{t('load')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="tdr.readout.gamma"
 						label={t('load reflection coefficient {0}', [signed(gammaLoad)])}
 						values={{ value: signed(gammaLoad) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Source')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="tdr.readout.source"
 						label={t('source reflection coefficient {0}', [signed(gammaSource)])}
 						values={{ value: signed(gammaSource) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Launched')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="tdr.readout.launch"
 						label={t('launched step {0} volts', [response.launched.toFixed(3)])}
 						values={{ value: response.launched.toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Settles')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="tdr.readout.settle"
 						label={t('settles at {0} volts', [response.settled.toFixed(3)])}
 						values={{ value: response.settled.toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -319,27 +319,31 @@
 				class="btn"
 				type="button"
 				data-preset="match-load"
-				onclick={() => (logLoad = Math.log10(z0))}>{t('Match the load')}</button
+				onclick={() => (logLoad = Math.log10(z0))}
 			>
+				{t('Match the load')}
+			</button>
 			<button
 				class="btn"
 				type="button"
 				data-preset="match-source"
-				onclick={() => (logSource = Math.log10(z0))}>{t('Match the source')}</button
+				onclick={() => (logSource = Math.log10(z0))}
 			>
-			<button class="btn" type="button" data-preset="short-load" onclick={() => (logLoad = 0.7)}
-				>{t('Near-short the load')}</button
-			>
+				{t('Match the source')}
+			</button>
+			<button class="btn" type="button" data-preset="short-load" onclick={() => (logLoad = 0.7)}>
+				{t('Near-short the load')}
+			</button>
 		</div>
 	</div>
 	<div class="deck-group">
-		<label class="microlabel" for="tdr-time"
-			><LiveMath
+		<label class="microlabel" for="tdr-time">
+			<LiveMath
 				id="tdr.readout.time"
 				label={t('time {0} one-way delays', [time.toFixed(1)])}
 				values={{ value: time.toFixed(1) }}
-			/></label
-		>
+			/>
+		</label>
 		<input
 			id="tdr-time"
 			type="range"

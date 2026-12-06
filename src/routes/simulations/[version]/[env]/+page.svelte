@@ -124,19 +124,19 @@
 			<span class="domain-badge">{t(sim.domain)}</span>
 		</div>
 		<nav class="lab-steps" aria-label={t('Neighbouring labs')}>
-			<a href={href(`/simulations/${data.version}/${previous.id}`)} title={t(previous.title)}
-				><span class="visually-hidden">{t('Previous lab:')} </span><span aria-hidden="true"
-					>{t('Previous')}</span
-				>
-				{t(previous.index)}</a
-			>
+			<a href={href(`/simulations/${data.version}/${previous.id}`)} title={t(previous.title)}>
+				<span class="visually-hidden">{t('Previous lab:')} </span><span aria-hidden="true">
+					{t('Previous')}
+				</span>
+				{t(previous.index)}
+			</a>
 			<a href="#notebook" class="notebook-link">{t('Notebook')}</a>
-			<a href={href(`/simulations/${data.version}/${next.id}`)} title={t(next.title)}
-				><span class="visually-hidden">{t('Next lab:')} </span><span aria-hidden="true"
-					>{t('Next')}</span
-				>
-				{t(next.index)}</a
-			>
+			<a href={href(`/simulations/${data.version}/${next.id}`)} title={t(next.title)}>
+				<span class="visually-hidden">{t('Next lab:')} </span><span aria-hidden="true">
+					{t('Next')}
+				</span>
+				{t(next.index)}
+			</a>
 		</nav>
 		<p class="lab-summary">{@html sim.summaryHtml}</p>
 	</header>
@@ -211,9 +211,9 @@
 				</div>
 				<div class="spec-group">
 					<span class="microlabel">{t('Diagnosis challenge')}</span>
-					<span class="fault-note"
-						>{t('The fault is hidden. Work it out from the changed outputs first.')}</span
-					>
+					<span class="fault-note">
+						{t('The fault is hidden. Work it out from the changed outputs first.')}
+					</span>
 				</div>
 			</div>
 		</div>

@@ -179,15 +179,16 @@
 									<span class="severity {diagnostic.severity}">{t(diagnostic.severity)}</span>
 									<span class="code">{t(diagnostic.code)}</span>
 									<span>{t(diagnostic.message)}</span>
-									{#if diagnostic.line !== undefined}<span class="line"
-											>{t('line')} {t(diagnostic.line)}</span
-										>{/if}
+									{#if diagnostic.line !== undefined}<span class="line">
+											{t('line')}
+											{t(diagnostic.line)}
+										</span>{/if}
 								</li>
 							{/each}
 						</ul>
-						<a class="open" href={href('/playground/latest?code=' + entry.code)}
-							>{t('Open in the playground')}</a
-						>
+						<a class="open" href={href('/playground/latest?code=' + entry.code)}>
+							{t('Open in the playground')}
+						</a>
 					</li>
 				{/each}
 			</ul>

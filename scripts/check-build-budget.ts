@@ -13,7 +13,13 @@ interface ManifestEntry {
 
 const CLIENT_ROOT = join(process.cwd(), '.svelte-kit/output/client');
 const MANIFEST_PATH = join(CLIENT_ROOT, '.vite/manifest.json');
-const MAX_SINGLE_JS_GZIP = 22 * 1024;
+/*
+ * Raised from 22 KiB to 25 for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1:
+ * Svelte's shared `index-client` runtime chunk grew from 19.9 KiB (53.24 kB raw)
+ * under Svelte 5.57.2 to 24.09 KiB gzip (24,671 B, 64.39 kB raw) with no added
+ * application code.
+ */
+const MAX_SINGLE_JS_GZIP = 25 * 1024;
 /*
  * The compiler is the one chunk allowed to be large, because it is the one
  * chunk nobody downloads unless they start an authoring surface. It runs in a
@@ -68,8 +74,19 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
  * 48.6 KiB here — the 1.8 KiB the compiler's own budgets recorded for
  * `fit=wires`, terminal alignment and their diagnostics (42.7 → 44.6 KiB
  * gzip tree-shaken). It stays in the lazy worker, off every document's path.
+ *
+ * Raised from 50 KiB to 52 for `@schemd/core` 1.4.0, which measured 50.4 KiB
+ * here — the ~1.8 KiB added by measured sheets (`bounds="auto"`) and draft
+ * placement for unplaced declarations (`draft.ts`), matching the compiler's own
+ * +2 KiB ceiling move (44 → 46 KiB tree-shaken, 47 → 49 KiB whole entry).
+ *
+ * Raised from 52 KiB to 54 for `@schemd/core` 1.5.0, which measured 53.04 KiB
+ * (54,309 B) here — reflecting the +1.5 KiB gzip added to the full package entry
+ * (49,493 → 50,992 B) by declarative label control, 73 new math commands and the
+ * O(E log E) routing/join indexes, on top of the Explode evidence boundary added
+ * in #41. Stays in the lazy worker, off every document's path.
  */
-const MAX_COMPILER_JS_GZIP = 50 * 1024;
+const MAX_COMPILER_JS_GZIP = 54 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -154,7 +171,26 @@ const MAX_COMPILER_JS_GZIP = 50 * 1024;
  * compacted and catalogs are scoped by locale and section, reducing the first
  * localization build from 224.8 to 218.2 KiB. The compiler stays in its worker
  * under its separate, unchanged 50 KiB ceiling. */
-const MAX_DOCUMENT_JS_GZIP = 220 * 1024;
+/* Raised from 226 to 234 KiB for the Plotter Sheet redesign, measured 231.0 KiB
+ * (+8.4 KiB gzip across PlotterBed's XY pen-plotter carriage, 4-stage compiler
+ * scrubber, 4-plate 3D optical Explode stack with CTM-transformed footprints,
+ * source-map callouts, drag-to-orbit slant controls, live signal pulse engine,
+ * calibrated ruler chrome, and shared compact CodeEditor wiring). The compiler
+ * remains strictly in its lazy worker (50.4 KiB / 52.0 KiB). */
+/* Raised from 234 to 235 KiB for the evidence-drawn Explode plates. They
+ * first measured 234.9 KiB; dropping the pixel-measured fallback overlays and
+ * the HUD's source quote brought them to 234.0 KiB (44 bytes under), too
+ * close to hold across Bun releases. The new plates add keep-out, draft,
+ * congestion, via and net-isolation overlays, scrubber-synced plates, and
+ * keyboard and preset views; the compiler stays in its worker. */
+/* Raised from 235 to 240 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
+ * measured 238.45 KiB (+4.45 KiB gzip against the identical 1.5.0 source tree
+ * built under Svelte 5.57.2; 4.19 KiB of the rise is `index-client`).
+ * Raised from 240 to 245 KiB for the /changelog revision-ledger redesign and
+ * shared TimeSeries milestone/range/select props, measured 242.9 KiB (+4.45 KiB
+ * gzip across route-scoped /changelog JS, shared TimeSeries options, and
+ * derived state replacing cascading $effect resets on /docs). */
+const MAX_DOCUMENT_JS_GZIP = 245 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -237,7 +273,25 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /* Lowered to 1,355 for the vellum brand set, measured 1,351.2 KiB. The icons
    are flat drawings now and shrink from 68.0 KB to 20.2 KB; the social card,
    a real compiled figure, grows from 62.9 KB to 97.3 KB. */
-const MAX_CLIENT_OUTPUT = 1_355 * 1024;
+/* Raised from 1,378 to 1,416 KiB for the Plotter Sheet redesign, measured
+   1,408.6 KiB (+35.2 KiB raw JS + scoped CSS for PlotterBed's 4-plate optical
+   stack with measured footprints & source-map callouts, 3D pulse/flash/hover
+   interactivity, home plotter sheet workspace, calibrated top ruler, and
+   shared compact CodeEditor; compiler worker stays under its separate 52 KiB gz
+   budget). */
+/* Raised from 1,416 to 1,424 KiB for the evidence-drawn Explode plates,
+   measured 1,422.7 KiB (+7 KiB raw: the four plates' keep-out, draft,
+   congestion, via and net overlays with their scoped CSS, and the evidence
+   pass in the compiler worker). */
+/* Raised from 1,424 to 1,440 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
+ * measured 1,434.33 KiB (+11.53 KiB raw against 1,422.8 KiB before the framework
+ * upgrade; 11.15 kB of the rise is Svelte's `index-client` runtime chunk).
+ * Raised from 1,440 to 1,468 KiB for the /changelog revision-ledger route JS
+ * and scoped stylesheet (including sheet pagination controls and compiled
+ * Markdown `.notes` prose styles), shared TimeSeries annotations/band, and
+ * /examples doc link styles, measured 1,462.8 KiB; compiler worker stays in
+ * its separate 54 KiB gzip ceiling and `marked` runs strictly on the server. */
+const MAX_CLIENT_OUTPUT = 1_468 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

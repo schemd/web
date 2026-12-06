@@ -211,38 +211,38 @@
 		<div class="metrics">
 			<div>
 				<span>{t('sent')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="uart.readout.tx"
 						label={t('sent {0}, hex {1}', [binary(byte), hex(byte)])}
 						values={{ bits: binary(byte), hex: hex(byte) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Received')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="uart.readout.rx"
 						label={t('received {0}, hex {1}', [binary(decode.byte), hex(decode.byte)])}
 						values={{ bits: binary(decode.byte), hex: hex(decode.byte) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Stop-bit drift')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="uart.readout.drift"
 						label={t('last sample off by {0} bit', [signed(drift)])}
 						values={{ value: signed(drift) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('flags')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="uart.readout.flags"
 						label={t('framing {0}, parity {1}', [
 							decode.framingError ? 'error' : 'ok',
@@ -252,8 +252,8 @@
 							framing: decode.framingError ? 'error' : 'ok',
 							parity: parity === 'none' ? 'off' : decode.parityError ? 'error' : 'ok'
 						}}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -269,20 +269,22 @@
 					type="button"
 					data-parity={value}
 					aria-pressed={parity === value}
-					onclick={() => (parity = value)}>{t(value)}</button
+					onclick={() => (parity = value)}
 				>
+					{t(value)}
+				</button>
 			{/each}
 		</div>
 	</div>
 	<div class="deck-group">
 		<span class="microlabel">{t('Try')}</span>
 		<div class="presets">
-			<button class="btn" type="button" data-preset="crystal" onclick={() => (skew = 0.5)}
-				>{t('Crystal-grade clock (+0.5 %)')}</button
-			>
-			<button class="btn" type="button" data-preset="rc-clock" onclick={() => (skew = 6)}
-				>{t('Cheap RC clock (+6 %)')}</button
-			>
+			<button class="btn" type="button" data-preset="crystal" onclick={() => (skew = 0.5)}>
+				{t('Crystal-grade clock (+0.5 %)')}
+			</button>
+			<button class="btn" type="button" data-preset="rc-clock" onclick={() => (skew = 6)}>
+				{t('Cheap RC clock (+6 %)')}
+			</button>
 		</div>
 	</div>
 	<div class="deck-group">

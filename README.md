@@ -4,8 +4,8 @@ The Svelte 5 and SvelteKit 3 documentation site, IDE, and simulation laboratory 
 [`@schemd/core`](https://github.com/schemd/core). Schemd is pronounced _“skemd”_
 (`/skɛmd/`).
 
-The site serves eleven documentation lines, a native-textarea browser IDE, release and coverage
-reports, and eighteen instrumented laboratories covering digital, analog, quantum, power and
+The site serves thirteen documentation lines (`0.2` through `1.5`), a native-textarea browser IDE, release and coverage
+reports, and twenty instrumented laboratories covering digital, analog, quantum, power and
 control systems. English and Spanish interfaces share the same routes; Spanish URLs begin with `/es`.
 
 ## Run it
@@ -39,10 +39,10 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 ## Architecture
 
 - Svelte 5 runes, strict TypeScript, native CSS, and `@sveltejs/adapter-bun`
-- `@schemd/core` 1.3, with independently versioned documentation from 0.2 through 1.3
+- `@schemd/core` 1.5, with independently versioned documentation from 0.2 through 1.5 (and Spanish docs for 1.2 through 1.5)
 - a native-textarea IDE with syntax paint, completion, diagnostics, find/replace, keyboard editing,
   command palette, shareable URLs, and crash-safe local drafts—no editor framework
-- eighteen route-split simulation models; server-rendered KaTeX supplies both visual HTML and
+- twenty route-split simulation models; server-rendered KaTeX supplies both visual HTML and
   accessible MathML
 - explicit reduced-motion policy and pause controls for every continuously animated laboratory
 - bounded, isolated server compilation with host-supplied compiler limits, a wall-clock worker
@@ -82,11 +82,12 @@ Documentation lives under `src/lib/content/schemd/<major.minor>/`; never backfil
 historical line. Adding a documented line means adding a folder; the manifest, search index, version
 selector, sitemap, and fence compiler discover it.
 
-- `/docs/1.3/[slug]` — current documentation
-- `/playground/1.3.0` — dependency-free source/vector IDE
-- `/embed/1.3.0` — standalone compiled SVG
-- `/simulations/1.3.0` and `/simulations/1.3.0/[environment]` — curriculum and laboratories
-- `/examples`, `/coverage`, and `/changelog` — compiled corpus, vocabulary coverage, and releases
+- `/docs/1.5/[slug]` — current documentation
+- `/playground/1.5.0` — dependency-free source/vector IDE
+- `/embed/1.5.0` — standalone compiled SVG
+- `/simulations/1.5.0` and `/simulations/1.5.0/[environment]` — curriculum and laboratories
+- `/inspector/1.5.0` and `/diff/1.5.0` — seven-stage compiler inspector and topology review
+- `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
 - `/api/compile` — bounded compilation fallback
 - `/sitemap.xml` — generated route inventory
 

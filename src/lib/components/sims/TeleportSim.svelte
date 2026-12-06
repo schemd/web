@@ -317,9 +317,9 @@
 			>
 				{playing ? t('pause ⏸') : t('play ⏵')}
 			</button>
-			<button type="button" class="btn" onclick={reset} title={t('Reset state')}
-				>{t('reset ⭯')}</button
-			>
+			<button type="button" class="btn" onclick={reset} title={t('Reset state')}>
+				{t('reset ⭯')}
+			</button>
 		</div>
 		<ol class="steps">
 			{#each STEPS as protocolStep (protocolStep.id)}
@@ -363,20 +363,20 @@
 
 {#snippet instruments()}
 	<div class="readouts">
-		<span class="readout"
-			><LiveMath
+		<span class="readout">
+			<LiveMath
 				id="teleport.probability"
 				label={t('probability of zero {0}', [p0.toFixed(3)])}
 				values={{ state: 0, value: p0.toFixed(3) }}
-			/></span
-		>
-		<span class="readout"
-			><LiveMath
+			/>
+		</span>
+		<span class="readout">
+			<LiveMath
 				id="teleport.probability"
 				label={t('probability of one {0}', [p1.toFixed(3)])}
 				values={{ state: 1, value: p1.toFixed(3) }}
-			/></span
-		>
+			/>
+		</span>
 	</div>
 	<div
 		class="fidelity"
@@ -385,26 +385,26 @@
 		aria-live="polite"
 		aria-atomic="true"
 	>
-		<span class="microlabel"
-			>{t('Teleportation fidelity,')}
+		<span class="microlabel">
+			{t('Teleportation fidelity,')}
 			<LiveMath
 				id="teleport.fidelity.label"
 				label={t('fidelity is the squared overlap of input and output states')}
-			/></span
-		>
+			/>
+		</span>
 		<div class="fid-bar">
 			<span style={`width: ${(fidelity ?? 0) * 100}%`}></span>
 		</div>
 		<div class="fid-legend">
-			<strong
-				><LiveMath
+			<strong>
+				<LiveMath
 					id="teleport.fidelity.value"
 					label={fidelity === undefined
 						? t('fidelity unavailable')
 						: t('fidelity {0}', [fidelity.toFixed(3)])}
 					values={{ value: fidelity === undefined ? '—' : fidelity.toFixed(3) }}
-				/></strong
-			>
+				/>
+			</strong>
 			<span>
 				{fidelity === undefined
 					? t('run the protocol')
@@ -412,12 +412,12 @@
 						? t('correction lost — state degraded')
 						: t('state reconstructed exactly')}
 			</span>
-			<span class="visually-hidden"
-				>{t('Protocol stage')}
+			<span class="visually-hidden">
+				{t('Protocol stage')}
 				{t(step + 1)}
 				{t('of')}
-				{t(STEPS.length)}: {t(STEPS[step]?.label)}. {t(motion.status)}</span
-			>
+				{t(STEPS.length)}: {t(STEPS[step]?.label)}. {t(motion.status)}
+			</span>
 		</div>
 	</div>
 	<section class="bench-block" aria-label={t('State phasors')}>

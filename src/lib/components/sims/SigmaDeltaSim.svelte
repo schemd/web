@@ -237,43 +237,43 @@
 		<div class="metrics">
 			<div>
 				<span>{t('in-band SNR')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="sd.readout.snr"
 						label={t('in-band signal to noise {0} decibels', [snr.toFixed(1)])}
 						values={{ value: snr.toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Resolution')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="sd.readout.enob"
 						label={t('{0} effective bits', [enob.toFixed(1)])}
 						values={{ value: enob.toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Signal band')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="sd.readout.band"
 						label={t('signal band up to f s over {0}', [2 * osr])}
 						values={{ value: String(2 * osr) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Density')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="sd.readout.density"
 						label={t('{0} percent ones', [(density * 100).toFixed(0)])}
 						values={{ value: (density * 100).toFixed(0) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -291,8 +291,9 @@
 					data-order={value}
 					aria-pressed={order === value}
 					onclick={() => (order = value)}
-					>{value === 1 ? t('First order') : t('Second order')}</button
 				>
+					{value === 1 ? t('First order') : t('Second order')}
+				</button>
 			{/each}
 		</div>
 	</div>

@@ -52,9 +52,9 @@
 <section class="part-readout" aria-label={t('Part reading')} aria-live="polite">
 	<p class="microlabel">{t('Reading')}</p>
 	{#if reading}
-		<output class="probe-tip"
-			><LiveMath id={reading.id} label={t(reading.label)} values={reading.values} /></output
-		>
+		<output class="probe-tip">
+			<LiveMath id={reading.id} label={t(reading.label)} values={reading.values} />
+		</output>
 	{:else}
 		<p class="hint">{t(hint)}</p>
 	{/if}

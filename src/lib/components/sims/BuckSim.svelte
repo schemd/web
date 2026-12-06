@@ -419,49 +419,49 @@
 	<section class="dock-block" aria-label={t('Readouts')}>
 		<p class="microlabel">{t('Readouts')}</p>
 		<div class="readouts">
-			<span class="readout"
-				><LiveMath
+			<span class="readout">
+				<LiveMath
 					id="buck.readout.vout"
 					label={t('output {0} volts; ideal {1} volts', [
 						outputVoltage.toFixed(3),
 						idealOutput.toFixed(2)
 					])}
 					values={{ output: outputVoltage.toFixed(3), ideal: idealOutput.toFixed(2) }}
-				/></span
-			>
-			<span class="readout"
-				><LiveMath
+				/>
+			</span>
+			<span class="readout">
+				<LiveMath
 					id="buck.readout.current"
 					label={t('load current {0} amperes; inductor current {1} amperes', [
 						loadCurrent.toFixed(3),
 						inductorCurrent.toFixed(3)
 					])}
 					values={{ load: loadCurrent.toFixed(3), inductor: inductorCurrent.toFixed(3) }}
-				/></span
-			>
-			<span class="readout"
-				><LiveMath
+				/>
+			</span>
+			<span class="readout">
+				<LiveMath
 					id="buck.readout.ripple.i"
 					label={t('inductor ripple {0} amperes peak-to-peak', [rippleCurrent.toFixed(3)])}
 					values={{ value: rippleCurrent.toFixed(3) }}
-				/></span
-			>
-			<span class="readout"
-				><LiveMath
+				/>
+			</span>
+			<span class="readout">
+				<LiveMath
 					id="buck.readout.ripple.v"
 					label={t('voltage ripple {0} millivolts peak-to-peak', [
 						(rippleVoltage * 1e3).toFixed(1)
 					])}
 					values={{ value: (rippleVoltage * 1e3).toFixed(1) }}
-				/></span
-			>
-			<span class="readout"
-				><LiveMath
+				/>
+			</span>
+			<span class="readout">
+				<LiveMath
 					id="buck.readout.efficiency"
 					label={t('estimated efficiency {0} percent', [(efficiency * 100).toFixed(1)])}
 					values={{ value: (efficiency * 100).toFixed(1) }}
-				/></span
-			>
+				/>
+			</span>
 		</div>
 	</section>
 {/snippet}
@@ -471,31 +471,37 @@
 	<div class="deck-group">
 		<span class="microlabel">{t('Operating points')}</span>
 		<div class="button-row">
-			<button type="button" class="btn" data-timeline-input onclick={() => applyPreset(12, 0.42, 5)}
-				><LiveMath
+			<button
+				type="button"
+				class="btn"
+				data-timeline-input
+				onclick={() => applyPreset(12, 0.42, 5)}
+			>
+				<LiveMath
 					id="buck.preset"
 					label={t('12 volts to 5 volts')}
 					values={{ input: 12, output: 5 }}
-				/></button
-			>
-			<button type="button" class="btn" data-timeline-input onclick={() => applyPreset(24, 0.5, 8)}
-				><LiveMath
+				/>
+			</button>
+			<button type="button" class="btn" data-timeline-input onclick={() => applyPreset(24, 0.5, 8)}>
+				<LiveMath
 					id="buck.preset"
 					label={t('24 volts to 12 volts')}
 					values={{ input: 24, output: 12 }}
-				/></button
-			>
+				/>
+			</button>
 			<button
 				type="button"
 				class="btn"
 				data-timeline-input
 				onclick={() => applyPreset(5, 0.24, 1.2)}
-				><LiveMath
+			>
+				<LiveMath
 					id="buck.preset"
 					label={t('5 volts to 1.2 volts')}
 					values={{ input: 5, output: 1.2 }}
-				/></button
-			>
+				/>
+			</button>
 		</div>
 	</div>
 	<div class="deck-group">

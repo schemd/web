@@ -168,8 +168,10 @@
 					bind:this={closeButton}
 					type="button"
 					onclick={close}
-					aria-label={t('Close playground commands')}>×</button
+					aria-label={t('Close playground commands')}
 				>
+					×
+				</button>
 			</header>
 
 			<ul id="ide-command-results" role="listbox" aria-label={t('Playground commands')}>

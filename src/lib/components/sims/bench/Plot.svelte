@@ -86,16 +86,16 @@
 				width={Math.max(1, x(band.to) - x(band.from))}
 				height={bottom - TOP}
 			/>
-			{#if band.label}<text class="band-label" x={x(band.from) + 3} y={TOP + 9}
-					>{t(band.label)}</text
-				>{/if}
+			{#if band.label}<text class="band-label" x={x(band.from) + 3} y={TOP + 9}>
+					{t(band.label)}
+				</text>{/if}
 		{/each}
 		<line class="frame" x1={LEFT} x2={RIGHT} y1={bottom} y2={bottom} />
 		{#each levels as level, index (index)}
 			<line class="level" x1={LEFT} x2={RIGHT} y1={y(level.at)} y2={y(level.at)} />
-			{#if level.label}<text class="level-label" x={RIGHT} y={y(level.at) - 3}
-					>{t(level.label)}</text
-				>{/if}
+			{#if level.label}<text class="level-label" x={RIGHT} y={y(level.at) - 3}>
+					{t(level.label)}
+				</text>{/if}
 		{/each}
 		{#each series as line (line.id)}
 			<path class="series tone-{line.tone}" class:dashed={line.dashed} d={path(line)} />
@@ -108,9 +108,9 @@
 				y1={TOP}
 				y2={bottom}
 			/>
-			{#if marker.label}<text class="marker-label" x={x(marker.at) + 3} y={bottom - 4}
-					>{t(marker.label)}</text
-				>{/if}
+			{#if marker.label}<text class="marker-label" x={x(marker.at) + 3} y={bottom - 4}>
+					{t(marker.label)}
+				</text>{/if}
 		{/each}
 		{#if xStart}<text x={LEFT} y={height - 4}>{t(xStart)}</text>{/if}
 		{#if xEnd}<text class="end" x={RIGHT} y={height - 4}>{t(xEnd)}</text>{/if}

@@ -142,15 +142,18 @@
 					style={`left:${centre}px;top:${below ? box.y + box.h + 6 : box.y - 6}px`}
 					role="presentation"
 				>
-					<span class="microlabel"
-						>{t('Lab')} {t(activeLab.index)}, {t(activeLab.domain)}, {t(activeLab.tier)}</span
-					>
+					<span class="microlabel">
+						{t('Lab')}
+						{t(activeLab.index)}, {t(activeLab.domain)}, {t(activeLab.tier)}
+					</span>
 					<strong>{t(activeLab.title)}</strong>
 					<span>{t(activeLab.tagline)}</span>
 					<span class="objective">{t(activeLab.objective)}</span>
-					{#if activeLab.done}<span class="state done">{t('Completed on this device')}</span
-						>{:else if activeLab.id === next}<span class="state next">{t('Recommended next')}</span
-						>{/if}
+					{#if activeLab.done}<span class="state done">
+							{t('Completed on this device')}
+						</span>{:else if activeLab.id === next}<span class="state next">
+							{t('Recommended next')}
+						</span>{/if}
 				</div>
 			{/if}
 		</div>
