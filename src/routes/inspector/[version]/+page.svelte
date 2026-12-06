@@ -125,8 +125,10 @@
 										{#each line.tokens as token, tokenIndex (tokenIndex)}
 											<span
 												class="tok {token.cls ? `tok-${token.cls}` : ''}"
-												title={t(token.cls ?? 'text')}>{t(token.text)}</span
+												title={t(token.cls ?? 'text')}
 											>
+												{t(token.text)}
+											</span>
 										{/each}
 									</span>
 									<span class="line-kind">{t(line.kind)}</span>
@@ -171,11 +173,11 @@
 					{:else}
 						<table class="grid">
 							<thead>
-								<tr
-									><th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th
-										>{t('Resolved')}</th
-									></tr
-								>
+								<tr>
+									<th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th>
+										{t('Resolved')}
+									</th>
+								</tr>
 							</thead>
 							<tbody>
 								{#each data.placements as placement (placement.id)}
@@ -253,8 +255,9 @@
 								height={data.congestionCell}
 								class="heat-cell"
 								opacity={0.15 + 0.85 * (cell.load / peakLoad)}
-								><title>{t(cell.load)} {t('spans')}</title></rect
 							>
+								<title>{t(cell.load)} {t('spans')}</title>
+							</rect>
 						{/each}
 					</svg>
 

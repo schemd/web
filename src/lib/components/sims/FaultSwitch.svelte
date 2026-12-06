@@ -34,9 +34,9 @@
 	<label class="fault-switch">
 		<input type="checkbox" role="switch" checked={active} onchange={toggle} />
 		<span class="fault-lever" aria-hidden="true"></span>
-		<span class="fault-label"
-			>{active ? t('Hidden fault active; restore the circuit') : t('Inject hidden fault')}</span
-		>
+		<span class="fault-label">
+			{active ? t('Hidden fault active; restore the circuit') : t('Inject hidden fault')}
+		</span>
 	</label>
 </div>
 

@@ -298,38 +298,38 @@
 		<div class="metrics">
 			<div>
 				<span>{t('VCO')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pll.readout.vco"
 						label={t('VCO frequency {0}', [formatSi(vcoFrequency * 1e3, 'Hz')])}
 						values={{ value: formatSi(vcoFrequency * 1e3, 'Hz') }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Phase error')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pll.readout.error"
 						label={t('phase error {0} degrees', [((wrapped * 180) / Math.PI).toFixed(0)])}
 						values={{ value: ((wrapped * 180) / Math.PI).toFixed(0) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Control')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pll.readout.vc"
 						label={t('control voltage {0} volts', [signed(control)])}
 						values={{ value: signed(control) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Hold range')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pll.readout.detune"
 						label={t('detuning {0} against a hold range of {1}', [
 							formatSi(Math.abs(detune) * 1e3, 'Hz'),
@@ -339,8 +339,8 @@
 							detune: formatSi(Math.abs(detune) * 1e3, 'Hz'),
 							range: formatSi(holdRange * 1e3, 'Hz')
 						}}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -366,15 +366,17 @@
 				type="button"
 				data-preset="step-reference"
 				onclick={() => (reference = Math.min(12, freeRunning + 0.6))}
-				>{t('Step the reference +600 Hz')}</button
 			>
+				{t('Step the reference +600 Hz')}
+			</button>
 			<button
 				class="btn"
 				type="button"
 				data-preset="detune"
 				onclick={() => (reference = Math.min(12, freeRunning + 1.8))}
-				>{t('Detune past the hold range')}</button
 			>
+				{t('Detune past the hold range')}
+			</button>
 		</div>
 	</div>
 	<div class="deck-group">

@@ -13,7 +13,13 @@ interface ManifestEntry {
 
 const CLIENT_ROOT = join(process.cwd(), '.svelte-kit/output/client');
 const MANIFEST_PATH = join(CLIENT_ROOT, '.vite/manifest.json');
-const MAX_SINGLE_JS_GZIP = 22 * 1024;
+/*
+ * Raised from 22 KiB to 25 for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1:
+ * Svelte's shared `index-client` runtime chunk grew from 19.9 KiB (53.24 kB raw)
+ * under Svelte 5.57.2 to 24.09 KiB gzip (24,671 B, 64.39 kB raw) with no added
+ * application code.
+ */
+const MAX_SINGLE_JS_GZIP = 25 * 1024;
 /*
  * The compiler is the one chunk allowed to be large, because it is the one
  * chunk nobody downloads unless they start an authoring surface. It runs in a
@@ -177,7 +183,10 @@ const MAX_COMPILER_JS_GZIP = 54 * 1024;
  * close to hold across Bun releases. The new plates add keep-out, draft,
  * congestion, via and net-isolation overlays, scrubber-synced plates, and
  * keyboard and preset views; the compiler stays in its worker. */
-const MAX_DOCUMENT_JS_GZIP = 235 * 1024;
+/* Raised from 235 to 240 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
+ * measured 238.45 KiB (+4.45 KiB gzip against the identical 1.5.0 source tree
+ * built under Svelte 5.57.2; 4.19 KiB of the rise is `index-client`). */
+const MAX_DOCUMENT_JS_GZIP = 240 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -270,7 +279,10 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
    measured 1,422.7 KiB (+7 KiB raw: the four plates' keep-out, draft,
    congestion, via and net overlays with their scoped CSS, and the evidence
    pass in the compiler worker). */
-const MAX_CLIENT_OUTPUT = 1_424 * 1024;
+/* Raised from 1,424 to 1,440 KiB for Svelte 5.60.2 / SvelteKit 3.5.0 / Vite 8.4.1,
+ * measured 1,434.33 KiB (+11.53 KiB raw against 1,422.8 KiB before the framework
+ * upgrade; 11.15 kB of the rise is Svelte's `index-client` runtime chunk). */
+const MAX_CLIENT_OUTPUT = 1_440 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

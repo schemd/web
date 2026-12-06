@@ -116,13 +116,13 @@
 				<span>{@html current?.explanationHtml}</span>
 			</p>
 			<label class="delay-control">
-				<span class="microlabel"
-					><LiveMath
+				<span class="microlabel">
+					<LiveMath
 						id="timeline.delay"
 						label={t('stage delay {0} seconds', [(delayMs / 1000).toFixed(2)])}
 						values={{ value: (delayMs / 1000).toFixed(2) }}
-					/></span
-				>
+					/>
+				</span>
 				<input
 					type="range"
 					min="250"

@@ -185,16 +185,16 @@
 
 	<nav class="pager" aria-label={t('Adjacent components')}>
 		{#if data.previous}
-			<a href={href(`/components/${data.previous}`)}
-				><span>{t('Previous')}</span> <code>{data.previous}</code></a
-			>
+			<a href={href(`/components/${data.previous}`)}>
+				<span>{t('Previous')}</span> <code>{data.previous}</code>
+			</a>
 		{:else}
 			<span></span>
 		{/if}
 		{#if data.next}
-			<a class="next" href={href(`/components/${data.next}`)}
-				><span>{t('Next')}</span> <code>{data.next}</code></a
-			>
+			<a class="next" href={href(`/components/${data.next}`)}>
+				<span>{t('Next')}</span> <code>{data.next}</code>
+			</a>
 		{/if}
 	</nav>
 </article>

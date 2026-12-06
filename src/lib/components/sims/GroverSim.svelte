@@ -222,13 +222,13 @@
 			{t('rounds amplify the target; the final demonstration round deliberately rotates past it.')}
 		</p>
 		<div class="target-picker">
-			<span class="microlabel"
-				><LiveMath
+			<span class="microlabel">
+				<LiveMath
 					id="grover.control.target"
 					label={t('marked state {0}', [label(target)])}
 					values={{ value: label(target) }}
-				/></span
-			>
+				/>
+			</span>
 			<div class="qubits">
 				{#each [2, 1, 0] as bit (bit)}
 					<button
@@ -242,13 +242,13 @@
 						{t((target >> bit) & 1)}
 					</button>
 				{/each}
-				<span class="target-ket"
-					><LiveMath
+				<span class="target-ket">
+					<LiveMath
 						id="grover.control.target"
 						label={t('marked state {0}', [label(target)])}
 						values={{ value: label(target) }}
-					/></span
-				>
+					/>
+				</span>
 			</div>
 		</div>
 	</div>
@@ -314,13 +314,13 @@
 	<div class="legend microlabel">
 		<span><i class="sw target"></i> {t('Target')}</span>
 		<span><i class="sw"></i> {t('Others')}</span>
-		<span class="peak" class:hit={pTarget > 0.9}
-			><LiveMath
+		<span class="peak" class:hit={pTarget > 0.9}>
+			<LiveMath
 				id="grover.readout.peak"
 				label={t('probability {0} percent', [(pTarget * 100).toFixed(1)])}
 				values={{ value: (pTarget * 100).toFixed(1) }}
-			/></span
-		>
+			/>
+		</span>
 	</div>
 	<PartReadout {host} read={probe} />
 {/snippet}

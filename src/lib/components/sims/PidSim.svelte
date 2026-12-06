@@ -272,45 +272,45 @@
 		<div class="metrics">
 			<div>
 				<span>{t('Overshoot')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pid.readout.overshoot"
 						label={t('overshoot {0} percent', [(response.overshoot * 100).toFixed(1)])}
 						values={{ value: (response.overshoot * 100).toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Settling')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pid.readout.settle"
 						label={t('settling time {0}', [settling])}
 						values={{ value: settling }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Offset')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pid.readout.error"
 						label={t('steady-state error {0} radians per second', [
 							signed(response.steadyStateError)
 						])}
 						values={{ value: signed(response.steadyStateError) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('drive')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="pid.readout.drive"
 						label={t('final drive {0} volts', [signed(last(paths.drive))])}
 						values={{ value: signed(last(paths.drive)) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -329,8 +329,10 @@
 					kp = 3;
 					ki = 0;
 					kd = 0;
-				}}>{t('P only')}</button
+				}}
 			>
+				{t('P only')}
+			</button>
 			<button
 				class="btn"
 				type="button"
@@ -339,8 +341,10 @@
 					kp = 3;
 					ki = 15;
 					kd = 0.1;
-				}}>{t('Tuned PID')}</button
+				}}
 			>
+				{t('Tuned PID')}
+			</button>
 			<button
 				class="btn"
 				type="button"
@@ -349,8 +353,10 @@
 					kp = 0.5;
 					ki = 20;
 					kd = 0;
-				}}>{t('Too much integral')}</button
+				}}
 			>
+				{t('Too much integral')}
+			</button>
 		</div>
 	</div>
 	<div class="deck-group">

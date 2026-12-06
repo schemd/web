@@ -139,9 +139,10 @@
 		<section class="versions plate" aria-label={t('Downloads by release')}>
 			<header class="panel-head">
 				<p class="table-caption">{t('Installs last week, by release')}</p>
-				<span class="microlabel peak-note"
-					>{t(versionBars.length)} {t('releases with traffic')}</span
-				>
+				<span class="microlabel peak-note">
+					{t(versionBars.length)}
+					{t('releases with traffic')}
+				</span>
 			</header>
 			{#if versionBars.length > 0}
 				<BarSeries

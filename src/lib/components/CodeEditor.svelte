@@ -501,33 +501,43 @@
 				<button
 					type="button"
 					onclick={() => selectMatch(activeMatch - 1)}
-					aria-label={t('Previous match')}>↑</button
+					aria-label={t('Previous match')}
 				>
+					↑
+				</button>
 				<button
 					type="button"
 					onclick={() => selectMatch(activeMatch + 1)}
-					aria-label={t('Next match')}>↓</button
+					aria-label={t('Next match')}
 				>
+					↓
+				</button>
 				<button
 					type="button"
 					class:active={caseSensitive}
 					aria-pressed={caseSensitive}
 					onclick={() => (caseSensitive = !caseSensitive)}
-					title={t('Match case')}>{t('Aa')}</button
+					title={t('Match case')}
 				>
+					{t('Aa')}
+				</button>
 				<button
 					type="button"
 					class:active={wholeWord}
 					aria-pressed={wholeWord}
 					onclick={() => (wholeWord = !wholeWord)}
-					title={t('Match whole word')}>{t('W')}</button
+					title={t('Match whole word')}
 				>
+					{t('W')}
+				</button>
 				<button
 					type="button"
 					aria-expanded={replaceOpen}
 					onclick={() => (replaceOpen = !replaceOpen)}
-					aria-label={t('Toggle replace')}>⌄</button
+					aria-label={t('Toggle replace')}
 				>
+					⌄
+				</button>
 				<button type="button" onclick={closeFind} aria-label={t('Close find')}>×</button>
 			</div>
 			{#if replaceOpen}
@@ -545,12 +555,12 @@
 							}}
 						/>
 					</label>
-					<button type="button" onclick={replaceCurrent} disabled={matches.length === 0}
-						>{t('Replace')}</button
-					>
-					<button type="button" onclick={replaceAll} disabled={matches.length === 0}
-						>{t('All')}</button
-					>
+					<button type="button" onclick={replaceCurrent} disabled={matches.length === 0}>
+						{t('Replace')}
+					</button>
+					<button type="button" onclick={replaceAll} disabled={matches.length === 0}>
+						{t('All')}
+					</button>
 				</div>
 			{/if}
 		</div>
@@ -566,8 +576,10 @@
 					class="gutter-line"
 					class:caret={index === caretLine}
 					class:mapped={index === mappedLine}
-					class:error={index === errorLine}>{t(index + 1)}</span
+					class:error={index === errorLine}
 				>
+					{t(index + 1)}
+				</span>
 			{/each}
 		</div>
 	</div>
@@ -648,8 +660,10 @@
 						onmousedown={(event) => {
 							event.preventDefault();
 							acceptCompletion(index);
-						}}>{t(item)}</button
+						}}
 					>
+						{t(item)}
+					</button>
 				</li>
 			{/each}
 		</ul>

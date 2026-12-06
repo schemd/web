@@ -178,14 +178,14 @@
 								<title>{t('v')}{t(point.version)} — {t(formatBytes(point.bytes))}</title>
 							</circle>
 							{#if labelledTicks[index]}
-								<text class="tick" x={point.x} y={CHART_H - PAD + 16}
-									>{t('v')}{t(point.version)}</text
-								>
+								<text class="tick" x={point.x} y={CHART_H - PAD + 16}>
+									{t('v')}{t(point.version)}
+								</text>
 							{/if}
 						{/each}
-						<text class="peak" x={PAD} y={PAD - 10}
-							>{t(formatBytes(Math.max(...sizePoints.map((p) => p.bytes))))}</text
-						>
+						<text class="peak" x={PAD} y={PAD - 10}>
+							{t(formatBytes(Math.max(...sizePoints.map((p) => p.bytes))))}
+						</text>
 					</svg>
 				{:else}
 					<p class="microlabel empty">{t('Npm dist metadata unavailable in this snapshot.')}</p>

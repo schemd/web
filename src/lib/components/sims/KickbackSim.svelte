@@ -219,43 +219,43 @@
 		<div class="metrics">
 			<div>
 				<span>{t('Outcome')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="kick.readout.p1"
 						label={t('probability of measuring 1 is {0}', [probabilityOne.toFixed(3)])}
 						values={{ value: probabilityOne.toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Purity')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="kick.readout.purity"
 						label={t('Bloch vector length {0}', [purity.toFixed(3)])}
 						values={{ value: purity.toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('ideal')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="kick.readout.ideal"
 						label={t('ideal kickback gives {0}', [(Math.sin(phi / 2) ** 2).toFixed(3)])}
 						values={{ value: (Math.sin(phi / 2) ** 2).toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('shots')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="kick.readout.shots"
 						label={t('{0} ones in {1} shots', [shots.one, total])}
 						values={{ ones: String(shots.one), total: String(total) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -285,16 +285,18 @@
 					type="button"
 					data-target={entry.id}
 					aria-pressed={target === entry.value}
-					onclick={() => (target = entry.value)}>{t(entry.label)}</button
+					onclick={() => (target = entry.value)}
 				>
+					{t(entry.label)}
+				</button>
 			{/each}
 		</div>
 	</div>
 	<div class="deck-group">
 		<span class="microlabel">{t('Measure')}</span>
-		<button class="btn btn-solid" type="button" data-measure onclick={measure}
-			>{t('Measure 200 shots')}</button
-		>
+		<button class="btn btn-solid" type="button" data-measure onclick={measure}>
+			{t('Measure 200 shots')}
+		</button>
 	</div>
 	<div class="deck-group">
 		<FaultSwitch label={t('Target prepared off its eigenstate')} bind:active={offEigen} />

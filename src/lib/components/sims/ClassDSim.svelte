@@ -319,43 +319,43 @@
 		<div class="metrics">
 			<div>
 				<span>{t('Cutoff')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="classd.readout.fc"
 						label={t('filter cutoff {0}', [formatSi(cutoff, 'Hz')])}
 						values={{ value: formatSi(cutoff, 'Hz') }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Audio gain')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="classd.readout.audio"
 						label={t('audio gain {0}', [metrics.audioGain.toFixed(3)])}
 						values={{ value: metrics.audioGain.toFixed(3) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Carrier')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="classd.readout.residual"
 						label={t('carrier residual {0} decibels', [residualDb.toFixed(1)])}
 						values={{ value: residualDb.toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 			<div>
 				<span>{t('Cleanliness')}</span>
-				<strong
-					><LiveMath
+				<strong>
+					<LiveMath
 						id="classd.readout.clean"
 						label={t('audio to carrier ratio {0} decibels', [metrics.cleanliness.toFixed(1)])}
 						values={{ value: metrics.cleanliness.toFixed(1) }}
-					/></strong
-				>
+					/>
+				</strong>
 			</div>
 		</div>
 	</section>
@@ -390,16 +390,18 @@
 				data-listen="speaker"
 				aria-pressed={playing === 'speaker'}
 				onclick={() => listen('speaker')}
-				>{playing === 'speaker' ? t('Stop') : t('Listen at the speaker')}</button
 			>
+				{playing === 'speaker' ? t('Stop') : t('Listen at the speaker')}
+			</button>
 			<button
 				class="btn"
 				type="button"
 				data-listen="raw"
 				aria-pressed={playing === 'raw'}
 				onclick={() => listen('raw')}
-				>{playing === 'raw' ? t('Stop') : t('Listen before the filter')}</button
 			>
+				{playing === 'raw' ? t('Stop') : t('Listen before the filter')}
+			</button>
 		</div>
 		<p class="note">
 			{t('The carrier is slowed into earshot; real amplifiers switch at hundreds of kilohertz.')}

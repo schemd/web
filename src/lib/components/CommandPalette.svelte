@@ -145,8 +145,10 @@
 					type="button"
 					class="palette-close"
 					onclick={() => (ui.paletteOpen = false)}
-					aria-label={t('Close command palette')}>×</button
+					aria-label={t('Close command palette')}
 				>
+					×
+				</button>
 			</div>
 			<ul id="palette-results" role="listbox" aria-label={t('Search results')}>
 				{#each results as entry, index (entry.href)}

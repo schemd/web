@@ -315,12 +315,12 @@
 	>
 		<span class="microlabel">{t('Barkhausen classifier')}</span>
 		<strong>{t(regime)}</strong>
-		<span class="visually-hidden"
-			>{faults.openGainResistor
+		<span class="visually-hidden">
+			{faults.openGainResistor
 				? t('Amplifier feedback degraded: gain resistor open.')
 				: t('Amplifier feedback active.')}
-			{t(motion.status)}</span
-		>
+			{t(motion.status)}
+		</span>
 	</div>
 	<section class="bench-block" aria-label={t('Oscilloscope')}>
 		<p class="microlabel">{t('Oscilloscope, rolling trace')}</p>
@@ -344,27 +344,27 @@
 	<section class="bench-block" aria-label={t('Readouts')}>
 		<p class="microlabel">{t('Readouts')}</p>
 		<div class="bench-readouts">
-			<span
-				><LiveMath
+			<span>
+				<LiveMath
 					id="wien.readout.f0"
 					label={t('frequency {0}', [formatSi(frequency, 'Hz')])}
 					values={{ value: formatSi(frequency, 'Hz') }}
-				/></span
-			>
-			<span
-				><LiveMath
+				/>
+			</span>
+			<span>
+				<LiveMath
 					id="wien.readout.mu"
 					label={t('loop margin {0}', [mu.toFixed(2)])}
 					values={{ value: mu.toFixed(2) }}
-				/></span
-			>
-			<span
-				><LiveMath
+				/>
+			</span>
+			<span>
+				<LiveMath
 					id="wien.readout.amplitude"
 					label={t('amplitude approximately {0}', [amplitude.toFixed(2)])}
 					values={{ value: amplitude.toFixed(2) }}
-				/></span
-			>
+				/>
+			</span>
 		</div>
 	</section>
 	<PartReadout
@@ -388,12 +388,12 @@
 	<div class="bench-group">
 		<span class="microlabel">{t('Try')}</span>
 		<div class="bench-row">
-			<button type="button" class="btn" data-timeline-input onclick={reset}
-				>{t('Reset (seed noise)')}</button
-			>
-			<button type="button" class="btn" data-timeline-input onclick={() => (gain = 3)}
-				>{t('Set gain to 3')}</button
-			>
+			<button type="button" class="btn" data-timeline-input onclick={reset}>
+				{t('Reset (seed noise)')}
+			</button>
+			<button type="button" class="btn" data-timeline-input onclick={() => (gain = 3)}>
+				{t('Set gain to 3')}
+			</button>
 		</div>
 	</div>
 	<div class="bench-group">

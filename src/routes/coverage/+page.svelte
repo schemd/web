@@ -61,9 +61,11 @@
 			<div class="summary plate">
 				<div class="summary-figures">
 					<span class="readout big">{t(data.coverage.covered)} / {t(data.coverage.total)}</span>
-					<span class="microlabel"
-						>{t('Primitives exercised across')} {t(data.coverage.examples)} {t('examples')}</span
-					>
+					<span class="microlabel">
+						{t('Primitives exercised across')}
+						{t(data.coverage.examples)}
+						{t('examples')}
+					</span>
 				</div>
 				<div class="meter" role="img" aria-label={t('{0}% of primitives covered', [percent])}>
 					<span class="meter-fill" style={`transform: scaleX(${ratio})`}></span>
@@ -112,9 +114,9 @@
 	</div>
 
 	<aside class="coverage-foot hairline-x">
-		<span class="microlabel"
-			>{t('Generated from the compiler; nothing here is listed by hand.')}</span
-		>
+		<span class="microlabel">
+			{t('Generated from the compiler; nothing here is listed by hand.')}
+		</span>
 		<a href={href('/playground/' + data.latest)}>{t('Try a part in the playground')}</a>
 	</aside>
 </article>

@@ -190,11 +190,9 @@
 					<b>{t(channel.letter)}{channel.ac ? t('~') : t('')}</b>
 					<span>{t(channel.label)}</span>
 					<output>{t(channel.summary)}</output>
-					<span class="per-div"
-						>{scales[index]
-							? t('{0}/div', [formatScale(scales[index]!, channel.unit)])
-							: t('')}</span
-					>
+					<span class="per-div">
+						{scales[index] ? t('{0}/div', [formatScale(scales[index]!, channel.unit)]) : t('')}
+					</span>
 				</li>
 			{/each}
 		</ul>

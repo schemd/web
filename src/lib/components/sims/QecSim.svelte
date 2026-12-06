@@ -163,8 +163,9 @@
 			{/each}
 		</div>
 		<div class="button-row">
-			<button type="button" class="btn btn-solid" onclick={correct}>{t('extract & correct')}</button
-			>
+			<button type="button" class="btn btn-solid" onclick={correct}>
+				{t('extract & correct')}
+			</button>
 			<button type="button" class="btn" onclick={reset}>{t('reset')}</button>
 		</div>
 	</div>
@@ -202,13 +203,9 @@
 	<div class="qubits" aria-label={t('Physical qubit states')}>
 		{#each visibleError as bit, index (index)}
 			<div class="qwire" class:flipped={bit === 1 && !corrected}>
-				<span class="microlabel"
-					><LiveMath
-						id="qec.qubit"
-						label={t('qubit {0}', [index])}
-						values={{ value: index }}
-					/></span
-				>
+				<span class="microlabel">
+					<LiveMath id="qec.qubit" label={t('qubit {0}', [index])} values={{ value: index }} />
+				</span>
 				<span class="qstate">{bit === 1 && !corrected ? t('X') : t('·')}</span>
 			</div>
 		{/each}
@@ -216,31 +213,31 @@
 	<div class="syndrome">
 		<span class="microlabel">{t('Syndrome')}</span>
 		<div class="syn-bits">
-			<span class="syn" class:hot={syndrome[0] === 1}
-				><LiveMath
+			<span class="syn" class:hot={syndrome[0] === 1}>
+				<LiveMath
 					id="qec.syndrome.bit"
 					label={t('syndrome bit zero {0}', [syndrome[0]])}
 					values={{ index: 0, value: syndrome[0] }}
-				/></span
-			>
-			<span class="syn" class:hot={syndrome[1] === 1}
-				><LiveMath
+				/>
+			</span>
+			<span class="syn" class:hot={syndrome[1] === 1}>
+				<LiveMath
 					id="qec.syndrome.bit"
 					label={t('syndrome bit one {0}', [syndrome[1]])}
 					values={{ index: 1, value: syndrome[1] }}
-				/></span
-			>
+				/>
+			</span>
 		</div>
-		<span class="decode"
-			><LiveMath
+		<span class="decode">
+			<LiveMath
 				id="qec.decode"
 				label={accused === undefined ? t('no error detected') : t('flip qubit {0}', [accused])}
 				values={{
 					state: accused === undefined ? 'no error detected' : 'correction',
 					qubit: accused ?? '—'
 				}}
-			/></span
-		>
+			/>
+		</span>
 	</div>
 	<div
 		class="fidelity"
@@ -249,15 +246,15 @@
 	>
 		<span class="microlabel">{t('Logical fidelity')}</span>
 		<div class="fid-bar"><span style={`width: ${fidelity * 100}%`}></span></div>
-		<strong
-			><LiveMath
+		<strong>
+			<LiveMath
 				id="qec.fidelity"
 				label={corrected
 					? t('logical fidelity {0}', [fidelity])
 					: t('logical fidelity unavailable')}
 				values={{ value: corrected ? fidelity.toFixed(0) : '—' }}
-			/></strong
-		>
+			/>
+		</strong>
 	</div>
 	<PartReadout {host} read={probe} />
 {/snippet}

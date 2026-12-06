@@ -171,8 +171,9 @@
 				<strong>{t(format(current.value))}</strong>
 				<span>{t(unit)}, {t(current.label)}</span>
 			{:else}
-				<span class="hint">{t('Hover or focus the chart, then use ← → to step through days.')}</span
-				>
+				<span class="hint">
+					{t('Hover or focus the chart, then use ← → to step through days.')}
+				</span>
 			{/if}
 		</p>
 	{:else}
