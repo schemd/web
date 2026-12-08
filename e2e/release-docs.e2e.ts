@@ -87,7 +87,10 @@ for (const locale of ['en', 'es']) {
 		await page.goto(`${prefix}/docs/1.6.0/overview#machine-subpaths`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.6/overview#machine-subpaths$`));
 		await expect(page.locator('h1')).toContainText('1.6.0');
-		await expect(page.locator('#machine-subpaths')).toContainText('@schemd/core/grammar');
+		await expect(page.locator('#machine-subpaths')).toContainText(
+			locale === 'es' ? '1.6: gramática opcional' : '1.6: opt-in grammar'
+		);
+		await expect(page.locator('.doc-article')).toContainText('@schemd/core/grammar');
 		await page.goto(`${prefix}/docs/1.6/machine-interfaces`);
 		await expect(page.locator('#grammar-subpath')).toBeVisible();
 		await expect(page.locator('#diagnostics-subpath')).toBeVisible();
