@@ -83,10 +83,10 @@ historical line. Adding a documented line means adding a folder; the manifest, s
 selector, sitemap, and fence compiler discover it.
 
 - `/docs/1.5/[slug]` — current documentation
-- `/playground/1.5.0` — dependency-free source/vector IDE
-- `/embed/1.5.0` — standalone compiled SVG
-- `/simulations/1.5.0` and `/simulations/1.5.0/[environment]` — curriculum and laboratories
-- `/inspector/1.5.0` and `/diff/1.5.0` — seven-stage compiler inspector and topology review
+- `/playground/1.5.1` — dependency-free source/vector IDE
+- `/embed/1.5.1` — standalone compiled SVG
+- `/simulations/1.5.1` and `/simulations/1.5.1/[environment]` — curriculum and laboratories
+- `/inspector/1.5.1` and `/diff/1.5.1` — seven-stage compiler inspector and topology review
 - `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
 - `/api/compile` — bounded compilation fallback
 - `/sitemap.xml` — generated route inventory

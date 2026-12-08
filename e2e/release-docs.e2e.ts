@@ -59,6 +59,21 @@ for (const locale of ['en', 'es']) {
 			page.locator('select[aria-label]').filter({ has: page.locator('option[value="1.5"]') })
 		).toHaveValue('1.5');
 	});
+
+	test(`1.5.1 ${locale} docs record speedups and tarball compaction on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'es' ? '/es' : '';
+		const alias = await request.get(`${prefix}/docs/1.5.1/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.5/overview`);
+		await page.goto(`${prefix}/docs/1.5.1/overview#patch-1-5-1`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.5/overview#patch-1-5-1$`));
+		await expect(page.locator('h1')).toContainText('1.5.1');
+		await expect(page.locator('#patch-1-5-1')).toContainText('1.5.1');
+	});
 }
 
 test('the source sheet leaves the complete hero drawing visible at desktop widths', async ({

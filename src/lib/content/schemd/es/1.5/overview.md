@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.5.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con control declarativo de etiquetas, matemática ampliada y trazado O(E log E).; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.5.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con control declarativo de etiquetas, matemática ampliada y trazado O(E log E).; category=Primeros pasos; order=10 -->
 
 `schemd` se pronuncia «skemd» (`/skɛmd/`). La versión 1.5.0 añade control declarativo de visibilidad y ubicación de etiquetas (`labels` en el bloque o en el componente, y `label-pos` en componentes no UML), amplía la notación matemática integrada a las 49 órdenes griegas, 35 símbolos adicionales de ingeniería y física (96 órdenes en total), envoltorios de texto recto (`\text`, `\mathrm`, `\rm`) y escapes de espaciado, y sustituye los bucles cuadráticos y cúbicos de trazado y uniones por pasadas O(E log E), reduciendo la salida `dist/` distribuida a 202,278 bytes. Todo documento que omita las nuevas opciones de etiquetas se compila a los mismos bytes que con 1.4.0. Las funciones anteriores de 1.x se mantienen: hojas medidas y colocación inicial (1.4), el esquema y las [fichas técnicas](/components) (1.3), las etiquetas opcionales (1.2), [`fit=wires`](/docs/1.5/fit) y la [alineación de terminales](/docs/1.5/placement#terminals) (1.1), y el trazado en árbol con texto medido y [diagnósticos](/docs/1.5/diagnostics) con columnas (1.0).
 
@@ -148,6 +148,18 @@ VIN.negative -> GND.in #slate [ortho]
 ```
 
 Aquí `R1` vuelve a activar `labels=both`, la unión y la tierra ocultan todo el texto con `labels=none`, `R2` desplaza su valor de resistencia a la derecha, y `V_\text{in}` y `V_{\mathrm{out}}` componen subíndices rectos con espaciado y `\ohm`.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-5-1; title=1.5.1: trazado más rápido y paquete npm un tercio más pequeño -->
+
+La versión **1.5.1** es un parche de rendimiento, salida de compilación y empaquetado sobre 1.5.0. La gramática, las API públicas, los bytes SVG emitidos, los informes de trazado, los mapas de origen y los esquemas no cambian, por lo que todo documento de 1.5.0 se compila igual y este parche comparte la documentación de 1.5.
+
+- **Trazado y disposición más rápidos:** La compilación en caliente es entre 1.15× y 1.57× más rápida frente a 1.5.0 (por ejemplo, una malla de 10,000 componentes baja de 115.12 ms a 73.38 ms y el trazado denso 16×16 de 2.23 ms a 1.64 ms) mediante una retícula empaquetada `Uint16Array`, una ruta rápida para redes de un solo cable en `routeUnit`, inicialización diferida de ejes, reutilización de búferes de consulta espacial, unificación de cubetas de obstáculos, filtrado vertical dentro de `sweep` y cachés de una ranura en el renderizador.
+- **Directorio `dist/` más compacto:** Los esquemas y códigos de reglas derivados de los registros y las anotaciones explícitas de retorno eliminan otros 5 archivos `.d.ts` internos, reduciendo `dist/` de 202,278 a 192,448 bytes (de 37 a 32 archivos, −4.9%).
+- **Instalación de npm un tercio menor:** `CHANGELOG.md` (94,795 bytes) permanece en la raíz del repositorio para las publicaciones de GitHub y este sitio, y deja de incluirse en el archivo de npm. El tamaño publicado baja de 309,870 a 205,303 bytes descomprimidos (−33.7%, de 41 a 35 archivos) y de 109.9 kB a 73,691 bytes comprimidos (−33.0%).
+
+Las cifras completas de paquetes y medianas en caliente figuran en la página de [Rendimiento](/docs/1.5/performance).
 
 <!-- /schemd-section -->
 
