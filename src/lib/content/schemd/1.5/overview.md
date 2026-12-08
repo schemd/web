@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.5.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with declarative label control, expanded math and O(E log E) routing.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.5.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with declarative label control, expanded math and O(E log E) routing.; category=Get started; order=10 -->
 
 `schemd` is pronounced "skemd" (`/skɛmd/`). Version 1.5.0 adds declarative label visibility and side placement (`labels` on the fence or component, and `label-pos` on non-UML components), expands built-in math to all 49 Greek commands, 35 more engineering and physics symbols (96 commands in total), upright text wrappers (`\text`, `\mathrm`, `\rm`) and spacing escapes, and replaces quadratic and cubic routing and join loops with O(E log E) passes while shrinking the shipped `dist/` directory to 202,278 bytes. Every document that leaves the new label options out compiles to the same bytes as under 1.4.0. Earlier 1.x features remain in place: measured sheets and draft placement (1.4), the component schema and [datasheets](/components) (1.3), optional labels (1.2), [`fit=wires`](/docs/1.5/fit) and [terminal alignment](/docs/1.5/placement#terminals) (1.1), and tree routing with measured text and column-accurate [diagnostics](/docs/1.5/diagnostics) (1.0).
 
@@ -148,6 +148,18 @@ VIN.negative -> GND.in #slate [ortho]
 ```
 
 Here `R1` opts back into `labels=both`, the junction and ground hide all text with `labels=none`, `R2` moves its resistance value to the right side, and `V_\text{in}` and `V_{\mathrm{out}}` format upright subscripts with thin spacing and `\ohm`.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-5-1; title=1.5.1: faster routing and a third smaller npm package -->
+
+Version **1.5.1** is a pure performance, build-output and packaging patch over 1.5.0. Grammar, public APIs, emitted SVG bytes, routing reports, source maps and schemas are unchanged, so every 1.5.0 document compiles identically and this patch shares the 1.5 documentation.
+
+- **Faster routing and layout:** Warm compilation speeds up 1.15× to 1.57× against 1.5.0 (for example, a 10,000-part grid falls from 115.12 ms to 73.38 ms and dense 16×16 routing from 2.23 ms to 1.64 ms) via a packed `Uint16Array` router grid, a single-wire fast path in `routeUnit`, lazy axis setup, reused spatial-query buffers, merged obstacle buckets, vertical filtering inside `sweep` and single-slot renderer caches.
+- **Smaller `dist/` tree:** Registry-derived schemas and rule codes plus tighter explicit return annotations prune 5 more internal `.d.ts` files, shrinking `dist/` from 202,278 to 192,448 bytes (37 to 32 files, −4.9%).
+- **One-third smaller npm install:** `CHANGELOG.md` (94,795 bytes) remains at the repository root for GitHub Releases and this site, and is no longer packed inside the npm tarball. Published install size drops from 309,870 to 205,303 bytes unpacked (−33.7%, 41 to 35 files) and from 109.9 kB to 73,691 bytes packed (−33.0%).
+
+Full bundle and warm-median figures are on the [Performance](/docs/1.5/performance) page.
 
 <!-- /schemd-section -->
 
