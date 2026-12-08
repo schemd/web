@@ -23,7 +23,7 @@ export function localized(path: string, locale: Locale): string {
 	if (
 		!path.startsWith('/') ||
 		path.startsWith('//') ||
-		/^\/(?:api|brand|favicon|locale|embed)(?:\/|\.|$)/.test(path)
+		/^\/(?:api|brand|favicon|locale|embed|llms\.txt|llms-full\.txt|SKILL\.md)(?:\/|\.|$)/.test(path)
 	)
 		return path;
 	const bare = unlocalized(path);

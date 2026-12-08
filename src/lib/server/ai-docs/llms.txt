@@ -1,0 +1,75 @@
+# schemd
+
+> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.6.0`, 114 component kinds, no DOM or font engine).
+
+## AI reference files
+
+- [Full DSL & port reference](https://schemd.johnowolabiidogun.dev/llms-full.txt): Complete schema-derived catalogue of all 114 component kinds, default ports, options, all 96 math commands, 36 diagnostic sub-codes, rules, and verified examples.
+- [Agent skill (SKILL.md)](https://schemd.johnowolabiidogun.dev/SKILL.md): Concise instructions and self-repair workflow for LLM coding and research agents.
+- [Machine grammar explorer](https://schemd.johnowolabiidogun.dev/grammar): Live EBNF, GBNF constrained-decoding grammar, Draft 2020-12 JSON IR schema, and descriptor (raw API: `GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor`).
+
+## Syntax at a glance
+
+```text
+kind:ID "optional label" at (x, y) #color [key=value ...]
+kind:ID "optional label" right-of REF by 160 #color [key=value ...]
+kind:ID "optional label" #color [key=value ...]              // coordinate-free draft
+SRC.port -> DST.port #color [ortho|line|bezier options...]
+```
+
+- Semantic colors: `#amber`, `#blue`, `#cyan`, `#purple`, `#slate`, `#emerald` (or hex, `rgb()`, `hsl()`).
+- Orientations: `right`, `down`, `left`, `up`.
+- Label visibility (`labels=`): `both`, `value`, `id`, `none`; side (`label-pos=`): `auto`, `top`, `bottom`, `left`, `right`.
+- Fence header: `schemd bounds="auto" title="..." labels="both"` (omit `bounds` or use `"auto"` to measure the sheet automatically).
+
+## Verified minimal example
+
+```schemd bounds="auto" title="RC low-pass filter"
+source:VIN "V_{in}" at (80, 140) #blue [type=voltage-ac]
+resistor:R1 "1 k\Omega" right-of VIN by 160 #amber
+junction:VOUT "V_{out}" right-of R1 by 160 #cyan
+capacitor:C1 "100 nF" below VOUT by 120 #cyan [orientation=down label-pos=right]
+ground:GND below C1 by 80 #slate [label-pos=bottom]
+
+VIN.positive -> R1.in #blue [ortho]
+R1.out -> VOUT.node #amber [ortho]
+VOUT.node -> C1.in #cyan [ortho]
+C1.out -> GND.in #slate [ortho]
+VIN.negative -> GND.in #slate [ortho]
+```
+
+## Documentation (v1.6)
+
+- [Quickstart](https://schemd.johnowolabiidogun.dev/docs/1.6/overview): Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with opt-in machine grammar, structured diagnostics, label-overlap auditing and canonical formatting.
+- [Grammar](https://schemd.johnowolabiidogun.dev/docs/1.6/grammar): Place typed nodes, rotate canonical geometry, control labels, connect validated semantic ports and export EBNF/GBNF/JSON Schema.
+- [Nets and junctions](https://schemd.johnowolabiidogun.dev/docs/1.6/nets): How the compiler decides where wires go: every net is one tree, junctions are where you put them, and contact on the page always means contact in the circuit.
+- [Fit to wires](https://schemd.johnowolabiidogun.dev/docs/1.6/fit): fit=wires lines a gate's rails or a block's pins up with the terminals wired to them, so straight wires stay straight.
+- [Placement](https://schemd.johnowolabiidogun.dev/docs/1.6/placement): Six relations that resolve to absolute coordinates before anything else runs.
+- [Sub-circuits](https://schemd.johnowolabiidogun.dev/docs/1.6/subcircuits): Define reusable sub-circuits with parameters and exposed terminals, nest them, and know exactly what they lower to.
+- [Math labels](https://schemd.johnowolabiidogun.dev/docs/1.6/math-labels): Control label visibility and placement, and render 96 built-in math commands with upright text and spacing without a browser text-measurement pass.
+- [Component API](https://schemd.johnowolabiidogun.dev/docs/1.6/component-reference): Exhaustive families, variants, options, semantic ports, and canonical orientations.
+- [Netlist API](https://schemd.johnowolabiidogun.dev/docs/1.6/netlist): Extract nodes, nets, and edges from a validated document and check seven design rules against them.
+- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/1.6/diagnostics): diagnoseSchematic reports every problem in a document in one call, each with its line, its column range, and a stable code.
+- [Responsive SVG](https://schemd.johnowolabiidogun.dev/docs/1.6/responsive-svg): Reserve the aspect ratio, preserve the viewBox, and keep rotated labels and ports stable.
+- [Output modes](https://schemd.johnowolabiidogun.dev/docs/1.6/output-modes): Static output, embedded theme CSS, and full semantic hooks share identical geometry.
+- [Interaction](https://schemd.johnowolabiidogun.dev/docs/1.6/integrations): Use full-mode semantic datasets without regenerating the schematic for every state change.
+- [Reading it back](https://schemd.johnowolabiidogun.dev/docs/1.6/reading-back): A text digest of the geometry, and recovering declarations from the SVG itself.
+- [UI frameworks](https://schemd.johnowolabiidogun.dev/docs/1.6/framework-adapters): Render one deterministic SVG string in Svelte, React, Vue, Angular, or a build pipeline.
+- [Machine interfaces](https://schemd.johnowolabiidogun.dev/docs/1.6/machine-interfaces): Opt-in grammar export (EBNF, GBNF, JSON IR Schema), 36 diagnostic sub-codes, label-overlap auditing, canonical formatting, HTTP endpoints and companion packages.
+- [Markdown pipelines](https://schemd.johnowolabiidogun.dev/docs/1.6/markdown-adapters): Leave prose parsing to the host and compile bounded schemd blocks with exact diagnostics.
+- [Resource budgets](https://schemd.johnowolabiidogun.dev/docs/1.6/limits): Set a per-compilation budget so an oversized document is rejected at the declaration that crosses it, not after it is routed.
+- [Performance](https://schemd.johnowolabiidogun.dev/docs/1.6/performance): Separate compiler throughput, bundle cost, response amplification, and the limits a public service must add.
+- [Roadmap](https://schemd.johnowolabiidogun.dev/docs/1.6/roadmap): Release-ready capabilities, verification gates, publication order, and the boundaries outside the compiler.
+
+## Interactive tools
+
+- [Playground](https://schemd.johnowolabiidogun.dev/playground): Live browser compiler running `@schemd/core` in a Web Worker.
+- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.6.0): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
+- [Machine grammar](https://schemd.johnowolabiidogun.dev/grammar): Copy or download EBNF, GBNF, JSON IR Schema, and descriptor JSON.
+- [HTTP APIs](https://schemd.johnowolabiidogun.dev/docs/1.6/machine-interfaces#endpoints-and-companions): `POST /api/verify`, `POST /api/format`, `GET /api/grammar`, `POST /api/compile`.
+- [Changelog](https://schemd.johnowolabiidogun.dev/changelog): Versioned release history.
+
+## Packages & ecosystem
+
+- `@schemd/core` (npm): Compiler, parser, netlist, structural linter, prose describer (`./describe`), geometry snapshotter (`./snapshot`), SVG decompiler (`./decompile`), component schema (`./schema`), plus 1.6 opt-in machine subpaths: `./grammar`, `./diagnostics`, and `./format` (zero bytes added to the compile bundle).
+- Companion tooling: `@schemd/circuitikz` (CircuiTikZ importer), `@schemd/json` (strict JSON IR), `@schemd/layout` (deterministic auto-layout), `@schemd/mcp` (Model Context Protocol server).

@@ -5,7 +5,7 @@
     "": {
       "name": "schemd-web",
       "dependencies": {
-        "@schemd/core": "1.5.1",
+        "@schemd/core": "1.6.0",
         "katex": "^0.19.1",
         "marked": "^18.4.0",
         "shiki": "^4.6.0",
@@ -123,7 +123,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
-    "@schemd/core": ["@schemd/core@1.5.1", "", {}, "sha512-Vaj72pg/l0mHvRf1F8fSo6Gqmp19Omdi2mg/K6LePEWtBauvbSdxO9ZtMAM/Nvsa9WPwN5m8OnEO73qTmu7X6w=="],
+    "@schemd/core": ["@schemd/core@1.6.0", "", {}, "sha512-rzOLp6HMjBSkuACOuVk13NouHqEECdnzg2kasq+mm6yIsVDDj7BQqhEXJ7gkHKi+CWFxy057eFVyhmCOnoKLGw=="],
 
     "@shikijs/core": ["@shikijs/core@4.6.0", "", { "dependencies": { "@shikijs/primitive": "4.6.0", "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5", "hast-util-to-html": "^9.0.6" } }, "sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw=="],
 
