@@ -27,6 +27,16 @@ import {
 	type SchematicDiagnostic
 } from '@schemd/core';
 import { describeNetlist } from '@schemd/core/describe';
+import {
+	checkLabelOverlaps,
+	diagnoseSchematicStructured,
+	type ClassifiedSchematicDiagnostic
+} from '@schemd/core/diagnostics';
+import {
+	formatSchematicDocument,
+	materializePlacements,
+	patchSchematicSource
+} from '@schemd/core/format';
 import { buildDiagramTour } from '#lib/server/diagram-tour.ts';
 import { HOST_COMPILER_LIMITS } from '#lib/compile-contract.ts';
 import { decodeWorkspaceState } from '#lib/state-uri.ts';
@@ -43,6 +53,53 @@ interface AstNode {
 	readonly id: string;
 	readonly summary: string;
 	readonly fields: readonly { readonly name: string; readonly value: string }[];
+}
+
+/** One formatted data pair inside a structured diagnostic card. */
+interface DiagnosticField {
+	readonly key: string;
+	readonly value: string;
+}
+
+/** Server-prepared structured diagnostic record for invalid documents. */
+interface InspectorStructuredDiagnostic {
+	readonly code: string;
+	readonly subcode: string;
+	readonly message: string;
+	readonly line?: number;
+	readonly column?: number;
+	readonly endColumn?: number;
+	readonly hint?: string;
+	readonly fields: readonly DiagnosticField[];
+}
+
+/** Server-prepared label overlap with an optional one-click patched source. */
+interface InspectorLabelOverlap {
+	readonly kind: 'label-label' | 'label-component' | 'label-wire';
+	readonly subjectOwner: string;
+	readonly subjectRole: string;
+	readonly targetOwner: string;
+	readonly targetRole: string;
+	readonly line: number;
+	readonly suggestedLabelPos?: 'top' | 'bottom' | 'left' | 'right';
+	readonly patchedSource?: string;
+}
+
+function serializeDiagnostic(entry: ClassifiedSchematicDiagnostic): InspectorStructuredDiagnostic {
+	const fields: DiagnosticField[] = Object.entries(entry.data).map(([key, value]) => ({
+		key,
+		value: Array.isArray(value) ? value.join(', ') : String(value)
+	}));
+	return {
+		code: entry.code,
+		subcode: entry.subcode,
+		message: entry.message,
+		...(entry.line === undefined ? {} : { line: entry.line }),
+		...(entry.column === undefined ? {} : { column: entry.column }),
+		...(entry.endColumn === undefined ? {} : { endColumn: entry.endColumn }),
+		...(entry.hint === undefined ? {} : { hint: entry.hint }),
+		fields
+	};
 }
 
 /** Describe one component or connection without leaking the whole AST to the client. */
@@ -87,10 +144,14 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		lex
 	};
 
+	const fence = {
+		bounds: { ...INSPECTOR_BOUNDS },
+		title: 'Inspector document'
+	};
+
 	try {
 		const compilation = compileSchematic(source, {
-			bounds: { ...INSPECTOR_BOUNDS },
-			title: 'Inspector document',
+			...fence,
 			mode: 'full',
 			semanticHooks: ['nodes', 'ports', 'wires'],
 			limits: HOST_COMPILER_LIMITS
@@ -118,6 +179,49 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		const description = describeNetlist(netlist);
 		/* Derived here so every visitor gets the same walk of the same diagram. */
 		const tour = buildDiagramTour(compilation.document);
+
+		/* Pure-geometry label-overlap audit (`@schemd/core/diagnostics`) with
+		   server-computed `patchSchematicSource` fixes (`@schemd/core/format`). */
+		const labelOverlaps: readonly InspectorLabelOverlap[] = checkLabelOverlaps(
+			compilation.document,
+			fence
+		).map((overlap) => {
+			let patchedSource: string | undefined;
+			if (overlap.suggestedLabelPos !== undefined && overlap.subject.role !== 'wire') {
+				try {
+					patchedSource = patchSchematicSource(source, [
+						{
+							op: 'set-option',
+							id: overlap.subject.owner,
+							key: 'label-pos',
+							value: overlap.suggestedLabelPos
+						}
+					]);
+				} catch {
+					/* Sub-circuit expanded parts do not have a top-level declaration line. */
+				}
+			}
+			return {
+				kind: overlap.kind,
+				subjectOwner: overlap.subject.owner,
+				subjectRole: overlap.subject.role,
+				targetOwner: overlap.target.owner,
+				targetRole: overlap.target.role,
+				line: overlap.subject.line,
+				...(overlap.suggestedLabelPos === undefined
+					? {}
+					: { suggestedLabelPos: overlap.suggestedLabelPos }),
+				...(patchedSource === undefined ? {} : { patchedSource })
+			};
+		});
+
+		const formatted = {
+			canonical: formatSchematicDocument(compilation.document),
+			materializedDraft: materializePlacements(source, compilation.placements),
+			materializedAll: materializePlacements(source, compilation.placements, {
+				includeRelative: true
+			})
+		};
 
 		/* Trace vertices come from the emitted `full`-mode markup rather than from a
 		   second routing pass: re-routing here could disagree with what was drawn,
@@ -157,6 +261,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 				severity: diagnostic.severity,
 				message: diagnostic.message
 			})),
+			labelOverlaps,
+			formatted,
 			tour,
 			description: {
 				headline: description.headline,
@@ -168,13 +274,17 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	} catch (thrown) {
 		/*
 		 * A rejected document is not an error page. The lexer stage already has
-		 * something to show, and the diagnostic — with its line — is the single most
-		 * useful thing the inspector can display, so it is returned as data.
+		 * something to show, and structured diagnostics give every failure's
+		 * sub-code, column range, typed fields, and repair hint at once.
 		 */
 		const failure =
 			thrown instanceof SchematicSyntaxError
 				? { message: thrown.message, line: thrown.line }
 				: { message: 'The compiler failed in a way it does not have a diagnostic for.' };
-		return { ...base, ok: false as const, failure };
+		const structuredDiagnostics = diagnoseSchematicStructured(source, {
+			...fence,
+			limits: HOST_COMPILER_LIMITS
+		}).map(serializeDiagnostic);
+		return { ...base, ok: false as const, failure, structuredDiagnostics };
 	}
 };

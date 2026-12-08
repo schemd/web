@@ -31,6 +31,7 @@
 			links: [
 				{ label: 'Quickstart', href: `/docs/${docLine}/overview` },
 				{ label: 'Grammar', href: `/docs/${docLine}/grammar` },
+				{ label: 'Machine interfaces', href: `/docs/${docLine}/machine-interfaces` },
 				{ label: 'Component API', href: `/docs/${docLine}/component-reference` },
 				{ label: 'Resource budgets', href: `/docs/${docLine}/limits` },
 				{ label: 'Roadmap', href: `/docs/${docLine}/roadmap` }
@@ -41,6 +42,7 @@
 			links: [
 				{ label: 'Playground', href: `/playground/${latest}` },
 				{ label: 'Inspector', href: `/inspector/${latest}` },
+				{ label: 'Machine grammar', href: '/grammar' },
 				{ label: 'Components', href: '/components' },
 				{ label: 'Labs', href: `/simulations/${latest}` },
 				{ label: 'Examples', href: '/examples' },
@@ -53,7 +55,9 @@
 				{ label: 'Changelog', href: '/changelog' },
 				{ label: 'Language coverage', href: '/coverage' },
 				{ label: 'Conformance', href: '/conformance' },
-				{ label: 'Install telemetry', href: '/downloads' }
+				{ label: 'Install telemetry', href: '/downloads' },
+				{ label: 'llms.txt', href: '/llms.txt' },
+				{ label: 'SKILL.md', href: '/SKILL.md' }
 			]
 		}
 	]);
