@@ -1,6 +1,6 @@
 # schemd
 
-> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.6.0`, 114 component kinds, no DOM or font engine).
+> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.6.1`, 114 component kinds, no DOM or font engine).
 
 ## AI reference files
 
@@ -64,7 +64,7 @@ VIN.negative -> GND.in #slate [ortho]
 ## Interactive tools
 
 - [Playground](https://schemd.johnowolabiidogun.dev/playground): Live browser compiler running `@schemd/core` in a Web Worker.
-- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.6.0): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
+- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.6.1): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
 - [Machine grammar](https://schemd.johnowolabiidogun.dev/grammar): Copy or download EBNF, GBNF, JSON IR Schema, and descriptor JSON.
 - [HTTP APIs](https://schemd.johnowolabiidogun.dev/docs/1.6/machine-interfaces#endpoints-and-companions): `POST /api/verify`, `POST /api/format`, `GET /api/grammar`, `POST /api/compile`.
 - [Changelog](https://schemd.johnowolabiidogun.dev/changelog): Versioned release history.

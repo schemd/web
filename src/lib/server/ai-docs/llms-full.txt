@@ -1,4 +1,4 @@
-# schemd — Complete Machine Reference (`@schemd/core@1.6.0`, docs v1.6)
+# schemd — Complete Machine Reference (`@schemd/core@1.6.1`, docs v1.6)
 
 Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 1), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
