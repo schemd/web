@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Versión; title=1.6 añade subrutas opcionales de gramática, diagnósticos y formateo; example-title=Cross-domain 1.6 specimen -->
 
-1.6 añade tres subrutas opcionales —`@schemd/core/grammar` (EBNF, GBNF, esquema JSON IR y el descriptor de 96 órdenes matemáticas), `@schemd/core/diagnostics` (36 subcódigos estructurados, sugerencias, `checkLabelOverlaps` y `auditSchematic`) y `@schemd/core/format` (`formatSchematicDocument`, `materializePlacements` y `patchSchematicSource`)— con +0 bytes minificados en los paquetes `Compiler`, `Package` y `Schema`, cero sobrecoste en la ruta de compilación, una corrección en tiempo lineal de la expresión regular `subcircuit` y 270/270 SVG del corpus idénticos byte por byte (`dist/`: 41 archivos, 232,291 bytes; paquete npm: 86,310 bytes comprimidos / 246,297 bytes descomprimidos / 44 archivos y 16 entradas públicas verificadas).
+1.6 añade tres subrutas opcionales —`@schemd/core/grammar` (EBNF, GBNF, esquema JSON IR y el descriptor de 96 órdenes matemáticas), `@schemd/core/diagnostics` (36 subcódigos estructurados, sugerencias, `checkLabelOverlaps` y `auditSchematic`) y `@schemd/core/format` (`formatSchematicDocument`, `materializePlacements` y `patchSchematicSource`)— con +0 bytes minificados en los paquetes `Compiler`, `Package` y `Schema`, cero sobrecoste en la ruta de compilación, una corrección en tiempo lineal de la expresión regular `subcircuit` y 270/270 SVG del corpus idénticos byte por byte (`dist/`: 41 archivos, 232,291 bytes; paquete npm: 86,310 bytes comprimidos / 246,297 bytes descomprimidos / 44 archivos y 16 entradas públicas verificadas). El parche 1.6.1 mantiene cada byte idéntico a 1.6.0 eliminando cuellos de botella cuadráticos con indexación espacial 2D `Buckets` y mapas de extremos (hasta 37.5× más rápido en casos de estrés), añadiendo un disparo exacto en L de un giro en el trazador, reduciendo todas las métricas de paquetes raíz, esquema y subrutas opcionales en minificado, gzip-9 y brotli-11, desacoplando `@schemd/core/netlist` del fragmento de disposición y consolidando los fragmentos internos en `_core.js` (`dist/`: 39 archivos, 225,231 bytes, −3.0%; paquete npm: 84,726 bytes comprimidos / 239,237 bytes descomprimidos / 42 archivos).
 
 1.5 añade control declarativo de visibilidad (`labels=both|value|id|none` en el bloque o en el componente) y ubicación lateral (`label-pos=auto|top|bottom|left|right`) en todos los tipos no UML, amplía la matemática integrada de 23 a 96 órdenes (las 49 letras griegas, 35 símbolos adicionales de ingeniería y física, envoltorios rectos `\text`/`\mathrm`/`\rm`, escapes de espaciado y 38 avances compactos de Arial), y sustituye los recorridos cuadráticos y cúbicos de trazado en una sola red, Dijkstra de lazos y uniones en T por pasadas O(E log E) (25.0× más rápido en un peine de 512 derivaciones y 9.1× en una malla de 16×16), reduciendo `dist/` de 209,354 a 202,278 bytes (−3.4%). Todo documento que omita las nuevas opciones de etiquetas se compila a los mismos bytes que con 1.4.0. El parche 1.5.1 mantiene cada byte idéntico a 1.5.0 acelerando la compilación en caliente entre 1.15× y 1.57×, reduciendo `dist/` a 192,448 bytes (32 archivos) y omitiendo `CHANGELOG.md` del paquete de npm para bajar el tamaño descomprimido de 309,870 a 205,303 bytes (−33.7%, 35 archivos).
 
@@ -21,7 +21,7 @@
 
 Las versiones anteriores siguen formando parte del mismo compilador: los subcircuitos y la sintaxis trunk de 0.8, `snapshotSchematic` y `parseSchematicSvg` de 0.6, la colocación relativa de 0.5 y la eliminación en 0.4 de los límites globales de componentes y conexiones. También se conservan la geometría de giros de un cuarto de vuelta, las primitivas tipadas, la semántica de redes, las comprobaciones de colisión, la inspección de listas de conexiones, las reglas estructurales de diseño, las descripciones accesibles, las pruebas aleatorias deterministas y los mapas de origen.
 
-`^1.6.0` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
+`^1.6.1` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
 
 ```schemd bounds="980x420" title="Cross-domain 1.6 specimen" labels="value"
 source:PU6 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]
@@ -45,7 +45,7 @@ El orden importa porque un `dist/` enlazado solo demuestra integración local. N
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI6 "1" at (100, 120) #cyan [type=high]
-testpoint:TAG6 "tag v1.6.0" at (340, 120) #cyan
+testpoint:TAG6 "tag v1.6.1" at (340, 120) #cyan
 load:BZ6 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI6.out -> TAG6.node #purple [digital line]

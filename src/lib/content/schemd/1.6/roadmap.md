@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Release; title=1.6 adds opt-in grammar, diagnostics and formatting subpaths; example-title=Cross-domain 1.6 specimen -->
 
-1.6 adds three opt-in subpath exports — `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and the 96-command language descriptor), `@schemd/core/diagnostics` (36 structured sub-codes, hints, `checkLabelOverlaps` and `auditSchematic`) and `@schemd/core/format` (`formatSchematicDocument`, `materializePlacements` and `patchSchematicSource`) — with +0 minified bytes on the `Compiler`, `Package` and `Schema` bundles, zero compile-path overhead, a linear-time `subcircuit` header regex fix, and 270/270 byte-identical corpus SVGs (`dist/`: 41 files, 232,291 bytes; npm tarball: 86,310 bytes packed / 246,297 bytes unpacked / 44 files across 16 verified public entries).
+1.6 adds three opt-in subpath exports — `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and the 96-command language descriptor), `@schemd/core/diagnostics` (36 structured sub-codes, hints, `checkLabelOverlaps` and `auditSchematic`) and `@schemd/core/format` (`formatSchematicDocument`, `materializePlacements` and `patchSchematicSource`) — with +0 minified bytes on the `Compiler`, `Package` and `Schema` bundles, zero compile-path overhead, a linear-time `subcircuit` header regex fix, and 270/270 byte-identical corpus SVGs (`dist/`: 41 files, 232,291 bytes; npm tarball: 86,310 bytes packed / 246,297 bytes unpacked / 44 files across 16 verified public entries). Patch 1.6.1 keeps every byte identical to 1.6.0 while clearing quadratic bottlenecks with 2D `Buckets` indexing and endpoint maps (up to 37.5× faster on stress cases), adding an exact 1-bend L-shot in the router, shrinking every root, schema and opt-in subpath metric across minified, gzip-9 and brotli-11, decoupling `@schemd/core/netlist` from the layout chunk, and consolidating internal chunks into `_core.js` (`dist/`: 39 files, 225,231 bytes, −3.0%; npm tarball: 84,726 bytes packed / 239,237 bytes unpacked / 42 files).
 
 1.5 adds declarative label visibility (`labels=both|value|id|none` on the fence or component) and side placement (`label-pos=auto|top|bottom|left|right`) across all non-UML kinds, expands built-in math from 23 to 96 commands (all 49 Greek letters, 35 more engineering and physics symbols, `\text`/`\mathrm`/`\rm` upright wrappers, spacing escapes and 38 packed Arial advances), and replaces quadratic and cubic single-net routing, loop-wire Dijkstra and T-junction join scans with O(E log E) passes (25.0× faster on a 512-drop comb, 9.1× on a 16×16 mesh) while trimming `dist/` from 209,354 to 202,278 bytes (−3.4%). Every document that omits the new label options compiles to the same bytes as under 1.4.0. Patch 1.5.1 keeps every byte identical to 1.5.0 while speeding up warm compilation by 1.15× to 1.57×, pruning `dist/` further to 192,448 bytes (32 files) and omitting `CHANGELOG.md` from the npm tarball to reduce unpacked install size from 309,870 to 205,303 bytes (−33.7%, 35 files).
 
@@ -21,7 +21,7 @@
 
 Earlier releases remain part of the same compiler: 0.8's sub-circuits and trunk syntax, 0.6's `snapshotSchematic` and `parseSchematicSvg`, 0.5's relative placement, and 0.4's removal of the global ceilings on components and connections. So do quarter-turn geometry, typed primitives, net semantics, collision checks, netlist inspection, structural design rules, accessible descriptions, deterministic fuzzing and source maps.
 
-`^1.6.0` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
+`^1.6.1` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
 
 ```schemd bounds="980x420" title="Cross-domain 1.6 specimen" labels="value"
 source:PU6 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]
@@ -45,7 +45,7 @@ The order matters because a linked `dist/` proves only local integration. It nev
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI6 "1" at (100, 120) #cyan [type=high]
-testpoint:TAG6 "tag v1.6.0" at (340, 120) #cyan
+testpoint:TAG6 "tag v1.6.1" at (340, 120) #cyan
 load:BZ6 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI6.out -> TAG6.node #purple [digital line]

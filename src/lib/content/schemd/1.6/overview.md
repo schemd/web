@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.6.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with opt-in machine grammar, structured diagnostics, label-overlap auditing and canonical formatting.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.6.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with opt-in machine grammar, structured diagnostics, label-overlap auditing and canonical formatting.; category=Get started; order=10 -->
 
 `schemd` is pronounced "skemd" (`/skɛmd/`). Version 1.6.0 adds three dedicated, opt-in subpath exports for editors, linters, converters and AI agents — [`@schemd/core/grammar`](/docs/1.6/machine-interfaces#grammar-subpath) (live EBNF, GBNF, JSON IR Schema and the full 96-command language descriptor), [`@schemd/core/diagnostics`](/docs/1.6/machine-interfaces#diagnostics-subpath) (36 machine sub-codes, structured hints, pure-geometry `checkLabelOverlaps` and `auditSchematic`) and [`@schemd/core/format`](/docs/1.6/machine-interfaces#format-subpath) (canonical DSL emission, `materializePlacements` and `patchSchematicSource`). Zero bytes are added to the `compileSchematic`, root package or `@schemd/core/schema` bundles, zero milliseconds are added to the compile path, and all 270 corpus SVGs remain byte-identical to 1.5.1. Earlier 1.x features remain in place: declarative labels, 96 math commands and packed-grid O(E log E) routing (1.5), measured sheets and draft placement (1.4), the component schema and [datasheets](/components) (1.3), optional labels (1.2), [`fit=wires`](/docs/1.6/fit) and [terminal alignment](/docs/1.6/placement#terminals) (1.1), and tree routing with measured text and column-accurate [diagnostics](/docs/1.6/diagnostics) (1.0).
 
@@ -197,6 +197,18 @@ U1.out -> VOUT.in #emerald [ortho marker-end=arrow]
 ```
 
 See [Machine interfaces](/docs/1.6/machine-interfaces) for full API usage, HTTP endpoints (`/api/grammar`, `/api/verify`, `/api/format`) and agent discovery documents (`/llms.txt`, `/llms-full.txt`, `/SKILL.md`).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-6-1; title=1.6.1: spatial indexing, L-shot routing and smaller bundles -->
+
+Version **1.6.1** is a pure performance, registry-deduplication and chunk-consolidation patch over 1.6.0. Grammar, public APIs, emitted SVG bytes, routing reports, source maps and schemas are unchanged, so every 1.6.0 document compiles identically (`270/270` corpus documents and `380/380` extended parity hashes match byte-for-byte) and this patch shares the 1.6 documentation.
+
+- **Quadratic passes removed:** 2D `Buckets` indexing replaces `O(F²)` chord checks and `sweep()` in `src/layout.ts`, linear scans in `src/draft.ts` and pairwise checks in `checkLabelOverlaps`, while `fitComponents` pre-indexes connections by endpoint and `auditSchematic` runs a single parse pass when valid (`bezier200` 37.5×, `labelOverlaps1000` 33.4×, `line1000` 17.2×, `fit100` 4.06×, `draft300` 2.98×, `audit-dense16` 2.24×).
+- **Faster orthogonal routing:** `src/route.ts` adds an exact 1-bend L-shot (`end === 3 - dir`) unified with straight-shot via `shoot()` plus incremental grid stepping (`dense-16x16-routing` 1.32×, `simple-rc` 1.22×, `maximum-512-components` 1.15× in `benchmark.mjs`; warm `bus12` 1.57×, `bus32` 1.32×, `grid10k` 1.25×).
+- **Smaller bundles, subpaths and tarball:** Every root, schema and opt-in subpath metric drops below 1.6.0 across minified, gzip-9 and brotli-11 (`grammar` −21.3%, `format` −14.9%, `diagnostics` −9.1%, `schema` −5.2% minified), `@schemd/core/netlist` stops importing the layout chunk, and tiered Rolldown chunk consolidation merges internal compiler modules into `_core.js` (`dist/`: `225,231 B` / 39 files, −3.0%; npm tarball: `84,726 B` packed / `239,237 B` unpacked / 42 files).
+
+Full bundle and warm-median figures are on the [Performance](/docs/1.6/performance) page.
 
 <!-- /schemd-section -->
 
