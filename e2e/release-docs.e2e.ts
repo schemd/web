@@ -86,7 +86,7 @@ for (const locale of ['en', 'es']) {
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.6/overview`);
 		await page.goto(`${prefix}/docs/1.6.0/overview#machine-subpaths`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.6/overview#machine-subpaths$`));
-		await expect(page.locator('h1')).toContainText('1.6.0');
+		await expect(page.locator('h1')).toContainText('1.6');
 		await expect(page.locator('#machine-subpaths')).toContainText(
 			locale === 'es' ? '1.6: gramática opcional' : '1.6: opt-in grammar'
 		);
@@ -95,6 +95,21 @@ for (const locale of ['en', 'es']) {
 		await expect(page.locator('#grammar-subpath')).toBeVisible();
 		await expect(page.locator('#diagnostics-subpath')).toBeVisible();
 		await expect(page.locator('#format-subpath')).toBeVisible();
+	});
+
+	test(`1.6.1 ${locale} docs record speedups and smaller bundles on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'es' ? '/es' : '';
+		const alias = await request.get(`${prefix}/docs/1.6.1/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.6/overview`);
+		await page.goto(`${prefix}/docs/1.6.1/overview#patch-1-6-1`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.6/overview#patch-1-6-1$`));
+		await expect(page.locator('h1')).toContainText('1.6.1');
+		await expect(page.locator('#patch-1-6-1')).toContainText('1.6.1');
 	});
 }
 

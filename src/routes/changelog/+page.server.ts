@@ -101,6 +101,7 @@ const DRAWING_CHANGE_RELEASES = new Set(['1.3.1', '1.0.0', '0.4.0', '0.3.3', '0.
 
 /** Releases recorded as byte-identical across existing documents when new syntax is omitted. */
 const BYTE_IDENTICAL_RELEASES = new Set([
+	'1.6.1',
 	'1.6.0',
 	'1.5.1',
 	'1.5.0',

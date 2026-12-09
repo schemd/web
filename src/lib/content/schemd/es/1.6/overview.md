@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.6.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con gramática formal opcional, diagnósticos estructurados, auditoría de solapamientos de etiquetas y formateo canónico.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.6.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con gramática formal opcional, diagnósticos estructurados, auditoría de solapamientos de etiquetas y formateo canónico.; category=Primeros pasos; order=10 -->
 
 `schemd` se pronuncia «skemd» (`/skɛmd/`). La versión 1.6.0 añade tres subrutas dedicadas y opcionales para editores, analizadores, conversores y agentes de IA: [`@schemd/core/grammar`](/docs/1.6/machine-interfaces#grammar-subpath) (EBNF, GBNF, esquema JSON IR y el descriptor completo de 96 órdenes matemáticas), [`@schemd/core/diagnostics`](/docs/1.6/machine-interfaces#diagnostics-subpath) (36 subcódigos tipados, sugerencias estructuradas, `checkLabelOverlaps` de geometría pura y `auditSchematic`) y [`@schemd/core/format`](/docs/1.6/machine-interfaces#format-subpath) (emisión canónica DSL, `materializePlacements` y `patchSchematicSource`). No añade ni un byte a los paquetes `compileSchematic`, raíz o `@schemd/core/schema`, ni un milisegundo a la ruta de compilación, y los 270 SVG del corpus siguen siendo idénticos byte por byte a 1.5.1. Las funciones anteriores de 1.x se mantienen: etiquetas declarativas, 96 órdenes matemáticas y trazado O(E log E) con retícula empaquetada (1.5), hojas medidas y colocación inicial (1.4), el esquema y las [fichas técnicas](/components) (1.3), las etiquetas opcionales (1.2), [`fit=wires`](/docs/1.6/fit) y la [alineación de terminales](/docs/1.6/placement#terminals) (1.1), y el trazado en árbol con texto medido y [diagnósticos](/docs/1.6/diagnostics) con columnas (1.0).
 
@@ -197,6 +197,18 @@ U1.out -> VOUT.in #emerald [ortho marker-end=arrow]
 ```
 
 Consulte [Interfaces de máquina](/docs/1.6/machine-interfaces) para ver el uso completo de las API, los endpoints HTTP (`/api/grammar`, `/api/verify`, `/api/format`) y los documentos de descubrimiento para agentes (`/llms.txt`, `/llms-full.txt`, `/SKILL.md`).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-6-1; title=1.6.1: indexación espacial, trazado en L y paquetes más pequeños -->
+
+La versión **1.6.1** es un parche de rendimiento, deduplicación de registros y consolidación de fragmentos sobre 1.6.0. La gramática, las API públicas, los bytes SVG emitidos, los informes de trazado, los mapas de origen y los esquemas no cambian, por lo que todo documento de 1.6.0 se compila igual (`270/270` documentos del corpus y `380/380` hashes de paridad ampliada coinciden byte por byte) y este parche comparte la documentación de 1.6.
+
+- **Pasadas cuadráticas eliminadas:** La indexación espacial 2D `Buckets` sustituye las comprobaciones `O(F²)` de cuerdas y `sweep()` en `src/layout.ts`, los recorridos lineales en `src/draft.ts` y las comparaciones por pares en `checkLabelOverlaps`, mientras que `fitComponents` preindexa conexiones por extremo y `auditSchematic` ejecuta una sola pasada de análisis cuando el documento es válido (`bezier200` 37.5×, `labelOverlaps1000` 33.4×, `line1000` 17.2×, `fit100` 4.06×, `draft300` 2.98×, `audit-dense16` 2.24×).
+- **Trazado ortogonal más rápido:** `src/route.ts` añade un disparo exacto en L de un giro (`end === 3 - dir`) unificado con la ruta recta mediante `shoot()` y avance incremental sobre la retícula (`dense-16x16-routing` 1.32×, `simple-rc` 1.22×, `maximum-512-components` 1.15× en `benchmark.mjs`; en caliente `bus12` 1.57×, `bus32` 1.32×, `grid10k` 1.25×).
+- **Paquetes, subrutas y archivo npm más compactos:** Todas las métricas de los paquetes raíz, del esquema y de las subrutas opcionales bajan respecto a 1.6.0 en minificado, gzip-9 y brotli-11 (`grammar` −21.3%, `format` −14.9%, `diagnostics` −9.1%, `schema` −5.2% minificado), `@schemd/core/netlist` deja de importar el fragmento de disposición y la consolidación jerárquica en Rolldown agrupa los módulos internos del compilador en `_core.js` (`dist/`: `225,231 B` / 39 archivos, −3.0%; paquete npm: `84,726 B` comprimidos / `239,237 B` descomprimidos / 42 archivos).
+
+Las cifras completas de paquetes y medianas en caliente figuran en la página de [Rendimiento](/docs/1.6/performance).
 
 <!-- /schemd-section -->
 

@@ -83,10 +83,10 @@ historical line. Adding a documented line means adding a folder; the manifest, s
 selector, sitemap, and fence compiler discover it.
 
 - `/docs/1.6/[slug]` — current documentation (including `/docs/1.6/machine-interfaces`)
-- `/playground/1.6.0` — dependency-free source/vector IDE
-- `/embed/1.6.0` — standalone compiled SVG
-- `/simulations/1.6.0` and `/simulations/1.6.0/[environment]` — curriculum and laboratories
-- `/inspector/1.6.0` and `/diff/1.6.0` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
+- `/playground/1.6.1` — dependency-free source/vector IDE
+- `/embed/1.6.1` — standalone compiled SVG
+- `/simulations/1.6.1` and `/simulations/1.6.1/[environment]` — curriculum and laboratories
+- `/inspector/1.6.1` and `/diff/1.6.1` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
 - `/grammar` — live explorer for `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and 96 math commands)
 - `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents
 - `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
