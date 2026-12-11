@@ -23,7 +23,7 @@
 	 * Scope the observed heading to the current `data.doc` instance so a route
 	 * change resets `activeSectionId` synchronously without a cascading `$effect`
 	 * write racing against the rail `{#key}` block (sveltejs/svelte#19371). */
-	let observedSection = $state<
+	let observedSection = $state.raw<
 		{ readonly doc: typeof data.doc; readonly id: string } | undefined
 	>();
 	const activeSectionId = $derived(
@@ -177,21 +177,43 @@
 	}
 
 	$effect(() => {
-		/* Re-arm the observer whenever the rendered document changes. */
 		const doc = data.doc;
 		const root = prose;
 		if (!root) return;
-		const headings = Array.from(root.querySelectorAll<HTMLElement>('h2[id]'));
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) observedSection = { doc, id: entry.target.id };
-				}
-			},
-			{ rootMargin: '-15% 0px -70% 0px' }
-		);
-		for (const heading of headings) observer.observe(heading);
-		return () => observer.disconnect();
+		const headings = Array.from(root.querySelectorAll<HTMLElement>('.prose h2[id]'));
+		if (!headings.length) return;
+
+		const firstHeading = headings[0]!;
+		let frame = 0;
+		let previousId: string | undefined;
+		function readSection() {
+			frame = 0;
+			// A scroll jump can take a heading from below the viewport to above it in
+			// one frame. Read the current positions even when no heading is visible.
+			// Fragment links land below the sticky header, including on short screens.
+			const anchorOffset = parseFloat(getComputedStyle(firstHeading).scrollMarginBlockStart) || 0;
+			const readingLine = Math.max(window.innerHeight * 0.25, anchorOffset + 1);
+			const heading = headings.findLast((el) => el.getBoundingClientRect().top <= readingLine);
+			const id = heading?.id ?? 'intro';
+			if (id !== previousId) {
+				observedSection = { doc, id };
+				previousId = id;
+			}
+		}
+		function scheduleRead() {
+			if (!frame) frame = requestAnimationFrame(readSection);
+		}
+		const resize = new ResizeObserver(scheduleRead);
+		resize.observe(root);
+		window.addEventListener('scroll', scheduleRead, { passive: true });
+		window.addEventListener('resize', scheduleRead);
+		scheduleRead();
+		return () => {
+			cancelAnimationFrame(frame);
+			resize.disconnect();
+			window.removeEventListener('scroll', scheduleRead);
+			window.removeEventListener('resize', scheduleRead);
+		};
 	});
 
 	const groups = $derived.by(() => {
@@ -469,7 +491,7 @@
 		min-block-size: calc(100vh - var(--header-h));
 
 		&.nav-collapsed {
-			grid-template-columns: 0 minmax(0, 1fr) minmax(300px, 400px);
+			grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
 		}
 	}
 

@@ -1,6 +1,5 @@
 {
 	"": ["components", "diff", "global", "inspector", "playground", "simulations"],
-	"-15% 0px -70% 0px": ["docs"],
 	"-unit routing cell, read out of the hash the router already filled. Darker is tighter.": [
 		"inspector"
 	],
