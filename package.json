@@ -10,12 +10,12 @@
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.65.2",
 		"@sveltejs/adapter-bun": "^1.0.3",
-		"@sveltejs/kit": "^3.5.0",
+		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/katex": "^0.16.8",
 		"@types/node": "^26.6.11",
 		"eslint": "^10.16.0",
-		"eslint-config-prettier": "^10.1.9",
+		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
 		"prettier": "^3.10.2",
@@ -23,8 +23,8 @@
 		"svelte": "^5.60.2",
 		"svelte-check": "^4.7.9",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.74.0",
-		"vite": "^8.4.1",
+		"typescript-eslint": "^8.75.0",
+		"vite": "^8.4.2",
 		"vitest": "^5.1.2"
 	},
 	"private": true,
@@ -50,15 +50,16 @@
 		"test:budget": "bun run build && bun scripts/check-build-budget.ts",
 		"test": "bun run check && bun run test:unit && bun run test:e2e",
 		"release:check": "bun run ci && bun run format:check && bun run lint && bun run check && bun run test:unit && bun run test:docs && bun run test:e2e && bun run test:budget",
-		"test:docs": "bun scripts/check-doc-fences.ts",
+		"generate:ai-docs": "bun scripts/generate-ai-docs.ts",
+		"test:docs": "bun scripts/check-doc-fences.ts && bun scripts/generate-ai-docs.ts --check",
 		"test:fuzz": "FUZZ_FULL=1 playwright test e2e/fuzz.e2e.ts"
 	},
 	"type": "module",
 	"dependencies": {
-		"@schemd/core": "1.5.0",
+		"@schemd/core": "1.6.1",
 		"katex": "^0.19.1",
-		"marked": "^18.4.0",
-		"shiki": "^4.6.0"
+		"marked": "^18.4.1",
+		"shiki": "^4.6.1"
 	},
 	"imports": {
 		"#lib": "./src/lib",

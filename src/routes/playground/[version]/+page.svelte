@@ -763,6 +763,42 @@
 		}
 	}
 
+	async function runFormat(action: 'canonical' | 'materialize'): Promise<void> {
+		try {
+			const res = await fetch('/api/format', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					source,
+					action,
+					includeRelative: action === 'materialize',
+					...(autoBounds ? { bounds: 'auto' } : { width: boundsWidth, height: boundsHeight }),
+					title
+				})
+			});
+			const payload = (await res.json()) as {
+				ok: boolean;
+				source?: string;
+				changed?: boolean;
+				message?: string;
+			};
+			if (!payload.ok || typeof payload.source !== 'string') {
+				showNotice(payload.message ?? 'Could not format schematic.');
+				return;
+			}
+			source = payload.source;
+			showNotice(
+				payload.changed
+					? action === 'canonical'
+						? 'Source formatted.'
+						: 'Coordinates materialized.'
+					: 'No formatting changes.'
+			);
+		} catch {
+			showNotice('Could not reach the format service.');
+		}
+	}
+
 	/* ---------- Fenced-markdown form (for pasting into a Markdown pipeline) ---------- */
 	/* Fence titles cannot escape quotes, so strip them exactly like the compile endpoint. */
 	const fenceMarkdown = $derived(
@@ -1034,6 +1070,18 @@
 				run: () => {
 					view = 'fence';
 				}
+			},
+			{
+				id: 'format-source',
+				label: 'Format source',
+				detail: 'Rewrite declarations in canonical DSL order',
+				run: () => void runFormat('canonical')
+			},
+			{
+				id: 'materialize-coords',
+				label: 'Freeze coordinates',
+				detail: 'Replace drafted and relative positions with at (x, y)',
+				run: () => void runFormat('materialize')
 			},
 			{
 				id: 'copy-source',
@@ -1612,6 +1660,12 @@
 			{t('Export')}
 		</button>
 		<div id="export-menu" class="export-menu" popover>
+			<button type="button" onclick={() => void runFormat('canonical')}>
+				{t('Format source')}
+			</button>
+			<button type="button" onclick={() => void runFormat('materialize')}>
+				{t('Freeze coordinates')}
+			</button>
 			<button type="button" onclick={copySource}>
 				{sourceCopied ? t('Source copied') : t('Copy source')}
 			</button>

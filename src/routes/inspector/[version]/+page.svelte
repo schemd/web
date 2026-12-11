@@ -26,14 +26,16 @@
 		{ id: 'parse', label: 'Parse', blurb: 'The validated AST, in source order.' },
 		{ id: 'place', label: 'Place', blurb: 'Relations lowered to coordinates.' },
 		{ id: 'route', label: 'Route', blurb: 'Traces, retries, and canvas pressure.' },
-		{ id: 'verify', label: 'Verify', blurb: 'Connectivity against seven design rules.' },
+		{ id: 'verify', label: 'Verify', blurb: 'Design rules and label-overlap geometry.' },
 		{ id: 'emit', label: 'Emit', blurb: 'The markup, and what it costs.' },
-		{ id: 'describe', label: 'Describe', blurb: 'Prose derived from the same model.' }
+		{ id: 'describe', label: 'Describe', blurb: 'Prose derived from the same model.' },
+		{ id: 'format', label: 'Format', blurb: 'Canonical DSL and materialized coordinates.' }
 	] as const;
 
 	let stage = $state<(typeof STAGES)[number]['id']>('lex');
 	let draft = $derived(untrack(() => data.source));
 	let selectedLine = $state<number | undefined>();
+	let copied = $state('');
 
 	/* The draft follows whatever document the server compiled, so a shared link
 	   never shows one source and reports on another. Reading `data.source` inside
@@ -44,10 +46,20 @@
 
 	const dirty = $derived(draft !== data.source);
 
-	function run() {
-		void goto(href(`/inspector/${data.version}?code=${encodeWorkspaceState(draft)}`), {
+	function applySource(next: string) {
+		draft = next;
+		void goto(href(`/inspector/${data.version}?code=${encodeWorkspaceState(next)}`), {
 			reset: false
 		});
+	}
+
+	function run() {
+		applySource(draft);
+	}
+
+	async function copyText(key: string, text: string) {
+		await navigator.clipboard?.writeText(text);
+		copied = key;
 	}
 
 	/** The element the guided tour lights nets inside. */
@@ -90,10 +102,35 @@
 			</div>
 			<CodeEditor bind:value={draft} errorLine={data.ok ? undefined : data.failure.line} />
 			{#if !data.ok}
-				<p class="diagnostic" role="alert">
-					{#if data.failure.line !== undefined}<b>{t('Line')} {t(data.failure.line)}:</b>{/if}
-					{t(data.failure.message)}
-				</p>
+				{#if data.structuredDiagnostics.length > 0}
+					<ul class="diag-list" role="alert">
+						{#each data.structuredDiagnostics as entry, index (index)}
+							<li>
+								<div class="diag-meta">
+									{#if entry.line !== undefined}
+										<b class="mono num">
+											{entry.line}{#if entry.column !== undefined}:{entry.column}{/if}
+										</b>
+									{/if}
+									<span class="relation">{entry.code}</span>
+									<span class="relation subcode">{entry.subcode}</span>
+								</div>
+								<p>{entry.message}</p>
+								{#if entry.hint}<p class="diag-hint">{entry.hint}</p>{/if}
+								{#if entry.fields.length > 0}
+									<p class="diag-hint mono">
+										{entry.fields.map((field) => `${field.key}=${field.value}`).join(' ')}
+									</p>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="diagnostic" role="alert">
+						{#if data.failure.line !== undefined}<b>{t('Line')} {t(data.failure.line)}:</b>{/if}
+						{t(data.failure.message)}
+					</p>
+				{/if}
 			{/if}
 		</section>
 
@@ -287,7 +324,52 @@
 							<dt>{t('Findings')}</dt>
 							<dd>{t(data.diagnostics.length)}</dd>
 						</div>
+						<div>
+							<dt>{t('Label overlaps')}</dt>
+							<dd>{t(data.labelOverlaps.length)}</dd>
+						</div>
 					</dl>
+					<h3>{t('Label overlaps')}</h3>
+					{#if data.labelOverlaps.length === 0}
+						<p class="note">{t('No label overlaps detected.')}</p>
+					{:else}
+						<table class="grid">
+							<thead>
+								<tr>
+									<th>{t('Line')}</th>
+									<th>{t('Kind')}</th>
+									<th>{t('Subject')}</th>
+									<th>{t('Target')}</th>
+									<th>{t('Repair')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.labelOverlaps as overlap, index (index)}
+									<tr class:is-selected={selectedLine === overlap.line}>
+										<td class="num">{overlap.line}</td>
+										<td class="mono">{overlap.kind}</td>
+										<td class="mono">{overlap.subjectOwner} ({overlap.subjectRole})</td>
+										<td class="mono">{overlap.targetOwner} ({overlap.targetRole})</td>
+										<td>
+											{#if overlap.patchedSource && overlap.suggestedLabelPos}
+												<button
+													type="button"
+													class="mini-btn"
+													onclick={() => applySource(overlap.patchedSource!)}
+												>
+													label-pos={overlap.suggestedLabelPos}
+												</button>
+											{:else if overlap.suggestedLabelPos}
+												<span class="mono">label-pos={overlap.suggestedLabelPos}</span>
+											{:else}
+												—
+											{/if}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
 					<h3>{t('Design rules')}</h3>
 					<ul class="rules">
 						{#each data.rules as rule (rule.code)}
@@ -372,6 +454,77 @@
 						{@html data.svg}
 					</div>
 					<DiagramTour tour={data.tour} host={tourHost} />
+				{:else if stage === 'format'}
+					<div class="fmt-block">
+						<div class="fmt-head">
+							<h3>{t('Canonical DSL')}</h3>
+							<div class="fmt-actions">
+								<button
+									type="button"
+									class="mini-btn"
+									onclick={() => copyText('canonical', data.formatted.canonical)}
+								>
+									{copied === 'canonical' ? t('Copied') : t('Copy')}
+								</button>
+								<button
+									type="button"
+									class="mini-btn"
+									onclick={() => applySource(data.formatted.canonical)}
+								>
+									{t('Load in editor')}
+								</button>
+							</div>
+						</div>
+						<pre class="fmt-code"><code>{data.formatted.canonical}</code></pre>
+					</div>
+					{#if data.placements.length > 0}
+						<div class="fmt-block">
+							<div class="fmt-head">
+								<h3>{t('Materialized coordinates')}</h3>
+								<div class="fmt-actions">
+									<button
+										type="button"
+										class="mini-btn"
+										onclick={() => copyText('all', data.formatted.materializedAll)}
+									>
+										{copied === 'all' ? t('Copied') : t('Copy')}
+									</button>
+									<button
+										type="button"
+										class="mini-btn"
+										onclick={() => applySource(data.formatted.materializedAll)}
+									>
+										{t('Load in editor')}
+									</button>
+								</div>
+							</div>
+							<pre class="fmt-code"><code>{data.formatted.materializedAll}</code></pre>
+						</div>
+						{#if data.formatted.materializedDraft !== data.source && data.formatted.materializedDraft !== data.formatted.materializedAll}
+							<div class="fmt-block">
+								<div class="fmt-head">
+									<h3>{t('Drafted only')}</h3>
+									<div class="fmt-actions">
+										<button
+											type="button"
+											class="mini-btn"
+											onclick={() => copyText('draft', data.formatted.materializedDraft)}
+										>
+											{copied === 'draft' ? t('Copied') : t('Copy')}
+										</button>
+										<button
+											type="button"
+											class="mini-btn"
+											onclick={() => applySource(data.formatted.materializedDraft)}
+										>
+											{t('Load in editor')}
+										</button>
+									</div>
+								</div>
+								<pre class="fmt-code"><code>{data.formatted.materializedDraft}</code></pre>
+							</div>
+						{/if}
+					{/if}
 				{/if}
 			</div>
 		</section>
@@ -446,13 +599,76 @@
 		color: var(--ink-faint);
 		cursor: default;
 	}
-	.diagnostic {
+	.diagnostic,
+	.diag-list {
 		margin: 0;
 		padding: var(--space-3) var(--space-4);
 		border-top: 1px solid var(--line);
 		background: color-mix(in oklab, var(--danger) 12%, var(--bg-raised));
 		color: var(--ink);
 		font-size: var(--text-sm);
+		list-style: none;
+	}
+	.diag-list li + li {
+		margin-top: var(--space-3);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--line);
+	}
+	.diag-list p {
+		margin: var(--space-1) 0 0;
+	}
+	.diag-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		align-items: center;
+	}
+	.subcode {
+		border-color: var(--danger);
+		color: var(--ink);
+	}
+	.diag-hint {
+		font-size: var(--text-2xs);
+		color: var(--ink-mute);
+	}
+	.fmt-block + .fmt-block {
+		margin-top: var(--space-5);
+	}
+	.fmt-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+	.fmt-head h3 {
+		margin: 0 0 var(--space-2);
+	}
+	.fmt-actions {
+		display: flex;
+		gap: var(--space-2);
+	}
+	.mini-btn {
+		font-family: var(--font-mono);
+		font-size: var(--text-2xs);
+		padding: 0.2rem 0.55rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--bg-panel);
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.mini-btn:hover {
+		border-color: var(--accent);
+	}
+	.fmt-code {
+		margin: 0;
+		padding: var(--space-3);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		background: var(--bg-inset);
+		font-family: var(--font-mono);
+		font-size: var(--text-2xs);
+		overflow-x: auto;
 	}
 	.stage-rail {
 		display: flex;

@@ -4,7 +4,7 @@ The Svelte 5 and SvelteKit 3 documentation site, IDE, and simulation laboratory 
 [`@schemd/core`](https://github.com/schemd/core). Schemd is pronounced _“skemd”_
 (`/skɛmd/`).
 
-The site serves thirteen documentation lines (`0.2` through `1.5`), a native-textarea browser IDE, release and coverage
+The site serves fourteen documentation lines (`0.2` through `1.6`), a native-textarea browser IDE, release and coverage
 reports, and twenty instrumented laboratories covering digital, analog, quantum, power and
 control systems. English and Spanish interfaces share the same routes; Spanish URLs begin with `/es`.
 
@@ -39,7 +39,7 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 ## Architecture
 
 - Svelte 5 runes, strict TypeScript, native CSS, and `@sveltejs/adapter-bun`
-- `@schemd/core` 1.5, with independently versioned documentation from 0.2 through 1.5 (and Spanish docs for 1.2 through 1.5)
+- `@schemd/core` 1.6, with independently versioned documentation from 0.2 through 1.6 (and Spanish docs for 1.2 through 1.6)
 - a native-textarea IDE with syntax paint, completion, diagnostics, find/replace, keyboard editing,
   command palette, shareable URLs, and crash-safe local drafts—no editor framework
 - twenty route-split simulation models; server-rendered KaTeX supplies both visual HTML and
@@ -82,13 +82,15 @@ Documentation lives under `src/lib/content/schemd/<major.minor>/`; never backfil
 historical line. Adding a documented line means adding a folder; the manifest, search index, version
 selector, sitemap, and fence compiler discover it.
 
-- `/docs/1.5/[slug]` — current documentation
-- `/playground/1.5.0` — dependency-free source/vector IDE
-- `/embed/1.5.0` — standalone compiled SVG
-- `/simulations/1.5.0` and `/simulations/1.5.0/[environment]` — curriculum and laboratories
-- `/inspector/1.5.0` and `/diff/1.5.0` — seven-stage compiler inspector and topology review
+- `/docs/1.6/[slug]` — current documentation (including `/docs/1.6/machine-interfaces`)
+- `/playground/1.6.1` — dependency-free source/vector IDE
+- `/embed/1.6.1` — standalone compiled SVG
+- `/simulations/1.6.1` and `/simulations/1.6.1/[environment]` — curriculum and laboratories
+- `/inspector/1.6.1` and `/diff/1.6.1` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
+- `/grammar` — live explorer for `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and 96 math commands)
+- `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents
 - `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
-- `/api/compile` — bounded compilation fallback
+- `/api/compile`, `/api/verify`, `/api/format`, and `/api/grammar` — bounded compile fallback, structured verification, formatting/patching, and raw grammar exports
 - `/sitemap.xml` — generated route inventory
 
 Do not derive the engine version from editorial release notes. Server routes read the installed
@@ -109,7 +111,7 @@ and replaces static message literals with compact references. Catalogs remain se
 selected by language and site section. After changing interface copy, add its Spanish translation and
 run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
 
-Spanish documentation lives in `src/lib/content/schemd/es/{1.2,1.3}/`. Older lines retain their English
+Spanish documentation lives in `src/lib/content/schemd/es/{1.2..1.6}/`. Older lines retain their English
 content with a Spanish notice. `test:docs` compiles both languages and rejects mismatched file sets,
 metadata IDs/order, section IDs or code fences. Language links, metadata and sitemap alternates refer
 to the same translated pages.

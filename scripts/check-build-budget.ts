@@ -189,8 +189,15 @@ const MAX_COMPILER_JS_GZIP = 54 * 1024;
  * Raised from 240 to 245 KiB for the /changelog revision-ledger redesign and
  * shared TimeSeries milestone/range/select props, measured 242.9 KiB (+4.45 KiB
  * gzip across route-scoped /changelog JS, shared TimeSeries options, and
- * derived state replacing cascading $effect resets on /docs). */
-const MAX_DOCUMENT_JS_GZIP = 245 * 1024;
+ * derived state replacing cascading $effect resets on /docs).
+ * Raised from 245 to 250 KiB for the `@schemd/core` 1.6.0 web surfaces: the
+ * new server-loaded `/grammar` explorer route, `/inspector`'s 8th Format stage,
+ * structured diagnostic sub-codes/hints and label-overlap repair table, and
+ * Playground's `Format source` / `Freeze coordinates` actions (calling
+ * `POST /api/format`), measured 247.98 KiB (+5.1 KiB gzip total). All three new
+ * `@schemd/core/{grammar,diagnostics,format}` subpaths stay strictly server-side
+ * and the lazy compiler worker remains unchanged at 53.08 KiB gzip. */
+const MAX_DOCUMENT_JS_GZIP = 250 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -290,8 +297,13 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
  * and scoped stylesheet (including sheet pagination controls and compiled
  * Markdown `.notes` prose styles), shared TimeSeries annotations/band, and
  * /examples doc link styles, measured 1,462.8 KiB; compiler worker stays in
- * its separate 54 KiB gzip ceiling and `marked` runs strictly on the server. */
-const MAX_CLIENT_OUTPUT = 1_468 * 1024;
+ * its separate 54 KiB gzip ceiling and `marked` runs strictly on the server.
+ * Raised from 1,468 to 1,484 KiB for the 1.6.0 `/grammar` route chunk/CSS,
+ * `/inspector` Format stage + structured diagnostics/label-overlap UI, and
+ * Playground format/materialize calls, measured 1,479.08 KiB; `llms.txt`,
+ * `llms-full.txt`, `SKILL.md` and `@schemd/core/{grammar,diagnostics,format}`
+ * stay strictly on the server (+0.0 KiB client output). */
+const MAX_CLIENT_OUTPUT = 1_484 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both
@@ -357,6 +369,12 @@ assertBudget(
 	manifest[COMPILER_MODULE] === undefined,
 	'the schemd compiler leaked into the document module graph instead of its worker'
 );
+for (const subpath of ['grammar.js', 'diagnostics.js', 'format.js']) {
+	assertBudget(
+		manifest[`node_modules/@schemd/core/dist/${subpath}`] === undefined,
+		`@schemd/core/${subpath.replace('.js', '')} leaked into the client module graph`
+	);
+}
 
 let allJavascriptGzip = 0;
 let documentJavascriptGzip = 0;

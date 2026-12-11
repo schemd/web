@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Release; title=1.5 controls labels, expands math and removes quadratic routing; example-title=Cross-domain 1.5 specimen -->
 
-1.5 adds declarative label visibility (`labels=both|value|id|none` on the fence or component) and side placement (`label-pos=auto|top|bottom|left|right`) across all non-UML kinds, expands built-in math from 23 to 96 commands (all 49 Greek letters, 35 more engineering and physics symbols, `\text`/`\mathrm`/`\rm` upright wrappers, spacing escapes and 38 packed Arial advances), and replaces quadratic and cubic single-net routing, loop-wire Dijkstra and T-junction join scans with O(E log E) passes (25.0× faster on a 512-drop comb, 9.1× on a 16×16 mesh) while trimming `dist/` from 209,354 to 202,278 bytes (−3.4%). Every document that omits the new label options compiles to the same bytes as under 1.4.0.
+1.5 adds declarative label visibility (`labels=both|value|id|none` on the fence or component) and side placement (`label-pos=auto|top|bottom|left|right`) across all non-UML kinds, expands built-in math from 23 to 96 commands (all 49 Greek letters, 35 more engineering and physics symbols, `\text`/`\mathrm`/`\rm` upright wrappers, spacing escapes and 38 packed Arial advances), and replaces quadratic and cubic single-net routing, loop-wire Dijkstra and T-junction join scans with O(E log E) passes (25.0× faster on a 512-drop comb, 9.1× on a 16×16 mesh) while trimming `dist/` from 209,354 to 202,278 bytes (−3.4%). Every document that omits the new label options compiles to the same bytes as under 1.4.0. Patch 1.5.1 keeps every byte identical to 1.5.0 while speeding up warm compilation by 1.15× to 1.57×, pruning `dist/` further to 192,448 bytes (32 files) and omitting `CHANGELOG.md` from the npm tarball to reduce unpacked install size from 309,870 to 205,303 bytes (−33.7%, 35 files).
 
 1.4, published on 1 December 2026, let a document leave out its canvas bounds (`bounds="auto"` or omitted `bounds`) and the coordinates of its parts, drafted deterministically from the wires. Compilation and routing sped up 2× to 5×, shipped `dist/` output shrank by over 53% and `@schemd/core/schema` shrank by 75.5%.
 
@@ -19,7 +19,7 @@
 
 Earlier releases remain part of the same compiler: 0.8's sub-circuits and trunk syntax, 0.6's `snapshotSchematic` and `parseSchematicSvg`, 0.5's relative placement, and 0.4's removal of the global ceilings on components and connections. So do quarter-turn geometry, typed primitives, net semantics, collision checks, netlist inspection, structural design rules, accessible descriptions, deterministic fuzzing and source maps.
 
-`^1.5.0` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
+`^1.5.1` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
 
 ```schemd bounds="980x420" title="Cross-domain 1.5 specimen" labels="value"
 source:PU5 "V_\text{pulse}" at (90, 120) #blue [type=voltage-pulse labels=both]
@@ -33,7 +33,7 @@ component:BOX5 "fixture" at (870, 290) #slate [width=150 height=80]
 
 <!-- schemd-section: id=verification; eyebrow=02 / Gate; title=Publish core before the website consumes it; example-title=Release signal -->
 
-The release gate runs type checking and holds statement, branch, function and line coverage at 100% across 1,244 tests. It runs bounded property fuzzing and a seeded property search over random layouts, which holds every drawing to the rules a draughtsman checks by eye. 156 targeted mutants must all be killed, a corpus of 270 documents must stay byte-identical, and six Chromium pixel goldens must match. Installed package-boundary tests, gzip and brotli-11 budgets, and ceilings on latency and scaling complete the gate. A contract fuzzer breaks real documents the way an editor does in the middle of a keystroke. It then checks that `compileSchematic` throws only `SchematicSyntaxError`, that `diagnoseSchematic` never throws, and that the two agree.
+The release gate runs type checking and holds statement, branch, function and line coverage at 100% across 1,245 tests. It runs bounded property fuzzing and a seeded property search over random layouts, which holds every drawing to the rules a draughtsman checks by eye. 156 targeted mutants must all be killed, a corpus of 270 documents must stay byte-identical, and six Chromium pixel goldens must match. Installed package-boundary tests, gzip and brotli-11 budgets, and ceilings on latency and scaling complete the gate. A contract fuzzer breaks real documents the way an editor does in the middle of a keystroke. It then checks that `compileSchematic` throws only `SchematicSyntaxError`, that `diagnoseSchematic` never throws, and that the two agree.
 
 Those gates prove the properties they assert. They do not prove that a circuit is electrically safe, correct in time, certified against a standard, or manufacturable.
 
@@ -43,7 +43,7 @@ The order matters because a linked `dist/` proves only local integration. It nev
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI5 "1" at (100, 120) #blue [type=high]
-testpoint:TAG5 "tag v1.5.0" at (340, 120) #cyan
+testpoint:TAG5 "tag v1.5.1" at (340, 120) #cyan
 load:BZ5 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI5.out -> TAG5.node #purple [digital line]

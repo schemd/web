@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Versión; title=1.5 controla las etiquetas, amplía la matemática y elimina el trazado cuadrático; example-title=Cross-domain 1.5 specimen -->
 
-1.5 añade control declarativo de visibilidad (`labels=both|value|id|none` en el bloque o en el componente) y ubicación lateral (`label-pos=auto|top|bottom|left|right`) en todos los tipos no UML, amplía la matemática integrada de 23 a 96 órdenes (las 49 letras griegas, 35 símbolos adicionales de ingeniería y física, envoltorios rectos `\text`/`\mathrm`/`\rm`, escapes de espaciado y 38 avances compactos de Arial), y sustituye los recorridos cuadráticos y cúbicos de trazado en una sola red, Dijkstra de lazos y uniones en T por pasadas O(E log E) (25.0× más rápido en un peine de 512 derivaciones y 9.1× en una malla de 16×16), reduciendo `dist/` de 209,354 a 202,278 bytes (−3.4%). Todo documento que omita las nuevas opciones de etiquetas se compila a los mismos bytes que con 1.4.0.
+1.5 añade control declarativo de visibilidad (`labels=both|value|id|none` en el bloque o en el componente) y ubicación lateral (`label-pos=auto|top|bottom|left|right`) en todos los tipos no UML, amplía la matemática integrada de 23 a 96 órdenes (las 49 letras griegas, 35 símbolos adicionales de ingeniería y física, envoltorios rectos `\text`/`\mathrm`/`\rm`, escapes de espaciado y 38 avances compactos de Arial), y sustituye los recorridos cuadráticos y cúbicos de trazado en una sola red, Dijkstra de lazos y uniones en T por pasadas O(E log E) (25.0× más rápido en un peine de 512 derivaciones y 9.1× en una malla de 16×16), reduciendo `dist/` de 209,354 a 202,278 bytes (−3.4%). Todo documento que omita las nuevas opciones de etiquetas se compila a los mismos bytes que con 1.4.0. El parche 1.5.1 mantiene cada byte idéntico a 1.5.0 acelerando la compilación en caliente entre 1.15× y 1.57×, reduciendo `dist/` a 192,448 bytes (32 archivos) y omitiendo `CHANGELOG.md` del paquete de npm para bajar el tamaño descomprimido de 309,870 a 205,303 bytes (−33.7%, 35 archivos).
 
 1.4, publicada el 1 de diciembre de 2026, permitió omitir los límites del lienzo (`bounds="auto"` o `bounds` omitido) y las coordenadas de los componentes, colocados de forma determinista a partir de los cables. La compilación y el trazado fueron entre 2× y 5× más rápidos, `dist/` se redujo más de un 53% y `@schemd/core/schema` un 75.5%.
 
@@ -19,7 +19,7 @@
 
 Las versiones anteriores siguen formando parte del mismo compilador: los subcircuitos y la sintaxis trunk de 0.8, `snapshotSchematic` y `parseSchematicSvg` de 0.6, la colocación relativa de 0.5 y la eliminación en 0.4 de los límites globales de componentes y conexiones. También se conservan la geometría de giros de un cuarto de vuelta, las primitivas tipadas, la semántica de redes, las comprobaciones de colisión, la inspección de listas de conexiones, las reglas estructurales de diseño, las descripciones accesibles, las pruebas aleatorias deterministas y los mapas de origen.
 
-`^1.5.0` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
+`^1.5.1` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
 
 ```schemd bounds="980x420" title="Cross-domain 1.5 specimen" labels="value"
 source:PU5 "V_\text{pulse}" at (90, 120) #blue [type=voltage-pulse labels=both]
@@ -33,7 +33,7 @@ component:BOX5 "fixture" at (870, 290) #slate [width=150 height=80]
 
 <!-- schemd-section: id=verification; eyebrow=02 / Comprobación; title=Publique core antes de que el sitio web lo utilice; example-title=Release signal -->
 
-La comprobación de publicación ejecuta la comprobación de tipos y mantiene al 100% la cobertura de sentencias, ramas, funciones y líneas en 1,244 pruebas. Ejecuta pruebas de propiedades con entradas aleatorias acotadas y una búsqueda de propiedades con semilla sobre disposiciones aleatorias, que somete cada dibujo a las reglas que un delineante comprueba visualmente. Deben detectarse los 156 mutantes específicos, un corpus de 270 documentos debe seguir siendo idéntico byte por byte y deben coincidir seis imágenes de referencia de Chromium. Las pruebas de límites del paquete instalado, los presupuestos gzip y brotli-11 y los límites de latencia y escalabilidad completan la comprobación. Un generador de pruebas de contrato altera documentos reales del mismo modo que un editor a mitad de una pulsación. Después comprueba que `compileSchematic` solo lance `SchematicSyntaxError`, que `diagnoseSchematic` nunca lance excepciones y que ambos coincidan.
+La comprobación de publicación ejecuta la comprobación de tipos y mantiene al 100% la cobertura de sentencias, ramas, funciones y líneas en 1,245 pruebas. Ejecuta pruebas de propiedades con entradas aleatorias acotadas y una búsqueda de propiedades con semilla sobre disposiciones aleatorias, que somete cada dibujo a las reglas que un delineante comprueba visualmente. Deben detectarse los 156 mutantes específicos, un corpus de 270 documentos debe seguir siendo idéntico byte por byte y deben coincidir seis imágenes de referencia de Chromium. Las pruebas de límites del paquete instalado, los presupuestos gzip y brotli-11 y los límites de latencia y escalabilidad completan la comprobación. Un generador de pruebas de contrato altera documentos reales del mismo modo que un editor a mitad de una pulsación. Después comprueba que `compileSchematic` solo lance `SchematicSyntaxError`, que `diagnoseSchematic` nunca lance excepciones y que ambos coincidan.
 
 Estas comprobaciones demuestran las propiedades que verifican. No demuestran que un circuito sea eléctricamente seguro, correcto en el tiempo, certificado conforme a una norma o fabricable.
 
@@ -43,7 +43,7 @@ El orden importa porque un `dist/` enlazado solo demuestra integración local. N
 
 ```schemd bounds="700x300" title="Release signal"
 logic:HI5 "1" at (100, 120) #blue [type=high]
-testpoint:TAG5 "tag v1.5.0" at (340, 120) #cyan
+testpoint:TAG5 "tag v1.5.1" at (340, 120) #cyan
 load:BZ5 "buzzer" at (590, 120) #emerald [type=buzzer]
 
 HI5.out -> TAG5.node #purple [digital line]

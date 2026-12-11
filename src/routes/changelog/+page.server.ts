@@ -101,6 +101,9 @@ const DRAWING_CHANGE_RELEASES = new Set(['1.3.1', '1.0.0', '0.4.0', '0.3.3', '0.
 
 /** Releases recorded as byte-identical across existing documents when new syntax is omitted. */
 const BYTE_IDENTICAL_RELEASES = new Set([
+	'1.6.1',
+	'1.6.0',
+	'1.5.1',
 	'1.5.0',
 	'1.4.0',
 	'1.3.0',
@@ -121,6 +124,7 @@ const BYTE_IDENTICAL_RELEASES = new Set([
 /** Preferred documentation slug and 1-based fence index for each minor line's specimen. */
 const SPECIMEN_PICK: Readonly<Record<string, { readonly slug: string; readonly ordinal: number }>> =
 	{
+		'1.6': { slug: 'overview', ordinal: 5 },
 		'1.5': { slug: 'overview', ordinal: 4 },
 		'1.4': { slug: 'overview', ordinal: 3 },
 		'1.3': { slug: 'overview', ordinal: 2 },
