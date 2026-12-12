@@ -108,6 +108,7 @@
 	"{0} KB": ["playground"],
 	"{0} kHz": ["simulations"],
 	"{0} KiB": ["changelog"],
+	"{0} KiB unpacked": ["packages"],
 	"{0} L{1} {2} L{3} {4} Z": ["global"],
 	"{0} m{1}": ["simulations"],
 	"{0} M{1}": ["simulations"],
@@ -194,6 +195,9 @@
 	"⟨q₀ ⊕ q₁⟩ = 0": ["simulations"],
 	"/ day": ["downloads"],
 	"/skɛmd/": ["global"],
+	"\\begin{circuitikz} \\draw (0,0) to[battery1] (0,2) to[R=100] (2,2) to[R=200] (4,2) -- (4,0) -- (0,0); \\end{circuitikz}": [
+		"packages"
+	],
 	"\\delta : S \\times \\Sigma \\rightarrow S \\;\\cdot\\; (s, e) \\mapsto s_{\\text{next}} \\text{ if guard}(e)": [
 		"simulations"
 	],
@@ -370,6 +374,7 @@
 	"0px 12px": ["global"],
 	"0x{0} {1}": ["simulations"],
 	"1 · Source": ["home"],
+	"1 k": ["packages"],
 	"1-bit quantizer, clocked": ["simulations"],
 	"1.0 router": ["changelog"],
 	"1.00 kHz": ["simulations"],
@@ -380,6 +385,7 @@
 	"1.59 kHz": ["simulations"],
 	"1/{0} of v_o": ["simulations"],
 	"10 Hz": ["simulations"],
+	"10 nF": ["packages"],
 	"10.00 kHz": ["simulations"],
 	"10.00 kΩ": ["simulations"],
 	"10.00 nF": ["simulations"],
@@ -631,6 +637,7 @@
 	"All four bit strings with equal probability.": ["simulations"],
 	"All labs": ["simulations"],
 	"All nine result bits settle at the same instant.": ["simulations"],
+	"All packages": ["packages"],
 	"All parts": ["playground"],
 	"all-zero state forbidden": ["simulations"],
 	"alpha {0}, beta {1}, probabilities {2} and {3}": ["simulations"],
@@ -789,6 +796,7 @@
 	"Build a simulation lab · schemd": ["simulations"],
 	"Builds on": ["simulations"],
 	"Builds on:": ["global"],
+	"bun add": ["packages"],
 	"bun add @schemd/core": ["home"],
 	"Bus": ["changelog"],
 	"button, input, select, textarea, [role=\"button\"], [role=\"radio\"], [role=\"switch\"]": [
@@ -862,6 +870,10 @@
 	],
 	"Chart metric": ["changelog"],
 	"Cheap RC clock (+6 %)": ["simulations"],
+	"Check for schemd_compile in the tools list, then ask for a drawing.": ["packages"],
+	"Check the reported TeX line and column for malformed input, unresolved coordinates or unsupported constructs.": [
+		"packages"
+	],
 	"Check the stop bit and parity": ["simulations"],
 	"Check your own diagrams": ["conformance"],
 	"checks name the culprit without ever reading": ["simulations"],
@@ -962,6 +974,9 @@
 	"Compare audio with the carrier": ["simulations"],
 	"Compare in diff": ["changelog"],
 	"Compare releases": ["global"],
+	"Compare terminal groups independently of routing. Junctions are omitted and open terminals form individual groups.": [
+		"packages"
+	],
 	"Compare the evidence—not your wording—to decide what you missed.": ["global"],
 	"Compare the phases": ["simulations"],
 	"Compare the spectra: the noise floor near the signal band drops and rises more steeply toward $f_s/2$. The in-band SNR and ENOB climb.": [
@@ -978,6 +993,7 @@
 	"Compilation failed.": ["embed", "playground"],
 	"Compilation stages": ["inspector"],
 	"Compile": ["playground"],
+	"Compile a text schematic into SVG and inspect its connections.": ["packages"],
 	"Compile endpoint unreachable.": ["playground"],
 	"Compile now": ["playground"],
 	"Compile rate limit exceeded.": ["api"],
@@ -986,6 +1002,7 @@
 	],
 	"Compiled": ["inspector", "playground"],
 	"COMPILED · {0} ms": ["global"],
+	"Compiled drawing": ["packages"],
 	"Compiled example for the active section": ["docs"],
 	"Compiled revisions": ["diff"],
 	"Compiled schematic and UML examples, each openable in the playground.": ["examples"],
@@ -1031,6 +1048,7 @@
 	"Connect": ["playground"],
 	"Connect pins": ["playground"],
 	"Connect primitive feedback taps to the period of an LFSR sequence.": ["simulations"],
+	"Connect your client": ["packages"],
 	"connection": ["diff"],
 	"connection {0} added": ["global"],
 	"connection {0} removed": ["global"],
@@ -1063,6 +1081,7 @@
 	"controlled two-qubit operator": ["simulations"],
 	"controlled-phase CP(φ)": ["simulations"],
 	"Conversion failed.": ["playground"],
+	"Convert a CircuiTikZ environment into schemd while preserving connectivity.": ["packages"],
 	"Converted source": ["playground"],
 	"Cookie": ["global"],
 	"Coordinates materialized.": ["playground"],
@@ -1073,12 +1092,14 @@
 		"grammar",
 		"home",
 		"inspector",
+		"packages",
 		"playground",
 		"simulations"
 	],
 	"Copies a link that opens this document": ["playground"],
 	"Copies an iframe you can paste into a page": ["playground"],
-	"Copy": ["changelog", "components", "grammar", "home", "inspector"],
+	"Copy": ["changelog", "components", "grammar", "home", "inspector", "packages"],
+	"Copy {0}": ["packages"],
 	"Copy bounds, title, and source": ["playground"],
 	"Copy embed code": ["playground"],
 	"Copy fence": ["playground"],
@@ -1094,6 +1115,7 @@
 	"Copy shareable link": ["simulations"],
 	"Copy source": ["playground"],
 	"Copy SVG": ["docs"],
+	"Copy this text": ["packages"],
 	"Copy Typst include": ["playground"],
 	"COR": ["simulations"],
 	"Core": ["simulations"],
@@ -1183,6 +1205,9 @@
 	"DECAYING → silence": ["simulations"],
 	"Decide one bit": ["simulations"],
 	"decimated by {0}": ["simulations"],
+	"Declare components and wires without coordinates. The layout engine groups connected parts and chooses positions for them.": [
+		"packages"
+	],
 	"decoder accuses qubit {0}": ["simulations"],
 	"Decoding returns the protected logical state.": ["simulations"],
 	"Default": ["components", "playground"],
@@ -1474,6 +1499,7 @@
 	"Exactly. The amplitudes of $|01\\rangle$ and $|10\\rangle$ are zero; sampling reveals perfect same-bit correlation.": [
 		"simulations"
 	],
+	"example": ["packages"],
 	"Example controls": ["docs"],
 	"Example gallery": ["examples"],
 	"Example gallery · schemd": ["examples"],
@@ -1569,6 +1595,7 @@
 	"final drive {0} volts": ["simulations"],
 	"Find": ["global", "playground"],
 	"Find and replace": ["global", "playground"],
+	"Find invalid fields by their JSON Pointer paths.": ["packages"],
 	"Findings": ["inspector"],
 	"Fire event": ["simulations"],
 	"Fire events and watch a token walk the transitions of a running UML machine.": ["simulations"],
@@ -1630,7 +1657,9 @@
 	],
 	"Generated from the compiler; nothing here is listed by hand.": ["coverage"],
 	"Geometry": ["docs", "home", "playground"],
+	"geometry · limit · internal": ["packages"],
 	"GitHub": ["global"],
+	"Give an MCP client tools to compile, inspect and repair schematics.": ["packages"],
 	"GND": ["simulations"],
 	"Go to error on line {0}": ["playground"],
 	"Go to line": ["playground"],
@@ -1722,8 +1751,21 @@
 	"idle": ["simulations"],
 	"IDLE · PEN UP": ["global"],
 	"idle (LOW)": ["simulations"],
+	"If placement fails, inspect the diagnostics before compiling the result.": ["packages"],
 	"image/svg+xml; charset=utf-8": ["badge", "embed"],
 	"Impedance cannot be negative.": ["global"],
+	"import { compileSchematic } from '@schemd/core'; const source = `{0}`; const { svg } = compileSchematic(source, { bounds: 'auto', title: 'LED circuit' }); console.log(svg);": [
+		"packages"
+	],
+	"import { convertCircuitikz } from '@schemd/circuitikz'; const tex = String.raw`{0}`; const result = convertCircuitikz(tex); console.log(result.ok ? result.source : result.diagnostics);": [
+		"packages"
+	],
+	"import { jsonToSchemd } from '@schemd/json'; const result = jsonToSchemd({ components: [ {0} ], connections: {1} }); if (result.ok) console.log(result.source);": [
+		"packages"
+	],
+	"import { layoutSchematic } from '@schemd/layout'; const result = layoutSchematic(`{0}`); if (result.ok) console.log(result.source);": [
+		"packages"
+	],
 	"in": ["simulations"],
 	"In continuous conduction, increase $D$ while $V_{in}$ stays fixed. What should $v_o$ do?": [
 		"simulations"
@@ -1737,6 +1779,9 @@
 		"simulations"
 	],
 	"Increase $R_B$ while $R_A$ and $C$ stay fixed. What changes first?": ["simulations"],
+	"Increase spacing for geometry errors and shorten oversized input. Report internal errors with the original TeX.": [
+		"packages"
+	],
 	"Increasing $R_B$ lengthens the RC time constant. It also reduces the relative influence of $R_A$, moving duty downward toward—not away from—$50\\%$.": [
 		"simulations"
 	],
@@ -1868,12 +1913,14 @@
 	"input[type=\"range\"], select": ["global"],
 	"Insert": ["playground"],
 	"Insert {0}": ["playground"],
+	"Inspect compiler diagnostics before proposing a source edit.": ["packages"],
 	"Inspect compiler markup": ["playground"],
 	"Inspect the portable fenced source": ["playground"],
 	"Inspection failed unexpectedly.": ["global"],
 	"Inspector": ["changelog", "global"],
 	"Inspector document": ["inspector"],
 	"Install": ["changelog"],
+	"Install Node.js 24 or newer.": ["packages"],
 	"Install size": ["changelog"],
 	"Install telemetry": ["downloads", "global"],
 	"Install telemetry · schemd": ["downloads"],
@@ -1896,6 +1943,7 @@
 	"Invalid @schemd/core manifest at {0}.": ["global"],
 	"Invalid drawing settings.": ["viewer"],
 	"Invalid layout spacing.": ["global"],
+	"Invalid package example for": ["packages"],
 	"Invalid raster dimensions.": ["playground"],
 	"Invalid return origin": ["locale"],
 	"Invalid return path": ["locale"],
@@ -1920,8 +1968,10 @@
 	"It rises, because a bigger capacitor stores more ripple.": ["simulations"],
 	"ItemList": ["simulations"],
 	"items must be an integer ≥ 2.": ["simulations"],
+	"JavaScript": ["packages"],
 	"John Owolabi Idogun": ["docs", "global", "home"],
 	"John Owolabi Idogun.": ["global"],
+	"JSON": ["packages"],
 	"JSON conversion requires @schemd/json on this server.": ["playground"],
 	"JSON Schema": ["grammar"],
 	"JSON service unavailable.": ["playground"],
@@ -2111,17 +2161,23 @@
 	"M_Zlongrightarrow m_{{0}};{1}": ["simulations"],
 	"m₁ = 0 → identity": ["simulations"],
 	"m₁ = 1 → phase flip": ["simulations"],
+	"M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10": ["packages"],
 	"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M6 10h2l2-3 2 6 2-3": ["playground"],
 	"m₂ = 0 → identity": ["simulations"],
 	"m₂ = 1 → flip": ["simulations"],
+	"M2 12h4l2-5 3 10 3-10 3 10 2-5h3": ["packages"],
+	"M4 11l7-7a3 3 0 014 4l-7 7m5-5 2-2a3 3 0 014 4l-6 6 3 3M5 15l2 2a3 3 0 004 0l5-5": ["packages"],
 	"M4 3l6 18 3-7 7-3Z": ["playground"],
+	"M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3": ["packages"],
 	"M7 6h5v12h5M2 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M17 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0": [
 		"playground"
 	],
+	"M9 3C3 3 9 12 3 12c6 0 0 9 6 9M15 3c6 0 0 9 6 9-6 0 0 9-6 9": ["packages"],
+	"M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4M6 16v-4h12v4": ["packages"],
 	"M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M4 20l16-16": ["playground"],
 	"Machine grammar": ["global", "grammar"],
 	"Machine grammar · schemd": ["grammar"],
-	"Machine interfaces": ["global"],
+	"Machine interfaces": ["global", "packages"],
 	"magnitude {0}, {1} decibels": ["simulations"],
 	"majority-vote decoder": ["simulations"],
 	"Make the model answer you.": ["global"],
@@ -2156,6 +2212,7 @@
 	"max": ["changelog"],
 	"max-age=31536000; includeSubDomains": ["global"],
 	"Maximal-Length LFSR": ["simulations"],
+	"MCP client configuration": ["packages"],
 	"Mean": ["simulations"],
 	"Mean ⟨a⟩": ["simulations"],
 	"mean amplitude {0}": ["simulations"],
@@ -2186,6 +2243,9 @@
 	"median": ["changelog"],
 	"median compile": ["changelog"],
 	"Meet the load": ["simulations"],
+	"Merge the schemd entry into your client’s mcpServers configuration and restart the client.": [
+		"packages"
+	],
 	"min": ["changelog"],
 	"Minor & major": ["changelog"],
 	"Missing converted source.": ["playground"],
@@ -2317,10 +2377,12 @@
 	"Now the target is not an eigenstate. The Bloch vector shortens: purity falls below $1$, and the control has become entangled with the target instead of simply rotating.": [
 		"simulations"
 	],
+	"npm · v": ["global"],
 	"npm could not be reached, so release figures may be out of date.": ["global"],
 	"Npm dist metadata unavailable in this snapshot.": ["changelog"],
 	"npm i @schemd/core": ["home"],
 	"npm i @schemd/core@{0}": ["changelog"],
+	"npm install": ["packages"],
 	"npm latest": ["changelog"],
 	"npm publishes counts, not a feed, so this page holds one streaming connection open and the server polls the registry once a minute on behalf of every reader. The counts step rather than tick — npm settles a day hours after it closes — so the header reports when it last looked instead of animating a number that has not moved.": [
 		"downloads"
@@ -2344,6 +2406,10 @@
 		"simulations"
 	],
 	"on line {0}": ["playground"],
+	"On success, copy the generated coordinates into your document. The preview opens with those same positions.": [
+		"packages"
+	],
+	"On this site · v{0}": ["packages"],
 	"one active state": ["simulations"],
 	"One bit, sampled fast, can carry sixteen — if you push the noise somewhere else.": [
 		"simulations"
@@ -2373,7 +2439,7 @@
 	"open": ["global"],
 	"Open": ["examples"],
 	"Open datasheet": ["components"],
-	"Open in playground": ["components", "docs", "home"],
+	"Open in playground": ["components", "docs", "home", "packages"],
 	"Open in the playground": ["conformance"],
 	"Open template": ["templates"],
 	"Open the {0} primitive in the playground": ["coverage"],
@@ -2452,7 +2518,9 @@
 	],
 	"Package": ["home"],
 	"Package availability": ["playground"],
-	"Package manager": ["home"],
+	"Package connections": ["packages"],
+	"Package manager": ["home", "packages"],
+	"Packages": ["global", "packages"],
 	"pages": ["docs"],
 	"Pages that teach a rule must break it. These diagrams declare the diagnostics they expect, so they never masquerade as defects.": [
 		"conformance"
@@ -2469,11 +2537,21 @@
 	"parity none / even / odd": ["simulations"],
 	"parity none/even/odd": ["simulations"],
 	"Parse": ["inspector"],
+	"Parse a schematic into structured data. Converting back produces canonical source.": [
+		"packages"
+	],
 	"Part reading": ["simulations"],
 	"parts": ["home"],
 	"Parts": ["playground", "simulations"],
 	"parts and": ["simulations"],
 	"parts on": ["home"],
+	"Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.": [
+		"packages"
+	],
+	"Pass source and sheet options to render an SVG.": ["packages"],
+	"Pass source text and a title. Automatic bounds fit the entire drawing, including labels.": [
+		"packages"
+	],
 	"passband tracking": ["simulations"],
 	"Paste this into any Markdown pipeline": ["playground"],
 	"Pause": ["global", "simulations"],
@@ -2541,6 +2619,7 @@
 	"Pins": ["components", "playground"],
 	"Pipeline stages": ["home"],
 	"Place": ["inspector"],
+	"Place a circuit or turn structured tool output into a schematic.": ["packages"],
 	"Place an LC cutoff between the audio band and the PWM carrier.": ["simulations"],
 	"Placement relations": ["grammar"],
 	"Plan": ["global"],
@@ -2564,6 +2643,7 @@
 	"PNG export could not decode the generated SVG.": ["playground"],
 	"PNG export failed safely. Download SVG instead.": ["playground"],
 	"PNG export is unavailable in this browser.": ["playground"],
+	"pnpm add": ["packages"],
 	"pnpm add @schemd/core": ["home"],
 	"port in the schematic": ["simulations"],
 	"port:A \"A\" at (100, 170) #amber port:B \"B\" at (620, 170) #amber port:C \"C\" at (100, 270) #amber port:D \"D\" at (620, 270) #amber port:T \"T\" at (360, 70) #amber [orientation=down] port:U \"U\" at (360, 380) #amber [orientation=up] port:S \"S\" at (470, 70) #blue [orientation=down] port:Z \"Z\" at (470, 380) #blue [orientation=up] A.out -> B.in #amber [ortho net=N] C.out -> D.in #amber [ortho net=N] T.out -> U.out #amber [ortho net=N] S.out -> Z.out #blue [ortho]": [
@@ -2575,6 +2655,9 @@
 	"port:COUT \"C_{out}\" at ({0}, {1}) #emerald": ["simulations"],
 	"port:D \"D\" at (70, 110) #blue clock:CLK \"CLK\" at (70, 220) #amber flipflop:FF \"D-FF\" at (260, 140) #purple [type=d] not:INV \"NOT\" at (430, 110) #cyan port:Q \"Q\" at (590, 110) #emerald D.out -> FF.d #blue [digital ortho] CLK.out -> FF.clock #amber [digital ortho] FF.q -> INV.in #purple [digital ortho] INV.out -> Q.in #emerald [digital ortho]": [
 		"global"
+	],
+	"port:IN \"Input\" #blue resistor:R1 \"1 k\" #amber port:OUT \"Output\" #emerald IN.out -> R1.in #blue [ortho] R1.out -> OUT.in #amber [ortho]": [
+		"packages"
 	],
 	"port:P0 \"in\" at (60, 100) #blue resistor:R1 \"R\" at (200, 100) #amber capacitor:C1 \"C\" at (340, 100) #cyan nand:N1 \"N\" at (480, 160) #purple ground:G1 \"gnd\" at (340, 220) #slate port:P1 \"out\" at (600, 160) #emerald P0.out -> R1.in #blue [ortho] R1.out -> C1.in #amber [ortho] C1.out -> N1.in1 #cyan [ortho] C1.out -> G1.in #slate [ortho] N1.out -> P1.in #purple [ortho arrow]": [
 		"changelog"
@@ -2625,7 +2708,7 @@
 	],
 	"prepared {0}": ["simulations"],
 	"Prerequisite:": ["global"],
-	"Preview": ["global", "playground"],
+	"Preview": ["global", "packages", "playground"],
 	"Preview {0}": ["components"],
 	"Preview auto-layout": ["playground"],
 	"Preview changes": ["playground"],
@@ -2717,7 +2800,9 @@
 	"Quantum-state phasor animation": ["simulations"],
 	"qubit {0}": ["simulations"],
 	"qubit {0}, target probability {1} percent": ["simulations"],
+	"Quick reference": ["packages"],
 	"Quickstart": ["global"],
+	"R · C · L · battery1 · D · zD · leD · nos · ospst · short": ["packages"],
 	"R 100 Ω – 1 MΩ": ["simulations"],
 	"R A": ["simulations"],
 	"R and C must be positive and frequency cannot be negative.": ["simulations"],
@@ -2750,7 +2835,9 @@
 	"Read a reflection coefficient from a near-end echo and terminate a line.": ["simulations"],
 	"Read documentation": ["grammar"],
 	"Read full release notes": ["changelog"],
-	"Read the documentation": ["home"],
+	"Read the documentation": ["home", "packages"],
+	"Read the package README": ["packages"],
+	"Read the schema from the server to generate valid component records.": ["packages"],
 	"Read the syndrome, not the data.": ["simulations"],
 	"Reading": ["simulations"],
 	"Readouts": ["simulations"],
@@ -2956,6 +3043,7 @@
 	"schemd on GitHub (opens in a new tab)": ["global"],
 	"schemd simulation laboratory": ["simulations"],
 	"schemd source editor": ["global"],
+	"schemd_layout · schemd_from_json": ["packages"],
 	"schemd: text-to-schematic compiler": ["home"],
 	"Schottky freewheel diode": ["simulations"],
 	"Scrollable {0} code": ["global"],
@@ -3018,6 +3106,7 @@
 	"Set f to the cutoff": ["simulations"],
 	"set gain below three and inspect decay": ["simulations"],
 	"Set gain to 3": ["simulations"],
+	"Set strict to true to treat warnings about ignored presentation keys as errors.": ["packages"],
 	"set θ, then set φ on the Bloch sphere": ["simulations"],
 	"setpoint $\\omega_{set}$": ["simulations"],
 	"setpoint ω_set": ["simulations"],
@@ -3102,8 +3191,14 @@
 	"source steps to 1 volt at t equals 0": ["simulations"],
 	"Source, compiled by release": ["playground"],
 	"Source; hover or focus a line to trace it": ["home"],
+	"source:B1 at (80, 180) #blue [type=battery orientation=down] resistor:R1 \"100\" at (180, 80) #amber resistor:R2 \"200\" at (380, 80) #amber B1.negative -> R1.in #blue [ortho] R1.out -> R2.in #amber [ortho] R2.out -> B1.positive #amber [ortho]": [
+		"packages"
+	],
 	"source:SRC5 \"AC\" at (80, 120) #blue [type=voltage-ac] capacitor:CS5 \"C\" at (280, 120) #cyan junction:JN5 at (460, 120) #cyan resistor:RS5 \"R\" at (460, 240) #amber [orientation=down] port:VO5 \"out\" at (720, 120) #emerald SRC5.positive -> CS5.in #blue [ortho] CS5.out -> JN5.node #cyan [ortho] JN5.node -> RS5.in #amber [ortho] JN5.node -> VO5.in #emerald [ortho]": [
 		"templates"
+	],
+	"source:V1 \"5 V\" at (90, 200) #blue [type=battery orientation=down] resistor:R1 \"1 k\" at (270, 100) #amber diode:D1 \"LED\" at (450, 200) #rose [type=led orientation=down] V1.positive -> R1.in #blue [ortho] R1.out -> D1.anode #amber [ortho] D1.cathode -> V1.negative #rose [ortho]": [
+		"packages"
 	],
 	"source:VIN \"AC\" at (100, 140) #blue [type=voltage-ac] resistor:R1 \"1 k\\Omega\" at (360, 140) #amber junction:VOUT \"V_{out}\" at (600, 140) #cyan ground:GND \"0 V\" at (360, 360) #slate VIN.positive -> R1.in #blue [line] R1.out -> VOUT.node #amber [line] VIN.negative -> GND.in #slate [ortho]": [
 		"diff"
@@ -3139,6 +3234,9 @@
 	"START": ["simulations"],
 	"Start with $|00\\rangle$, apply $H$ to the first qubit, then a CNOT, and you reach $|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt 2}$. Notice what is missing: there is **no** $|01\\rangle$ and **no** $|10\\rangle$. The two qubits have no state of their own — only the *pair* has a state. A skeptic says \"they were secretly agreed in advance,\" like two gloves in sealed boxes. Quantum mechanics answers with the CHSH test: local hidden agreements can never push the correlation witness $S$ above $2$, yet this state reaches $S = 2\\sqrt 2 \\approx 2.83$. Watching $S$ climb past $2$ is watching local realism fail in front of you.": [
 		"simulations"
+	],
+	"Start with the compiler. Add automatic layout, structured data, TeX conversion or an MCP server as you need them.": [
+		"packages"
 	],
 	"Starter examples": ["home"],
 	"Starter schematic restored.": ["playground"],
@@ -3236,6 +3334,7 @@
 	"syndrome bit zero {0}": ["simulations"],
 	"syndrome decoder miswired": ["simulations"],
 	"Syndrome decoder miswired": ["simulations"],
+	"syntax · reference · unsupported": ["packages"],
 	"Syntax highlighting paused for this large source. Editing and compilation remain available.": [
 		"global"
 	],
@@ -3426,6 +3525,9 @@
 		"global"
 	],
 	"The preview appears once the manifest is valid and its diagram compiles.": ["simulations"],
+	"The preview supports passives, a single cell, diodes, open switches and wires. Other battery forms and ground nodes are pending.": [
+		"packages"
+	],
 	"The probe sees the attenuated, phase-shifted output only after the storage node responds.": [
 		"simulations"
 	],
@@ -3564,6 +3666,9 @@
 	],
 	"This kind has no pins; it is drawn but not wired.": ["components"],
 	"This laboratory names the model": ["simulations"],
+	"This package is in development. Explore the example below or build it from the repository.": [
+		"packages"
+	],
 	"This page has no figures.": ["docs"],
 	"This page is generated from the compiler's own": ["coverage"],
 	"This playground compiles with the installed @schemd/core (v{0}). Historical releases are documented, not re-executed — so the preview below is v{1} output.": [
@@ -3646,6 +3751,7 @@
 		"simulations"
 	],
 	"Tuned PID": ["simulations"],
+	"Turn connections into a drawing with explicit component positions.": ["packages"],
 	"turn on even parity": ["simulations"],
 	"Turn on even parity.": ["simulations"],
 	"Turn the motor": ["simulations"],
@@ -3690,6 +3796,7 @@
 	"Unknown fault": ["global"],
 	"Unknown language": ["locale"],
 	"Unknown layout direction.": ["global"],
+	"Unknown package": ["packages"],
 	"Unknown release.": ["viewer"],
 	"Unknown simulation environment: {0}": ["simulations"],
 	"unpacked": ["changelog"],
@@ -3706,10 +3813,15 @@
 	"Upgrade to version": ["changelog"],
 	"USD": ["home"],
 	"Use": ["global"],
+	"Use auditSchematic to inspect connectivity, routing and overlapping labels.": ["packages"],
 	"Use auto sheet bounds": ["playground"],
 	"Use fixed bounds to resize the sheet.": ["playground"],
 	"Use fixed sheet bounds": ["playground"],
 	"Use loop gain and phase to predict oscillator startup or decay.": ["simulations"],
+	"Use patchSchematicSource to edit a declaration while preserving the surrounding text.": [
+		"packages"
+	],
+	"Use the JSON Schema to constrain a generator or editor.": ["packages"],
 	"V {0}": ["simulations"],
 	"V_{CC}={0},mathrm V": ["simulations"],
 	"V_{mathrm{in}}; ext{versus};V_{mathrm{out}}": ["simulations"],
@@ -3727,6 +3839,10 @@
 	"V_infty={0},mathrm V": ["simulations"],
 	"v_o={0}quad ext{(normalized)}": ["simulations"],
 	"V!left({0},;{1},t_d ight)={2},mathrm V": ["simulations"],
+	"Validate and render a document in one call. Check the result before using its SVG.": [
+		"packages"
+	],
+	"Validate structured data and convert between JSON and schemd source.": ["packages"],
 	"Variants": ["components"],
 	"VC": ["simulations"],
 	"VCC": ["simulations"],
@@ -3747,6 +3863,7 @@
 	"verifyNetlist reports no problems with this circuit.": ["home"],
 	"Version {0} destinations": ["changelog"],
 	"View as table": ["global"],
+	"View source": ["packages"],
 	"View the layers from": ["global"],
 	"viewBox=\"{0} {1} {2} {3}\"": ["global"],
 	"viewBox=\"{0} {1} {2} {3}\" width=\"{4}\" height=\"{5}\"": ["components", "playground"],
@@ -3857,6 +3974,7 @@
 		"simulations"
 	],
 	"y={0}quad n={1}": ["simulations"],
+	"yarn add": ["packages"],
 	"yarn add @schemd/core": ["home"],
 	"YELLOW": ["simulations"],
 	"Yellow → Red": ["simulations"],

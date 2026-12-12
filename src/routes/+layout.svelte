@@ -62,6 +62,7 @@
 			label: 'Playground',
 			match: '/playground'
 		},
+		{ href: '/packages', label: 'Packages', match: '/packages' },
 		{ href: '/components', label: 'Components', match: '/components' },
 		{ href: '/templates', label: 'Templates', match: '/templates' },
 		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' },
@@ -167,15 +168,17 @@
 					</svg>
 				</button>
 				<LanguageSelect />
-				<VersionSelect
-					versions={data.versions}
-					latest={data.latest}
-					docLines={data.docLines}
-					docSlugs={data.docSlugs}
-				/>
+				{#if !pathname.startsWith('/packages')}<VersionSelect
+						versions={data.versions}
+						latest={data.latest}
+						docLines={data.docLines}
+						docSlugs={data.docSlugs}
+					/>{/if}
 				<a
 					class="tool external"
-					href="https://github.com/schemd/core"
+					href={pathname.startsWith('/packages')
+						? 'https://github.com/schemd'
+						: 'https://github.com/schemd/core'}
 					rel="noopener"
 					target="_blank"
 					aria-label={t('schemd on GitHub (opens in a new tab)')}
@@ -191,7 +194,11 @@
 			<!-- The page is a calibrated plotter sheet with corner registration marks. -->
 			<div class="sheet-stack">
 				<div class="vellum page-sheet">
-					<div class="sheet-reg" class:home={pathname === '/'} aria-hidden="true">
+					<div
+						class="sheet-reg"
+						class:home={pathname === '/' || pathname.startsWith('/packages')}
+						aria-hidden="true"
+					>
 						<span>┌ 000 · ORIGIN</span>
 						<span class="tabular">REV {data.latest} ┐</span>
 					</div>

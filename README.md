@@ -65,6 +65,17 @@ Opening an example from the docs preserves its fence title, bounds and label mod
 
 ## Companion packages
 
+`/packages` links to every package in the ecosystem catalog. Each `/packages/<slug>`
+page shows the current npm version and installation commands when published. Preview
+packages link to their repositories. The directory, command palette and sitemap read
+the same catalog. Discovery alone never imports a new dependency.
+
+Add a reviewed example and quick reference to `src/routes/packages/guides.server.ts`
+to extend the default page. Drawing examples run on the server with the installed
+compiler. The CircuiTikZ preview uses a checked input and output pair from the
+converter README until the package is released. The MCP guide includes a client
+configuration and runs no server on the visitor's behalf.
+
 `GET /api/ecosystem` reports published versions, installed versions and available updates. It starts from the bundled snapshot and refreshes from npm in the background on requests at most once every ten minutes. Set `SCHEMD_REGISTRY_OFFLINE=1` to use only the snapshot and local installations.
 
 The development server also recognizes built siblings at `../layout/dist/index.js`, `../json/dist/index.js` and `../circuitikz/dist/index.js`. Restart after building a new sibling. Production loads installed dependencies only. Auto-layout, JSON conversion and the optional full TeX converter send input to their corresponding same-origin endpoints. Live JSON requests run while that option is checked. A missing companion returns HTTP 501 with its availability.
