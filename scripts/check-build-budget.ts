@@ -201,7 +201,9 @@ const MAX_COMPILER_JS_GZIP = 64 * 1024;
  * and the lazy compiler worker remains unchanged at 53.08 KiB gzip. */
 // The comparison editor, local TeX reader, canvas controls and read-only viewer
 // bring the measured total across all document chunks to about 266 KiB.
-const MAX_DOCUMENT_JS_GZIP = 268 * 1024;
+// Package directory and shared guide route bring the aggregate to 269.4 KiB.
+// Shared package navigation and three lazy tool routes add about 12 KiB across all routes.
+const MAX_DOCUMENT_JS_GZIP = 285 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -309,7 +311,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
  * stay strictly on the server (+0.0 KiB client output). */
 // Additional editor controls, worker analyses, translations and the embeddable viewer.
 // Measured 1,572 KiB including the Vite manifest and all lazy route styles.
-const MAX_CLIENT_OUTPUT = 1_580 * 1024;
+// Package navigation, the lazy directory and guide styles measure 1,589.3 KiB overall.
+// Includes the package tools, shared SVG export and compatibility selector.
+const MAX_CLIENT_OUTPUT = 1_636 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

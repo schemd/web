@@ -13,24 +13,21 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
+import { compare, satisfies } from 'semver';
 import { join } from 'node:path';
 
-export interface SnapshotPackage {
-	readonly name: string;
-	readonly slug: string;
-	readonly repo: string;
-	readonly capability: 'compile' | 'layout' | 'json' | 'circuitikz' | 'mcp' | 'other';
-	readonly autoAdopt: boolean;
-	readonly published: boolean;
-	readonly latest?: string;
-	readonly publishedAt?: string;
-	readonly unpackedSize?: number;
-	readonly fileCount?: number;
-	readonly peerCoreRange?: string;
-	readonly releaseCount?: number;
-	readonly description: string;
-}
-
+import {
+	_extractPackumentSummary,
+	SCOPED_NAME,
+	isRecord,
+	asString,
+	type EcosystemPackageSeed,
+	mergePackage,
+	SCOPE_SEARCH_URL,
+	NPM_PACKAGE_BASE,
+	stable
+} from '../src/lib/packument';
+export type SnapshotPackage = EcosystemPackageSeed;
 export interface EcosystemSnapshotFile {
 	readonly source: string;
 	readonly packages: readonly SnapshotPackage[];
@@ -43,35 +40,11 @@ export interface AdoptionPlanItem {
 	readonly peerCoreRange: string | undefined;
 }
 
-const SCOPE_SEARCH_URL = 'https://registry.npmjs.org/-/v1/search?text=scope:schemd&size=50';
-const NPM_PACKAGE_BASE = 'https://registry.npmjs.org/';
 const SNAPSHOT_PATH = join(process.cwd(), 'src/lib/server/ecosystem-snapshot.json');
 const PACKAGE_JSON_PATH = join(process.cwd(), 'package.json');
 const FETCH_TIMEOUT_MS = 15_000;
-const SCOPED_NAME = /^@schemd\/([a-z0-9][a-z0-9._-]*)$/;
-const STABLE_SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
-
-function parseStable(version: string): readonly [number, number, number] | undefined {
-	const match = STABLE_SEMVER.exec(version.trim());
-	if (!match) return undefined;
-	return [Number(match[1]), Number(match[2]), Number(match[3])];
-}
-
-function compareStable(a: string, b: string): number {
-	const left = parseStable(a);
-	const right = parseStable(b);
-	if (!left || !right) return a.localeCompare(b);
-	for (let i = 0; i < 3; i += 1) {
-		if (left[i]! !== right[i]!) return left[i]! - right[i]!;
-	}
-	return 0;
-}
-
-/**
- * Match the companion peer range using the package manager’s semver implementation.
- */
 export function satisfiesCorePeer(installedCore: string, peerRange: string | undefined): boolean {
-	return !peerRange || Bun.semver.satisfies(installedCore, peerRange);
+	return !peerRange || satisfies(installedCore, peerRange);
 }
 
 /** Decide which newly published or updated companion packages to install automatically. */
@@ -86,11 +59,11 @@ export function planAdoptions(
 		if (onlyPackage && pkg.name !== onlyPackage) continue;
 		if (!['@schemd/layout', '@schemd/json', '@schemd/circuitikz'].includes(pkg.name)) continue;
 		if (!pkg.autoAdopt || !pkg.published || !pkg.latest) continue;
-		if (!STABLE_SEMVER.test(pkg.latest)) continue;
+		if (!stable(pkg.latest)) continue;
 		if (!satisfiesCorePeer(installedCore, pkg.peerCoreRange)) continue;
 		const currentSpec = dependencies[pkg.name];
 		const current = currentSpec?.replace(/^[~^]/, '');
-		if (current && compareStable(pkg.latest, current) <= 0) continue;
+		if (current && stable(current) && compare(pkg.latest, current) <= 0) continue;
 		plan.push({
 			name: pkg.name,
 			from: current,
@@ -99,32 +72,6 @@ export function planAdoptions(
 		});
 	}
 	return plan;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null;
-}
-
-function asString(value: unknown): string | undefined {
-	return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-function asNumber(value: unknown): number | undefined {
-	return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function inferCapability(slug: string): SnapshotPackage['capability'] {
-	if (slug === 'core') return 'compile';
-	if (slug === 'layout' || slug === 'json' || slug === 'circuitikz' || slug === 'mcp') return slug;
-	return 'other';
-}
-
-function repoFromUrl(raw: string | undefined, slug: string): string {
-	if (!raw) return `schemd/${slug}`;
-	const match = /github\.com[:/]([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?(?:[#?/]|$)/i.exec(
-		raw
-	);
-	return match?.[1] ?? `schemd/${slug}`;
 }
 
 async function fetchStatusJson(url: string): Promise<{ status: number; body: unknown }> {
@@ -157,73 +104,7 @@ export function buildEcosystemSnapshot(
 	];
 	const packages: SnapshotPackage[] = orderedNames.map((name) => {
 		const seed = byName.get(name);
-		const slug = seed?.slug ?? SCOPED_NAME.exec(name)?.[1] ?? name;
-		const payload = packuments.get(name);
-		if (!isRecord(payload)) {
-			return (
-				seed ?? {
-					name,
-					slug,
-					repo: `schemd/${slug}`,
-					capability: inferCapability(slug),
-					autoAdopt: false,
-					published: false,
-					description: `Companion package ${name}.`
-				}
-			);
-		}
-		const versions = isRecord(payload['versions']) ? payload['versions'] : undefined;
-		const distTags = isRecord(payload['dist-tags']) ? payload['dist-tags'] : undefined;
-		const time = isRecord(payload['time']) ? payload['time'] : undefined;
-		const versionKeys = versions ? Object.keys(versions).sort((a, b) => compareStable(b, a)) : [];
-		const latest = asString(distTags?.['latest']) ?? versionKeys[0];
-		if (!latest) {
-			return (
-				seed ?? {
-					name,
-					slug,
-					repo: `schemd/${slug}`,
-					capability: inferCapability(slug),
-					autoAdopt: false,
-					published: false,
-					description: `Companion package ${name}.`
-				}
-			);
-		}
-		const meta = versions && isRecord(versions[latest]) ? versions[latest] : undefined;
-		const dist = meta && isRecord(meta['dist']) ? meta['dist'] : undefined;
-		const peers = meta && isRecord(meta['peerDependencies']) ? meta['peerDependencies'] : undefined;
-		const repoField = meta?.['repository'] ?? payload['repository'];
-		const repoRaw =
-			typeof repoField === 'string'
-				? repoField
-				: isRecord(repoField)
-					? asString(repoField['url'])
-					: undefined;
-		const publishedAt = time ? asString(time[latest]) : undefined;
-		const unpackedSize = asNumber(dist?.['unpackedSize']);
-		const fileCount = asNumber(dist?.['fileCount']);
-		const peerCoreRange = asString(peers?.['@schemd/core']);
-		const description =
-			asString(meta?.['description']) ??
-			asString(payload['description']) ??
-			seed?.description ??
-			`Companion package ${name}.`;
-		return {
-			name,
-			slug,
-			repo: repoFromUrl(repoRaw, slug),
-			capability: seed?.capability ?? inferCapability(slug),
-			autoAdopt: seed?.autoAdopt ?? false,
-			published: true,
-			latest,
-			...(publishedAt ? { publishedAt } : {}),
-			...(unpackedSize === undefined ? {} : { unpackedSize }),
-			...(fileCount === undefined ? {} : { fileCount }),
-			...(peerCoreRange ? { peerCoreRange } : {}),
-			releaseCount: Math.max(1, versionKeys.length),
-			description
-		};
+		return mergePackage(name, seed, _extractPackumentSummary(name, packuments.get(name)));
 	});
 	return {
 		source: 'Generated by scripts/sync-ecosystem.ts from the npm registry',
@@ -272,6 +153,28 @@ async function main(): Promise<void> {
 	);
 
 	const next = buildEcosystemSnapshot(current.packages, discovered, packuments);
+	await Promise.all(
+		next.packages.map(async (pkg) => {
+			if (pkg.repo !== 'schemd/' + pkg.slug) return;
+			for (const release of pkg.history ?? []) {
+				if (release.notes) continue;
+				const url =
+					'https://raw.githubusercontent.com/' +
+					pkg.repo +
+					'/v' +
+					release.version +
+					'/CHANGELOG.md';
+				const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+				if (response.status === 404) continue;
+				if (!response.ok) throw Error('Changelog lookup failed for ' + pkg.name);
+				const sections = (await response.text()).split(/^##\s+/m).slice(1);
+				const entry = sections.find(
+					(section) => section.match(/^\[?v?(\d+\.\d+\.\d+)\]?(?:\s|$)/)?.[1] === release.version
+				);
+				if (entry) release.notes = entry.split('\n').slice(1).join('\n').trim().slice(0, 8000);
+			}
+		})
+	);
 	const nextText = `${JSON.stringify(next, null, '\t')}\n`;
 	const snapshotChanged = nextText !== currentText;
 	const adoptions = planAdoptions(next.packages, dependencies, installedCore, onlyPackage);

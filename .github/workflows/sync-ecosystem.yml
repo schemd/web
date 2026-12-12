@@ -77,6 +77,9 @@ jobs:
           echo "summary=$summary" >> "$GITHUB_OUTPUT"
           echo "$summary"
 
+      - name: Discover compiler ports
+        run: bun scripts/sync-ports.ts
+
       - name: Detect changes
         id: diff
         run: |
@@ -90,7 +93,7 @@ jobs:
 
       - name: Format snapshot
         if: steps.diff.outputs.changed == 'true'
-        run: bunx prettier --write src/lib/server/ecosystem-snapshot.json package.json
+        run: bunx prettier --write src/lib/server/ecosystem-snapshot.json src/lib/server/port-snapshot.json package.json
 
       - name: Verify suite
         if: steps.diff.outputs.changed == 'true'
@@ -112,6 +115,7 @@ jobs:
         run: bun run test:e2e
 
       - name: Open ecosystem sync pull request
+        id: review
         if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
@@ -131,6 +135,16 @@ jobs:
             Once merged, `/api/ecosystem`, `/api/layout`, `/api/json`, and `/api/circuitikz` automatically expose every installed package with zero code changes.
           labels: dependencies, automated
           delete-branch: true
+
+      - name: Link the prepared branch if automatic review creation failed
+        if: failure() && steps.review.outcome == 'failure'
+        run: |
+          if git ls-remote --exit-code --heads origin refs/heads/chore/sync-ecosystem >/dev/null; then
+            echo "Check the branch against this run's diff before opening or updating the PR." >> "$GITHUB_STEP_SUMMARY"
+            echo "[Review ecosystem changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...chore/sync-ecosystem?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No review branch was created. Check the sync logs before retrying." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload Playwright report
         if: failure()

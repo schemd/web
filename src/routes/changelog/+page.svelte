@@ -250,6 +250,7 @@
 					'Every published release of @schemd/core with signed footprint deltas, byte-identity compatibility seals, and live compiled specimens. The server returns a deterministic snapshot immediately, then refreshes npm and GitHub in the background.'
 				)}
 			</p>
+			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
 		</header>
 	</SheetFrame>
 
