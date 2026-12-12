@@ -7,6 +7,7 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 	const [{ packages }, { latest }] = await Promise.all([getEcosystem(), parent()]);
 	const entries = packages.map((pkg) => ({
 		...pkg,
+		history: undefined,
 		summary: guides.get(pkg.slug)?.summary ?? pkg.description
 	}));
 	const active = entries.find((pkg) => pkg.slug === params.pkg);

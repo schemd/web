@@ -153,3 +153,27 @@ are also included in the bilingual sitemap.
 
 [Contributing](./CONTRIBUTING.md) · [Support](./SUPPORT.md) · [Security](./SECURITY.md) ·
 [Code of Conduct](./CODE_OF_CONDUCT.md) · [Maintainers](./MAINTAINERS.md)
+
+### Package tools
+
+- `/packages/pipeline` runs the selected example on opening. Edits stay local until Run or Ctrl/⌘+Enter. The existing same-origin services convert JSON and lay out the drawing. The browser compiler produces the final SVG. Until the full CircuiTikZ converter is installed, the local reader accepts only supported coordinate paths.
+- `/packages/compatibility?pkg=mcp` resolves required peers, checks optional peers when selected and generates exact install commands. A link such as `?core=1.6.1&json=0.1.0` restores a selection. Peer metadata describes declared compatibility. The deployment still runs its installed compiler.
+- `/packages/releases?pkg=core&from=1.3.0&to=1.6.1` lists the releases after the baseline through the target. Download trends cover the whole package. Companion notes come from the matching `## [x.y.z]` section of `CHANGELOG.md` at tag `vx.y.z`. Rerun the ecosystem sync to pick up notes if the tag arrives after npm publication.
+
+### Registering a Rust or Go compiler
+
+`GET /api/conformance/v1` serves the installed compiler version and the current documentation cases. A port's CI should fetch the suite, compile each `source` with its `fence`, then compare the UTF-8 SHA-256 digests of its canonical `snapshotSchematic` text and complete `compileSchematic(...).svg` figure against `geometry` and `svg`. Use the default output mode and the indicated snapshot format. Preserve newlines. In the supplied order concatenate one line per case, `id + " " + geometry + " " + svg + "\n"`, using the port's own lowercase hex results. Hash that UTF-8 text with SHA-256 to get `digest`.
+
+Use the `schemd-core` topic on a public, non-fork repository in the schemd organization. Include `schemd-core.json` at the root of its stable `vX.Y.Z` tag and mark it as the latest GitHub release. For example, a Rust manifest has this shape. Substitute the actual name, tested reference version and computed digest.
+
+```json
+{
+	"schema": 1,
+	"language": "Rust",
+	"name": "schemd-core",
+	"core": "1.6.1",
+	"digest": "<64 lowercase hex digits>"
+}
+```
+
+Use `"language": "Go"` and the module path `github.com/schemd/<repository>` (with `/vN` for major versions 2 and up). Rust crates must identify the same repository. The twice-daily workflow runs `bun scripts/sync-ports.ts`, checks crates.io or the Go proxy, and includes the metadata in the ecosystem review. The site executes no port code. It shows a reported match and install command only while both the tested core version and digest match the local reference. Changes to drawings or output invalidate a previous match. This covers the published examples and makes no claim about untested inputs.

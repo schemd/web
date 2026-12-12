@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { failOnClientErrors } from './support';
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
+	// Exercise the same privacy opt-out a visitor can use. Batch navigation across
+	// these routes should not spend the shared test server's telemetry quota.
+	await page.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { value: '1' }));
 	failOnClientErrors(page);
 });
 
@@ -74,4 +77,90 @@ test('package guides stay localized and within a narrow screen', async ({ page }
 		/^\/es\/playground\//
 	);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('inspect a pipeline, round-trip JSON and invalidate results after edits', async ({ page }) => {
+	await page.goto('/packages/pipeline');
+	const stages = page.getByRole('group', { name: 'Pipeline stages' });
+	const image = page.getByRole('img', { name: 'Compiled drawing' });
+	await expect(image).toBeVisible();
+	expect(await image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: 'View SVG' }).click();
+	await expect(page.locator('.result pre')).toContainText('--schematic-color-amber');
+	await stages.getByRole('button', { name: /JSON IR/ }).click();
+	const json = JSON.parse(await page.locator('.result pre').innerText());
+	expect(json.components).toHaveLength(4);
+	await stages.getByRole('button', { name: /Layout/ }).click();
+	await expect(page.locator('.result pre')).toContainText('resistor:');
+	await page.getByLabel('Input format').selectOption('json');
+	await expect(stages.getByRole('button', { name: /SVG/ })).toBeDisabled();
+	const input = page.getByLabel('Pipeline source');
+	await input.fill('{"components":');
+	await page.getByRole('button', { name: 'Run pipeline' }).click();
+	await expect(page.locator('.suite [role=alert]')).toContainText('JSON IR');
+	await input.fill(
+		JSON.stringify({ ...json, fence: { bounds: 'auto', title: 'Sheet Δ', labels: 'id' } })
+	);
+	await page.locator('#direction').selectOption('keep');
+	await page.getByRole('button', { name: 'Run pipeline' }).click();
+	await expect(image).toBeVisible();
+	const link = new URL(
+		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
+		page.url()
+	);
+	expect(link.searchParams.get('t')).toBe('Sheet Δ');
+	expect(link.searchParams.get('l')).toBe('id');
+	await input.fill('{}');
+	await expect(image).toHaveCount(0);
+});
+
+test('MCP resolves transitive peers and incompatible pins block commands', async ({ page }) => {
+	await page.goto('/packages/compatibility?pkg=mcp');
+	const command = page.locator('.suite .terminal').first();
+	await expect(command).toContainText('@schemd/layout@');
+	await expect(command).toContainText('@schemd/json@');
+	await page.getByLabel('@schemd/core version').selectOption('1.0.2');
+	await expect(page.getByText('Version conflict')).toBeVisible();
+	await expect(page.locator('.suite')).not.toContainText('npm install');
+	await page.getByRole('button', { name: /Use @schemd\/core@/ }).click();
+	await page.getByRole('button', { name: 'pnpm', exact: true }).click();
+	await expect(command).toContainText('pnpm add --exact');
+	await page.getByRole('checkbox', { name: '@schemd/mcp' }).uncheck();
+	await expect(command).not.toContainText('@schemd/json');
+	await page.getByRole('checkbox', { name: '@schemd/layout' }).check();
+	await page.getByRole('link', { name: 'Link to selection' }).click();
+	await expect(page).toHaveURL(/compatibility\?core=[\d.]+&layout=/);
+	await page.reload();
+	await expect(command).toContainText('@schemd/layout');
+	await expect(command).not.toContainText('@schemd/mcp');
+});
+
+test('release ranges and package links preserve version context', async ({ page }) => {
+	await page.goto('/packages/releases?pkg=core&to=1.6.1');
+	await page.getByRole('combobox', { name: 'From', exact: true }).selectOption('1.3.0');
+	await expect(page.locator('.suite')).toContainText('SVG output changed in 1.3.1');
+	await page.locator('.suite nav a').filter({ hasText: 'json' }).click();
+	await expect(page.locator('.suite')).toContainText('Convert structured JSON');
+	await page.getByRole('link', { name: 'Check versions' }).click();
+	await expect(page.locator('.suite .terminal').first()).toContainText('@schemd/json@');
+	await page.setViewportSize({ width: 360, height: 790 });
+	for (const route of ['pipeline', 'releases', 'compatibility']) {
+		await page.goto('/es/packages/' + route);
+		await expect(page.locator('.suite h1')).toHaveText(/Flujo|Versiones|Compatibilidad/);
+		expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(360);
+	}
+});
+
+test('package tools carry the selected package without duplicate links', async ({ page }) => {
+	await page.goto('/packages/json');
+	await page.getByRole('link', { name: 'Pipeline', exact: true }).click();
+	await expect(page.getByLabel('Input format')).toHaveValue('json');
+	await page
+		.getByRole('navigation', { name: 'Package tools' })
+		.getByRole('link', { name: 'Releases' })
+		.click();
+	await expect(page).toHaveURL(/releases\?pkg=json/);
+	await page.goto('/packages/compatibility?core=9.9.9');
+	await expect(page.locator('.suite')).toContainText('No published version matches');
+	await expect(page.locator('.suite .terminal')).toHaveCount(0);
 });

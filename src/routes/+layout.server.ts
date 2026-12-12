@@ -38,6 +38,9 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },
 			{ title: 'Install telemetry', hint: 'route · live npm', href: '/downloads' },
 			{ title: 'Packages', hint: 'npm', href: '/packages' },
+			{ title: 'Pipeline', hint: 'Packages', href: '/packages/pipeline' },
+			{ title: 'Compatibility', hint: 'Packages', href: '/packages/compatibility' },
+			{ title: 'Releases', hint: 'Packages', href: '/packages/releases' },
 			...packages.map((pkg) => ({
 				title: pkg.name,
 				hint: pkg.latest ? 'npm · v' + pkg.latest : 'GitHub',

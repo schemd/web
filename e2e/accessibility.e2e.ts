@@ -69,6 +69,9 @@ const CURRENT_DOCS = [
 const ROUTES = [
 	'/',
 	'/packages',
+	'/packages/pipeline',
+	'/packages/compatibility',
+	'/packages/releases',
 	'/packages/circuitikz',
 	'/packages/mcp',
 	...CURRENT_DOCS.map((slug) => `/docs/0.4.0/${slug}`),

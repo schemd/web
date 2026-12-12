@@ -6,20 +6,9 @@
 	let { data }: PageProps = $props();
 	const active = $derived(data.active);
 	const guide = $derived(data.guide);
-	const commands = { npm: 'npm install', bun: 'bun add', pnpm: 'pnpm add', yarn: 'yarn add' };
+	import Manager, { commands } from '../Manager.svelte';
+	import Copy from '../Copy.svelte';
 	let manager = $state<keyof typeof commands>('npm');
-	let copied = $state('');
-	let timer: ReturnType<typeof setTimeout>;
-	async function copy(value: string) {
-		try {
-			await navigator.clipboard.writeText(value);
-			copied = value;
-			clearTimeout(timer);
-			timer = setTimeout(() => (copied = ''), 1800);
-		} catch {
-			window.prompt(t('Copy this text'), value);
-		}
-	}
 	const paths = {
 		compile: 'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
 		layout: 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4M6 16v-4h12v4',
@@ -57,48 +46,6 @@
 	</span>
 {/snippet}
 
-{#snippet copyButton(text: string)}
-	<button
-		class="copy"
-		type="button"
-		onclick={() => copy(text)}
-		aria-label={copied === text
-			? t('Copied')
-			: t('Copy {0}', [text.length > 90 ? t('example') : text])}
-		title={t('Copy')}
-	>
-		<svg
-			width="17"
-			height="17"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.8"
-			aria-hidden="true"
-		>
-			{#if copied === text}<path d="m4 12 5 5L21 5" />{:else}<rect
-					x="8"
-					y="8"
-					width="13"
-					height="13"
-					rx="2"
-				/><path d="M5 16H3V3h13v2" />{/if}
-		</svg>
-	</button>
-{/snippet}
-
-{#snippet managers()}
-	<div class="seg" role="group" aria-label={t('Package manager')}>
-		{#each Object.keys(commands) as key}<button
-				type="button"
-				aria-pressed={manager === key}
-				onclick={() => (manager = key as keyof typeof commands)}
-			>
-				{key}
-			</button>{/each}
-	</div>
-{/snippet}
-
 <article class="page catalog">
 	{#if !active}
 		<header class="hero">
@@ -133,7 +80,7 @@
 		</header>
 		<div class="bar">
 			<h2>{t('All packages')} <small>{data.entries.length}</small></h2>
-			{@render managers()}
+			<Manager bind:manager />
 		</div>
 		<ul>
 			{#each data.entries as item (item.name)}
@@ -150,7 +97,7 @@
 					</a>
 					{#if item.published}
 						{@const cmd = commands[manager] + ' ' + item.name}
-						<div class="install"><code>{cmd}</code>{@render copyButton(cmd)}</div>
+						<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
 					{:else}
 						<a class="repo" href={item.repoUrl}>{t('View source')} ↗</a>
 					{/if}
@@ -194,8 +141,8 @@
 		{#if active.published}
 			{@const cmd = commands[manager] + ' ' + active.name}
 			<div class="setup">
-				{@render managers()}
-				<div class="install"><code>{cmd}</code>{@render copyButton(cmd)}</div>
+				<Manager bind:manager />
+				<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
 			</div>
 		{:else}
 			<p class="notice">
@@ -210,7 +157,7 @@
 					<div class="bar">
 						<strong>
 							{active.slug === 'mcp' ? t('MCP client configuration') : guide.language}
-						</strong>{@render copyButton(guide.code)}
+						</strong><Copy text={guide.code} />
 					</div>
 					<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
@@ -483,17 +430,6 @@
 	}
 	.install code {
 		overflow-wrap: anywhere;
-	}
-	.copy {
-		display: grid;
-		place-items: center;
-		min-width: 38px;
-		min-height: 38px;
-		color: inherit;
-		border-radius: 6px;
-	}
-	.copy:hover {
-		background: color-mix(in srgb, currentColor 10%, transparent);
 	}
 	.rail {
 		flex-wrap: wrap;

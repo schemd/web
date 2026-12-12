@@ -63,6 +63,9 @@ export const GET: RequestHandler = async ({ url }) => {
 		{ path: '/grammar', lastmod, priority: '0.8' },
 		{ path: '/templates', lastmod, priority: '0.8' },
 		{ path: '/packages', priority: '0.8' },
+		{ path: '/packages/pipeline', priority: '0.7' },
+		{ path: '/packages/compatibility', priority: '0.7' },
+		{ path: '/packages/releases', priority: '0.7' },
 		...packages.map((pkg) => ({ path: '/packages/' + pkg.slug, priority: '0.7' })),
 		...componentIndex().map((component) => ({
 			path: `/components/${component.kind}`,

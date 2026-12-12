@@ -3,47 +3,77 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"slug": "core",
-			"repo": "schemd/core",
-			"capability": "compile",
-			"autoAdopt": false,
-			"published": true,
 			"latest": "1.6.1",
 			"publishedAt": "2026-12-09T03:47:50.639Z",
+			"description": "Zero-dependency text-to-SVG compiler for schematics and UML.",
 			"unpackedSize": 239237,
 			"fileCount": 42,
+			"repo": "schemd/core",
 			"releaseCount": 31,
-			"description": "Zero-dependency text-to-SVG compiler for schematics and UML."
+			"slug": "core",
+			"capability": "compile",
+			"autoAdopt": false,
+			"published": true
 		},
 		{
 			"name": "@schemd/layout",
-			"slug": "layout",
-			"repo": "schemd/layout",
-			"capability": "layout",
-			"autoAdopt": true,
-			"published": true,
 			"latest": "0.1.0",
 			"publishedAt": "2026-12-12T01:23:33.253Z",
+			"description": "Deterministic, label-aware auto-layout pass for schemd schematics.",
 			"unpackedSize": 29789,
 			"fileCount": 5,
 			"peerCoreRange": "^1.6.0",
-			"releaseCount": 2,
-			"description": "Deterministic, label-aware auto-layout pass for schemd schematics."
+			"repo": "schemd/layout",
+			"releaseCount": 1,
+			"history": [
+				{
+					"version": "0.1.0",
+					"publishedAt": "2026-12-12T01:23:33.253Z",
+					"unpackedSize": 29789,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						}
+					],
+					"notes": "Lay out coordinate-free Schemd drawings with deterministic component placement, label spacing and routing checks."
+				}
+			],
+			"slug": "layout",
+			"capability": "layout",
+			"autoAdopt": true,
+			"published": true
 		},
 		{
 			"name": "@schemd/json",
-			"slug": "json",
-			"repo": "schemd/json",
-			"capability": "json",
-			"autoAdopt": true,
-			"published": true,
 			"latest": "0.1.0",
 			"publishedAt": "2026-12-12T01:20:43.509Z",
+			"description": "Strict JSON IR to schemd DSL bridge for structured LLM outputs and programmatic tooling.",
 			"unpackedSize": 37225,
 			"fileCount": 5,
 			"peerCoreRange": "^1.6.0",
-			"releaseCount": 2,
-			"description": "Strict JSON IR to schemd DSL bridge for structured LLM outputs and programmatic tooling."
+			"repo": "schemd/json",
+			"releaseCount": 1,
+			"history": [
+				{
+					"version": "0.1.0",
+					"publishedAt": "2026-12-12T01:20:43.509Z",
+					"unpackedSize": 37225,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						}
+					],
+					"notes": "Convert structured JSON to Schemd and back, validate documents against the schema and compile them to audited SVG."
+				}
+			],
+			"slug": "json",
+			"capability": "json",
+			"autoAdopt": true,
+			"published": true
 		},
 		{
 			"name": "@schemd/circuitikz",
@@ -56,18 +86,43 @@
 		},
 		{
 			"name": "@schemd/mcp",
-			"slug": "mcp",
-			"repo": "schemd/mcp",
-			"capability": "mcp",
-			"autoAdopt": false,
-			"published": true,
 			"latest": "0.1.0",
 			"publishedAt": "2026-12-12T01:30:06.877Z",
+			"description": "Zero-dependency Model Context Protocol (MCP) server for schemd compilation, diagnostics, layout, and inspection.",
 			"unpackedSize": 39695,
 			"fileCount": 7,
 			"peerCoreRange": "^1.6.0",
-			"releaseCount": 2,
-			"description": "Zero-dependency Model Context Protocol (MCP) server for schemd compilation, diagnostics, layout, and inspection."
+			"repo": "schemd/mcp",
+			"releaseCount": 1,
+			"history": [
+				{
+					"version": "0.1.0",
+					"publishedAt": "2026-12-12T01:30:06.877Z",
+					"unpackedSize": 39695,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						},
+						{
+							"name": "@schemd/json",
+							"range": ">=0.1.0",
+							"optional": false
+						},
+						{
+							"name": "@schemd/layout",
+							"range": ">=0.1.0",
+							"optional": false
+						}
+					],
+					"notes": "Expose Schemd compilation, diagnostics, layout and JSON conversion through an MCP server with a stdio CLI, 10 tools, five resources and three prompts."
+				}
+			],
+			"slug": "mcp",
+			"capability": "mcp",
+			"autoAdopt": false,
+			"published": true
 		}
 	]
 }
