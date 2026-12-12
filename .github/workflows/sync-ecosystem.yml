@@ -1,0 +1,141 @@
+name: Sync ecosystem packages
+
+# Auto-detects when companion `@schemd/*` packages (such as `@schemd/layout`,
+# `@schemd/json`, `@schemd/circuitikz`, `@schemd/mcp`, or any newly published
+# scoped package) appear or release a new version on npm.
+#
+# Refreshes `src/lib/server/ecosystem-snapshot.json` and, for compatible
+# browser/server companions marked `autoAdopt: true`, installs the release with
+# `bun add`, runs the full verification suite, and opens a reviewable PR.
+
+on:
+  schedule:
+    # Twice daily, offset from sync-core.yml.
+    - cron: '47 6,18 * * *'
+  workflow_dispatch:
+    inputs:
+      adopt:
+        description: 'Install newly published or updated compatible companion packages'
+        required: false
+        type: boolean
+        default: true
+      package:
+        description: 'Optional single package to adopt (e.g. @schemd/layout)'
+        required: false
+        type: string
+
+concurrency:
+  group: sync-ecosystem
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Cache bun install
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun run ci
+
+      - name: Check package adoption rules
+        run: bun test scripts/sync-ecosystem.test.ts
+
+      - name: Discover and sync @schemd/* packages
+        id: sync
+        env:
+          DO_ADOPT: ${{ github.event_name == 'schedule' || inputs.adopt }}
+          TARGET_PACKAGE: ${{ inputs.package }}
+        run: |
+          args=(scripts/sync-ecosystem.ts --json)
+          if [ "$DO_ADOPT" = "true" ]; then
+            args+=(--adopt)
+          fi
+          if [ -n "$TARGET_PACKAGE" ]; then
+            args+=(--package "$TARGET_PACKAGE")
+          fi
+          summary=$(bun "${args[@]}")
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          echo "$summary"
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No ecosystem changes detected."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git --no-pager diff --stat
+          fi
+
+      - name: Format snapshot
+        if: steps.diff.outputs.changed == 'true'
+        run: bunx prettier --write src/lib/server/ecosystem-snapshot.json package.json
+
+      - name: Verify suite
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          bun run format:check
+          bun run lint
+          bun run check
+          bun run test:unit
+          bun run test:docs
+          bun run build
+          bun scripts/check-build-budget.ts
+
+      - name: Install Playwright browsers
+        if: steps.diff.outputs.changed == 'true'
+        run: bunx playwright install --with-deps chromium
+
+      - name: End-to-end suite
+        if: steps.diff.outputs.changed == 'true'
+        run: bun run test:e2e
+
+      - name: Open ecosystem sync pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          branch: chore/sync-ecosystem
+          base: main
+          commit-message: 'chore: sync @schemd/* ecosystem packages'
+          title: 'chore: sync @schemd/* ecosystem packages'
+          body: |
+            Automated by `.github/workflows/sync-ecosystem.yml`.
+
+            Detected updates in the `@schemd` npm scope and refreshed `src/lib/server/ecosystem-snapshot.json` (plus installed any newly published or updated compatible companions marked `autoAdopt: true`).
+
+            ```json
+            ${{ steps.sync.outputs.summary }}
+            ```
+
+            Once merged, `/api/ecosystem`, `/api/layout`, `/api/json`, and `/api/circuitikz` automatically expose every installed package with zero code changes.
+          labels: dependencies, automated
+          delete-branch: true
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sync-ecosystem-playwright-report
+          path: playwright-report
+          if-no-files-found: ignore

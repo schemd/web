@@ -92,7 +92,16 @@ export interface CompileRequest {
 	readonly mode: SchemdOutputMode;
 }
 
+export type DrawingAnalysis = ReturnType<typeof import('./playground-analysis').analyzeDrawing>;
+export type FailureAnalysis = ReturnType<typeof import('./playground-analysis').explainFailure>;
+export interface FormatResult {
+	ok: true;
+	source: string;
+	changed: boolean;
+}
+
 export interface CompileSuccess {
+	readonly analysis?: DrawingAnalysis;
 	readonly ok: true;
 	readonly svg: string;
 	readonly metrics: {
@@ -122,6 +131,7 @@ export interface CompileSuccess {
 }
 
 export interface CompileFailure {
+	readonly analysis?: FailureAnalysis;
 	readonly ok: false;
 	readonly message: string;
 	readonly line: number | undefined;

@@ -1,4 +1,9 @@
-import { COMPILE_LIMITS, isCompileOutputMode, type CompileRequest } from '#lib/compile-contract.ts';
+import {
+	COMPILE_LIMITS,
+	isCompileLabelMode,
+	isCompileOutputMode,
+	type CompileRequest
+} from '#lib/compile-contract.ts';
 
 /** Prefix only; each tab/version receives a separate recovery slot. */
 export const PLAYGROUND_DRAFT_KEY = 'schemd.playground.draft.v2';
@@ -79,7 +84,21 @@ export function parsePlaygroundDraft(
 		) {
 			return undefined;
 		}
-		return { schema: 1, savedAt, source, width, height, title, mode };
+		const autoBounds = value['autoBounds'];
+		const labels = value['labels'];
+		if (autoBounds !== undefined && typeof autoBounds !== 'boolean') return undefined;
+		if (labels !== undefined && !isCompileLabelMode(labels)) return undefined;
+		return {
+			schema: 1,
+			savedAt,
+			source,
+			width,
+			height,
+			...(autoBounds ? { autoBounds: true } : {}),
+			...(labels !== undefined && labels !== 'both' ? { labels } : {}),
+			title,
+			mode
+		};
 	} catch {
 		return undefined;
 	}

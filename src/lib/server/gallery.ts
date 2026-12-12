@@ -3,7 +3,7 @@
  * process into a static thumbnail with a deep link that reopens it in the
  * playground. A browsable, SEO-friendly index of what the language can draw.
  */
-import { compileSchematic, parseSchematicFence } from '@schemd/core';
+import { compileSchematic, parseSchematicFence, type SchematicFence } from '@schemd/core';
 import { encodeWorkspaceState } from '#lib/state-uri.ts';
 import { latestRawSources } from './versions';
 import { fencedDiagrams } from '#lib/schemd-fence.ts';
@@ -16,6 +16,8 @@ export interface GalleryItem {
 	readonly source: string;
 	readonly svg: string;
 	readonly code: string;
+	readonly bounds: SchematicFence['bounds'];
+	readonly labels: SchematicFence['labels'];
 	readonly width: number;
 	readonly height: number;
 }
@@ -50,6 +52,8 @@ export function loadGallery(): readonly GalleryItem[] {
 					source,
 					svg: describedDiagram(compiled),
 					code: encodeWorkspaceState(source),
+					bounds: fence.bounds,
+					labels: fence.labels,
 					width: compiled.sheet.width,
 					height: compiled.sheet.height
 				});

@@ -4,7 +4,9 @@ import {
 	encodeWorkspaceState,
 	MAX_WORKSPACE_STATE_CHARACTERS,
 	MAX_WORKSPACE_URL_CHARACTERS,
+	playgroundHref,
 	shareableWorkspaceUrl,
+	workspaceLabelMode,
 	workspaceOutputMode,
 	writeWorkspaceQuery
 } from './state-uri';
@@ -79,5 +81,45 @@ describe('workspace URI state', () => {
 		expect(shared?.searchParams.get('keep')).toBe('1');
 		expect(decodeWorkspaceState(shared!.searchParams.get('code')!)).toBe('port:A "A" at (80,80)');
 		expect(base.searchParams.get('code')).toHaveLength(MAX_WORKSPACE_URL_CHARACTERS);
+	});
+
+	test('encodes autoBounds and label visibility modes cleanly', () => {
+		const url = writeWorkspaceQuery(new URL('https://schemd.test/playground/1.6.1?h=440'), {
+			source: 'port:O5 "Z" at (800, 150) #emerald',
+			width: 760,
+			height: 440,
+			autoBounds: true,
+			labels: 'value',
+			title: 'Auto sheet',
+			mode: 'full'
+		});
+		expect(url.searchParams.get('w')).toBe('auto');
+		expect(url.searchParams.get('h')).toBeNull();
+		expect(url.searchParams.get('l')).toBe('value');
+		expect(workspaceLabelMode('id')).toBe('id');
+		expect(workspaceLabelMode('invalid')).toBe('both');
+
+		const fixedHref = playgroundHref('1.6.1', {
+			source: 'port:O5 "Z" at (800, 150) #emerald',
+			bounds: { width: 900, height: 340 },
+			title: 'Rotated math',
+			labels: 'none'
+		});
+		expect(fixedHref).toContain('/playground/1.6.1?');
+		const parsed = new URL(fixedHref, 'https://schemd.test');
+		expect(parsed.searchParams.get('w')).toBe('900');
+		expect(parsed.searchParams.get('h')).toBe('340');
+		expect(parsed.searchParams.get('t')).toBe('Rotated math');
+		expect(parsed.searchParams.get('l')).toBe('none');
+
+		const autoHref = playgroundHref('1.6.1', {
+			source: 'port:O5 "Z" at (800, 150) #emerald',
+			bounds: 'auto',
+			labels: 'both'
+		});
+		const parsedAuto = new URL(autoHref, 'https://schemd.test');
+		expect(parsedAuto.searchParams.get('w')).toBe('auto');
+		expect(parsedAuto.searchParams.get('h')).toBeNull();
+		expect(parsedAuto.searchParams.get('l')).toBeNull();
 	});
 });

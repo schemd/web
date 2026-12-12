@@ -98,6 +98,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%schemd.lang%', locale)
 	});
+	// Only the read-only viewer may be embedded by other sites. Keep the
+	// generated nonce and every other CSP directive intact.
+	if (event.route.id === '/viewer/[version]' && response.ok) {
+		const policy = response.headers.get('content-security-policy');
+		if (policy)
+			response.headers.set(
+				'content-security-policy',
+				policy.replace(/frame-ancestors 'self'(?=;|$)/, "frame-ancestors 'self' https:")
+			);
+	}
 	response.headers.set('content-language', locale);
 	if (event.url.pathname === '/') response.headers.append('vary', 'Cookie');
 	return applySecurityHeaders(response, event.url.protocol === 'https:');

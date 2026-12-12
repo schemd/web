@@ -4,7 +4,7 @@
 
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
-	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import { playgroundHref } from '#lib/state-uri.ts';
 
 	let { data }: PageProps = $props();
 	const sheet = $derived(data.sheet);
@@ -14,7 +14,11 @@
 	const hasOptions = $derived(sheet.options.length > 0);
 
 	const playground = $derived(
-		`/playground/${data.latest}?code=${encodeWorkspaceState(sheet.specimen.source)}`
+		playgroundHref(data.latest, {
+			source: sheet.specimen.source,
+			bounds: 'auto',
+			title: sheet.kind
+		})
 	);
 </script>
 

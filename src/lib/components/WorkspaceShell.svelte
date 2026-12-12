@@ -205,7 +205,7 @@
 	   fourth along the bottom. */
 	.workspace {
 		display: grid;
-		block-size: calc(100vh - var(--header-h) - var(--statusbar-h) - 24px);
+		block-size: calc(100dvh - var(--header-h) - var(--statusbar-h) - 36px);
 		padding-inline: var(--space-3);
 		overflow: hidden;
 
@@ -284,7 +284,7 @@
 		gap: var(--space-4);
 		inline-size: calc(100% - 2 * var(--space-3));
 		block-size: var(--statusbar-h);
-		margin: var(--space-3) auto;
+		margin: var(--space-3) auto 0;
 		padding-inline: var(--space-3) var(--space-4);
 		background: var(--bg);
 		border: 1px solid var(--edge);
@@ -396,12 +396,12 @@
 		}
 
 		.pane {
-			min-block-size: min(68vh, 640px);
+			min-block-size: 0;
 		}
 
 		.pane-left,
 		.pane-right {
-			min-block-size: min(50vh, 480px);
+			min-block-size: 0;
 		}
 
 		.statusbar {

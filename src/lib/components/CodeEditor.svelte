@@ -48,6 +48,7 @@
 		oncaretline?: (line: number) => void;
 		onpositionchange?: (position: { line: number; column: number }) => void;
 		oncompile?: () => void;
+		onquickfix?: () => void;
 		onready?: (api: CodeEditorApi | undefined) => void;
 		ariaLabel?: string;
 		maxLength?: number;
@@ -62,6 +63,7 @@
 		oncaretline,
 		onpositionchange,
 		oncompile,
+		onquickfix,
 		onready,
 		ariaLabel = 'schemd source editor',
 		maxLength,
@@ -566,20 +568,30 @@
 		</div>
 	{/if}
 
-	<div class="gutter" aria-hidden="true">
+	<div class="gutter">
 		<div
 			class="gutter-scroll"
 			style={`transform: translateY(${firstGutterLine * measuredLineHeight - scrollTop}px)`}
 		>
 			{#each visibleGutterLines as index (index)}
-				<span
-					class="gutter-line"
-					class:caret={index === caretLine}
-					class:mapped={index === mappedLine}
-					class:error={index === errorLine}
-				>
-					{t(index + 1)}
-				</span>
+				{#if index === errorLine && onquickfix}
+					<button
+						type="button"
+						class="gutter-line error"
+						aria-label={t('Show fixes for line {0}', [index + 1])}
+						onclick={onquickfix}
+					>
+						{index + 1}
+					</button>
+				{:else}<span
+						aria-hidden="true"
+						class="gutter-line"
+						class:caret={index === caretLine}
+						class:mapped={index === mappedLine}
+						class:error={index === errorLine}
+					>
+						{t(index + 1)}
+					</span>{/if}
 			{/each}
 		</div>
 	</div>

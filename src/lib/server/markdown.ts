@@ -10,7 +10,12 @@
  */
 import { Marked } from 'marked';
 import * as core from '@schemd/core';
-import { compileSchematic, parseSchematicFence, SchematicSyntaxError } from '@schemd/core';
+import {
+	compileSchematic,
+	parseSchematicFence,
+	SchematicSyntaxError,
+	type SchematicLabelMode
+} from '@schemd/core';
 import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
 import { highlightSourceHtml } from '#lib/tokenizer.ts';
 import mathExtension from './math-extension';
@@ -28,7 +33,10 @@ export interface DocSection {
 export interface DocExample {
 	readonly id: string;
 	readonly sectionId: string;
+	readonly fenceTitle: string;
 	readonly title: string;
+	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
+	readonly labels?: SchematicLabelMode;
 	readonly source: string;
 	readonly sourceHtml: string;
 	readonly svg: string;
@@ -343,6 +351,12 @@ function extractSchemdFences(
 			id,
 			sectionId,
 			title: exampleTitle || fence.title,
+			fenceTitle: fence.title,
+			bounds:
+				fence.bounds === undefined || fence.bounds === 'auto'
+					? 'auto'
+					: { width: fence.bounds.width, height: fence.bounds.height },
+			...(fence.labels && fence.labels !== 'both' ? { labels: fence.labels } : {}),
 			source,
 			sourceHtml,
 			svg: describedDiagram(compiled),

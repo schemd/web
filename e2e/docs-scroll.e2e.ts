@@ -22,7 +22,9 @@ test('scrolling the article keeps the visible diagram, source and playground lin
 		await expect(page.locator('.section-tree a.active')).toHaveAttribute('href', '#' + section);
 		await expect(rail.locator('.rail-src')).toContainText(declaration);
 		const href = await rail.getByRole('link', { name: 'Open in playground' }).getAttribute('href');
-		const code = new URL(href!, page.url()).searchParams.get('code');
+		const params = new URL(href!, page.url()).searchParams;
+		expect(params.get('t')).toBe(title);
+		const code = params.get('code');
 		expect(Buffer.from(code!, 'base64url').toString('utf8')).toContain(declaration);
 		await expect(rail.locator('.rail-figure')).toBeInViewport();
 	}

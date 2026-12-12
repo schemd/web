@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { playgroundHref } from '#lib/state-uri.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -56,12 +57,7 @@
 					</div>
 					<div class="card-actions">
 						<a class="doc-link" href={href(`/docs/latest/${item.doc}`)}>{t('Doc')}</a>
-						<a
-							class="open"
-							href={href(
-								`/playground/${data.latest}?code=${item.code}&w=${item.width}&h=${item.height}&t=${encodeURIComponent(item.title)}`
-							)}
-						>
+						<a class="open" href={href(playgroundHref(data.latest, item))}>
 							{t('Open')}
 						</a>
 					</div>

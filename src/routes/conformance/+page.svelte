@@ -13,6 +13,7 @@
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
 	import BarSeries, { type BarTone } from '#lib/components/charts/BarSeries.svelte';
+	import { playgroundHref } from '#lib/state-uri.ts';
 
 	let { data }: PageProps = $props();
 
@@ -186,7 +187,17 @@
 								</li>
 							{/each}
 						</ul>
-						<a class="open" href={href('/playground/latest?code=' + entry.code)}>
+						<a
+							class="open"
+							href={href(
+								playgroundHref('latest', {
+									source: entry.source,
+									bounds: entry.bounds,
+									title: entry.title,
+									labels: entry.labels
+								})
+							)}
+						>
 							{t('Open in the playground')}
 						</a>
 					</li>

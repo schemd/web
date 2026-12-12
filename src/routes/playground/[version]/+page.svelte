@@ -14,9 +14,12 @@
 	import SheetFrame from '#lib/components/SheetFrame.svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
+
+	import type { ClassifiedSchematicDiagnostic } from '@schemd/core/diagnostics';
+	import type DrawingWorkbench from './DrawingWorkbench.svelte';
 	import IdeCommandPalette from './IdeCommandPalette.svelte';
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
-	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
+	import { compileInBrowser, formatInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { COMPILE_LIMITS } from '#lib/compile-contract.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { rasterExportScale } from '#lib/playground-export.ts';
@@ -24,6 +27,9 @@
 		decodeWorkspaceState,
 		shareableWorkspaceUrl,
 		WORKSPACE_OUTPUT_MODES,
+		WORKSPACE_LABEL_MODES,
+		WORKSPACE_QUERY_KEYS,
+		workspaceLabelMode,
 		workspaceOutputMode
 	} from '#lib/state-uri.ts';
 	import { playError, playSuccess } from '#lib/audio.ts';
@@ -135,11 +141,15 @@
 						draft.source !== source ||
 						draft.width !== boundsWidth ||
 						draft.height !== boundsHeight ||
+						Boolean(draft.autoBounds) !== autoBounds ||
+						(draft.labels ?? 'both') !== labels ||
 						draft.title !== title ||
 						draft.mode !== mode;
 					source = draft.source;
 					boundsWidth = draft.width;
 					boundsHeight = draft.height;
+					autoBounds = Boolean(draft.autoBounds);
+					labels = draft.labels ?? 'both';
 					title = draft.title;
 					mode = draft.mode;
 					if (changed) {
@@ -170,8 +180,20 @@
 	 * match only fires on a *complete* fence, so ordinary typing is untouched.
 	 */
 	const FENCE_PATTERN =
-		/^```schemd(?:\s+bounds="(?:(\d+)x(\d+)|auto)")?(?:\s+title="([^"]*)")?\s*\n([\s\S]*?)\n```\s*$/;
-	let autoBounds = $state(false);
+		/^```schemd(?:\s+bounds="(?:(\d+)x(\d+)|auto)")?(?:\s+title="([^"]*)")?(?:\s+labels="(both|id|value|none)")?[^\S\n]*\r?\n([\s\S]*?)\n```\s*$/;
+	let autoBounds = $state(
+		params.get('w') === 'auto' || (shared !== null && !params.has('w') && !params.has('h'))
+	);
+	let labels = $state(workspaceLabelMode(params.get('l')));
+	const workspace = $derived({
+		source,
+		width: boundsWidth,
+		height: boundsHeight,
+		autoBounds,
+		labels,
+		title,
+		mode
+	});
 	let geometryOverlay = $state(false);
 	let explodedPreview = $state(false);
 	let playgroundPlotter = $state<PlotterBed | undefined>();
@@ -203,7 +225,8 @@
 		if (match[3] !== undefined && match[3] !== '') {
 			title = match[3].slice(0, COMPILE_LIMITS.maxTitleCharacters);
 		}
-		source = match[4]!;
+		labels = workspaceLabelMode(match[4]);
+		source = match[5]!;
 		return true;
 	}
 	$effect(() => {
@@ -213,6 +236,9 @@
 	let rightOpen = $state(true);
 
 	interface CompileState {
+		input?: string;
+		analysis?: import('#lib/compile-contract.ts').DrawingAnalysis;
+		failure?: import('#lib/compile-contract.ts').FailureAnalysis;
 		svg: string;
 		metrics?: {
 			sourceCharacters: number;
@@ -261,6 +287,32 @@
 	}
 
 	let result = $state<CompileState>({ svg: '' });
+	let undoEdit = $state<{ before: typeof workspace; after: string }>();
+	function applyEdit(patch: Partial<typeof workspace>) {
+		const before = workspace;
+		if (patch.source !== undefined) source = patch.source;
+		if (patch.width !== undefined) boundsWidth = patch.width;
+		if (patch.height !== undefined) boundsHeight = patch.height;
+		if (patch.autoBounds !== undefined) autoBounds = patch.autoBounds;
+		if (patch.labels !== undefined) labels = patch.labels;
+		if (patch.title !== undefined) title = patch.title;
+		if (patch.mode !== undefined) mode = patch.mode;
+		undoEdit = { before, after: JSON.stringify(workspace) };
+		if (patch.source !== undefined && before.source !== patch.source) {
+			const previous = before.source.split('\n'),
+				next = patch.source.split('\n');
+			const at = next.findIndex((line, i) => line !== previous[i]);
+			const index = at < 0 ? next.length : at;
+			showNotice(
+				'Line ' +
+					(index + 1) +
+					' · ' +
+					(previous[index] ?? '∅').slice(0, 70) +
+					' → ' +
+					(next[index] ?? '∅').slice(0, 70)
+			);
+		}
+	}
 	let compiling = $state(false);
 	let caretLine = $state(0);
 	let mappedLine = $state<number | undefined>();
@@ -284,14 +336,7 @@
 	$effect(() => {
 		if (browser && !draftReady) return;
 		void compileNonce;
-		const payload = {
-			source,
-			width: boundsWidth,
-			height: boundsHeight,
-			...(autoBounds ? { autoBounds: true } : {}),
-			title,
-			mode
-		};
+		const payload = workspace;
 		const generation = ++compileGeneration;
 		const manual = compileNonce > handledCompileNonce;
 		handledCompileNonce = compileNonce;
@@ -354,6 +399,8 @@
 							: []
 					);
 					result = {
+						input: JSON.stringify(payload),
+						analysis: local?.ok ? local.analysis : undefined,
 						svg: String(record['svg'] ?? ''),
 						metrics,
 						sheet,
@@ -379,7 +426,35 @@
 						message: String(record['message'] ?? 'Compilation failed.'),
 						line: typeof record['line'] === 'number' ? record['line'] : undefined
 					};
-					result = { ...result, error: failure };
+					let analysis = local && !local.ok ? local.analysis : undefined;
+					if (!analysis && Array.isArray(record.issues)) {
+						const { boundsDiagnostic, sourceRepairs } = await import('#lib/playground-actions.ts');
+						const issues = (record.issues as ClassifiedSchematicDiagnostic[]).map(boundsDiagnostic);
+						const repairs = issues
+							.slice(0, 8)
+							.flatMap((issue) => sourceRepairs(payload.source, issue))
+							.slice(0, 24);
+						if (
+							!payload.autoBounds &&
+							issues.some((i) =>
+								['component-out-of-bounds', 'wire-out-of-bounds'].includes(i.subcode)
+							)
+						) {
+							const fit = await (
+								await fetch('/api/compile', {
+									method: 'POST',
+									headers: { 'content-type': 'application/json' },
+									body: JSON.stringify({ ...payload, autoBounds: true }),
+									signal: controller.signal
+								})
+							).json();
+							if (fit.ok)
+								repairs.unshift({ label: 'Fit sheet automatically', patch: { autoBounds: true } });
+						}
+						analysis = { issues, repairs, ghost: undefined };
+					}
+					if (controller.signal.aborted || generation !== compileGeneration) return;
+					result = { svg: '', input: JSON.stringify(payload), failure: analysis, error: failure };
 					if (manual) {
 						compileAnnouncement = `Compilation error${failure.line === undefined ? '' : ` on line ${failure.line}`}: ${failure.message}`;
 					}
@@ -388,7 +463,8 @@
 			} catch {
 				if (controller.signal.aborted || generation !== compileGeneration) return;
 				result = {
-					...result,
+					svg: '',
+					input: JSON.stringify(payload),
 					error: { message: 'Compile endpoint unreachable.', line: undefined }
 				};
 			} finally {
@@ -406,16 +482,10 @@
 		if (!browser) return;
 		/* Read state synchronously so Svelte can track every dependency. Values
 		 * first read inside the timer callback are deliberately not tracked. */
-		const workspace = {
-			source,
-			width: boundsWidth,
-			height: boundsHeight,
-			title,
-			mode
-		};
+		const current = workspace;
 		const timer = setTimeout(() => {
 			const url = new URL(location.href);
-			const shareable = shareableWorkspaceUrl(url, workspace);
+			const shareable = shareableWorkspaceUrl(url, current);
 			if (shareable) {
 				if (shareable.href === location.href) return;
 				replaceState(shareable, page.state);
@@ -424,7 +494,7 @@
 			/* A local document may legitimately exceed practical URL limits.
 			 * Remove stale workspace fields rather than leaving the address bar
 			 * pointing at an older, different program. */
-			for (const key of ['code', 'w', 'h', 't', 'm']) url.searchParams.delete(key);
+			for (const key of WORKSPACE_QUERY_KEYS) url.searchParams.delete(key);
 			if (url.href === location.href) return;
 			replaceState(url, page.state);
 		}, 300);
@@ -448,24 +518,9 @@
 			return;
 		}
 		try {
-			localStorage.setItem(
-				key,
-				serializePlaygroundDraft({
-					source,
-					width: boundsWidth,
-					height: boundsHeight,
-					title,
-					mode
-				})
-			);
+			localStorage.setItem(key, serializePlaygroundDraft(workspace));
 			if (shared !== null) {
-				savedSharedSnapshot = JSON.stringify({
-					source,
-					boundsWidth,
-					boundsHeight,
-					title,
-					mode
-				});
+				savedSharedSnapshot = JSON.stringify(workspace);
 			}
 			draftState = 'saved';
 		} catch {
@@ -476,7 +531,7 @@
 	$effect(() => {
 		if (!browser || !draftReady) return;
 		/* Read the complete snapshot synchronously so every field is tracked. */
-		const snapshot = { source, boundsWidth, boundsHeight, title, mode };
+		const snapshot = workspace;
 		if (shared !== null) {
 			draftState = JSON.stringify(snapshot) === savedSharedSnapshot ? 'saved' : 'shared';
 			return;
@@ -502,6 +557,8 @@
 			draftState = 'unavailable';
 		}
 		source = data.sample;
+		autoBounds = false;
+		labels = 'both';
 		boundsWidth = 760;
 		boundsHeight = 440;
 		title = 'Workspace schematic';
@@ -571,6 +628,7 @@
 	}
 
 	function onPreviewLeave(): void {
+		hoveredPin = '';
 		mappedLine = undefined;
 	}
 
@@ -593,6 +651,7 @@
 		  }
 		| undefined
 	>();
+	let dragStart: typeof workspace | undefined;
 	let dragNote = $state<string | undefined>();
 
 	/** Pointer position in viewBox units, which is what a declaration states. */
@@ -640,8 +699,406 @@
 		return best?.element;
 	}
 
+	let workbench = $state<DrawingWorkbench>();
+	let Panel = $state<typeof DrawingWorkbench>();
+	let workbenchOpen = $state(false),
+		pendingImport = $state<string>();
+	let firstDrawing = $state.raw<{
+		settings: typeof workspace;
+		analysis: NonNullable<CompileState['analysis']>;
+		svg: string;
+		evidence?: PlotterEvidence;
+	}>();
+	$effect(() => {
+		if (!firstDrawing && current && result.analysis)
+			firstDrawing = {
+				settings: workspace,
+				analysis: result.analysis,
+				svg: result.svg,
+				evidence: result.evidence
+			};
+	});
+	$effect(() => {
+		if (workbenchOpen && !Panel)
+			void import('./DrawingWorkbench.svelte')
+				.then((module) => {
+					Panel = module.default;
+				})
+				.catch(() => {
+					workbenchOpen = false;
+					showNotice('Could not load the comparison editor.');
+				});
+	});
+	$effect(() => {
+		if (workbench && pendingImport !== undefined) {
+			const text = pendingImport;
+			pendingImport = undefined;
+			workbench.importText(text);
+		}
+	});
+	function importIntoWorkbench(text: string) {
+		workbenchOpen = true;
+		pendingImport = text;
+	}
+
+	let zoom = $state(1);
+	let partsPanel = $state<HTMLElement>();
+	let sheetPanel = $state<HTMLElement>();
+	const tools = [
+		{ id: 'move', name: 'Move component', icon: 'M4 3l6 18 3-7 7-3Z' },
+		{
+			id: 'wire',
+			name: 'Connect pins',
+			icon: 'M7 6h5v12h5M2 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M17 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0'
+		},
+		{
+			id: 'probe',
+			name: 'Probe net',
+			icon: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M6 10h2l2-3 2 6 2-3'
+		},
+		{ id: 'resize', name: 'Resize sheet', icon: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M4 20l16-16' }
+	] as const;
+	let canvasTool = $state<'move' | 'wire' | 'probe' | 'resize'>('move');
+	let activeId = $state('');
+	let activeNet = $state('');
+	let originPin = $state('');
+	let hoveredPin = $state('');
+	let pointer = $state<{ x: number; y: number }>();
+	let resizing = $state<'width' | 'height' | 'both'>();
+	function resizeDimensions(point: { x: number; y: number }) {
+		const clamp = (value: number) => Math.max(64, Math.min(4096, Math.round(value)));
+		return {
+			width: resizing === 'height' ? boundsWidth : clamp(point.x),
+			height: resizing === 'width' ? boundsHeight : clamp(point.y)
+		};
+	}
+	let fromPort = $state(''),
+		toPort = $state('');
+	let snap = $state<{ line: number; ref: string; relation: string; gap: number }>();
+	let showFloating = $state(false);
+	let collisions = $state(false),
+		routingLayer = $state(false);
+	let inspecting = $state(false);
+	let gzipBytes = $state<number>();
+	$effect(() => {
+		const svg = result.svg;
+		gzipBytes = undefined;
+		if (!inspecting || !svg || typeof CompressionStream === 'undefined') return;
+		let active = true;
+		void new Response(new Blob([svg]).stream().pipeThrough(new CompressionStream('gzip')))
+			.arrayBuffer()
+			.then((buffer) => {
+				if (active) gzipBytes = buffer.byteLength;
+			})
+			.catch(() => {});
+		return () => {
+			active = false;
+		};
+	});
+	const current = $derived(result.input === JSON.stringify(workspace));
+	const selected = $derived(result.analysis?.netlist.nodes.find((node) => node.id === activeId));
+	const selectedSchema = $derived(data.reference.find((entry) => entry.kind === selected?.kind));
+	async function patchOption(key: string, value: string) {
+		if (!current || !activeId || !value) return;
+		const before = workspace;
+		try {
+			const changed =
+				(await formatInBrowser('patch', before, { op: 'set-option', id: activeId, key, value })) ??
+				(await (
+					await fetch('/api/format', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({
+							source: before.source,
+							title: before.title,
+							labels: before.labels,
+							...(before.autoBounds
+								? { bounds: 'auto' }
+								: { width: before.width, height: before.height }),
+							action: 'patch',
+							edits: [{ op: 'set-option', id: activeId, key, value }]
+						})
+					})
+				).json());
+			if (before !== workspace) return;
+			if (changed.ok) applyEdit({ source: changed.source });
+			else showNotice(changed.message);
+		} catch {
+			showNotice('Could not reach the format service.');
+		}
+	}
+	function colorPart(color: string) {
+		const line = result.sourceMap?.nodes.find((n) => n.id === activeId)?.line;
+		if (!line || !current || !data.colors.includes(color as (typeof data.colors)[number])) return;
+		const lines = source.split('\n');
+		lines[line - 1] = lines[line - 1]!.replace(
+			/("[^"]*")|#[a-zA-Z0-9-]+|(?:rgb|hsl)\([^)]*\)/g,
+			(token, quoted) => (quoted ? token : '#' + color)
+		);
+		applyEdit({ source: lines.join('\n') });
+	}
+	function connect(from: string, to: string) {
+		if (
+			!current ||
+			!from ||
+			!to ||
+			from === to ||
+			![from, to].every((id) => result.analysis?.pins.some((p) => p.id === id))
+		)
+			return;
+		applyEdit({ source: source.trimEnd() + '\n' + from + ' -> ' + to + ' #slate [ortho]\n' });
+	}
+	function nearestPin(point: { x: number; y: number }) {
+		let best: NonNullable<typeof result.analysis>['pins'][number] | undefined;
+		let radius = Math.max(12, 9 / (previewHost?.querySelector('svg')?.getScreenCTM()?.a || 1));
+		for (const pin of result.analysis?.pins ?? []) {
+			const d = Math.hypot(pin.x - point.x, pin.y - point.y);
+			if (d < radius) {
+				radius = d;
+				best = pin;
+			}
+		}
+		return best;
+	}
+	function selectNet(event: PointerEvent, point: { x: number; y: number }) {
+		const pin = nearestPin(point);
+		const id = nodeAt(event)?.getAttribute('data-node-id');
+		const junction = result.analysis?.netlist.nodes.find(
+			(n) => n.id === id && n.kind === 'junction'
+		);
+		const wire = (event.target as Element)
+			?.closest('[data-wire-source]')
+			?.getAttribute('data-source-line');
+		activeNet =
+			result.analysis?.netlist.nets.find((net) =>
+				pin
+					? net.terminals.some((t) => t.componentId + '.' + t.port === pin.id)
+					: junction
+						? net.terminals.some((t) => t.componentId === junction.id)
+						: net.lines.includes(Number(wire))
+			)?.id ?? '';
+	}
+	const net = $derived(result.analysis?.netlist.nets.find((n) => n.id === activeNet));
+	const canvasSvg = $derived.by(() => {
+		if (result.failure?.ghost) return result.failure.ghost;
+		const analysis = result.analysis;
+		if (!analysis || !result.svg) return result.svg;
+		let overlay = '';
+		if (canvasTool === 'wire' || canvasTool === 'probe') {
+			const xml = (s: string) =>
+				s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+			for (const pin of analysis.pins)
+				overlay +=
+					'<circle cx="' +
+					pin.x +
+					'" cy="' +
+					pin.y +
+					'" r="6" fill="var(--paper,white)" stroke="currentColor"><title>' +
+					xml(pin.id) +
+					'</title></circle>';
+			const hover = analysis.pins.find((p) => p.id === hoveredPin);
+			if (hover)
+				overlay +=
+					'<text x="' +
+					(hover.x + 8) +
+					'" y="' +
+					(hover.y - 8) +
+					'" stroke="none" fill="currentColor">' +
+					xml(hover.id) +
+					'</text>';
+			const start = analysis.pins.find((p) => p.id === originPin);
+			const end = hover ?? pointer;
+			if (start && end)
+				overlay +=
+					'<path d="M ' +
+					start.x +
+					' ' +
+					start.y +
+					' H ' +
+					end.x +
+					' V ' +
+					end.y +
+					'" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>';
+		}
+		if (canvasTool === 'resize' && !autoBounds && result.sheet) {
+			const { width, height } = result.sheet;
+			overlay +=
+				'<path d="M ' +
+				(width - 2) +
+				' 0 V ' +
+				(height - 2) +
+				' H 0" stroke="currentColor" stroke-width="3" fill="none"/>';
+			if (resizing && pointer) {
+				const next = resizeDimensions(pointer);
+				overlay +=
+					'<rect width="' +
+					next.width +
+					'" height="' +
+					next.height +
+					'" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>';
+			}
+		}
+		if (canvasTool === 'probe' && net) {
+			for (const wire of result.evidence?.wires ?? [])
+				if (net.lines.includes(wire.line))
+					overlay +=
+						'<path d="' +
+						wire.d +
+						'" fill="none" stroke="var(--schematic-color-cyan)" stroke-width="5" opacity=".7"/>';
+		}
+		if (showFloating) {
+			const connected = new Set(
+				analysis.netlist.nets.flatMap((n) => n.terminals.map((p) => p.componentId + '.' + p.port))
+			);
+			for (const pin of analysis.pins)
+				if (!connected.has(pin.id))
+					overlay +=
+						'<circle cx="' +
+						pin.x +
+						'" cy="' +
+						pin.y +
+						'" r="7" fill="none" stroke="var(--danger)" stroke-width="2"/>';
+		}
+		if (routingLayer && result.evidence) {
+			const { parts, congestion, cell } = result.evidence;
+			const peak = congestion.reduce((max, c) => Math.max(max, c.load), 1);
+			for (const c of congestion)
+				overlay +=
+					'<rect x="' +
+					c.x +
+					'" y="' +
+					c.y +
+					'" width="' +
+					cell +
+					'" height="' +
+					cell +
+					'" fill="orange" opacity="' +
+					(0.08 + (0.32 * c.load) / peak) +
+					'"/>';
+			for (const { keepOut: r } of parts)
+				overlay +=
+					'<rect x="' +
+					r.x +
+					'" y="' +
+					r.y +
+					'" width="' +
+					r.width +
+					'" height="' +
+					r.height +
+					'" fill="none" stroke="currentColor" stroke-dasharray="2 3"/>';
+		}
+		if (snap && drag) {
+			const ref = result.evidence?.parts.find((p) => p.id === snap?.ref);
+			if (ref)
+				overlay +=
+					'<path d="M ' +
+					ref.x +
+					' ' +
+					ref.y +
+					' L ' +
+					drag.origin.x +
+					' ' +
+					drag.origin.y +
+					'" stroke="currentColor" stroke-dasharray="3 3"/>';
+		}
+		if (collisions)
+			for (const hit of analysis.labelOverlaps) {
+				const r = hit.subject.rect;
+				overlay +=
+					'<rect x="' +
+					r.minX +
+					'" y="' +
+					r.minY +
+					'" width="' +
+					(r.maxX - r.minX) +
+					'" height="' +
+					(r.maxY - r.minY) +
+					'" fill="crimson" fill-opacity=".2" stroke="crimson"/>';
+			}
+		return result.svg.replace('</svg>', '<g pointer-events="none">' + overlay + '</g></svg>');
+	});
+	function startCanvasTool(event: PointerEvent) {
+		const point = viewBoxPoint(event);
+		if (!point || canvasTool === 'move') return false;
+		if (canvasTool === 'wire') originPin = nearestPin(point)?.id ?? '';
+		if (canvasTool === 'probe') selectNet(event, point);
+		if (canvasTool === 'resize' && result.sheet && !autoBounds) {
+			const right = Math.abs(point.x - boundsWidth) <= 20,
+				bottom = Math.abs(point.y - boundsHeight) <= 20;
+			resizing = right && bottom ? 'both' : right ? 'width' : bottom ? 'height' : undefined;
+		}
+		if (originPin || resizing) {
+			previewHost?.setPointerCapture(event.pointerId);
+			event.preventDefault();
+		}
+		return true;
+	}
+	function finishGesture(event: PointerEvent) {
+		const point = viewBoxPoint(event);
+		if (point && originPin) connect(originPin, nearestPin(point)?.id ?? '');
+		if (point && resizing) applyEdit(resizeDimensions(point));
+		if (event.shiftKey && snap && drag) {
+			const lines = source.split('\n'),
+				clause = snap.relation + ' ' + snap.ref + ' by ' + snap.gap;
+			lines[snap.line - 1] = lines[snap.line - 1]!.replace(
+				/\bat\s*\(\s*-?[\d.]+,\s*-?[\d.]+\s*\)(?=[^"]*(?:"[^"]*"[^"]*)*$)/,
+				clause
+			);
+			applyEdit({ source: lines.join('\n') });
+		}
+		if (dragStart && dragStart.source !== source)
+			undoEdit = { before: dragStart, after: JSON.stringify(workspace) };
+		dragStart = undefined;
+		cancelGesture();
+	}
+	function cancelGesture() {
+		if (dragStart && drag) source = dragStart.source;
+		dragStart = undefined;
+		originPin = '';
+		resizing = undefined;
+		pointer = undefined;
+		drag = undefined;
+		snap = undefined;
+	}
+	function onImportPaste(event: ClipboardEvent) {
+		const text = event.clipboardData?.getData('text') ?? '';
+		if (
+			!(event.target as Element)?.closest('.editor-pane .editor') ||
+			!(/\\begin\s*\{circuitikz\}/.test(text) || /^\s*\{[\s\S]*"components"\s*:/.test(text))
+		)
+			return;
+		event.preventDefault();
+		importIntoWorkbench(text);
+	}
+
+	function dragImport(event: DragEvent) {
+		if (
+			(event.target as Element)?.closest('.editor-pane .editor') &&
+			event.dataTransfer?.types.includes('Files')
+		)
+			event.preventDefault();
+	}
+	async function dropImport(event: DragEvent) {
+		const file = event.dataTransfer?.files[0];
+		if (!file || !(event.target as Element)?.closest('.editor-pane .editor')) return;
+		event.preventDefault();
+		if (file.size > 4 * COMPILE_LIMITS.maxSourceCharacters) {
+			showNotice('File exceeds the playground limit.');
+			return;
+		}
+		try {
+			const text = await file.text();
+			if (text.length <= COMPILE_LIMITS.maxSourceCharacters) importIntoWorkbench(text);
+			else showNotice('File exceeds the playground limit.');
+		} catch {
+			showNotice('Could not read file.');
+		}
+	}
+
 	function onPreviewPointerDown(event: PointerEvent): void {
-		if (event.button !== 0) return;
+		if (drag || event.button !== 0 || result.error || result.input !== JSON.stringify(workspace))
+			return;
+		if (startCanvasTool(event)) return;
 		const group = nodeAt(event);
 		const id = group?.getAttribute('data-node-id');
 		const rawLine = group?.getAttribute('data-source-line');
@@ -651,8 +1108,12 @@
 		/* The declaration states the origin; the pointer is wherever inside the
 		   body it happened to land. Tracking the offset between them stops the
 		   part jumping under the cursor on the first pixel of movement. */
-		const declared = result.placements?.find((placement) => placement.id === id)?.resolved;
+		activeId = id;
+		const declared =
+			result.analysis?.netlist.nodes.find((n) => n.id === id) ??
+			result.placements?.find((placement) => placement.id === id)?.resolved;
 		const origin = declared ?? { x: start.x, y: start.y };
+		dragStart = workspace;
 		drag = { line: Number(rawLine), id, origin, pointer: start };
 		dragNote = undefined;
 		previewHost?.setPointerCapture?.(event.pointerId);
@@ -660,6 +1121,14 @@
 	}
 
 	function onPreviewPointerMove(event: PointerEvent): void {
+		if (canvasTool === 'wire' || canvasTool === 'probe') {
+			const p = viewBoxPoint(event);
+			hoveredPin = p ? (nearestPin(p)?.id ?? '') : '';
+		}
+		if (originPin || resizing) {
+			pointer = viewBoxPoint(event);
+			return;
+		}
 		if (!drag) return;
 		const point = viewBoxPoint(event);
 		if (!point) return;
@@ -667,24 +1136,54 @@
 			x: drag.origin.x + (point.x - drag.pointer.x),
 			y: drag.origin.y + (point.y - drag.pointer.y)
 		};
-		const edit = moveDeclaration(source, drag.line, target, drag.origin);
+		snap = undefined;
+		if (event.shiftKey) {
+			const others = result.evidence?.parts.filter((p) => p.id !== drag?.id) ?? [];
+			const ref = others.sort(
+				(a, b) =>
+					Math.hypot(target.x - a.x, target.y - a.y) - Math.hypot(target.x - b.x, target.y - b.y)
+			)[0];
+			const part = result.evidence?.parts.find((p) => p.id === drag?.id);
+			if (ref && part) {
+				const dx = target.x - ref.x,
+					dy = target.y - ref.y;
+				const horiz = Math.abs(dx) > Math.abs(dy);
+				const gap = Math.max(
+					0,
+					Math.round(
+						(horiz
+							? Math.abs(dx) - (part.keepOut.width + ref.keepOut.width) / 2
+							: Math.abs(dy) - (part.keepOut.height + ref.keepOut.height) / 2) / 10
+					) * 10
+				);
+				snap = {
+					line: drag.line,
+					ref: ref.id,
+					relation: horiz ? (dx > 0 ? 'right-of' : 'left-of') : dy > 0 ? 'below' : 'above',
+					gap
+				};
+			}
+		}
+		const drafted = result.placements?.find((p) => p.id === drag?.id);
+		const movable =
+			drafted && !result.evidence?.parts.find((p) => p.id === drag?.id)?.relations.length
+				? freezeToAbsolute(source, [drafted])
+				: source;
+		const edit = moveDeclaration(movable, drag.line, target, drag.origin);
 		if (edit.kind === 'unsupported') {
 			dragNote = edit.reason;
 			drag = undefined;
 			return;
 		}
 		source = edit.text;
-		dragNote =
-			edit.kind === 'relative'
+		dragNote = snap
+			? snap.relation + ' ' + snap.ref + ' by ' + snap.gap
+			: edit.kind === 'relative'
 				? `${drag.id}: by ${edit.gap}`
 				: `${drag.id}: (${edit.x}, ${edit.y})`;
 		/* The origin follows the edit so the next move measures from where the
 		   part now is, rather than compounding against a stale position. */
 		drag = { ...drag, origin: { x: target.x, y: target.y }, pointer: point };
-	}
-
-	function onPreviewPointerUp(): void {
-		drag = undefined;
 	}
 
 	/** Rewrite one drafted or relative declaration as its resolved coordinates. */
@@ -726,13 +1225,10 @@
 
 	const shareUrl = $derived.by(() => {
 		if (!browser) return undefined;
-		return shareableWorkspaceUrl(new URL(href(`/playground/${data.version}`), location.origin), {
-			source,
-			width: boundsWidth,
-			height: boundsHeight,
-			title,
-			mode
-		})?.href;
+		return shareableWorkspaceUrl(
+			new URL(href(`/playground/${data.version}`), location.origin),
+			workspace
+		)?.href;
 	});
 
 	let copied = $state(false);
@@ -765,28 +1261,39 @@
 
 	async function runFormat(action: 'canonical' | 'materialize'): Promise<void> {
 		try {
-			const res = await fetch('/api/format', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					source,
-					action,
-					includeRelative: action === 'materialize',
-					...(autoBounds ? { bounds: 'auto' } : { width: boundsWidth, height: boundsHeight }),
-					title
-				})
-			});
-			const payload = (await res.json()) as {
-				ok: boolean;
-				source?: string;
-				changed?: boolean;
-				message?: string;
-			};
+			const before = workspace;
+			const local = await formatInBrowser(action, before);
+			const payload =
+				local ??
+				((await (
+					await fetch('/api/format', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({
+							source: before.source,
+							action,
+							includeRelative: action === 'materialize',
+							...(before.autoBounds
+								? { bounds: 'auto' }
+								: { width: before.width, height: before.height }),
+							title: before.title,
+							labels: before.labels
+						})
+					})
+				).json()) as {
+					ok: boolean;
+					source?: string;
+					changed?: boolean;
+					message?: string;
+				});
+			if (before !== workspace) return;
 			if (!payload.ok || typeof payload.source !== 'string') {
-				showNotice(payload.message ?? 'Could not format schematic.');
+				showNotice(
+					('message' in payload ? payload.message : undefined) ?? 'Could not format schematic.'
+				);
 				return;
 			}
-			source = payload.source;
+			if (payload.changed) applyEdit({ source: payload.source });
 			showNotice(
 				payload.changed
 					? action === 'canonical'
@@ -803,10 +1310,12 @@
 	/* Fence titles cannot escape quotes, so strip them exactly like the compile endpoint. */
 	const fenceMarkdown = $derived(
 		'```schemd' +
-			(autoBounds ? '' : ' bounds="' + boundsWidth + 'x' + boundsHeight + '"') +
+			(autoBounds ? ' bounds="auto"' : ' bounds="' + boundsWidth + 'x' + boundsHeight + '"') +
 			' title="' +
 			(title.replace(/["\r\n]/g, '').trim() || 'Playground schematic') +
-			'"\n' +
+			'"' +
+			(labels === 'both' ? '' : ' labels="' + labels + '"') +
+			'\n' +
 			source +
 			'\n```'
 	);
@@ -824,11 +1333,13 @@
 
 	/* ---------- Parts: the compiler's schema, searchable ---------- */
 	let partQuery = $state('');
+	let familyFilter = $state('');
 	let selectedKind = $state<string | undefined>();
 	const selectedPart = $derived(data.reference.find((entry) => entry.kind === selectedKind));
 	const partGroups = $derived.by(() => {
 		const needle = partQuery.trim().toLowerCase();
 		return data.families
+			.filter((group) => !familyFilter || group.family === familyFilter)
 			.map((group) => ({
 				...group,
 				kinds: data.reference.filter(
@@ -862,22 +1373,28 @@
 		const declaration = entry.template
 			.replace(/^([a-z-]+):[A-Z]+\d+/, `$1:${prefix}${number}`)
 			.replace('at (X, Y)', `at (${x}, ${y})`);
-		source = `${source.replace(/\s*$/, '')}\n${declaration}\n`;
+		applyEdit({ source: `${source.trimEnd()}\n${declaration}\n` });
 		if (ui.audio) playSuccess();
 	}
 
 	/* ---------- Standalone / downloadable artifact ---------- */
 
 	/** Inline the viewer's resolved theme so an exported vector is self-contained. */
+	const exportColors = $derived([...new Set([...data.colors, 'rose'])]);
+	let customColors = $state<Record<string, string>>({});
 	function themedSvg(): string | undefined {
-		if (!browser || result.svg === '') return undefined;
+		if (!browser || !current || result.svg === '') return undefined;
 		const start = result.svg.indexOf('<svg');
 		const end = result.svg.indexOf('</svg>');
 		if (start < 0 || end < 0) return undefined;
 		const svg = result.svg.slice(start, end + '</svg>'.length);
 		const root = getComputedStyle(document.documentElement);
-		const value = (name: string): string => root.getPropertyValue(name).trim();
-		const colors = ['amber', 'blue', 'cyan', 'purple', 'slate', 'emerald'];
+		const value = (name: string): string =>
+			customColors[name] ?? root.getPropertyValue(name).trim();
+		const colors = exportColors;
+		const overrides = colors
+			.map((color) => '--schematic-color-' + color + ':' + value('--schematic-color-' + color))
+			.join(';');
 		const tokenRules = colors
 			.map(
 				(color) =>
@@ -887,15 +1404,14 @@
 		const rootRule =
 			`.schematic-svg{background:${value('--schematic-surface') || '#fff'};` +
 			`--schematic-vector-fallback:${value('--schematic-vector-fallback') || '#333'};` +
-			`--schematic-grid:${value('--schematic-grid') || '#ccc'};color:${value('--ink') || '#222'}}`;
+			`${overrides};--schematic-grid:${value('--schematic-grid') || '#ccc'};color:${value('--ink') || '#222'}}`;
 		/* The compiler already declares xmlns; adding a second copy is an XML parse error. */
 		const namespaced = svg.includes('xmlns=')
 			? svg
 			: svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg"`);
 		return namespaced.replace(
 			/(<svg[^>]*>)/,
-			`$1<style>
-	.template-link { display: block; padding: var(--space-3); border-block-end: 1px solid var(--line); }${rootRule}${tokenRules}</style>`
+			`$1<style>${rootRule}${tokenRules}.schematic-color--rose{--schematic-vector:${value('--schematic-color-rose')};color:${value('--schematic-color-rose')}}</style>`
 		);
 	}
 
@@ -935,7 +1451,8 @@
 
 	function downloadPng(): void {
 		const svg = themedSvg();
-		if (!svg) return;
+		if (!svg || !result.sheet) return;
+		const { width, height } = result.sheet;
 		const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 		const image = new Image();
 		let sourceUrlLive = true;
@@ -947,15 +1464,15 @@
 		setTimeout(releaseSource, 30_000);
 		image.onload = () => {
 			try {
-				const scale = rasterExportScale(boundsWidth, boundsHeight);
+				const scale = rasterExportScale(width, height);
 				if (scale === 0) throw new Error('Invalid raster dimensions.');
 				const canvas = document.createElement('canvas');
-				canvas.width = Math.round(boundsWidth * scale);
-				canvas.height = Math.round(boundsHeight * scale);
+				canvas.width = Math.round(width * scale);
+				canvas.height = Math.round(height * scale);
 				const context = canvas.getContext('2d');
 				if (!context) throw new Error('Canvas unavailable.');
 				context.scale(scale, scale);
-				context.drawImage(image, 0, 0, boundsWidth, boundsHeight);
+				context.drawImage(image, 0, 0, width, height);
 				releaseSource();
 				canvas.toBlob((blob) => {
 					if (!blob) {
@@ -983,14 +1500,52 @@
 	/** Shareable read-only embed URL for the current workspace. */
 	const embedUrl = $derived.by(() => {
 		if (!browser) return undefined;
-		return shareableWorkspaceUrl(new URL(`/embed/${data.version}`, location.origin), {
-			source,
-			width: boundsWidth,
-			height: boundsHeight,
-			title,
-			mode
-		})?.href;
+		return shareableWorkspaceUrl(new URL(`/embed/${data.version}`, location.origin), workspace)
+			?.href;
 	});
+	const viewerUrl = $derived(embedUrl?.replace('/embed/', '/viewer/'));
+	async function copyExport(kind: 'picture' | 'typst' | 'latex' | 'viewer') {
+		const name = safeFilename() + '.svg';
+		const escape = (v: string) =>
+			v
+				.replaceAll('&', '&amp;')
+				.replaceAll('"', '&quot;')
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;');
+		let snippet =
+			kind === 'typst' ? '#image("' + name + '")' : '\\includesvg{' + safeFilename() + '}';
+		if (kind === 'picture' || kind === 'viewer') {
+			if (!embedUrl || !viewerUrl) return;
+			const dark = new URL(embedUrl),
+				light = new URL(embedUrl);
+			light.searchParams.set('theme', 'light');
+			dark.searchParams.set('theme', 'dark');
+			snippet =
+				kind === 'picture'
+					? '<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="' +
+						escape(dark.href) +
+						'">\n  <img src="' +
+						escape(light.href) +
+						'" alt="' +
+						escape(title) +
+						'">\n</picture>'
+					: '<iframe src="' +
+						escape(viewerUrl) +
+						'" title="' +
+						escape(title) +
+						'" width="' +
+						(result.sheet?.width ?? boundsWidth) +
+						'" height="' +
+						(result.sheet?.height ?? boundsHeight) +
+						'" loading="lazy"></iframe>';
+		}
+		try {
+			await navigator.clipboard.writeText(snippet);
+			showNotice('Export snippet copied.');
+		} catch {
+			showNotice('Clipboard access was denied.');
+		}
+	}
 	let embedCopied = $state(false);
 	async function copyEmbed(): Promise<void> {
 		if (embedUrl === undefined) {
@@ -1001,7 +1556,7 @@
 			/* A ready iframe, sized to the drawing, is what a blog or wiki can paste. */
 			const escaped = title.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 			await navigator.clipboard.writeText(
-				`<iframe src="${embedUrl}" title="${escaped}" width="${boundsWidth}" height="${boundsHeight}" loading="lazy" style="border:0;max-inline-size:100%"></iframe>`
+				`<iframe src="${embedUrl}" title="${escaped}" width="${result.sheet?.width ?? boundsWidth}" height="${result.sheet?.height ?? boundsHeight}" loading="lazy" style="border:0;max-inline-size:100%"></iframe>`
 			);
 			trackInteraction('copy_embed');
 			embedCopied = true;
@@ -1195,11 +1750,38 @@
 		return commands;
 	});
 
+	function focusDiagnostic() {
+		document
+			.querySelector<HTMLButtonElement>('#compiler-diagnostic button:not(:disabled)')
+			?.focus();
+	}
 	function onWindowKeydown(event: KeyboardEvent): void {
+		const target = event.target;
+		if (
+			event.key.toLowerCase() === 'r' &&
+			!event.repeat &&
+			!event.ctrlKey &&
+			!event.altKey &&
+			!event.metaKey &&
+			target instanceof Element &&
+			!target.closest('textarea,input,select,[contenteditable="true"]') &&
+			selectedSchema?.options.some((o) => o.name === 'orientation') &&
+			current &&
+			selected
+		) {
+			const rotation = ['right', 'down', 'left', 'up'];
+			const angle = result.analysis?.orientations[selected.id] ?? 'right';
+			void patchOption('orientation', rotation[(rotation.indexOf(angle) + 1) % 4]!);
+			event.preventDefault();
+			return;
+		}
 		if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 's') {
 			event.preventDefault();
 			saveDraftNow();
 			showNotice('Recovery draft saved.');
+		} else if ((event.ctrlKey || event.metaKey) && event.key === '.') {
+			event.preventDefault();
+			focusDiagnostic();
 		} else if (event.key === 'F8' && result.error?.line !== undefined) {
 			event.preventDefault();
 			editorApi?.focusLine(result.error.line - 1);
@@ -1240,7 +1822,12 @@
 	);
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} />
+<svelte:window
+	onkeydown={onWindowKeydown}
+	onpastecapture={onImportPaste}
+	ondragovercapture={dragImport}
+	ondropcapture={dropImport}
+/>
 
 <Seo
 	title={t('Playground · schemd v{0}', [data.version])}
@@ -1254,17 +1841,34 @@
 <WorkspaceShell
 	leftLabel={t('Reference')}
 	rightLabel={t('Preview')}
-	leftInitial={230}
-	rightInitial={Math.min(560, browser ? window.innerWidth * 0.45 : 560)}
+	leftInitial={222}
+	rightInitial={Math.min(760, browser ? window.innerWidth * 0.446 : 560)}
 	bind:leftOpen
 	bind:rightOpen
 	{titleBlock}
 >
 	{#snippet left()}
-		<aside class="ref" aria-label={t('Parts')}>
-			<a class="template-link" href={href('/templates')}>{t('Browse templates')}</a>
+		<aside bind:this={partsPanel} class="ref" aria-label={t('Parts')}>
+			<div class="parts-nav">
+				<strong>{t('Parts')}</strong><button
+					onclick={() => sheetPanel?.scrollIntoView({ block: 'nearest' })}
+				>
+					{t('Sheet')} ↓
+				</button>
+			</div>
 			<div class="ref-search">
-				<label for="part-search">{t('Parts')}</label>
+				<select
+					aria-label={t('Component family')}
+					bind:value={familyFilter}
+					onchange={() => (selectedKind = undefined)}
+				>
+					<option value="">{t('All parts')}</option>{#each data.families as family}<option
+							value={family.family}
+						>
+							{t(family.label)}
+						</option>{/each}
+				</select>
+				<label class="visually-hidden" for="part-search">{t('Parts')}</label>
 				<input
 					id="part-search"
 					type="search"
@@ -1329,13 +1933,15 @@
 				</section>
 			{:else}
 				{#each partGroups as group (group.family)}
-					<section class="part-group" aria-label={t(group.label)}>
+					<section class="part-group" data-family={group.family} aria-label={t(group.label)}>
 						<h2>{t(group.label)}</h2>
 						<ul>
 							{#each group.kinds as entry (entry.kind)}
 								<li>
 									<button type="button" onclick={() => (selectedKind = entry.kind)}>
-										<code>{entry.kind}</code>
+										<svg width="42" height="24" aria-hidden="true">
+											<use href={'/parts.svg?v=' + data.engineVersion + '#' + entry.kind} />
+										</svg><span>{entry.kind}</span>
 									</button>
 								</li>
 							{/each}
@@ -1346,14 +1952,16 @@
 				{/each}
 			{/if}
 
-			<section class="sheet-settings" aria-label={t('Sheet')}>
+			<a class="template-link" href={href('/templates')}>{t('Browse templates')} ↗</a>
+			<section bind:this={sheetPanel} class="sheet-settings" aria-label={t('Sheet')}>
 				<div class="sheet-head-row">
 					<h2>{t('Sheet')}</h2>
+					<button onclick={() => partsPanel?.scrollTo(0, 0)}>↑ {t('Parts')}</button>
 					<button
 						type="button"
 						class="sheet-auto-btn"
 						aria-pressed={autoBounds}
-						onclick={() => (autoBounds = !autoBounds)}
+						onclick={() => applyEdit({ autoBounds: !autoBounds })}
 					>
 						{t('Auto sheet')}
 					</button>
@@ -1365,7 +1973,7 @@
 							type="number"
 							min="64"
 							max="4096"
-							step="10"
+							step="1"
 							inputmode="numeric"
 							disabled={autoBounds}
 							bind:value={boundsWidth}
@@ -1377,7 +1985,7 @@
 							type="number"
 							min="64"
 							max="4096"
-							step="10"
+							step="1"
 							inputmode="numeric"
 							disabled={autoBounds}
 							bind:value={boundsHeight}
@@ -1388,6 +1996,11 @@
 							{t('Measured')}: {t(result.sheet.width)}×{t(result.sheet.height)}
 						</p>
 					{/if}
+					<label>
+						<span>{t('Labels')}</span><select bind:value={labels}>
+							{#each WORKSPACE_LABEL_MODES as label}<option value={label}>{t(label)}</option>{/each}
+						</select>
+					</label>
 					<label class="fence-title">
 						<span>{t('Title')}</span>
 						<input type="text" maxlength="512" bind:value={title} />
@@ -1415,7 +2028,22 @@
 		<div class="editor-pane">
 			<div class="editor-toolbar">
 				<span class="engine-id">
-					<span class="microlabel">{t('Source, compiled by release')} {t(data.engineVersion)}</span>
+					<strong class="source-label">
+						<svg
+							aria-hidden="true"
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+							fill="none"
+						>
+							<path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18" />
+						</svg>{t('Source')}
+					</strong>
+					<span class="microlabel">
+						<span class="visually-hidden">{t('Source, compiled by release')} </span>@schemd/core {data.engineVersion}
+					</span>
 					{#if data.version !== data.engineVersion}
 						<span
 							class="engine-note"
@@ -1429,7 +2057,10 @@
 						</span>
 					{/if}
 				</span>
-				<div class="compile-summary">
+				<div
+					class="compile-summary"
+					class:success={!result.error && !compiling && !!result.metrics}
+				>
 					<span class="microlabel">
 						{result.error
 							? t('Error{0}', [result.error.line ? ` on line ${result.error.line}` : ''])
@@ -1453,6 +2084,7 @@
 			</div>
 			<CodeEditor
 				bind:value={source}
+				onquickfix={focusDiagnostic}
 				onready={(api) => (editorApi = api)}
 				vocabulary={{
 					kinds: data.kindGroups.flatMap((group) => group.kinds),
@@ -1467,6 +2099,16 @@
 				oncompile={requestCompile}
 				maxLength={COMPILE_LIMITS.maxSourceCharacters}
 			/>
+			{#if undoEdit && undoEdit.after === JSON.stringify(workspace)}<button
+					type="button"
+					class="undo"
+					onclick={() => {
+						if (undoEdit) applyEdit(undoEdit.before);
+						undoEdit = undefined;
+					}}
+				>
+					{t('Undo workspace edit')}
+				</button>{/if}
 			{#if result.error}
 				<section
 					id="compiler-diagnostic"
@@ -1474,7 +2116,17 @@
 					aria-label={t('Compiler diagnostics')}
 				>
 					<span class="diagnostic-severity">{t('error')}</span>
-					<p>{t(result.error.message)}</p>
+					{#if result.failure?.issues.length}
+						{#each result.failure.issues as issue}<p>
+								{issue.line ? 'Line ' + issue.line + ' · ' : ''}{issue.message}
+								{issue.hint ?? ''}
+							</p>{/each}
+					{:else}<p>{t(result.error.message)}</p>{/if}
+					{#each result.failure?.repairs ?? [] as repair}
+						<button type="button" disabled={!current} onclick={() => applyEdit(repair.patch)}>
+							{t(repair.label)}
+						</button>
+					{/each}
 					{#if result.error.line !== undefined}
 						<button type="button" onclick={() => editorApi?.focusLine(result.error!.line! - 1)}>
 							{t('Go to line')}
@@ -1483,6 +2135,24 @@
 					{/if}
 				</section>
 			{/if}
+			<details class="workbench" bind:open={workbenchOpen}>
+				<summary>{t('Compare and import')}</summary>
+				{#if Panel}<Panel
+						{firstDrawing}
+						bind:this={workbench}
+						{workspace}
+						analysis={current ? result.analysis : undefined}
+						evidence={current ? result.evidence : undefined}
+						failure={current ? result.failure : undefined}
+						svg={current ? result.svg : ''}
+						capabilities={data.capabilities}
+						reference={data.reference}
+						apply={applyEdit}
+						notify={showNotice}
+						engine={data.engineVersion}
+						fence={fenceMarkdown}
+					/>{/if}
+			</details>
 		</div>
 	{/snippet}
 
@@ -1527,7 +2197,47 @@
 						{t('Fence')}
 					</button>
 				</div>
-				{#if view === 'render'}
+			</div>
+
+			{#if view === 'render'}
+				<div class="canvas-tools">
+					<div class="toolstrip" role="group" aria-label={t('Drawing controls')}>
+						{#each tools as tool}
+							<button
+								title={t(tool.name)}
+								aria-label={t(tool.name)}
+								aria-pressed={canvasTool === tool.id}
+								onclick={() => {
+									canvasTool = tool.id;
+									explodedPreview = false;
+								}}
+							>
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d={tool.icon} />
+								</svg>
+							</button>
+						{/each}
+					</div>
+					<label>
+						<span class="visually-hidden">{t('Canvas tool')}</span>
+						<select bind:value={canvasTool} onchange={() => (explodedPreview = false)}>
+							<option value="move">{t('Move component')}</option><option value="wire">
+								{t('Connect pins')}
+							</option><option value="probe">{t('Probe net')}</option><option value="resize">
+								{t('Resize sheet')}
+							</option>
+						</select>
+					</label>
 					<div class="plotter-actions" role="group" aria-label={t('Plotter controls')}>
 						<button
 							type="button"
@@ -1549,12 +2259,116 @@
 							{t('Pulse')}
 						</button>
 					</div>
+					{#if canvasTool === 'wire' && result.analysis}
+						{#each ['from', 'to'] as end}<select
+								aria-label={end}
+								value={end === 'from' ? fromPort : toPort}
+								onchange={(e) => {
+									if (end === 'from') fromPort = e.currentTarget.value;
+									else toPort = e.currentTarget.value;
+								}}
+							>
+								<option value="">{end}</option>{#each result.analysis.pins as pin}<option>
+										{pin.id}
+									</option>{/each}
+							</select>{/each}
+						<button
+							disabled={!current || !fromPort || !toPort || fromPort === toPort}
+							onclick={() => connect(fromPort, toPort)}
+						>
+							{t('Connect')}
+						</button>
+					{:else if canvasTool === 'probe' && result.analysis}
+						<select aria-label={t('Electrical net')} bind:value={activeNet}>
+							<option value="">—</option>{#each result.analysis.netlist.nets as n}<option
+									value={n.id}
+								>
+									{n.name ?? n.id}
+								</option>{/each}
+						</select>
+						{#if net}<output>
+								{net.terminals.map((p) => p.componentId + '.' + p.port).join(', ')}
+							</output>{/if}
+					{:else if canvasTool === 'resize'}<span>
+							{autoBounds
+								? t('Use fixed bounds to resize the sheet.')
+								: t('Drag the right or bottom edge. Double-click for automatic bounds.')}
+						</span>
+					{:else if selected && selectedSchema}
+						<code>{selected.id}</code>
+						{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option}
+							<select
+								aria-label={option.name}
+								value=""
+								onchange={(e) => {
+									void patchOption(option.name, e.currentTarget.value);
+									e.currentTarget.value = '';
+								}}
+							>
+								<option value="">{option.name}</option>{#each option.values as v}<option>
+										{v}
+									</option>{/each}
+							</select>
+						{/each}
+						<select
+							aria-label={t('Colour')}
+							value=""
+							onchange={(e) => {
+								colorPart(e.currentTarget.value);
+								e.currentTarget.value = '';
+							}}
+						>
+							<option value="">{t('Colour')}</option>{#each data.colors as c}<option>
+									{c}
+								</option>{/each}
+						</select>
+					{/if}
+				</div>
+				{#if result.analysis}
+					<details class="drawing-audit" bind:open={inspecting}>
+						<summary>
+							{t('Drawing inspection')} · {result.ms} ms · {result.metrics?.svgBytes} B
+						</summary>
+						<p>
+							{t('Routing attempts')}
+							{result.evidence?.attempts} · {t('Rerouted wires')}
+							{result.evidence?.rippedUp.length} · {t('Wire bridges')}
+							{result.evidence?.wires.reduce(
+								(sum, wire) => sum + (wire.d.match(/ A /g)?.length ?? 0),
+								0
+							)}{#if gzipBytes !== undefined}
+								· gzip {gzipBytes} B{/if}
+						</p>
+						<label>
+							<input type="checkbox" bind:checked={routingLayer} />{t(
+								'Show routing congestion and clearance'
+							)}
+						</label>
+						<label>
+							<input type="checkbox" bind:checked={showFloating} />{t('Highlight unconnected pins')}
+						</label><label>
+							<input type="checkbox" bind:checked={collisions} />{t('Show label collisions')} ({result
+								.analysis.labelOverlaps.length})
+						</label>
+						{#each result.analysis.diagnostics as issue}<p>
+								{t(issue.severity)} · {issue.message}
+							</p>{/each}
+					</details>
 				{/if}
-			</div>
 
-			{#if view === 'render'}
-				<div class="sheet-host">
-					{#if explodedPreview}
+				<div class="sheet-host" class:exploded={explodedPreview && !result.error}>
+					{#if result.error && !result.failure?.ghost}
+						<p class="blank">{t('Fix the highlighted source to see the drawing.')}</p>
+					{/if}
+					{#if result.failure?.ghost}<div class="overflow-note">
+							{t('Dashed outline shows the declared sheet.')}<button
+								disabled={!current}
+								onclick={() => applyEdit({ autoBounds: true })}
+							>
+								{t('Fit sheet')}
+							</button>
+						</div>{/if}
+					{#if explodedPreview && !result.error}
 						<PlotterBed
 							bind:this={playgroundPlotter}
 							bind:exploded={explodedPreview}
@@ -1572,7 +2386,9 @@
 									bind:this={previewHost}
 									class="schemd-frame preview-stage trace-on"
 									class:preview-geometry={geometryOverlay}
+									style:width={zoom * 100 + '%'}
 									class:stale={result.error !== undefined}
+									class:active-tool={canvasTool !== 'move'}
 									role="region"
 									aria-label={t('Compiled schematic preview')}
 									class:is-dragging={drag !== undefined}
@@ -1580,15 +2396,40 @@
 									onpointerleave={onPreviewLeave}
 									onpointerdown={onPreviewPointerDown}
 									onpointermove={onPreviewPointerMove}
-									onpointerup={onPreviewPointerUp}
-									onpointercancel={onPreviewPointerUp}
+									ondblclick={() => {
+										if (canvasTool === 'resize' && !autoBounds) applyEdit({ autoBounds: true });
+									}}
+									onpointerup={finishGesture}
+									onpointercancel={cancelGesture}
 								>
-									{@html result.svg}
+									{@html canvasSvg}
 								</div>
 							{/key}
 						</SheetFrame>
 					{/if}
 				</div>
+				{#if !explodedPreview && result.sheet}
+					<div class="canvas-foot">
+						<span {title}>{title}</span><code>
+							{autoBounds ? 'Auto · ' : ''}{result.sheet.width} × {result.sheet.height}
+						</code>
+						<div class="zoom">
+							<button
+								aria-label={t('Zoom out')}
+								disabled={zoom <= 0.5}
+								onclick={() => (zoom -= 0.25)}
+							>
+								−
+							</button><button onclick={() => (zoom = 1)}>{Math.round(zoom * 100)}%</button><button
+								aria-label={t('Zoom in')}
+								disabled={zoom >= 4}
+								onclick={() => (zoom += 0.25)}
+							>
+								+
+							</button>
+						</div>
+					</div>
+				{/if}
 				{#if (result.placements?.length ?? 0) > 0}
 					<div class="pin-bar" aria-label={t('Drafted and relative placements')}>
 						<span class="microlabel">
@@ -1656,7 +2497,7 @@
 		</span>
 		<!-- Exports open as a small sheet above the strip; the native popover
 		     gives Escape, outside-click dismissal and focus return for free. -->
-		<button type="button" class="status-action" popovertarget="export-menu">
+		<button type="button" class="status-action export-btn" popovertarget="export-menu">
 			{t('Export')}
 		</button>
 		<div id="export-menu" class="export-menu" popover>
@@ -1672,8 +2513,43 @@
 			<button type="button" onclick={copyFence}>
 				{fenceCopied ? t('Fence copied') : t('Copy fence')}
 			</button>
-			<button type="button" onclick={downloadSvg}>{t('Download SVG')}</button>
-			<button type="button" onclick={downloadPng}>{t('Download PNG')}</button>
+			<details class="export-colors">
+				<summary>{t('SVG and PNG colours')}</summary>
+				{#each exportColors as color}
+					{@const key = '--schematic-color-' + color}
+					<label>
+						<input
+							type="color"
+							value={customColors[key] ??
+								(browser
+									? getComputedStyle(document.documentElement).getPropertyValue(key).trim()
+									: '#000000')}
+							oninput={(e) => (customColors[key] = e.currentTarget.value)}
+						/>{color}
+					</label>
+				{/each}
+				<button onclick={() => (customColors = {})}>{t('Reset colours')}</button>
+			</details>
+			<button type="button" disabled={!current || !result.svg} onclick={downloadSvg}>
+				{t('Download SVG')}
+			</button>
+			<button type="button" disabled={!current || !result.svg} onclick={downloadPng}>
+				{t('Download PNG')}
+			</button>
+			<button disabled={!embedUrl} onclick={() => copyExport('picture')}>
+				{t('Copy GitHub picture')}
+			</button>
+			<button disabled={!viewerUrl} onclick={() => copyExport('viewer')}>
+				{t('Copy interactive iframe')}
+			</button>
+			<button onclick={() => copyExport('typst')}>{t('Copy Typst include')}</button><button
+				onclick={() => copyExport('latex')}
+			>
+				{t('Copy LaTeX include')}
+			</button>
+			{#if viewerUrl}<a href={viewerUrl} target="_blank" rel="noreferrer">
+					{t('Print or save PDF')}
+				</a>{/if}
 			<button type="button" onclick={downloadSource}>{t('Download source')}</button>
 			<button
 				type="button"
@@ -1709,6 +2585,21 @@
 <div class="workspace-notice" aria-live="polite" aria-atomic="true">{t(notice)}</div>
 
 <style>
+	.canvas-tools,
+	.drawing-audit {
+		padding: 0.4rem 0.75rem;
+		font-size: 0.8rem;
+	}
+	.canvas-tools {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.canvas-tools select,
+	.canvas-tools button {
+		font: inherit;
+	}
 	.template-link {
 		display: block;
 		padding: var(--space-3);
@@ -1755,21 +2646,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 var(--space-3);
-
-		/* 24 px tall at least, the WCAG 2.2 minimum target size. */
-		& button {
-			min-block-size: 24px;
-			color: var(--ink);
-
-			&:hover code {
-				text-decoration: underline;
-				text-underline-offset: 0.2em;
-			}
-		}
-
-		& code {
-			font-size: 0.8125rem;
-		}
 	}
 
 	.part {
@@ -1948,16 +2824,42 @@
 
 	.editor-pane,
 	.preview-pane {
-		display: grid;
+		display: flex;
+		flex-direction: column;
 		min-block-size: 0;
+		overflow: auto;
 	}
-
-	.editor-pane {
-		grid-template-rows: auto minmax(0, 1fr) auto;
+	.editor-pane > :global(.editor) {
+		flex: 1 0 12rem;
+		block-size: auto;
 	}
-
-	.preview-pane {
-		grid-template-rows: auto minmax(0, 1fr);
+	.workbench {
+		padding: 0.65rem 0.9rem;
+		border-top: 1px solid var(--line);
+		font-size: 0.85rem;
+	}
+	.workbench summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.workbench[open] {
+		max-height: 45dvh;
+		overflow: auto;
+	}
+	.preview-pane > .sheet-host {
+		flex: 1 0 12rem;
+	}
+	.preview-pane > .raw-view {
+		flex: 1;
+	}
+	.drawing-audit[open] {
+		max-height: 30dvh;
+		overflow: auto;
+	}
+	.diagnostic-panel {
+		max-height: 30dvh;
+		overflow: auto;
+		flex: none;
 	}
 
 	.editor-toolbar,
@@ -2020,8 +2922,8 @@
 	}
 
 	.diagnostic-panel {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3);
@@ -2040,7 +2942,7 @@
 			padding: 0.2rem 0.45rem;
 			color: var(--danger);
 			border: 1px solid color-mix(in srgb, var(--danger) 50%, var(--line));
-			white-space: nowrap;
+			white-space: normal;
 		}
 	}
 
@@ -2066,9 +2968,7 @@
 		font-size: var(--text-2xs);
 		color: var(--ink-faint);
 	}
-	/* The drawing sits on a ruled sheet with zone rulers; its own surface and
-	   grid give way to the sheet's. While the source has an error the last
-	   drawing that compiled stays on the sheet, dimmed. */
+	/* Only a verified overflow preview is drawn while a draft is invalid. */
 	.sheet-host {
 		min-block-size: 0;
 		overflow: auto;
@@ -2303,12 +3203,361 @@
 		}
 
 		.diagnostic-panel {
-			grid-template-columns: auto minmax(0, 1fr);
+			padding: 0.65rem;
+		}
+	}
 
-			& button {
-				grid-column: 1 / -1;
-				justify-self: start;
-			}
+	.ref {
+		display: block;
+		padding: 0 12px 18px;
+		scrollbar-width: thin;
+	}
+	.ref-search {
+		margin: 12px 0 16px;
+	}
+	.ref-search select {
+		width: 100%;
+		color: var(--ink);
+		border: 1px solid var(--line);
+		background: var(--bg);
+		padding: 6px;
+		border-radius: 7px;
+		font: inherit;
+	}
+	.ref-search input {
+		width: 100%;
+		min-width: 0;
+		padding: 7px 10px;
+		background: var(--wash);
+		border-color: var(--line);
+	}
+	.parts-nav,
+	.canvas-foot,
+	.overflow-note {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font-size: var(--text-xs);
+	}
+	.parts-nav {
+		height: 50px;
+		justify-content: space-between;
+		position: sticky;
+		top: 0;
+		background: var(--bg);
+		z-index: 1;
+		border-bottom: 1px solid var(--line);
+	}
+	.parts-nav strong,
+	.source-label {
+		font-size: 1rem;
+	}
+	.parts-nav button,
+	.sheet-head-row button,
+	.undo {
+		font-weight: 600;
+		color: var(--accent);
+	}
+	.part-group {
+		margin-bottom: 18px;
+		--symbol: var(--accent);
+	}
+	.part-group[data-family='digital'] {
+		--symbol: var(--schematic-color-purple);
+	}
+	.part-group[data-family='quantum'] {
+		--symbol: var(--schematic-color-blue);
+	}
+	.part-group h2 {
+		color: var(--ink-mute);
+		margin-bottom: 6px;
+	}
+	.part-group ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(86px, 100%), 1fr));
+		gap: 5px;
+	}
+	.part-group button {
+		width: 100%;
+		display: grid;
+		justify-items: center;
+		gap: 3px;
+		overflow-wrap: anywhere;
+		padding: 8px 2px 6px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		font: 500 0.8rem var(--font-sans);
+		background: var(--bg);
+	}
+	.part-group button:hover {
+		background: var(--wash);
+		border-color: var(--symbol);
+	}
+	.part-group svg {
+		color: var(--symbol);
+	}
+	.part-group span {
+		max-width: 100%;
+	}
+	.sheet-settings {
+		scroll-margin-top: 50px;
+	}
+	.editor-pane :global(.editor) {
+		--bg-inset: var(--bg);
+		font-size: 13px;
+		line-height: 1.7;
+	}
+	.editor-toolbar,
+	.preview-toolbar {
+		min-height: 50px;
+		gap: 6px;
+		flex: none;
+	}
+	.engine-id {
+		gap: 0.65rem;
+	}
+	.source-label {
+		display: flex;
+		gap: 7px;
+		align-items: center;
+	}
+	.source-label svg,
+	.success .microlabel {
+		color: var(--accent);
+	}
+	.success .microlabel:before {
+		content: '';
+		display: inline-block;
+		background: var(--ok);
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		margin-right: 6px;
+	}
+	.command-trigger,
+	.undo,
+	.diagnostic-panel button,
+	.diagnostic-severity {
+		border-radius: 6px;
+	}
+	.undo {
+		padding: 6px;
+		background: var(--wash);
+		font-size: var(--text-sm);
+	}
+	.diagnostic-panel p {
+		flex: 1 1 100%;
+	}
+	.diagnostic-panel button {
+		font: 600 var(--text-xs) var(--font-sans);
+		padding: 0.45rem;
+		background: var(--bg);
+	}
+	.diagnostic-panel button:hover {
+		background: var(--danger);
+		color: var(--bg);
+	}
+	.preview-toolbar .seg button {
+		font-size: 0.8rem;
+		padding: 0.2rem 0.46rem;
+	}
+	.preview-toolbar .seg:nth-child(2) {
+		order: -1;
+	}
+	.preview-toolbar .seg button[aria-checked='true'] {
+		color: var(--accent);
+		font-weight: 700;
+	}
+	.plotter-actions {
+		margin-left: auto;
+	}
+	.layer-toggle {
+		background: var(--bg);
+		font-size: var(--text-xs);
+	}
+	.canvas-tools,
+	.drawing-audit {
+		background: var(--bg);
+		flex: none;
+	}
+	.drawing-audit {
+		border-bottom: 1px solid var(--line);
+		color: var(--ink-mute);
+	}
+	.drawing-audit summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.drawing-audit label {
+		display: block;
+	}
+	.toolstrip,
+	.zoom {
+		display: flex;
+		gap: 2px;
+		align-items: center;
+	}
+	.toolstrip button,
+	.zoom button {
+		display: grid;
+		place-items: center;
+		min-width: 32px;
+		min-height: 32px;
+		border-radius: 6px;
+		color: var(--ink-mute);
+	}
+	.toolstrip button:hover,
+	.zoom button:hover {
+		background: var(--wash);
+	}
+	.toolstrip button[aria-pressed='true'],
+	.overflow-note button,
+	.export-btn {
+		background: var(--accent);
+		color: var(--accent-ink);
+		border-color: var(--accent);
+	}
+	.zoom button:disabled {
+		opacity: 0.5;
+	}
+	.canvas-tools select,
+	.canvas-tools > button,
+	.fence-controls select {
+		background: var(--bg);
+		color: var(--ink);
+		border: 1px solid var(--line);
+		padding: 5px 7px;
+		border-radius: 6px;
+		max-width: 100%;
+	}
+	.canvas-tools output {
+		overflow-wrap: anywhere;
+	}
+	.sheet-host:not(.exploded) {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		background: var(--canvas-dots), var(--wash);
+		padding: 16px;
+	}
+	.sheet-host :global(.sheet) {
+		margin-block: auto;
+		flex: none;
+	}
+	.preview-stage {
+		background-color: var(--bg);
+		padding: 0;
+		border: 1px solid var(--line);
+		box-shadow: 0 3px 12px #0526290d;
+		margin: auto;
+		border-radius: 3px;
+		touch-action: none;
+	}
+	.preview-stage :global(figcaption) {
+		display: none;
+	}
+	.preview-stage :global(.schematic-surface) {
+		fill: transparent;
+	}
+	.preview-stage.stale {
+		opacity: 0.85;
+		filter: none;
+		border: none;
+	}
+	.preview-stage.active-tool,
+	.preview-stage.active-tool :global([data-node-id]) {
+		cursor: crosshair;
+	}
+	.overflow-note,
+	.blank {
+		padding: 0.55rem 0.75rem;
+		background: var(--bg);
+		color: var(--danger);
+		font-weight: 600;
+		justify-content: space-between;
+		border-radius: 8px;
+		font-size: 0.85rem;
+	}
+	.overflow-note button {
+		padding: 5px 10px;
+		border-radius: 6px;
+		flex: none;
+	}
+	.canvas-foot {
+		padding: 0.4rem 0.75rem;
+		border-top: 1px solid var(--line);
+	}
+	.canvas-foot span {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-weight: 600;
+	}
+	.canvas-foot code {
+		font-size: 0.75rem;
+		color: var(--ink-mute);
+		white-space: nowrap;
+	}
+	.zoom {
+		margin-left: auto;
+	}
+	.zoom button:nth-child(2) {
+		min-width: 46px;
+	}
+	.export-menu {
+		max-height: 80dvh;
+		overflow: auto;
+	}
+	.export-colors {
+		font-size: var(--text-sm);
+		padding: 0.45rem 0.75rem;
+		font-weight: 500;
+	}
+	.export-colors summary {
+		cursor: pointer;
+	}
+	.export-colors label {
+		display: flex;
+		gap: 0.65rem;
+		align-items: center;
+		margin-top: 0.4rem;
+	}
+	.export-colors input {
+		padding: 0;
+		width: 36px;
+		cursor: pointer;
+		border: 1px solid var(--line);
+	}
+	.export-menu a {
+		font-size: var(--text-sm);
+		padding: 0.45rem 0.75rem;
+	}
+	@media (max-width: 860px) {
+		.ref {
+			max-height: 55dvh;
+		}
+		.editor-pane {
+			height: clamp(370px, 52dvh, 540px);
+		}
+		.preview-pane {
+			max-height: 90dvh;
+		}
+		.editor-pane:has(.workbench[open]) {
+			height: 85dvh;
+		}
+		.preview-pane > .sheet-host {
+			flex-basis: auto;
+			min-height: 200px;
+		}
+		.engine-id .microlabel {
+			font-size: 0.72rem;
+		}
+		.editor-toolbar .compile-summary {
+			width: auto;
+		}
+		.draft-status {
+			white-space: normal;
+			flex: 1;
 		}
 	}
 </style>

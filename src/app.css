@@ -59,17 +59,17 @@
 	--sheet-max: 1360px;
 	--sheet-pad: clamp(1.25rem, 3.5vw, 2.5rem);
 	/* Crisp double-sheet architectural offset. */
-	--under-offset: 6px;
+	--under-offset: 0px;
 	--measure: 70ch;
 
 	/* Full-width calibrated edge ruler header. */
-	--header-h: 56px;
-	--statusbar-h: 44px;
+	--header-h: 62px;
+	--statusbar-h: 50px;
 
 	/* Plotter Sheet: crisp architectural drafting corners, never puffy SaaS pills. */
-	--radius-sm: 4px;
-	--radius-md: 6px;
-	--radius-lg: 6px;
+	--radius-sm: 7px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
 	--radius-tag: 4px;
 
 	--sheet-pitch: 40px;
@@ -91,29 +91,29 @@
 :root,
 [data-blueprint='paper'] {
 	color-scheme: light;
-	--table: #e9e6df;
+	--table: #e9efee;
 	/* The sheet is drawn in --vellum over the warm architectural board; --bg matches
 	   the rendered sheet surface so opaque controls inside it align seamlessly. */
-	--vellum: #fdfcfa;
-	--vellum-under: #f3f0e9;
-	--bg: #fbfaf7;
+	--vellum: #ffffff;
+	--vellum-under: #e0ece9;
+	--bg: #ffffff;
 	--bg-raised: #ffffff;
-	--bg-panel: #fbfaf7;
-	--bg-inset: #f2efe9;
-	--wash: #f2efe9;
-	--ink: #18181b;
-	--ink-mute: #52525b;
-	--ink-faint: #5c5c66;
-	--line: #d6d3cb;
-	--line-strong: #9f9b91;
+	--bg-panel: #ffffff;
+	--bg-inset: #f3f7f7;
+	--wash: #f3f7f7;
+	--ink: #142b30;
+	--ink-mute: #486168;
+	--ink-faint: #526a70;
+	--line: #d6e1e1;
+	--line-strong: #a4baba;
 	--edge: rgb(24 24 27 / 0.1);
 	/* Drafting cobalt: links, active instruments, and XY carriage rails. */
-	--accent: #1d4ed8;
+	--accent: #006b60;
 	--accent-ink: #ffffff;
-	--accent-2: #1d4ed8;
+	--accent-2: #006b60;
 	/* Warm draftsman's amber-gold: current, traced, selected. Ink stays dark on it. */
-	--mark: #f5c842;
-	--mark-ink: #18181b;
+	--mark: #c1f279;
+	--mark-ink: #142b30;
 	--warn: #92400e;
 	--danger: #b91c1c;
 	--ok: #166534;
@@ -125,7 +125,7 @@
 	--accent-grad-v: linear-gradient(180deg, var(--accent), var(--accent));
 	--sheen: none;
 	--edge-hi: transparent;
-	--shadow-sheet: 0 1px 0 rgb(24 24 27 / 0.06), 0 12px 32px -12px rgb(24 24 27 / 0.18);
+	--shadow-sheet: 0 2px 5px rgb(14 48 47 / 0.04);
 	--shadow-overlay: 0 1px 0 rgb(24 24 27 / 0.06), 0 24px 64px -16px rgb(24 24 27 / 0.34);
 	--shadow-plate: none;
 	--shadow-lift: var(--shadow-overlay);
@@ -133,17 +133,18 @@
 	--field-b: transparent;
 	/* The compiler's own drawing colours, calibrated for archival paper. */
 	--schematic-surface: var(--wash);
-	--schematic-grid: #d6d3cb;
-	--schematic-vector-fallback: #18181b;
+	--schematic-grid: #d6e1e1;
+	--schematic-vector-fallback: #142b30;
 	--schematic-color-amber: #b45309;
 	--schematic-color-blue: #1d4ed8;
 	--schematic-color-cyan: #0e7490;
 	--schematic-color-purple: #6d28d9;
 	--schematic-color-slate: #475569;
 	--schematic-color-emerald: #166534;
+	--schematic-color-rose: #be123c;
 	--shiki: var(--shiki-paper);
 	/* Source listing palette: charcoal ink plus drafting inks. */
-	--tok-kind: #18181b;
+	--tok-kind: #142b30;
 	--tok-id: #1d4ed8;
 	--tok-string: #166534;
 	--tok-number: #92400e;
@@ -159,32 +160,32 @@
 /* ---------- Negative: matte graphite drafting table & luminous ink ---------- */
 [data-blueprint='negative'] {
 	color-scheme: dark;
-	--table: #0d0f12;
-	--vellum: #15181e;
+	--table: #0b161a;
+	--vellum: #112027;
 	--vellum-under: #111419;
-	--bg: #14171d;
-	--bg-raised: #1a1e26;
-	--bg-panel: #14171d;
-	--bg-inset: #0f1217;
-	--wash: #0f1217;
+	--bg: #101e24;
+	--bg-raised: #172a31;
+	--bg-panel: #101e24;
+	--bg-inset: #0e191e;
+	--wash: #0e191e;
 	--ink: #f4f4f5;
 	--ink-mute: #a1a1aa;
 	--ink-faint: #9898a3;
-	--line: #272b35;
-	--line-strong: #464d5d;
+	--line: #283c43;
+	--line-strong: #445e67;
 	--edge: rgb(244 244 245 / 0.1);
-	--accent: #60a5fa;
-	--accent-ink: #0d0f12;
-	--accent-2: #60a5fa;
-	--mark: #f5c842;
-	--mark-ink: #0d0f12;
+	--accent: #62e3c4;
+	--accent-ink: #0b161a;
+	--accent-2: #62e3c4;
+	--mark: #c1f279;
+	--mark-ink: #0b161a;
 	--warn: #fbbf24;
 	--danger: #f87171;
 	--ok: #4ade80;
 	--selection: var(--mark);
 	--shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.35), 0 14px 36px -12px rgb(0 0 0 / 0.65);
 	--shadow-overlay: 0 1px 0 rgb(0 0 0 / 0.35), 0 24px 64px -16px rgb(0 0 0 / 0.78);
-	--schematic-grid: #272b35;
+	--schematic-grid: #283c43;
 	--schematic-vector-fallback: #f4f4f5;
 	--schematic-color-amber: #fbbf24;
 	--schematic-color-blue: #60a5fa;
@@ -192,6 +193,7 @@
 	--schematic-color-purple: #c084fc;
 	--schematic-color-slate: #94a3b8;
 	--schematic-color-emerald: #4ade80;
+	--schematic-color-rose: #fb7185;
 	--shiki: var(--shiki-negative);
 	--live: #2dd4bf;
 	--live-text: #99f6e4;
@@ -226,32 +228,11 @@ body {
 	max-inline-size: 100%;
 	overflow-x: clip;
 	background-color: var(--table);
-	background-image:
-		linear-gradient(
-			to right,
-			color-mix(in srgb, var(--line) 32%, transparent) 1px,
+	--canvas-dots: radial-gradient(
+			color-mix(in srgb, var(--line-strong) 53%, transparent) 0.8px,
 			transparent 1px
-		),
-		linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--line) 32%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to right,
-			color-mix(in srgb, var(--line) 60%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--line) 60%, transparent) 1px,
-			transparent 1px
-		);
-	background-size:
-		20px 20px,
-		20px 20px,
-		100px 100px,
-		100px 100px;
+		)
+		0 0 / 18px 18px;
 	color: var(--ink);
 	font-family: var(--font-sans);
 	font-size: var(--text-base);
@@ -354,8 +335,8 @@ table,
    registration corners and a subtle offset backing sheet beneath it. */
 .vellum {
 	position: relative;
-	background: color-mix(in srgb, var(--vellum) 94%, transparent);
-	border: 1px solid var(--line-strong);
+	background: var(--vellum);
+	border: 1px solid var(--line);
 	border-radius: var(--radius-lg);
 	box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
 }
@@ -686,9 +667,9 @@ kbd {
 
 	/* The primary action is solid ink. */
 	&.btn-solid {
-		background: var(--ink);
-		border-color: var(--ink);
-		color: var(--bg);
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
 
 		&:hover {
 			background: color-mix(in srgb, var(--ink) 86%, var(--bg));
@@ -827,6 +808,10 @@ kbd {
 .schematic-token--emerald {
 	color: var(--schematic-color-emerald);
 	--schematic-vector: var(--schematic-color-emerald);
+}
+.schematic-color--rose {
+	color: var(--schematic-color-rose);
+	--schematic-vector: var(--schematic-color-rose);
 }
 
 /* ---------- Motion ----------
@@ -1111,7 +1096,7 @@ pre.codeblock span[style*='--shiki-'] {
 @media (max-width: 760px) {
 	:root {
 		--header-h: 120px;
-		--under-offset: 6px;
+		--under-offset: 0px;
 	}
 }
 

@@ -15,6 +15,7 @@ import {
 	parseSchematicFence,
 	SCHEMATIC_RULES,
 	type SchematicDiagnostic,
+	type SchematicLabelMode,
 	type SchematicRuleCode
 } from '@schemd/core';
 import { encodeWorkspaceState } from '#lib/state-uri.ts';
@@ -39,6 +40,8 @@ export interface ConformanceEntry {
 	readonly title: string;
 	/** Documentation page slug the diagram lives on. */
 	readonly doc: string;
+	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
+	readonly labels?: SchematicLabelMode;
 	readonly source: string;
 	/** Playground deep link, so a reader can open and edit the diagram. */
 	readonly code: string;
@@ -125,6 +128,11 @@ export function loadConformance(): ConformanceReport {
 					id: `${slug}-${index}`,
 					title: fence.title,
 					doc: slug,
+					bounds:
+						fence.bounds === undefined || fence.bounds === 'auto'
+							? 'auto'
+							: { width: fence.bounds.width, height: fence.bounds.height },
+					...(fence.labels && fence.labels !== 'both' ? { labels: fence.labels } : {}),
 					source,
 					code: encodeWorkspaceState(source),
 					diagnostics: unexpected,
