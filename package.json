@@ -57,6 +57,8 @@
 	"type": "module",
 	"dependencies": {
 		"@schemd/core": "1.6.1",
+		"@schemd/json": "0.1.0",
+		"@schemd/layout": "0.1.0",
 		"katex": "^0.19.1",
 		"marked": "^18.4.1",
 		"shiki": "^4.6.1"

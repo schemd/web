@@ -21,7 +21,13 @@
 			"repo": "schemd/layout",
 			"capability": "layout",
 			"autoAdopt": true,
-			"published": false,
+			"published": true,
+			"latest": "0.1.0",
+			"publishedAt": "2026-12-12T01:23:33.253Z",
+			"unpackedSize": 29789,
+			"fileCount": 5,
+			"peerCoreRange": "^1.6.0",
+			"releaseCount": 2,
 			"description": "Deterministic, label-aware auto-layout pass for schemd schematics."
 		},
 		{
@@ -30,7 +36,13 @@
 			"repo": "schemd/json",
 			"capability": "json",
 			"autoAdopt": true,
-			"published": false,
+			"published": true,
+			"latest": "0.1.0",
+			"publishedAt": "2026-12-12T01:20:43.509Z",
+			"unpackedSize": 37225,
+			"fileCount": 5,
+			"peerCoreRange": "^1.6.0",
+			"releaseCount": 2,
 			"description": "Strict JSON IR to schemd DSL bridge for structured LLM outputs and programmatic tooling."
 		},
 		{
@@ -48,7 +60,13 @@
 			"repo": "schemd/mcp",
 			"capability": "mcp",
 			"autoAdopt": false,
-			"published": false,
+			"published": true,
+			"latest": "0.1.0",
+			"publishedAt": "2026-12-12T01:30:06.877Z",
+			"unpackedSize": 39695,
+			"fileCount": 7,
+			"peerCoreRange": "^1.6.0",
+			"releaseCount": 2,
 			"description": "Zero-dependency Model Context Protocol (MCP) server for schemd compilation, diagnostics, layout, and inspection."
 		}
 	]
