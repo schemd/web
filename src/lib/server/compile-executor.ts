@@ -42,12 +42,26 @@ export type InspectOutcome =
 	  }
 	| CompileFailure;
 export type InspectExecution = Execution<InspectOutcome>;
-type CoreOutcome = CompileOutcome | InspectOutcome;
+export interface CompanionJob {
+	readonly moduleUrl: string;
+	readonly action: 'layout' | 'to-json' | 'to-schemd' | 'circuitikz';
+	readonly source?: string;
+	readonly document?: unknown;
+	readonly fence?: import('@schemd/core').SchematicFence;
+	readonly spacing?: 'compact' | 'spacious';
+	readonly direction?: 'right' | 'down';
+}
+interface CompanionOutcome {
+	readonly ok: boolean;
+	readonly message?: string;
+	readonly [key: string]: unknown;
+}
+type CoreOutcome = CompileOutcome | InspectOutcome | CompanionOutcome;
 type WorkerExecution = Execution<CoreOutcome>;
 
 interface QueuedJob {
-	readonly operation: 'compile' | 'inspect';
-	readonly request: CompileRequest;
+	readonly operation: 'compile' | 'inspect' | 'companion';
+	readonly request: CompileRequest | CompanionJob;
 	readonly limits: SchematicLimitOptions;
 	readonly expiresAt: number;
 	readonly resolve: (execution: WorkerExecution) => void;
@@ -87,9 +101,32 @@ let api;
     parentPort.postMessage({ kind: 'bootstrap-failed' });
   }
 })();
-parentPort.on('message', ({ operation, request, limits }) => {
+parentPort.on('message', async ({ operation, request, limits }) => {
   try {
     const startedAt = performance.now();
+    if (operation === 'companion') {
+      const pkg = await import(request.moduleUrl);
+      const fence = {...request.fence,limits};
+      let outcome;
+      if (request.action === 'layout') {
+        const spacing = request.spacing === 'compact' ? {columnGap:50,rowGap:45} : request.spacing === 'spacious' ? {columnGap:120,rowGap:100} : {};
+        outcome = pkg.layoutSchematic(request.source,{fence,...spacing});
+        if(outcome.ok && request.direction==='down'){
+          const {patchSchematicSource}=await import(workerData.formatUrl);
+          const edits=outcome.placements.map(p=>({op:'move-component',id:p.id,x:p.y,y:p.x}));
+          const source=patchSchematicSource(outcome.source,edits);
+          const compiled=api.compileSchematic(source,fence);
+          outcome={...outcome,source,placements:outcome.placements.map(p=>({...p,x:p.y,y:p.x})),sheet:compiled.sheet};
+        }
+        // The public layout response must describe the final, possibly transposed
+        // drawing. Internal routing reports and the original netlist are stale.
+        if(outcome.ok)outcome={ok:true,source:outcome.source,placements:outcome.placements,sheet:outcome.sheet,fence:request.fence};
+      } else if (request.action === 'circuitikz') outcome = await pkg.convertCircuitikz(request.source);
+      else if (request.action === 'to-json') outcome = {ok:true, document:pkg.schemdToJson(request.source,fence)};
+      else outcome = pkg.jsonToSchemd(request.document);
+      parentPort.postMessage({kind:'complete',outcome});
+      return;
+    }
     const options = {
       bounds: request.autoBounds ? 'auto' : { width: request.width, height: request.height },
       ...(request.labels ? { labels: request.labels } : {}),
@@ -137,10 +174,15 @@ parentPort.on('message', ({ operation, request, limits }) => {
       }
     });
   } catch (failure) {
+    if(operation==='companion'){
+      parentPort.postMessage({kind:'complete',outcome:{ok:false,message:failure instanceof Error ? failure.message : 'Conversion failed.'}});
+      return;
+    }
     if (failure instanceof api.SchematicSyntaxError) {
       parentPort.postMessage({
         kind: 'complete',
-        outcome: { ok: false, message: failure.message, line: failure.line }
+        outcome: { ok: false, message: failure.message, line: failure.line,
+          ...(operation==='compile' ? {issues:(await import(workerData.diagnosticsUrl)).diagnoseSchematicStructured(request.source,{bounds:request.autoBounds?'auto':{width:request.width,height:request.height},title:request.title,labels:request.labels,limits})}: {}) }
       });
     } else {
       parentPort.postMessage({ kind: 'failed' });
@@ -176,9 +218,15 @@ export class CompileExecutor {
 		return this.#enqueue('inspect', request, limits) as Promise<InspectExecution>;
 	}
 
+	companion(
+		request: CompanionJob,
+		limits: SchematicLimitOptions
+	): Promise<Execution<CompanionOutcome>> {
+		return this.#enqueue('companion', request, limits) as Promise<Execution<CompanionOutcome>>;
+	}
 	#enqueue(
-		operation: 'compile' | 'inspect',
-		request: CompileRequest,
+		operation: 'compile' | 'inspect' | 'companion',
+		request: CompileRequest | CompanionJob,
 		limits: SchematicLimitOptions
 	): Promise<WorkerExecution> {
 		return new Promise((resolve) => {
@@ -221,7 +269,11 @@ export class CompileExecutor {
 	#spawn(): void {
 		const worker = new Worker(WORKER_SOURCE, {
 			eval: true,
-			workerData: { coreModuleUrl: this.#coreModuleUrl }
+			workerData: {
+				coreModuleUrl: this.#coreModuleUrl,
+				formatUrl: import.meta.resolve('@schemd/core/format'),
+				diagnosticsUrl: import.meta.resolve('@schemd/core/diagnostics')
+			}
 		});
 		/* An idle warm compiler must not keep tests, builds, or graceful server
 		 * shutdown alive. Active jobs retain their own deadline timer. */

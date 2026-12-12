@@ -1,3 +1,13 @@
+# The schematic workspace
+
+A dark teal navigation bar and lime current-page marker stay consistent across the light and dark themes. The home page pairs an editable example with its drawing. The primary action carries the displayed example to the playground. Motion starts from the plotter controls, so the circuit is immediately readable.
+
+The playground separates the parts library, editable source and drawing with resizable panes. The same compiler declarations supply the parts icons and insertions. A dotted background surrounds the sheet, while a solid surface shows the drawing at its actual aspect ratio. Zoom changes the view only. A dashed red rectangle identifies an invalid fixed sheet, and the author chooses a repair before the source or dimensions change.
+
+On narrow screens the editor comes first and the library starts collapsed. The command palette, terminal selectors, numeric size fields and export menu keep pointer gestures optional. See [the playground guide](README.md#playground) for the interactions.
+
+## Previous design notes
+
 # Design: The Plotter Sheet (v1.6)
 
 `schemd`'s site is a calibrated drafting sheet on a mechanical XY plotter bed. Fine 20 px and 100 px drafting hairlines ground the table; crisp architectural corners (`4px`/`6px`), corner registration crosshairs (`┌ 000 · ORIGIN` / `REV 1.6.1 ┐`), a full-width calibrated top edge ruler with live pointer coordinates, and a ruled draftsman's title block frame every surface. On `/changelog`, the release history adopts the same drafting discipline as a single ruled revision ledger with an orthogonal schematic-bus spine, byte-identity compatibility seals, interactive `From → To` upgrade range inspection, shared `TimeSeries` footprint/file plots, and SSR-compiled minor-line specimens alongside the live benchmark circuit.

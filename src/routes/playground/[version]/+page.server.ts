@@ -1,3 +1,4 @@
+import { getEcosystem } from '#lib/server/ecosystem.ts';
 import { localized, localeOf } from '#lib/i18n/index.ts';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -36,6 +37,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		 * truth when the visitor is *viewing* an older version.
 		 */
 		engineVersion: WEBSITE_CORE_VERSION,
+		capabilities: (await getEcosystem()).capabilities,
 		sample: _PLAYGROUND_SAMPLE,
 		kindGroups: serializableKindGroups(),
 		kindCount: COMPONENT_KINDS.length,

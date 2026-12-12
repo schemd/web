@@ -50,8 +50,26 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 - registry and documentation caches with finite keys, stale fallback, single-flight refresh, and
   abort deadlines
 
-The browser loads the compiler only on playground and review routes. Every other route keeps it out
-of the eager client graph.
+The playground, live editors, inspector and viewer use a lazy compiler worker. The core compiler stays out of the eager client graph.
+
+## Playground
+
+Opening an example from the docs preserves its fence title, bounds and label mode. Historical docs open the current playground. The toolbar identifies the installed compiler even on a link to an older release. A shared URL with source alone uses measured bounds. Explicit dimensions stay fixed until the author changes them.
+
+- Click a diagnostic or press Command/Control + . to reach repairs. If a fixed sheet is too small, the dashed box marks its original edges. Fit, expand or move the part, then use **Undo workspace edit** to restore the prior state.
+- Select **Connect pins** to drag a wire or choose its two endpoints. Shift-drag a positioned part to snap it relative to a neighbour. Select a rotatable part and press R to rotate it.
+- Use **Probe net** to trace a connection. **Drawing inspection** exposes routing, clearance, unconnected pins and label collisions.
+- **Compare and import** keeps up to eight snapshots in this page session. It previews changes and reports connectivity before applying a replacement. The repair packet copies source and diagnostics to the clipboard. No AI service receives it automatically.
+- The built-in CircuiTikZ reader accepts numeric coordinates, short wires, ground nodes and R, C, L, D and V paths. It uses shared endpoints to reconstruct connections and drafts new positions. Unsupported syntax stops conversion. No TeX is executed.
+- **Export** includes a read-only interactive viewer at `/viewer/<release>`, a printable drawing, SVG and PNG colour settings, and pasteable Markdown and publishing snippets. Shared links and embeds contain encoded source that anyone with the URL can read.
+
+## Companion packages
+
+`GET /api/ecosystem` reports published versions, installed versions and available updates. It starts from the bundled snapshot and refreshes from npm in the background on requests at most once every ten minutes. Set `SCHEMD_REGISTRY_OFFLINE=1` to use only the snapshot and local installations.
+
+The development server also recognizes built siblings at `../layout/dist/index.js`, `../json/dist/index.js` and `../circuitikz/dist/index.js`. Restart after building a new sibling. Production loads installed dependencies only. Auto-layout, JSON conversion and the optional full TeX converter send input to their corresponding same-origin endpoints. Live JSON requests run while that option is checked. A missing companion returns HTTP 501 with its availability.
+
+Run `bun scripts/sync-ecosystem.ts --check --json` for a read-only registry check and `bun test scripts/sync-ecosystem.test.ts` to verify adoption rules offline. The scheduled GitHub Actions workflow checks twice daily and proposes a reviewed dependency update for compatible stable releases of layout, JSON and CircuiTikZ. It tracks MCP and newly discovered packages without installing them. The repository must allow Actions to open pull requests. Merging and deploying a verified update enables the corresponding service.
 
 ## Verify it
 

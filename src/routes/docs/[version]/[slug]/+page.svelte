@@ -12,7 +12,7 @@
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
-	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import { playgroundHref } from '#lib/state-uri.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { ui, setDocsNavCollapsed } from '#lib/ui.svelte.ts';
 	import 'katex/dist/katex.min.css';
@@ -114,12 +114,22 @@
 		if (!browser || !railEditing || !activeExample) return;
 		const exampleId = activeExample.id;
 		const source = railSource;
-		const title = activeExample.title;
+		const title = activeExample.fenceTitle;
+		const labels = activeExample.labels;
+		const bounds = activeExample.bounds;
 		const generation = ++railGeneration;
 		const controller = new AbortController();
 		const timer = setTimeout(async () => {
 			const outcome = await compileInBrowser(
-				{ source, width: 840, height: 520, autoBounds: true, title, mode: 'embedded-css' },
+				{
+					source,
+					width: bounds && bounds !== 'auto' ? bounds.width : 840,
+					height: bounds && bounds !== 'auto' ? bounds.height : 520,
+					autoBounds: !bounds || bounds === 'auto',
+					...(labels ? { labels } : {}),
+					title,
+					mode: 'embedded-css'
+				},
 				controller.signal
 			);
 			if (generation !== railGeneration || controller.signal.aborted) return;
@@ -260,6 +270,17 @@
 	type="article"
 	{jsonLd}
 />
+{#if data.version !== data.latestDocLine}
+	<p class="page historical-notice" role="note">
+		{t('You are reading documentation for version {0}. The latest line is {1}.', [
+			data.version,
+			data.latestDocLine
+		])}
+		<a href={href(`/docs/${data.latestDocLine}/${data.latestDocSlug}`)}>
+			{t('Switch to {0}', [data.latestDocLine])}
+		</a>
+	</p>
+{/if}
 {#if locale() === 'es' && data.contentLocale === 'en'}
 	<p class="page historical-notice">
 		{t('This documentation is available in English. Spanish documentation starts at version 1.2.')}
@@ -459,7 +480,12 @@
 					<a
 						class="btn rail-open"
 						href={href(
-							`/playground/${data.version}?code=${encodeWorkspaceState(railEditing ? railSource : activeExample.source)}`
+							playgroundHref(data.latest, {
+								source: railEditing ? railSource : activeExample.source,
+								bounds: activeExample.bounds,
+								title: activeExample.fenceTitle,
+								labels: activeExample.labels
+							})
 						)}
 					>
 						{t('Open in playground')}

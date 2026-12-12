@@ -225,8 +225,10 @@ test('RC stopband sweep dims and fragments the compiler output trace', async ({ 
 	const frequency = page.getByRole('slider', {
 		name: 'Stimulus frequency, 10 hertz to 100 kilohertz'
 	});
-	await frequency.fill('5');
 	const output = page.locator('[data-wire-source="VOUT.node"]').first();
+	// The slider is server-rendered. Wait for the first live trace before sending input.
+	await expect(output).toHaveClass(/rc-output-trace/);
+	await frequency.fill('5');
 	await expect(output).toHaveClass(/is-attenuated/);
 	await expect(page.locator('[data-testid="analog-simulation-workbench"]')).toContainText(
 		'stopband attenuation'

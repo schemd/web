@@ -9,6 +9,8 @@
  *
  *   bun scripts/check-doc-fences.ts [0.4 …]
  */
+import { playgroundHref, decodeWorkspaceState, workspaceLabelMode } from '../src/lib/state-uri.ts';
+import { normalizeCompileRequest, HOST_COMPILER_LIMITS } from '../src/lib/compile-contract.ts';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
@@ -79,6 +81,36 @@ function compileFences(markdown: string, where: string, line: string, locale: 'e
 
 		try {
 			const result = compileSchematic(body!, fence);
+			// Exercise the same URL codec and host limits as a docs-to-playground handoff.
+			const source = body!.trim();
+			const query = new URL(playgroundHref('latest', { source, ...fence }), 'https://schemd.test')
+				.searchParams;
+			const autoBounds = query.get('w') === 'auto';
+			const request = normalizeCompileRequest({
+				source: decodeWorkspaceState(query.get('code')!),
+				title: query.get('t'),
+				mode: 'full',
+				labels: workspaceLabelMode(query.get('l')),
+				autoBounds,
+				width: autoBounds ? 760 : Number(query.get('w')),
+				height: autoBounds ? 440 : Number(query.get('h'))
+			});
+			if (
+				!request ||
+				request.source !== source ||
+				request.title !== fence.title ||
+				(request.labels ?? 'both') !== (fence.labels ?? 'both')
+			)
+				throw Error('Playground link changed the source, title or labels.');
+			const reopened = compileSchematic(request.source, {
+				bounds: autoBounds ? 'auto' : { width: request.width, height: request.height },
+				title: request.title,
+				labels: request.labels,
+				mode: request.mode,
+				limits: HOST_COMPILER_LIMITS
+			});
+			if (JSON.stringify(reopened.sheet) !== JSON.stringify(result.sheet))
+				throw Error('Playground link changed sheet geometry.');
 			if (result.metrics.components === 0) {
 				failures.push(`${where} · ${fence.title}: fence declares no components`);
 			}
@@ -192,7 +224,7 @@ if (failures.length > 0) {
 	process.exit(1);
 }
 console.info(
-	`All ${counts.en + counts.es} documentation schematic fences compile (English: ${counts.en}; Spanish: ${counts.es}) across ${lines.join(', ')}. No English example is shared between lines.`
+	`All ${counts.en + counts.es} documentation schematic fences compile and reopen with matching sheets (English: ${counts.en}; Spanish: ${counts.es}) across ${lines.join(', ')}. No English example is shared between lines.`
 );
 console.info(
 	`Spanish parity: ${translatedPages} pages, ${preservedFences} byte-identical code fences, matching file sets, metadata IDs/order and section IDs.`

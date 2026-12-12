@@ -58,22 +58,70 @@ export function decodeWorkspaceState(token: string): string | undefined {
 export const WORKSPACE_OUTPUT_MODES = ['default', 'embedded-css', 'full'] as const;
 export type WorkspaceOutputMode = (typeof WORKSPACE_OUTPUT_MODES)[number];
 
+export const WORKSPACE_LABEL_MODES = ['both', 'value', 'id', 'none'] as const;
+export type WorkspaceLabelMode = (typeof WORKSPACE_LABEL_MODES)[number];
+
 export interface WorkspaceQueryState {
 	readonly source: string;
 	readonly width: number;
 	readonly height: number;
+	readonly autoBounds?: boolean;
+	readonly labels?: WorkspaceLabelMode;
 	readonly title: string;
 	readonly mode: WorkspaceOutputMode;
 }
 
+export const WORKSPACE_QUERY_KEYS = ['code', 'w', 'h', 't', 'm', 'l'] as const;
+
 /** Write the complete reproducible workspace state into an existing URL. */
 export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
 	url.searchParams.set('code', encodeWorkspaceState(state.source));
-	url.searchParams.set('w', String(Math.round(state.width)));
-	url.searchParams.set('h', String(Math.round(state.height)));
+	if (state.autoBounds) {
+		url.searchParams.set('w', 'auto');
+		url.searchParams.delete('h');
+	} else {
+		url.searchParams.set('w', String(Math.round(state.width)));
+		url.searchParams.set('h', String(Math.round(state.height)));
+	}
 	url.searchParams.set('t', state.title);
 	url.searchParams.set('m', state.mode);
+	if (state.labels && state.labels !== 'both') {
+		url.searchParams.set('l', state.labels);
+	} else {
+		url.searchParams.delete('l');
+	}
 	return url;
+}
+
+/** Build a relative `/playground/<version>?...` href preserving bounds, auto, title, and labels. */
+export function playgroundHref(
+	version: string,
+	options: {
+		readonly source: string;
+		readonly bounds?: 'auto' | { readonly width: number; readonly height: number };
+		readonly title?: string;
+		readonly labels?: WorkspaceLabelMode;
+		readonly mode?: WorkspaceOutputMode;
+	}
+): string {
+	const params = new URLSearchParams();
+	params.set('code', encodeWorkspaceState(options.source));
+	if (options.bounds === undefined || options.bounds === 'auto') {
+		params.set('w', 'auto');
+	} else {
+		params.set('w', String(Math.round(options.bounds.width)));
+		params.set('h', String(Math.round(options.bounds.height)));
+	}
+	if (options.title && options.title.trim() !== '') {
+		params.set('t', options.title.trim());
+	}
+	if (options.labels && options.labels !== 'both') {
+		params.set('l', options.labels);
+	}
+	if (options.mode) {
+		params.set('m', options.mode);
+	}
+	return `/playground/${version}?${params.toString()}`;
 }
 
 /**
@@ -82,7 +130,7 @@ export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
  */
 export function shareableWorkspaceUrl(url: URL, state: WorkspaceQueryState): URL | undefined {
 	const candidate = new URL(url);
-	for (const key of ['code', 'w', 'h', 't', 'm']) candidate.searchParams.delete(key);
+	for (const key of WORKSPACE_QUERY_KEYS) candidate.searchParams.delete(key);
 	/*
 	 * UTF-8 is never shorter than the source's UTF-16 code-unit count, and an
 	 * unpadded base64url token needs ceil(4n/3) characters. Reject an
@@ -106,4 +154,12 @@ export function workspaceOutputMode(
 	fallback: WorkspaceOutputMode = 'full'
 ): WorkspaceOutputMode {
 	return WORKSPACE_OUTPUT_MODES.find((mode) => mode === raw) ?? fallback;
+}
+
+/** Narrow a query-string label visibility mode without trusting arbitrary URL input. */
+export function workspaceLabelMode(
+	raw: string | null | undefined,
+	fallback: WorkspaceLabelMode = 'both'
+): WorkspaceLabelMode {
+	return WORKSPACE_LABEL_MODES.find((mode) => mode === raw) ?? fallback;
 }

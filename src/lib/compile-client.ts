@@ -17,6 +17,7 @@
  * byte-identical to the same diagram compiled on the server — shared links and
  * embeds must not drift.
  */
+import type { SchematicSourceEdit } from '@schemd/core/format';
 import type { SchematicDiagnostic, SchematicNetlist } from '@schemd/core';
 import {
 	MALFORMED_COMPILE_REQUEST,
@@ -112,9 +113,10 @@ function loadWorker(): Worker | undefined {
 }
 
 function runWorker<T>(
-	kind: 'compile' | 'inspect',
+	kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch',
 	request: CompileRequest,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	edit?: SchematicSourceEdit
 ): Promise<T | undefined> {
 	if (signal?.aborted) return Promise.resolve(undefined);
 	const worker = loadWorker();
@@ -138,7 +140,7 @@ function runWorker<T>(
 		});
 		if (signal && abort) signal.addEventListener('abort', abort, { once: true });
 		try {
-			worker.postMessage({ id, kind, request });
+			worker.postMessage({ id, kind, request, edit });
 		} catch {
 			resetWorker(true);
 		}
@@ -181,4 +183,17 @@ export async function compileInBrowser(
 	const normalized = normalizeCompileRequest(request);
 	if (!normalized) return MALFORMED_COMPILE_REQUEST;
 	return runWorker<CompileOutcome>('compile', normalized, signal);
+}
+
+export function formatInBrowser(
+	action: 'canonical' | 'materialize' | 'patch',
+	request: CompileRequest,
+	edit?: SchematicSourceEdit
+) {
+	return runWorker<import('./compile-contract').FormatResult | CompileFailure>(
+		action,
+		request,
+		undefined,
+		edit
+	);
 }

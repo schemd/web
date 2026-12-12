@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import { localeOf } from '#lib/i18n/index.ts';
 import { docManifest, loadDoc, SPANISH_DOC_VERSIONS } from '#lib/server/docs.ts';
 import { getRegistry } from '#lib/server/registry.ts';
-import { resolveDocVersion } from '#lib/server/versions.ts';
+import { LATEST_DOCUMENTED_VERSION, resolveDocVersion } from '#lib/server/versions.ts';
 
 export const load: PageServerLoad = async ({ params, url }) => {
 	const locale = localeOf(url.pathname);
@@ -19,8 +19,14 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const meta = manifest.find((page) => page.slug === params.slug);
 	const doc = loadDoc(version, params.slug, locale);
 	if (!meta || !doc) error(404, `No documentation page named ${params.slug}.`);
+	const latestManifest = docManifest(LATEST_DOCUMENTED_VERSION, locale);
+	const latestDocSlug = latestManifest.some((page) => page.slug === params.slug)
+		? params.slug
+		: (latestManifest[0]?.slug ?? 'overview');
 	return {
 		version,
+		latestDocLine: LATEST_DOCUMENTED_VERSION,
+		latestDocSlug,
 		contentLocale: locale === 'es' && SPANISH_DOC_VERSIONS.includes(version) ? 'es' : 'en',
 		latest: registry.latest,
 		meta,

@@ -57,7 +57,11 @@
 
 	const nav = $derived([
 		{ href: `/docs/${version}/overview`, label: 'Docs', match: '/docs' },
-		{ href: `/playground/${version}`, label: 'Playground', match: '/playground' },
+		{
+			href: `/playground/${pathname.startsWith('/docs/') ? data.latest : version}`,
+			label: 'Playground',
+			match: '/playground'
+		},
 		{ href: '/components', label: 'Components', match: '/components' },
 		{ href: '/templates', label: 'Templates', match: '/templates' },
 		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' },
@@ -74,111 +78,143 @@
 
 <svelte:window onpointermove={trackSheetPointer} />
 
-<a class="skip-link" href="#main">{t('Skip to content')}</a>
+{#if pathname.startsWith('/viewer/')}
+	{@render children()}
+{:else}
+	<a class="skip-link" href="#main">{t('Skip to content')}</a>
 
-<header class="ruler-bar">
-	<div class="ruler-inner">
-		<a class="wordmark" href={href('/')} aria-label={t('schemd home')}>
-			<span class="reg-glyph" aria-hidden="true">⌖</span><Mark size={24} />{t('schemd')}
-		</a>
-		<span class="coord-chip tabular" aria-hidden="true">
-			({String(cursorX).padStart(3, '0')}, {String(cursorY).padStart(3, '0')})
-		</span>
-		<nav class="nav-links" aria-label={t('Primary')}>
-			{#each nav as item (item.href)}
-				<a
-					href={href(item.href)}
-					aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
-				>
-					{t(item.label)}
-				</a>
-			{/each}
-		</nav>
-
-		<div class="nav-tools">
-			<button
-				type="button"
-				class="tool search"
-				disabled={!clientReady}
-				onclick={() => (ui.paletteOpen = true)}
-				aria-keyshortcuts="Meta+K Control+K"
-			>
-				<!-- Named by what it shows, so a voice command of "search" finds it. -->
-				<span>{t('Search')}</span>
-				<kbd>{t('⌘K')}</kbd>
-				<span class="visually-hidden">{t(', opens the command palette')}</span>
-			</button>
-			<button
-				type="button"
-				class="tool"
-				onclick={cycleBlueprint}
-				aria-label={t('Print mode: {0}. Activate to switch.', [t(BLUEPRINT_LABELS[ui.blueprint])])}
-			>
-				<span class="mode-swatch" data-mode={ui.blueprint} aria-hidden="true"></span>
-				<span class="tool-text">{t(BLUEPRINT_SHORT[ui.blueprint])}</span>
-			</button>
-			<button
-				type="button"
-				class="tool"
-				role="switch"
-				aria-checked={ui.audio}
-				onclick={() => {
-					setAudio(!ui.audio);
-					if (!ui.audio) return;
-					playTick(660);
-				}}
-				aria-label={t('Sound')}
-			>
-				<span>{ui.audio ? t('Sound on') : t('Sound off')}</span>
-			</button>
-			<LanguageSelect />
-			<VersionSelect
-				versions={data.versions}
-				latest={data.latest}
-				docLines={data.docLines}
-				docSlugs={data.docSlugs}
-			/>
-			<a
-				class="tool external"
-				href="https://github.com/schemd/core"
-				rel="noopener"
-				target="_blank"
-				aria-label={t('schemd on GitHub (opens in a new tab)')}
-			>
-				{t('GitHub')}
+	<header class="ruler-bar">
+		<div class="ruler-inner">
+			<a class="wordmark" href={href('/')} aria-label={t('schemd home')}>
+				<Mark size={32} />{t('schemd')}
 			</a>
-		</div>
-	</div>
-</header>
+			<span class="coord-chip tabular" aria-hidden="true">
+				({String(cursorX).padStart(3, '0')}, {String(cursorY).padStart(3, '0')})
+			</span>
+			<nav class="nav-links" aria-label={t('Primary')}>
+				{#each nav as item (item.href)}
+					<a
+						href={href(item.href)}
+						aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
+					>
+						{t(item.label)}
+					</a>
+				{/each}
+			</nav>
 
-<main id="main" class:has-footer={showFooter} class:on-table={!onSheet}>
-	{#if onSheet}
-		<!-- The page is a calibrated plotter sheet with corner registration marks. -->
-		<div class="sheet-stack">
-			<div class="vellum page-sheet">
-				<div class="sheet-reg" aria-hidden="true">
-					<span>┌ 000 · ORIGIN</span>
-					<span class="tabular">REV {data.latest} ┐</span>
-				</div>
-				{@render children()}
+			<div class="nav-tools">
+				<button
+					type="button"
+					class="tool search"
+					disabled={!clientReady}
+					onclick={() => (ui.paletteOpen = true)}
+					aria-keyshortcuts="Meta+K Control+K"
+				>
+					<!-- Named by what it shows, so a voice command of "search" finds it. -->
+					<svg
+						aria-hidden="true"
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						stroke-width="2"
+						fill="none"
+					>
+						<circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+					</svg><span>{t('Search')}</span>
+					<kbd>{t('⌘K')}</kbd>
+					<span class="visually-hidden">{t(', opens the command palette')}</span>
+				</button>
+				<button
+					type="button"
+					class="tool"
+					onclick={cycleBlueprint}
+					aria-label={t('Print mode: {0}. Activate to switch.', [
+						t(BLUEPRINT_LABELS[ui.blueprint])
+					])}
+				>
+					<span class="mode-swatch" data-mode={ui.blueprint} aria-hidden="true"></span>
+					<span class="tool-text">{t(BLUEPRINT_SHORT[ui.blueprint])}</span>
+				</button>
+				<button
+					type="button"
+					class="tool"
+					role="switch"
+					aria-checked={ui.audio}
+					onclick={() => {
+						setAudio(!ui.audio);
+						if (!ui.audio) return;
+						playTick(660);
+					}}
+					aria-label={t('Sound')}
+					title={ui.audio ? t('Sound on') : t('Sound off')}
+				>
+					<span class="visually-hidden">{ui.audio ? t('Sound on') : t('Sound off')}</span>
+					<svg
+						aria-hidden="true"
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+						stroke-linecap="round"
+					>
+						<path d="M11 4 5 9H2v6h3l6 5Z" /><path
+							d={ui.audio ? 'M15 8q3 4 0 8M18 5q6 7 0 14' : 'M16 9l6 6m0-6-6 6'}
+						/>
+					</svg>
+				</button>
+				<LanguageSelect />
+				<VersionSelect
+					versions={data.versions}
+					latest={data.latest}
+					docLines={data.docLines}
+					docSlugs={data.docSlugs}
+				/>
+				<a
+					class="tool external"
+					href="https://github.com/schemd/core"
+					rel="noopener"
+					target="_blank"
+					aria-label={t('schemd on GitHub (opens in a new tab)')}
+				>
+					{t('GitHub')}
+				</a>
 			</div>
 		</div>
-	{:else}
-		{@render children()}
+	</header>
+
+	<main id="main" class:has-footer={showFooter} class:on-table={!onSheet}>
+		{#if onSheet}
+			<!-- The page is a calibrated plotter sheet with corner registration marks. -->
+			<div class="sheet-stack">
+				<div class="vellum page-sheet">
+					<div class="sheet-reg" class:home={pathname === '/'} aria-hidden="true">
+						<span>┌ 000 · ORIGIN</span>
+						<span class="tabular">REV {data.latest} ┐</span>
+					</div>
+					{@render children()}
+				</div>
+			</div>
+		{:else}
+			{@render children()}
+		{/if}
+	</main>
+
+	{#if showFooter}
+		<Footer
+			latest={data.latest}
+			docLine={data.docLines[0] ?? data.latest}
+			registryLive={data.registryLive}
+			releases={data.versions.length}
+		/>
 	{/if}
-</main>
 
-{#if showFooter}
-	<Footer
-		latest={data.latest}
-		docLine={data.docLines[0] ?? data.latest}
-		registryLive={data.registryLive}
-		releases={data.versions.length}
-	/>
+	<CommandPalette entries={data.paletteEntries} />
+	<Telemetry />
 {/if}
-
-<CommandPalette entries={data.paletteEntries} />
-<Telemetry />
 
 <style>
 	.skip-link {
@@ -196,47 +232,38 @@
 		}
 	}
 
-	/* Calibrated top edge ruler: full-width drafting bar with subtle tick marks. */
+	/* A single high contrast navigation strip across both themes. */
 	.ruler-bar {
+		--bg: #19373c;
+		--vellum: #19373c;
+		--ink: #f3fffc;
+		--ink-mute: #d2e2e1;
+		--ink-faint: #b9cdcc;
+		--wash: #294950;
+		--line: #38555b;
+		--line-strong: #80a5a7;
+		--accent: #b3f577;
+		--mark: #c1f279;
+		--mark-ink: #102b2d;
+		color-scheme: dark;
 		position: sticky;
 		inset-block-start: 0;
 		z-index: 50;
-		border-block-end: 1px solid var(--line-strong);
-		background: color-mix(in srgb, var(--vellum) 94%, transparent);
-		-webkit-backdrop-filter: blur(8px);
-		backdrop-filter: blur(8px);
-
-		&::after {
-			content: '';
-			position: absolute;
-			inset-block-end: 0;
-			inset-inline: 0;
-			block-size: 4px;
-			pointer-events: none;
-			background-image: repeating-linear-gradient(
-				to right,
-				color-mix(in srgb, var(--line-strong) 55%, transparent) 0 1px,
-				transparent 1px 20px
-			);
-		}
+		background: #102b30;
 	}
-
 	.ruler-inner {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		inline-size: min(100% - 2 * var(--space-4), var(--sheet-max));
-		min-block-size: 54px;
-		margin-inline: auto;
+		gap: 1rem;
+		inline-size: min(100% - 2rem, 1480px);
+		min-block-size: var(--header-h);
+		margin: auto;
 	}
-
-	.reg-glyph {
-		font-family: var(--font-mono);
-		color: var(--accent);
-		font-size: 1rem;
-		line-height: 1;
+	.wordmark :global(.mark) {
+		--bg: var(--mark);
+		--ink: var(--mark-ink);
+		--mark: #c1f279;
 	}
-
 	.coord-chip {
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
@@ -277,13 +304,13 @@
 	.nav-links {
 		display: flex;
 		align-items: center;
-		gap: 0;
+		gap: 0.12rem;
 		min-inline-size: 0;
 		overflow-x: auto;
 		scrollbar-width: none;
 
 		& a {
-			padding: 0.25rem 0.45rem;
+			padding: 0.36rem 0.6rem;
 			border-radius: var(--radius-sm);
 			font-size: 0.875rem;
 			font-weight: 500;
@@ -373,7 +400,7 @@
 		}
 	}
 
-	@media (max-width: 1180px) {
+	@media (max-width: 1390px) {
 		.nav-tools kbd,
 		.coord-chip {
 			display: none;
@@ -382,7 +409,7 @@
 
 	/* On a phone the ruler holds two rows: the links, then the tools, each
 	   scrolling sideways so nothing is ever cut short. */
-	@media (max-width: 860px) {
+	@media (max-width: 1020px) {
 		.ruler-inner {
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr);
@@ -414,6 +441,36 @@
 
 		.tool {
 			min-block-size: 40px;
+		}
+	}
+
+	.sheet-reg.home {
+		display: none;
+	}
+	.ruler-bar .nav-tools :global(select) {
+		background-color: var(--bg);
+		color: var(--ink);
+		border-color: var(--line);
+	}
+	@media (max-width: 1020px) {
+		.nav-tools {
+			gap: 2px;
+			padding-inline-end: 0;
+			mask-image: none;
+		}
+		.nav-tools .tool {
+			padding-inline: 6px;
+			gap: 4px;
+		}
+		.nav-tools .search span:first-of-type {
+			position: absolute;
+			clip-path: inset(50%);
+		}
+		.nav-tools :global(select) {
+			max-inline-size: 114px;
+		}
+		.nav-links {
+			padding-inline-end: 1.5rem;
 		}
 	}
 </style>

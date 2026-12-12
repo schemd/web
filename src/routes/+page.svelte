@@ -10,7 +10,7 @@
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
-	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import { playgroundHref } from '#lib/state-uri.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
 	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
 
@@ -171,8 +171,6 @@ VS.negative -> GS.in #slate [ortho]`;
 	/* The pen plot marks the line it is drawing. It is kept apart from the
 	   reader's own focus, so a plot never clears a net the reader traced. */
 	let plotLine = $state<number | undefined>(undefined);
-	/* The plot runs once per visit, not each time the drawing view remounts. */
-	let heroPlotted = $state(false);
 
 	const focusLines = $derived(
 		focusLine !== undefined
@@ -296,12 +294,31 @@ VS.negative -> GS.in #slate [ortho]`;
 		<!-- Left Drafting Margin: Statement + Bare Hairline Source Listing -->
 		<div class="margin-col">
 			<header class="margin-head">
+				<a class="release" href={href('/changelog')}><span></span> @schemd/core · v{data.latest}</a>
 				<h1>{t('Schematics from plain text')}</h1>
 				<p class="lede">
 					{t(
 						'Write one part or one wire per line. schemd places the parts, routes the wires and draws the SVG.'
 					)}
 				</p>
+				<div class="tb-actions">
+					<a
+						class="btn btn-solid"
+						href={href(
+							playgroundHref(
+								data.latest,
+								view === 'live'
+									? { source: liveSource, title: liveTitle }
+									: { source: data.hero.source, title: data.hero.title, bounds: data.hero.sheet }
+							)
+						)}
+					>
+						{t('Open the playground')} <span aria-hidden="true">↗</span>
+					</a>
+					<a class="btn" href={href(`/docs/${data.latest}/overview`)}>
+						{t('Read the documentation')}
+					</a>
+				</div>
 			</header>
 
 			{#if view === 'live'}
@@ -320,7 +337,13 @@ VS.negative -> GS.in #slate [ortho]`;
 						</div>
 						<a
 							class="live-open"
-							href={href(`/playground/${data.latest}?code=${encodeWorkspaceState(liveSource)}`)}
+							href={href(
+								playgroundHref(data.latest, {
+									source: liveSource,
+									bounds: 'auto',
+									title: liveTitle
+								})
+							)}
 						>
 							{t('Open in playground')}
 						</a>
@@ -427,7 +450,7 @@ VS.negative -> GS.in #slate [ortho]`;
 					bind:exploded
 					grid={showGrid}
 					heroHost={true}
-					autoPlot={!heroPlotted}
+					autoPlot={false}
 					svg={data.hero.svg}
 					sheetWidth={data.hero.sheet.width}
 					sheetHeight={data.hero.sheet.height}
@@ -445,7 +468,6 @@ VS.negative -> GS.in #slate [ortho]`;
 					}}
 					onplotline={(line) => {
 						plotLine = line;
-						if (line !== undefined) heroPlotted = true;
 					}}
 				/>
 				{#if showNets}
@@ -608,14 +630,6 @@ VS.negative -> GS.in #slate [ortho]`;
 							{copied ? t('Copied') : t('Copy')}
 						</button>
 					</div>
-				</div>
-				<div class="tb-actions">
-					<a class="btn btn-solid" href={href(`/playground/${data.latest}`)}>
-						{t('Open the playground')}
-					</a>
-					<a class="btn" href={href(`/docs/${data.latest}/overview`)}>
-						{t('Read the documentation')}
-					</a>
 				</div>
 			</div>
 			<div class="tb-foot tabular">
@@ -1279,6 +1293,115 @@ VS.negative -> GS.in #slate [ortho]`;
 		.triple,
 		.pair {
 			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.release {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font: 600 0.79rem var(--font-mono);
+		color: var(--accent);
+		margin-bottom: 1rem;
+	}
+	.release span {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+	}
+	.margin-head h1 {
+		font-size: clamp(2.55rem, 4.3vw, 3.95rem);
+		letter-spacing: -0.048em;
+		line-height: 1;
+	}
+	.margin-head .lede {
+		font-size: 1.12rem;
+		margin-top: 1rem;
+	}
+	.margin-head .tb-actions {
+		margin: 1.25rem 0 0.5rem;
+		gap: 0.6rem;
+	}
+	.margin-head .btn {
+		font-size: 0.94rem;
+		min-height: 44px;
+		padding-inline: 0.9rem;
+	}
+	.source-plate {
+		background: var(--bg-inset);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+	.source-head {
+		padding: 0.25rem 0.85rem 0.7rem;
+		border-bottom: 1px solid var(--line);
+		flex-wrap: wrap;
+	}
+	.source-list {
+		max-block-size: 208px;
+		padding: 0.5rem;
+	}
+	.bed-col {
+		container-type: inline-size;
+		border: 1px solid var(--line);
+		background: var(--bg-inset);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+		gap: 0;
+	}
+	.instrument-bar {
+		padding: 0.7rem;
+		gap: 0.5rem;
+	}
+	/* Keep the controls on their own row when swapping from a wider fallback
+	   font could otherwise move the entire drawing. */
+	@container (max-width: 47rem) {
+		.instrument-bar {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.views button,
+		.motion-controls button {
+			flex: 1 0 auto;
+		}
+	}
+	.bed-col :global(.plotter-bed:not(.show-grid)) {
+		border-radius: 0;
+		background: var(--canvas-dots), var(--bg);
+		border: solid var(--line);
+		border-width: 1px 0;
+		--schematic-surface: transparent;
+	}
+	.bed-col > p,
+	.bed-col > .net-strip {
+		padding: 0.55rem 1rem;
+	}
+	.views button[aria-selected='true'] {
+		background: var(--accent);
+		color: var(--accent-ink);
+		border-color: var(--accent);
+	}
+	.stage-pill {
+		border: none;
+	}
+	@media (max-width: 780px) {
+		.margin-col {
+			display: contents;
+		}
+		.margin-head {
+			order: -2;
+		}
+		.bed-col {
+			order: -1;
+		}
+		.plotter-hero {
+			gap: 1rem;
+		}
+		.source-list {
+			max-block-size: 180px;
 		}
 	}
 </style>

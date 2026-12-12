@@ -14,13 +14,15 @@ import {
 	normalizeCompileRequest,
 	type CompileFailure,
 	type CompileOutcome,
+	type FormatResult,
 	type CompileRequest
 } from '#lib/compile-contract.ts';
 import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
 	readonly id: number;
-	readonly kind: 'compile' | 'inspect';
+	readonly kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch';
+	readonly edit?: import('@schemd/core/format').SchematicSourceEdit;
 	readonly request: CompileRequest;
 }
 
@@ -35,7 +37,7 @@ type InspectionOutcome =
 
 interface WorkerResponse {
 	readonly id: number;
-	readonly result: CompileOutcome | InspectionOutcome | undefined;
+	readonly result: CompileOutcome | InspectionOutcome | FormatResult | undefined;
 }
 
 const corePromise = import('@schemd/core').catch(() => undefined);
@@ -74,6 +76,12 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 			return { id: message.id, result: { ok: true, svg, netlist, diagnostics } };
 		}
 
+		const { analyzeDrawing, formatDrawing } = await import('./playground-analysis');
+		if (message.kind === 'patch' || message.kind === 'canonical' || message.kind === 'materialize')
+			return {
+				id: message.id,
+				result: formatDrawing(normalized, options, message.kind, message.edit)
+			};
 		const startedAt = performance.now();
 		const compiled = core.compileSchematic(normalized.source, {
 			...options,
@@ -83,18 +91,18 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 		/* Timed before the evidence pass, which reads geometry back for the
 		   plates and is not part of what a reader's compile costs. */
 		const ms = Math.round((performance.now() - startedAt) * 100) / 100;
+		const analysis = analyzeDrawing(compiled, options);
 		return {
 			id: message.id,
 			result: {
 				ok: true,
+				analysis,
 				svg: compiled.svg,
 				metrics: { ...compiled.metrics },
 				sheet: { ...compiled.sheet },
 				sourceMap: compiled.sourceMap,
 				placements: compiled.placements,
-				ports: Object.fromEntries(
-					core.buildNetlist(compiled.document).nodes.map((node) => [node.id, node.ports])
-				),
+				ports: Object.fromEntries(analysis.netlist.nodes.map((node) => [node.id, node.ports])),
 				evidence: plotterEvidence(core, compiled, options),
 				ms
 			}
@@ -103,7 +111,12 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 		if (failure instanceof core.SchematicSyntaxError) {
 			return {
 				id: message.id,
-				result: { ok: false, message: failure.message, line: failure.line }
+				result: {
+					ok: false,
+					message: failure.message,
+					line: failure.line,
+					analysis: (await import('./playground-analysis')).explainFailure(normalized, options)
+				}
 			};
 		}
 		return {
@@ -125,7 +138,11 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 	if (
 		!isRecord(value) ||
 		typeof value['id'] !== 'number' ||
-		(value['kind'] !== 'compile' && value['kind'] !== 'inspect') ||
+		(value['kind'] !== 'compile' &&
+			value['kind'] !== 'inspect' &&
+			value['kind'] !== 'patch' &&
+			value['kind'] !== 'canonical' &&
+			value['kind'] !== 'materialize') ||
 		!isRecord(value['request'])
 	) {
 		return;
@@ -133,7 +150,10 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 	const message: WorkerRequest = {
 		id: value['id'],
 		kind: value['kind'],
+		edit: value.edit as WorkerRequest['edit'],
 		request: value['request'] as unknown as CompileRequest
 	};
-	void execute(message).then((response) => globalThis.postMessage(response));
+	void execute(message)
+		.then((response) => globalThis.postMessage(response))
+		.catch(() => globalThis.postMessage({ id: message.id, result: undefined }));
 };

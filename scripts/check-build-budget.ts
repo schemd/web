@@ -86,7 +86,9 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
  * O(E log E) routing/join indexes, on top of the Explode evidence boundary added
  * in #41. Stays in the lazy worker, off every document's path.
  */
-const MAX_COMPILER_JS_GZIP = 54 * 1024;
+// The worker now includes structured diagnostics, design-rule inspection and source formatting.
+// Measured 62.95 KiB gzip with these compiler subpaths.
+const MAX_COMPILER_JS_GZIP = 64 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -197,7 +199,9 @@ const MAX_COMPILER_JS_GZIP = 54 * 1024;
  * `POST /api/format`), measured 247.98 KiB (+5.1 KiB gzip total). All three new
  * `@schemd/core/{grammar,diagnostics,format}` subpaths stay strictly server-side
  * and the lazy compiler worker remains unchanged at 53.08 KiB gzip. */
-const MAX_DOCUMENT_JS_GZIP = 250 * 1024;
+// The comparison editor, local TeX reader, canvas controls and read-only viewer
+// bring the measured total across all document chunks to about 266 KiB.
+const MAX_DOCUMENT_JS_GZIP = 268 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -303,7 +307,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
  * Playground format/materialize calls, measured 1,479.08 KiB; `llms.txt`,
  * `llms-full.txt`, `SKILL.md` and `@schemd/core/{grammar,diagnostics,format}`
  * stay strictly on the server (+0.0 KiB client output). */
-const MAX_CLIENT_OUTPUT = 1_484 * 1024;
+// Additional editor controls, worker analyses, translations and the embeddable viewer.
+// Measured 1,572 KiB including the Vite manifest and all lazy route styles.
+const MAX_CLIENT_OUTPUT = 1_580 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

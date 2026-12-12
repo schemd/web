@@ -269,3 +269,13 @@ export function diffNetlists(before: SchematicNetlist, after: SchematicNetlist):
 
 	return { changes, counts, identical: changes.length === 0 };
 }
+
+/** Compare routed geometry only for wires present in both compiled drawings. */
+export function changedWirePaths(
+	before: Readonly<Record<string, string>>,
+	after: Readonly<Record<string, string>>
+): string[] {
+	return Object.keys(before)
+		.filter((key) => Object.hasOwn(after, key) && before[key] !== after[key])
+		.sort();
+}
