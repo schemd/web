@@ -1,3 +1,4 @@
+import { discoverPorts } from './sync-ports';
 import { expect, test } from 'bun:test';
 import { buildEcosystemSnapshot, planAdoptions, type SnapshotPackage } from './sync-ecosystem';
 
@@ -48,9 +49,10 @@ test('registry discovery cannot authorize an unrecognized package or a prereleas
 	).toEqual([]);
 });
 
-import { discoverPorts } from './sync-ports';
 test('compiler discovery requires organization opt-in, an exact stable tag and registry evidence', async () => {
 	const digest = 'a'.repeat(64);
+	const crate = 'https://crates.io/api/v1/crates/schemd-core/0.1.0';
+	const moduleInfo = 'https://proxy.golang.org/github.com/schemd/core-go/@v/v0.1.0.info';
 	const fixture = async (url: string): Promise<unknown> => {
 		if (url.includes('/orgs/'))
 			return [
@@ -69,7 +71,7 @@ test('compiler discovery requires organization opt-in, an exact stable tag and r
 				core: '1.6.1',
 				digest
 			};
-		if (url.includes('crates.io'))
+		if (url === crate)
 			return {
 				version: {
 					crate: 'schemd-core',
@@ -78,11 +80,11 @@ test('compiler discovery requires organization opt-in, an exact stable tag and r
 					repository: 'https://github.com/schemd/core-rs'
 				}
 			};
-		if (url.includes('proxy.golang.org')) return { Version: 'v0.1.0' };
+		if (url === moduleInfo) return { Version: 'v0.1.0' };
 		throw Error(url);
 	};
 	expect((await discoverPorts(fixture)).map((p) => p.language)).toEqual(['Go', 'Rust']);
 	await expect(
-		discoverPorts(async (url) => (url.includes('crates.io') ? undefined : fixture(url)))
+		discoverPorts(async (url) => (url === crate ? undefined : fixture(url)))
 	).rejects.toThrow('Unconfirmed registry release');
 });
