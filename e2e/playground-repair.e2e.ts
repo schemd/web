@@ -143,13 +143,16 @@ test('viewer allows HTTPS embedding while the editor remains same-origin', async
 	}
 });
 
-test('published companions only become usable once installed and must pass a real conversion', async ({
+test('installed JSON and layout companions perform real conversions in production', async ({
 	request
 }) => {
 	const catalog = await (await request.get('/api/ecosystem')).json();
 	const source = 'resistor:R1 "A" #amber\nresistor:R2 "B" #amber\nR1.out -> R2.in #cyan [ortho]';
 	for (const endpoint of ['json', 'layout', 'circuitikz']) {
 		const capability = catalog.capabilities[endpoint];
+		// A missing production dependency must fail here, even if the catalog
+		// and route both agree that the capability is unavailable.
+		if (endpoint !== 'circuitikz') expect(capability.installed, endpoint).toBe(true);
 		const data =
 			endpoint === 'json'
 				? { source, direction: 'to-json' }
