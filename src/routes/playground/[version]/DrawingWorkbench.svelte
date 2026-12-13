@@ -292,7 +292,7 @@
 	<div class="tools">
 		<button disabled={!analysis} onclick={saveSnapshot}>{t('Save comparison snapshot')}</button>
 		{#if baseline}<select aria-label={t('Snapshot comparison')} bind:value={revision}>
-				{#each snapshots as saved}<option value={saved.id}>
+				{#each snapshots as saved (saved.id)}<option value={saved.id}>
 						#{saved.id} · {saved.settings.title}
 					</option>{/each}
 			</select><button onclick={() => apply(baseline!.settings)}>
@@ -311,8 +311,11 @@
 				<div>{@html projectLayerSvg(baseline.svg, 'saved')}</div>
 				<div>{@html projectLayerSvg(svg, 'comparison')}</div>
 			</div>
-			{#each reroutes as wire}<p>{t('Rerouted wire')} · {wire}</p>{/each}
-			{#each changes.changes as change}<p>{change.summary} {change.details.join(' · ')}</p>{/each}
+			{#each reroutes as wire (wire)}<p>{t('Rerouted wire')} · {wire}</p>{/each}
+			{#each changes.changes as change, index (`${change.kind}:${change.subject}:${index}`)}<p>
+					{change.summary}
+					{change.details.join(' · ')}
+				</p>{/each}
 		</details>{/if}
 	<div class="tools">
 		<label>
@@ -366,7 +369,9 @@
 				<option value="right">→</option><option value="down">↓</option>
 			</select>
 			<select bind:value={spacing} aria-label={t('Spacing')}>
-				{#each ['default', 'compact', 'spacious'] as density}<option>{t(density)}</option>{/each}
+				{#each ['default', 'compact', 'spacious'] as density (density)}<option value={density}>
+						{t(density)}
+					</option>{/each}
 			</select>{/if}
 		<button disabled={busy || !capabilities.layout.installed} onclick={() => preview(true)}>
 			{t('Preview auto-layout')}
@@ -376,7 +381,7 @@
 	<details>
 		<summary>
 			{t('Package availability')}
-		</summary>{#each [capabilities.layout, capabilities.json, capabilities.circuitikz, capabilities.mcp] as pkg}<p>
+		</summary>{#each [capabilities.layout, capabilities.json, capabilities.circuitikz, capabilities.mcp] as pkg (pkg.package)}<p>
 				<a
 					href={pkg.state === 'unpublished' ? pkg.repoUrl : pkg.npmUrl}
 					target="_blank"

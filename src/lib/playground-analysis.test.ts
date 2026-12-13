@@ -87,3 +87,14 @@ it('patches component options locally without reformatting the surrounding sourc
 	expect(result.source).toContain('// note\nresistor:R1');
 	expect(result.source).toContain('orientation=down');
 });
+it('flips direction and removes negative distance for placement-negative-gap', () => {
+	const src =
+		'resistor:R1 "1 k" at (300, 150) #amber\nresistor:R2 "2 k" right-of R1 by -160 #amber';
+	const result = explainFailure({ ...request, source: src }, { ...fence, bounds: 'auto' });
+	expect(result.issues[0]?.subcode).toBe('placement-negative-gap');
+	const edit = result.repairs[0];
+	expect(edit?.patch.source).toBe(
+		'resistor:R1 "1 k" at (300, 150) #amber\nresistor:R2 "2 k" left-of R1 by 160 #amber'
+	);
+	expect(() => compileSchematic(edit!.patch.source!, { ...fence, bounds: 'auto' })).not.toThrow();
+});

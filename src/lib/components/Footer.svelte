@@ -40,6 +40,7 @@
 		{
 			heading: 'Tools',
 			links: [
+				{ label: 'Packages', href: '/packages' },
 				{ label: 'Playground', href: `/playground/${latest}` },
 				{ label: 'Inspector', href: `/inspector/${latest}` },
 				{ label: 'Machine grammar', href: '/grammar' },

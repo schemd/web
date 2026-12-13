@@ -15,24 +15,27 @@ import { compareVersionsDesc } from './versions';
 import { WEBSITE_CORE_VERSION } from './registry';
 import ecosystemSnapshot from './ecosystem-snapshot.json' with { type: 'json' };
 
-export type EcosystemCapability = 'compile' | 'layout' | 'json' | 'circuitikz' | 'mcp' | 'other';
-export type EcosystemPackageState = 'installed' | 'published' | 'unpublished';
+import {
+	SCOPED_NAME,
+	SEMVER,
+	isRecord,
+	asString,
+	_extractPackumentSummary,
+	type PackumentSummary,
+	type EcosystemPackageSeed,
+	type EcosystemCapability,
+	mergePackage,
+	SCOPE_SEARCH_URL,
+	NPM_PACKAGE_BASE
+} from '../packument';
+export {
+	type EcosystemPackageSeed,
+	type EcosystemCapability,
+	_extractPackumentSummary,
+	type PackumentSummary
+};
 
-export interface EcosystemPackageSeed {
-	readonly name: string;
-	readonly slug: string;
-	readonly repo: string;
-	readonly capability: EcosystemCapability;
-	readonly autoAdopt: boolean;
-	readonly published: boolean;
-	readonly latest?: string;
-	readonly publishedAt?: string;
-	readonly unpackedSize?: number;
-	readonly fileCount?: number;
-	readonly peerCoreRange?: string;
-	readonly releaseCount?: number;
-	readonly description: string;
-}
+export type EcosystemPackageState = 'installed' | 'published' | 'unpublished';
 
 export interface EcosystemPackage extends EcosystemPackageSeed {
 	readonly state: EcosystemPackageState;
@@ -68,25 +71,8 @@ export interface EcosystemCatalog {
 	readonly live: boolean;
 }
 
-export interface PackumentSummary {
-	readonly name: string;
-	readonly latest: string;
-	readonly publishedAt?: string;
-	readonly description?: string;
-	readonly unpackedSize?: number;
-	readonly fileCount?: number;
-	readonly peerCoreRange?: string;
-	readonly repo?: string;
-	readonly releaseCount: number;
-}
-
-const SCOPE_SEARCH_URL = 'https://registry.npmjs.org/-/v1/search?text=scope:schemd&size=50';
-const NPM_PACKAGE_BASE = 'https://registry.npmjs.org/';
 const REFRESH_INTERVAL_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 6_000;
-const SCOPED_NAME = /^@schemd\/([a-z0-9][a-z0-9._-]*)$/;
-const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
-
 export const KNOWN_ECOSYSTEM_PACKAGES: readonly EcosystemPackageSeed[] = (
 	ecosystemSnapshot as { readonly packages: readonly EcosystemPackageSeed[] }
 ).packages;
@@ -110,26 +96,6 @@ export function companionModule(name: string): string | undefined {
 		JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).name === name
 	)
 		return pathToFileURL(entry).href;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null;
-}
-
-function asString(value: unknown): string | undefined {
-	return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-function asNumber(value: unknown): number | undefined {
-	return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function repoFromUrl(raw: string | undefined, fallbackSlug: string): string {
-	if (!raw) return `schemd/${fallbackSlug}`;
-	const match = /github\.com[:/]([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?(?:[#?/]|$)/i.exec(
-		raw
-	);
-	return match?.[1] ?? `schemd/${fallbackSlug}`;
 }
 
 /** Check whether a scoped `@schemd/*` package is installed in `node_modules`. */
@@ -172,65 +138,9 @@ export function _discoverScopePackageNames(payload: unknown): readonly string[] 
 	return [...names].sort();
 }
 
-/** Extract release metadata from one npm packument response. */
-export function _extractPackumentSummary(
-	name: string,
-	payload: unknown
-): PackumentSummary | undefined {
-	const slug = SCOPED_NAME.exec(name)?.[1];
-	if (!slug || !isRecord(payload)) return undefined;
-	const versions = isRecord(payload['versions']) ? payload['versions'] : undefined;
-	const distTags = isRecord(payload['dist-tags']) ? payload['dist-tags'] : undefined;
-	const time = isRecord(payload['time']) ? payload['time'] : undefined;
-	const versionKeys = versions
-		? Object.keys(versions)
-				.filter((key) => SEMVER.test(key))
-				.sort(compareVersionsDesc)
-		: [];
-	const taggedLatest = asString(distTags?.['latest']);
-	const latest =
-		taggedLatest && SEMVER.test(taggedLatest) ? taggedLatest : (versionKeys[0] ?? undefined);
-	if (!latest) return undefined;
-	const latestMeta = versions && isRecord(versions[latest]) ? versions[latest] : undefined;
-	const dist = latestMeta && isRecord(latestMeta['dist']) ? latestMeta['dist'] : undefined;
-	const peers =
-		latestMeta && isRecord(latestMeta['peerDependencies'])
-			? latestMeta['peerDependencies']
-			: undefined;
-	const repoField = latestMeta?.['repository'] ?? payload['repository'];
-	const repoUrl =
-		typeof repoField === 'string'
-			? repoField
-			: isRecord(repoField)
-				? asString(repoField['url'])
-				: undefined;
-	const publishedAt = time ? asString(time[latest]) : undefined;
-	const description = asString(latestMeta?.['description']) ?? asString(payload['description']);
-	const unpackedSize = asNumber(dist?.['unpackedSize']);
-	const fileCount = asNumber(dist?.['fileCount']);
-	const peerCoreRange = asString(peers?.['@schemd/core']);
-	return {
-		name,
-		latest,
-		...(publishedAt ? { publishedAt } : {}),
-		...(description ? { description } : {}),
-		...(unpackedSize === undefined ? {} : { unpackedSize }),
-		...(fileCount === undefined ? {} : { fileCount }),
-		...(peerCoreRange ? { peerCoreRange } : {}),
-		repo: repoFromUrl(repoUrl, slug),
-		releaseCount: Math.max(1, versionKeys.length)
-	};
-}
-
 function isNewerVersion(candidate: string | undefined, installed: string | undefined): boolean {
 	if (!candidate || !installed) return false;
 	return compareVersionsDesc(candidate, installed) < 0;
-}
-
-function inferCapability(slug: string): EcosystemCapability {
-	if (slug === 'core') return 'compile';
-	if (slug === 'layout' || slug === 'json' || slug === 'circuitikz' || slug === 'mcp') return slug;
-	return 'other';
 }
 
 /** Merge known seeds, live npm packuments, and local installed versions. */
@@ -247,37 +157,13 @@ export function _mergeEcosystemPackages(
 	return orderedNames.map((name) => {
 		const seed = seedByName.get(name);
 		const live = liveByName.get(name);
-		const slug = seed?.slug ?? SCOPED_NAME.exec(name)?.[1] ?? name;
+		const pkg = mergePackage(name, seed, live);
+		const { repo, published, latest } = pkg;
 		const installedVersion = installedOf(name);
-		const published = live !== undefined ? true : (seed?.published ?? false);
-		const latest = live?.latest ?? seed?.latest;
-		const repo = live?.repo ?? seed?.repo ?? `schemd/${slug}`;
 		const state: EcosystemPackageState =
 			installedVersion !== undefined ? 'installed' : published ? 'published' : 'unpublished';
 		return {
-			name,
-			slug,
-			repo,
-			capability: seed?.capability ?? inferCapability(slug),
-			autoAdopt: seed?.autoAdopt ?? false,
-			published,
-			...(latest ? { latest } : {}),
-			...((live?.publishedAt ?? seed?.publishedAt)
-				? { publishedAt: live?.publishedAt ?? seed?.publishedAt }
-				: {}),
-			...((live?.unpackedSize ?? seed?.unpackedSize)
-				? { unpackedSize: live?.unpackedSize ?? seed?.unpackedSize }
-				: {}),
-			...((live?.fileCount ?? seed?.fileCount)
-				? { fileCount: live?.fileCount ?? seed?.fileCount }
-				: {}),
-			...((live?.peerCoreRange ?? seed?.peerCoreRange)
-				? { peerCoreRange: live?.peerCoreRange ?? seed?.peerCoreRange }
-				: {}),
-			...((live?.releaseCount ?? seed?.releaseCount)
-				? { releaseCount: live?.releaseCount ?? seed?.releaseCount }
-				: {}),
-			description: live?.description ?? seed?.description ?? `Companion package ${name}.`,
+			...pkg,
 			state,
 			installedVersion,
 			updateAvailable: isNewerVersion(latest, installedVersion),

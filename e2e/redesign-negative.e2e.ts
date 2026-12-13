@@ -8,6 +8,9 @@ const messageKeys = new Set(
 	Object.keys(JSON.parse(readFileSync('src/lib/server/messages.en.json', 'utf8'))).map(messageKey)
 );
 const pages = [
+	'/packages/pipeline',
+	'/packages/releases',
+	'/packages/compatibility',
 	'/',
 	'/templates',
 	'/components',
@@ -30,7 +33,10 @@ test('converted pages remain readable and accessible in Negative mode', async ({
 	test.setTimeout(120_000);
 	failOnClientErrors(page);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.addInitScript(() => localStorage.setItem('schemd:blueprint', 'negative'));
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'doNotTrack', { value: '1' });
+		localStorage.setItem('schemd:blueprint', 'negative');
+	});
 	for (const path of pages) {
 		await page.goto(path);
 		await expect(page.locator('html')).toHaveAttribute('data-blueprint', 'negative');

@@ -54,3 +54,26 @@ it('discovers a new release on refresh and retains it during a partial outage', 
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	expect(store.read().packages[0]?.latest).toBe('1.0.0');
 });
+
+it('retains version-specific scoped peers and excludes staging builds', () => {
+	const payload = {
+		'dist-tags': { latest: '2.0.0-beta' },
+		versions: {
+			'2.0.0-beta': {},
+			'0.0.0-stage': {},
+			'1.0.0': { peerDependencies: { '@schemd/core': '^1.0.0' } },
+			'1.1.0': {
+				peerDependencies: { '@schemd/core': '^1.6', '@schemd/layout': '*', external: '*' },
+				peerDependenciesMeta: { '@schemd/layout': { optional: true } }
+			}
+		}
+	};
+	const metadata = _extractPackumentSummary('@schemd/new', payload)!;
+	expect(metadata.latest).toBe('1.1.0');
+	expect(metadata.history?.map((r) => r.version)).toEqual(['1.1.0', '1.0.0']);
+	expect(metadata.history?.[0]?.peers).toEqual([
+		{ name: '@schemd/core', range: '^1.6', optional: false },
+		{ name: '@schemd/layout', range: '*', optional: true }
+	]);
+	expect(metadata.history?.[1]?.peers[0]?.range).toBe('^1.0.0');
+});

@@ -1,0 +1,135 @@
+.page.suite {
+	max-width: 1120px;
+	padding-block: clamp(1.5rem, 3vw, 3rem) 5rem;
+	--tint: color-mix(in srgb, var(--accent) 7%, var(--bg));
+	--rule: 1px solid var(--line);
+}
+.suite h1 {
+	font-size: clamp(2.25rem, 4vw, 3.6rem);
+	letter-spacing: -0.05em;
+	line-height: 1.1;
+}
+.suite h2 {
+	font-size: 1.25rem;
+	letter-spacing: -0.025em;
+}
+.suite .head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin-bottom: 1.8rem;
+}
+.suite .head p {
+	margin: 0.55rem 0 0;
+	color: var(--ink-mute);
+	max-width: 65ch;
+}
+.suite .row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.7rem;
+	align-items: center;
+}
+.suite .split {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 1.3rem;
+	align-items: start;
+}
+.suite .panel {
+	background: var(--bg);
+	border: var(--rule);
+	border-radius: 12px;
+	min-width: 0;
+	overflow: hidden;
+}
+.suite .pad,
+.suite .line {
+	padding: 1.25rem;
+}
+.suite .line {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	border-bottom: var(--rule);
+}
+.suite .line:last-child {
+	border: 0;
+}
+.suite .stack {
+	display: grid;
+	gap: 1rem;
+	min-width: 0;
+	grid-template-columns: minmax(0, 1fr);
+}
+.suite .mono,
+.suite code,
+.suite pre,
+.suite select {
+	font-family: var(--font-mono);
+	font-size: 0.87rem;
+}
+.suite .muted {
+	color: var(--ink-mute);
+	font-size: 0.87rem;
+}
+.suite select {
+	color: var(--ink);
+	background: var(--bg);
+	border: 1px solid var(--line-strong);
+	border-radius: 7px;
+	padding: 0.52rem;
+	max-width: 100%;
+	cursor: pointer;
+}
+.suite a:not(.btn),
+.suite .action {
+	color: var(--accent);
+	font-weight: 600;
+	font-size: 0.9rem;
+}
+.suite a:not(.btn):hover,
+.suite .action:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.22em;
+}
+.suite .error {
+	color: var(--danger);
+	overflow-wrap: anywhere;
+}
+.suite .terminal {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.6rem;
+	border-radius: 8px;
+	padding: 0.8rem;
+	background: #102e2a;
+	color: #d9f9bb;
+	overflow-wrap: anywhere;
+}
+.suite .terminal code {
+	color: inherit;
+	line-height: 1.85;
+}
+.suite .highlight {
+	background: var(--tint);
+}
+.suite input[type='checkbox'] {
+	accent-color: var(--accent);
+	width: 1.15rem;
+	height: 1.15rem;
+}
+@media (max-width: 780px) {
+	.suite .split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.suite .pad,
+	.suite .line {
+		padding: 1rem;
+	}
+}

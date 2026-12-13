@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, locale } = useLanguage();
+	const { t, href, locale } = useLanguage();
 
 	/**
 	 * Live install telemetry.
@@ -101,6 +101,7 @@
 					'npm publishes counts, not a feed, so this page holds one streaming connection open and the server polls the registry once a minute on behalf of every reader. The counts step rather than tick — npm settles a day hours after it closes — so the header reports when it last looked instead of animating a number that has not moved.'
 				)}
 			</p>
+			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
 		</header>
 	</SheetFrame>
 

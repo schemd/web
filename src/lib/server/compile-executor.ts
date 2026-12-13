@@ -121,8 +121,17 @@ parentPort.on('message', async ({ operation, request, limits }) => {
         // The public layout response must describe the final, possibly transposed
         // drawing. Internal routing reports and the original netlist are stale.
         if(outcome.ok)outcome={ok:true,source:outcome.source,placements:outcome.placements,sheet:outcome.sheet,fence:request.fence};
-      } else if (request.action === 'circuitikz') outcome = await pkg.convertCircuitikz(request.source);
-      else if (request.action === 'to-json') outcome = {ok:true, document:pkg.schemdToJson(request.source,fence)};
+      } else if (request.action === 'circuitikz') {
+        outcome = await pkg.convertCircuitikz(request.source);
+        if (outcome && typeof outcome.fence === 'string') {
+          try {
+            const parsedFence = api.parseSchematicFence(outcome.fence);
+            if (parsedFence) outcome = { ...outcome, fence: parsedFence };
+          } catch {
+            /* Keep raw string fence when the converter emits a non-standard header. */
+          }
+        }
+      } else if (request.action === 'to-json') outcome = {ok:true, document:pkg.schemdToJson(request.source,fence)};
       else outcome = pkg.jsonToSchemd(request.document);
       parentPort.postMessage({kind:'complete',outcome});
       return;

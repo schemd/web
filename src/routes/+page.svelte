@@ -698,7 +698,7 @@ VS.negative -> GS.in #slate [ortho]`;
 			<tbody>
 				<tr>
 					<th scope="row">{t('Package')}</th>
-					<td><code>@schemd/core</code> {t(data.latest)}</td>
+					<td><a href={href('/packages/core')}><code>@schemd/core</code></a> {t(data.latest)}</td>
 				</tr>
 				<tr>
 					<th scope="row">{t('Component kinds')}</th>

@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
 import { fencedDiagrams } from '#lib/schemd-fence.ts';
-import { renderReleaseNotes, stripReleaseMarkdown } from '#lib/server/markdown.ts';
+import { compileNotes } from '#lib/server/release-notes.ts';
 import { getRegistry, WEBSITE_CORE_VERSION, type SchemdRelease } from '#lib/server/registry.ts';
 import { describedDiagram } from '#lib/server/schemd-figure.ts';
 import { versionedRawSources } from '#lib/server/versions.ts';
@@ -43,7 +43,8 @@ export interface ReleaseSpecimen {
 }
 
 export type ReleaseKind = 'major' | 'minor' | 'patch' | 'noop';
-export type CorpusStatus = 'identical' | 'changed' | 'noop' | 'initial' | 'legacy';
+import { classifyCorpus, type CorpusStatus } from '#lib/server/corpus.ts';
+export type { CorpusStatus };
 export type FilterMode = 'all' | 'minor' | 'changed';
 
 /** Lightweight per-release row carried for all versions (chart, pickers, counts). */
@@ -89,38 +90,6 @@ export interface PaginationState {
 	readonly tokens: readonly (number | 'gap')[];
 }
 
-interface CompiledNotes {
-	readonly source: string;
-	readonly lead: string;
-	readonly hasMore: boolean;
-	readonly html: string;
-}
-
-/** Releases that altered emitted SVG bytes for existing valid documents. */
-const DRAWING_CHANGE_RELEASES = new Set(['1.3.1', '1.0.0', '0.4.0', '0.3.3', '0.3.0']);
-
-/** Releases recorded as byte-identical across existing documents when new syntax is omitted. */
-const BYTE_IDENTICAL_RELEASES = new Set([
-	'1.6.1',
-	'1.6.0',
-	'1.5.1',
-	'1.5.0',
-	'1.4.0',
-	'1.3.0',
-	'1.2.0',
-	'1.1.0',
-	'1.0.2',
-	'0.8.0',
-	'0.7.0',
-	'0.6.0',
-	'0.5.0',
-	'0.3.8',
-	'0.3.7',
-	'0.3.6',
-	'0.3.5',
-	'0.3.4'
-]);
-
 /** Preferred documentation slug and 1-based fence index for each minor line's specimen. */
 const SPECIMEN_PICK: Readonly<Record<string, { readonly slug: string; readonly ordinal: number }>> =
 	{
@@ -142,7 +111,6 @@ const SPECIMEN_PICK: Readonly<Record<string, { readonly slug: string; readonly o
 
 let benchmarkCache: Benchmark | undefined;
 let specimenCache: ReadonlyMap<string, ReleaseSpecimen> | undefined;
-const compiledNotesCache = new Map<string, CompiledNotes>();
 
 const roundMs = (value: number): number => Math.round(value * 1000) / 1000;
 
@@ -227,57 +195,6 @@ function classifyKind(version: string): ReleaseKind {
 	if (minor === 0 && patch === 0 && major > 0) return 'major';
 	if (patch === 0) return 'minor';
 	return 'patch';
-}
-
-function classifyCorpus(version: string): CorpusStatus {
-	if (version === '1.0.1') return 'noop';
-	if (version === '0.1.0') return 'initial';
-	if (DRAWING_CHANGE_RELEASES.has(version)) return 'changed';
-	if (BYTE_IDENTICAL_RELEASES.has(version)) return 'identical';
-	return 'legacy';
-}
-
-/** Split the first complete sentence without cutting mid-word or on dotted versions. */
-function firstSentence(plain: string): { readonly lead: string; readonly hasMore: boolean } {
-	const cleaned = plain.trim();
-	const match = /^[^]*?(?<!\b\d)\.(?:\s+|$)/.exec(cleaned);
-	if (!match) return { lead: cleaned, hasMore: false };
-	const lead = match[0].trim();
-	return { lead, hasMore: cleaned.length > lead.length };
-}
-
-function hasRichMarkdown(source: string): boolean {
-	for (const line of source.split('\n')) {
-		const trimmed = line.trimStart();
-		if (
-			/^#{1,6}\s/.test(trimmed) ||
-			/^(?:[-*+]|\d+\.)\s/.test(trimmed) ||
-			trimmed.startsWith('```') ||
-			trimmed.startsWith('~~~') ||
-			trimmed.startsWith('>')
-		) {
-			return true;
-		}
-	}
-	return source.includes('`') || source.includes('**') || source.includes('](');
-}
-
-/** Compile and cache Markdown notes once per release version / body revision. */
-function compileNotes(version: string, raw: string | undefined): CompiledNotes | undefined {
-	if (!raw || !raw.trim()) return undefined;
-	const cached = compiledNotesCache.get(version);
-	if (cached && cached.source === raw) return cached;
-	const plain = stripReleaseMarkdown(raw);
-	const split = firstSentence(plain);
-	const html = renderReleaseNotes(raw);
-	const entry: CompiledNotes = {
-		source: raw,
-		lead: split.lead,
-		hasMore: split.hasMore || hasRichMarkdown(raw),
-		html
-	};
-	compiledNotesCache.set(version, entry);
-	return entry;
 }
 
 interface InternalRelease {

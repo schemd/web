@@ -256,3 +256,18 @@ export function createDownloadStore(
 
 /** Process-lifetime poller shared by every connected reader. */
 export const downloadStore = createDownloadStore();
+
+const series = new Map<string, { expires: number; days: Promise<readonly DownloadDay[]> }>();
+/** Share the core poller. Companions need only one range request per cache window. */
+export async function packageHistory(name: string): Promise<readonly DownloadDay[]> {
+	if (process.env.SCHEMD_REGISTRY_OFFLINE === '1' || !/^@schemd\/[a-z0-9][a-z0-9._-]*$/.test(name))
+		return [];
+	if (name === '@schemd/core') return (await downloadStore.read()).history;
+	const cached = series.get(name);
+	if (cached && cached.expires > Date.now()) return cached.days;
+	const days = fetchJson('https://api.npmjs.org/downloads/range/last-month/' + name)
+		.then(parseRange)
+		.catch(() => []);
+	series.set(name, { expires: Date.now() + 10 * REFRESH_INTERVAL_MS, days });
+	return days;
+}

@@ -1,3 +1,4 @@
+import { getEcosystem } from '#lib/server/ecosystem.ts';
 /**
  * Multi-version automated sitemap.
  *
@@ -41,7 +42,7 @@ function xmlEscape(value: string): string {
 }
 
 export const GET: RequestHandler = async ({ url }) => {
-	const registry = await getRegistry();
+	const [registry, { packages }] = await Promise.all([getRegistry(), getEcosystem()]);
 	const origin = url.origin;
 	const latest = registry.latest;
 	/* The newest publication date is the best evidence this site changed: the
@@ -61,6 +62,11 @@ export const GET: RequestHandler = async ({ url }) => {
 		{ path: '/components', lastmod, priority: '0.8' },
 		{ path: '/grammar', lastmod, priority: '0.8' },
 		{ path: '/templates', lastmod, priority: '0.8' },
+		{ path: '/packages', priority: '0.8' },
+		{ path: '/packages/pipeline', priority: '0.7' },
+		{ path: '/packages/compatibility', priority: '0.7' },
+		{ path: '/packages/releases', priority: '0.7' },
+		...packages.map((pkg) => ({ path: '/packages/' + pkg.slug, priority: '0.7' })),
 		...componentIndex().map((component) => ({
 			path: `/components/${component.kind}`,
 			lastmod,
