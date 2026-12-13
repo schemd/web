@@ -149,7 +149,7 @@
 					<textarea
 						rows="4"
 						aria-label={t('Paste package.json dependencies')}
-						placeholder={'{"dependencies": {"@schemd/core": "1.7.0", "@schemd/layout": "0.1.1"}}'}
+						placeholder={'{"dependencies": {"@schemd/core": "1.7.1", "@schemd/layout": "0.1.1"}}'}
 						bind:value={importText}></textarea>
 					<div class="row">
 						<button type="button" class="btn" onclick={importPackageJson}>

@@ -5,7 +5,7 @@
     "": {
       "name": "schemd-web",
       "dependencies": {
-        "@schemd/core": "1.7.0",
+        "@schemd/core": "1.7.1",
         "@schemd/json": "0.1.1",
         "@schemd/layout": "0.1.1",
         "katex": "^0.19.1",
@@ -127,7 +127,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
-    "@schemd/core": ["@schemd/core@1.7.0", "", {}, "sha512-SZnXsfwFy9wrTusTbNyw3gl7pRExnBuQEtVXH8H2Ay9sQTAFA36UYdSniXRhm5Sncp8qytKCtfSvapE9oI83eg=="],
+    "@schemd/core": ["@schemd/core@1.7.1", "", {}, "sha512-FMjziqyhDY9oNF3Gd/S+5k7V8tf5vymBHQJrsdyrlAq5dRVlwfPamxm08bXLnqiw5RWIyDJmRWtwy74BeVuNhw=="],
 
     "@schemd/json": ["@schemd/json@0.1.1", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-4De9epnmRaOnoBJZYRjqXxMnGu83MMMDqepf1BoW4F/oNpT9ypZzZqFxQg2/mX8r0Nd+9g6OZdIAS9RmaeVbdg=="],
 

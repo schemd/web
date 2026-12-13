@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.7.0; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec normes IEC 60617, glyphes d’interrupteurs distincts, SVG autonome nu et palettes compatibles CSP.; category=Prise en main; order=10 -->
+<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.7.1; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec normes IEC 60617, glyphes d’interrupteurs distincts, SVG autonome nu et palettes compatibles CSP.; category=Prise en main; order=10 -->
 
 `schemd` se prononce « skemd » (`/skɛmd/`). La version **1.7.0** ajoute la prise en charge des normes de dessin IEC 60617 au niveau de la feuille et par composant (`standard="iec"` sur les résistances et portes logiques classiques), des glyphes distincts pour les interrupteurs et boutons-poussoirs (`spst-closed`, `pushbutton` amélioré à poussoir en T, `pushbutton-nc`), la sortie `<svg>` nue (`standalone: true`), le texte `<desc>` personnalisé (`description`) et le rendu autonome compatible CSP (`palette` avec attributs de présentation `color`, remplissages explicites `gateLabel` et attributs natifs `text-anchor` sans balise `<style>` sous `style-src 'none'`), tout en corrigeant les trajets orthogonaux auto-croisés (`#30`), les régressions de grille de croisements sous JavaScriptCore (`#31`), les hauteurs verticales des passifs et diodes, la classification `component-out-of-bounds` dans `@schemd/core/diagnostics` et le décodage en une passe de `&#39;` dans `@schemd/core/decompile`. Les fonctionnalités 1.x antérieures demeurent intactes : sous-chemins machine optionnels (`@schemd/core/grammar`, `diagnostics`, `format`) et accélérations par indexation spatiale de 1.6.1 (1.6), étiquettes déclaratives et 96 commandes mathématiques (1.5), feuilles mesurées et placement d’ébauche (1.4), schéma des composants et [fiches techniques](/components) (1.3), étiquettes facultatives (1.2), [`fit=wires`](/docs/1.7/fit) et [alignement de bornes](/docs/1.7/placement#terminals) (1.1), et routage en arbre avec texte mesuré et [diagnostics](/docs/1.7/diagnostics) précis à la colonne (1.0).
 
@@ -240,6 +240,16 @@ VS.negative -> GND.in #slate [ortho]
 ```
 
 Consultez [Modes de sortie](/docs/1.7/output-modes#standalone-csp) pour `standalone`, `palette` et `description`, ou découvrez toute la suite multi-paquets (`@schemd/layout`, `@schemd/json`, `@schemd/mcp`, `@schemd/circuitikz`) dans [Paquets](/packages).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-7-1; title=1.7.1 : routage A* allégé et bundle compilateur réduit -->
+
+La version **1.7.1** est un correctif dédié aux performances et à la taille du bundle sur la base de 1.7.0. La grammaire, les API publiques, les octets SVG produits et les déclarations TypeScript sont inchangés (`270/270` documents du corpus et `30 000/30 000` schémas de routage aléatoires sont identiques à l’octet près à 1.7.0), ce qui lui permet de partager la documentation 1.7.
+
+- **Routeur A\* allégé :** La descente de Floyd avec comparaisons paresseuses sur `f` réduit les comparaisons dans la file de priorité, le contournement `hotSt` étendu évite les allers-retours en file lorsqu’un successeur est déjà prioritaire, et une relance de recherche redondante est supprimée.
+- **Meilleur tree-shaking et bundle compilateur réduit :** Les annotations `/* @__PURE__ */` sur `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` et `SCHEMATIC_LIMITS` permettent aux applications n’important que `compileSchematic` d’omettre les registres inutilisés. Par rapport à 1.7.0, le bundle compilateur diminue de 534 octets minifiés (`126 695 B`), 147 octets gzip (`48 963 B`, soit 189 B sous le budget) et 79 octets brotli-11 (`42 888 B`).
+- **Moteur de rendu et analyseur plus directs :** Le moteur de rendu ignore la collecte des marqueurs sur les schémas sans fil et l’analyseur évite une seconde consultation de table lors de la lecture des options de composants.
 
 <!-- /schemd-section -->
 

@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.7.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.7.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
 
 `schemd` se pronuncia «skemd» (`/skɛmd/`). La versión **1.7.0** añade selección de estándar IEC 60617 a nivel de hoja y por componente (`standard="iec"` en resistencias y puertas lógicas clásicas), glifos diferenciados para interruptores y pulsadores (`spst-closed`, `pushbutton` con émbolo en T y `pushbutton-nc`), salida `<svg>` desnuda (`standalone: true`), texto accesible `<desc>` personalizado (`description`) y renderizado autónomo compatible con CSP (`palette` con atributos de presentación `color`, rellenos explícitos en `gateLabel` y atributos nativos `text-anchor` sin etiquetas `<style>` bajo `style-src 'none'`), a la vez que corrige rutas ortogonales que se autocruzan (`#30`), regresiones de rejilla de cruces en JavaScriptCore (`#31`), límites verticales de pasivos y diodos, la clasificación `component-out-of-bounds` en `@schemd/core/diagnostics` y la decodificación en una pasada de `&#39;` en `@schemd/core/decompile`. Las funciones anteriores de 1.x se mantienen: subrutas opcionales para máquinas (`@schemd/core/grammar`, `diagnostics`, `format`) y optimizaciones espaciales de 1.6.1 (1.6), etiquetas declarativas y 96 órdenes matemáticas (1.5), hojas medidas y colocación inicial (1.4), el esquema y las [fichas técnicas](/components) (1.3), las etiquetas opcionales (1.2), [`fit=wires`](/docs/1.7/fit) y la [alineación de terminales](/docs/1.7/placement#terminals) (1.1), y el trazado en árbol con texto medido y [diagnósticos](/docs/1.7/diagnostics) con columnas (1.0).
 
@@ -240,6 +240,16 @@ VS.negative -> GND.in #slate [ortho]
 ```
 
 Consulte [Modos de salida](/docs/1.7/output-modes#standalone-csp) para `standalone`, `palette` y `description`, o explore toda la familia de paquetes (`@schemd/layout`, `@schemd/json`, `@schemd/mcp`, `@schemd/circuitikz`) en [Paquetes](/packages).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-7-1; title=1.7.1: trazado A* más ligero y paquete de compilador más pequeño -->
+
+La versión **1.7.1** es un parche puro de rendimiento y tamaño sobre 1.7.0. La gramática, las API públicas, los bytes SVG emitidos y las declaraciones TypeScript no cambian (`270/270` documentos del corpus y `30,000/30,000` disposiciones aleatorias coinciden byte por byte con 1.7.0), por lo que comparte la documentación de la línea 1.7.
+
+- **Trazador A\* optimizado:** El descenso de Floyd con comparaciones perezosas por `f` reduce las comparaciones en la cola de prioridad, un atajo `hotSt` ampliado evita operaciones de cola cuando un sucesor ya es la siguiente opción y se elimina un reintento de búsqueda redundante.
+- **Mejor tree-shaking y compilador más pequeño:** Las anotaciones `/* @__PURE__ */` en `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` y `SCHEMATIC_LIMITS` permiten que las aplicaciones que solo importan `compileSchematic` omitan registros sin usar. Frente a 1.7.0, el paquete del compilador se reduce en 534 bytes minificados (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B bajo el presupuesto) y 79 bytes brotli-11 (`42,888 B`).
+- **Renderizador y analizador más ligeros:** El renderizador omite la recopilación de marcadores en diagramas sin cables y el analizador evita una segunda búsqueda en el mapa al leer opciones de componentes.
 
 <!-- /schemd-section -->
 
