@@ -129,6 +129,19 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 				);
 			}
 		}
+	} else if (subcode === 'placement-negative-gap' && typeof data.gap === 'number') {
+		const flip: Record<string, string> = {
+			'right-of': 'left-of',
+			'left-of': 'right-of',
+			above: 'below',
+			below: 'above'
+		};
+		const positive = Math.abs(data.gap);
+		const replaced = original.replace(
+			/\b(right-of|left-of|above|below)(\s+[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_+-]*)?\s+by\s+)-(\d+(?:\.\d+)?)(?=[^"]*(?:"[^"]*"[^"]*)*$)/,
+			(_, dir: string, mid: string, amount: string) => `${flip[dir] ?? dir}${mid}${amount}`
+		);
+		propose(`Flip direction with by ${positive}`, replaced);
 	} else if (subcode === 'overlap' && typeof data.target === 'number') {
 		const at = lines.findIndex((line) => /^\s*[\w-]+:([\w-]+)/.exec(line)?.[1] === data.moveId);
 		const line = lines[at];

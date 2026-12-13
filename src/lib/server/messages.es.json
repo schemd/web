@@ -1149,6 +1149,7 @@
 	"Fitted CNOT": "CNOT ajustada",
 	"Flagged diagrams": "Diagramas con incidencias",
 	"flags": "indicadores",
+	"Flip direction with by {0}": "Invertir dirección con by {0}",
 	"flip qubit {0}": "invertir el cúbit {0}",
 	"flip qubit {0} back": "invertir de nuevo el cúbit {0}",
 	"Focus source editor": "Enfocar editor de código",

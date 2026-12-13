@@ -1633,6 +1633,7 @@
 	"Fix the highlighted source to see the drawing.": ["playground"],
 	"Flagged diagrams": ["conformance"],
 	"flags": ["simulations"],
+	"Flip direction with by {0}": ["global"],
 	"flip qubit {0}": ["simulations"],
 	"flip qubit {0} back": ["simulations"],
 	"flipflop:FF \"D-FF\" at (260, 140) #purple [type=d]": ["global"],

@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HOST_COMPILER_LIMITS, type CompileRequest } from '#lib/compile-contract.ts';
 import { CompileExecutor } from './compile-executor';
@@ -77,5 +81,44 @@ describe('isolated compile executor', () => {
 			executor.run(request('port:B "B" at (80, 80) #blue'), HOST_COMPILER_LIMITS)
 		).resolves.toEqual({ kind: 'failed' });
 		expect(performance.now() - started).toBeLessThan(50);
+	});
+
+	it('normalizes string fences returned by a circuitikz companion into structured fences', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'schemd-circuitikz-mock-'));
+		const mod = join(dir, 'index.mjs');
+		writeFileSync(
+			mod,
+			`export function convertCircuitikz() {
+				return {
+					ok: true,
+					source: 'resistor:R1 "10k" at (120, 120) #amber',
+					fence: 'schemd bounds="900x340" title="Converted circuit" labels="value"',
+					sourceMap: []
+				};
+			}\n`
+		);
+		try {
+			const executor = new CompileExecutor({ concurrency: 1, deadlineMs: 1_000, maxQueue: 1 });
+			const result = await executor.companion(
+				{
+					action: 'circuitikz',
+					moduleUrl: pathToFileURL(mod).href,
+					source: '\\begin{circuitikz}\\draw (0,0) to[R] (2,0);\\end{circuitikz}'
+				},
+				HOST_COMPILER_LIMITS
+			);
+			expect(result.kind).toBe('complete');
+			if (result.kind !== 'complete') return;
+			expect(result.outcome).toMatchObject({
+				ok: true,
+				fence: {
+					bounds: { width: 900, height: 340 },
+					title: 'Converted circuit',
+					labels: 'value'
+				}
+			});
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });
