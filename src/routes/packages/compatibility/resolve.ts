@@ -42,6 +42,18 @@ export function resolve(packages: Choice[], pins: Pins) {
 			checks.every((c) => c.name !== conflict.name || c.accepts.includes(v))
 		);
 		if (match) repairs.set(conflict.name, match);
+		const ownerPkg = packages.find((p) => p.name === conflict.owner);
+		const targetVer = selected.get(conflict.name);
+		if (ownerPkg && targetVer && !repairs.has(conflict.owner)) {
+			const ownerMatch = ownerPkg.releases.find((r) => {
+				if (r.version === selected.get(conflict.owner)) return false;
+				return r.peers.every((p) => {
+					const v = p.name === conflict.name ? targetVer : selected.get(p.name);
+					return v ? p.accepts.includes(v) : p.optional;
+				});
+			});
+			if (ownerMatch) repairs.set(conflict.owner, ownerMatch.version);
+		}
 	}
 	const specs = packages
 		.filter((p) => selected.has(p.name))

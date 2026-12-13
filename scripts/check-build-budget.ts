@@ -312,8 +312,8 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Additional editor controls, worker analyses, translations and the embeddable viewer.
 // Measured 1,572 KiB including the Vite manifest and all lazy route styles.
 // Package navigation, the lazy directory and guide styles measure 1,589.3 KiB overall.
-// Includes the package tools, shared SVG export and compatibility selector.
-const MAX_CLIENT_OUTPUT = 1_636 * 1024;
+// Includes the package tools, shared SVG export, compatibility matrix/import, MCP presets and release risk strip.
+const MAX_CLIENT_OUTPUT = 1_644 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

@@ -9,6 +9,39 @@
 	import Manager, { commands } from '../Manager.svelte';
 	import Copy from '../Copy.svelte';
 	let manager = $state<keyof typeof commands>('npm');
+	let mcpClient = $state<'standard' | 'claude' | 'cursor' | 'vscode'>('standard');
+	const mcpClients = [
+		['standard', 'Standard', 'mcpServers'],
+		['claude', 'Claude Desktop', 'claude_desktop_config.json'],
+		['cursor', 'Cursor', '.cursor/mcp.json'],
+		['vscode', 'VS Code', '.vscode/mcp.json']
+	] as const;
+	const mcpCode = $derived(
+		JSON.stringify(
+			mcpClient === 'vscode'
+				? { servers: { schemd: { type: 'stdio', command: 'npx', args: ['-y', '@schemd/mcp'] } } }
+				: { mcpServers: { schemd: { command: 'npx', args: ['-y', '@schemd/mcp'] } } },
+			null,
+			2
+		)
+	);
+	const mcpPath = $derived(mcpClients.find(([k]) => k === mcpClient)?.[2] ?? 'mcpServers');
+	const lanes = $derived(
+		[
+			{
+				label: t('Inputs'),
+				items: data.entries.filter((e) => ['circuitikz', 'json', 'other'].includes(e.capability))
+			},
+			{
+				label: t('Engine'),
+				items: data.entries.filter((e) => ['compile', 'layout'].includes(e.capability))
+			},
+			{
+				label: t('Agents'),
+				items: data.entries.filter((e) => e.capability === 'mcp')
+			}
+		].filter((l) => l.items.length > 0)
+	);
 	const paths = {
 		compile: 'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
 		layout: 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4M6 16v-4h12v4',
@@ -55,26 +88,17 @@
 				<p>{intro}</p>
 			</div>
 			<nav class="network" aria-label={t('Package connections')}>
-				<svg
-					viewBox="0 0 520 180"
-					preserveAspectRatio="none"
-					aria-hidden="true"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.7"
-				>
-					<path
-						d="M70 39h84q10 0 10 10v17q0 10 10 10h86M70 141h84q10 0 10-10v-17q0-10 10-10h86M450 39h-84q-10 0-10 10v17q0 10-10 10h-86M450 141h-84q-10 0-10-10v-17q0-10-10-10h-86"
-					/>
-					{#each [76, 104] as y}{#each [188, 332] as x}<circle
-								cx={x}
-								cy={y}
-								r="3"
-								fill="currentColor"
-							/>{/each}{/each}
-				</svg>
-				{#each ['core', 'layout', 'json', 'circuitikz', 'mcp'] as slug}
-					<a class={slug} href={href('/packages/' + slug)}>{slug}</a>
+				{#each lanes as lane (lane.label)}
+					<div class="lane">
+						<span class="lane-label">{lane.label}</span>
+						<div class="lane-nodes">
+							{#each lane.items as item (item.slug)}
+								<a class={item.slug} href={href('/packages/' + item.slug)}>
+									{item.slug}
+								</a>
+							{/each}
+						</div>
+					</div>
 				{/each}
 			</nav>
 		</header>
@@ -151,18 +175,43 @@
 				)}
 			</p>
 		{/if}
+		<div class="tools-ribbon">
+			{#if ['core', 'layout', 'json', 'circuitikz'].includes(active.slug)}
+				<a href={href('/packages/pipeline?pkg=' + active.slug)}>{t('Try in pipeline')} →</a>
+			{/if}
+			<a href={href('/packages/compatibility?pkg=' + active.slug)}>{t('Check versions')} →</a>
+			<a href={href('/packages/releases?pkg=' + active.slug)}>{t('Compare releases')} →</a>
+		</div>
 		{#if guide}
 			<section class="demo">
 				<div class="code">
 					<div class="bar">
 						<strong>
-							{active.slug === 'mcp' ? t('MCP client configuration') : guide.language}
-						</strong><Copy text={guide.code} />
+							{active.slug === 'mcp'
+								? t('MCP client configuration') + ' · ' + mcpPath
+								: guide.language}
+						</strong>
+						<div class="row">
+							{#if active.slug === 'mcp'}
+								<div class="seg" role="group" aria-label={t('MCP client')}>
+									{#each mcpClients as [key, label] (key)}
+										<button
+											type="button"
+											aria-pressed={mcpClient === key}
+											onclick={() => (mcpClient = key)}
+										>
+											{label}
+										</button>
+									{/each}
+								</div>
+							{/if}
+							<Copy text={active.slug === 'mcp' ? mcpCode : guide.code} />
+						</div>
 					</div>
 					<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
 					<pre tabindex="0"><code
-							>{#if guide.highlighted}{@html guide.highlighted}{:else}{guide.code}{/if}</code
+							>{#if active.slug === 'mcp' && mcpClient !== 'standard'}{mcpCode}{:else if guide.highlighted}{@html guide.highlighted}{:else}{guide.code}{/if}</code
 						></pre>
 					<!-- eslint-enable svelte/no-at-html-tags -->
 				</div>
@@ -209,7 +258,18 @@
 					</a>{/if}
 			</section>
 		{:else}
-			<a class="btn btn-solid" href={active.repoUrl}>{t('Read the package README')} ↗</a>
+			<section class="fallback-card">
+				<h2>{t('Package details')}</h2>
+				<p>{t('Discovered automatically from the @schemd registry.')}</p>
+				<div class="facts">
+					{#if active.latest}<span>v{active.latest}</span>{/if}
+					{#if active.peerCoreRange}<span>@schemd/core {active.peerCoreRange}</span>{/if}
+					{#if active.unpackedSize}<span>
+							{t('{0} KiB unpacked', [(active.unpackedSize / 1024).toFixed(1)])}
+						</span>{/if}
+				</div>
+				<a class="btn btn-solid" href={active.repoUrl}>{t('Read the package README')} ↗</a>
+			</section>
 		{/if}
 	{/if}
 </article>
@@ -258,59 +318,82 @@
 		max-width: 48ch;
 	}
 	.network {
-		position: relative;
-		isolation: isolate;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+		gap: 0.9rem;
+		padding: 1.15rem;
 		background: var(--canvas-dots), var(--bg-inset);
 		background-size: 16px 16px;
 		border-radius: var(--radius-lg);
-		height: clamp(165px, 16vw, 205px);
 		border: 1px solid var(--line);
 	}
-	.network svg {
-		width: 100%;
-		height: 100%;
-		position: absolute;
-		color: var(--accent);
-		z-index: -1;
+	.lane {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		min-width: 0;
+	}
+	.lane-label {
+		font: 600 0.72rem var(--font-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--ink-mute);
+	}
+	.lane-nodes {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 	}
 	.network a {
-		position: absolute;
 		display: grid;
 		place-items: center;
-		transform: translate(-50%, -50%);
 		background: var(--bg);
 		box-shadow: 0 3px 0 var(--line);
 		border: 1px solid var(--line-strong);
 		border-radius: 8px;
-		font-size: clamp(0.72rem, 1.3vw, 0.9rem);
+		font-size: clamp(0.76rem, 1.25vw, 0.88rem);
 		font-weight: 600;
-		padding: 0.45rem 0.75rem;
+		padding: 0.5rem 0.7rem;
 		color: var(--ink);
-		left: 16%;
-		top: 22%;
+		overflow-wrap: anywhere;
 	}
 	.network .core {
-		top: 50%;
-		left: 50%;
-		padding: 0.9rem 1.25rem;
+		padding: 0.7rem 0.9rem;
 		background: var(--mark);
 		color: var(--mark-ink);
 		border-color: var(--accent);
-		font-size: 1rem;
-	}
-	.network .json,
-	.network .mcp {
-		left: 84%;
-	}
-	.network .circuitikz,
-	.network .mcp {
-		top: 78%;
+		font-size: 0.95rem;
 	}
 	.network a:hover,
 	.network a:focus-visible {
 		background: var(--accent);
 		color: var(--accent-ink);
 		text-decoration: none;
+	}
+	.tools-ribbon {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.65rem 1.35rem;
+		margin-top: 1rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.tools-ribbon a {
+		color: var(--accent);
+	}
+	.fallback-card {
+		margin-top: 1.5rem;
+		padding: 1.4rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background: var(--bg-inset);
+		display: grid;
+		gap: 0.85rem;
+		justify-items: start;
+	}
+	.fallback-card p {
+		margin: 0;
+		color: var(--ink-mute);
 	}
 	.bar,
 	.setup,

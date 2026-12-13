@@ -3,6 +3,7 @@
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import { MAX_WORKSPACE_URL_CHARACTERS, playgroundHref } from '#lib/state-uri.ts';
+	import { exportSvg } from '#lib/export-svg.ts';
 	import { run, type Stage, type Step, type Format } from './run';
 	import Copy from '../Copy.svelte';
 	const { t, href } = useLanguage();
@@ -10,6 +11,8 @@
 	let format = $state<Format>('tex');
 	let samples = $state({ tex: '', json: '', schemd: '' });
 	let direction = $state<'right' | 'down' | 'keep'>('right');
+	let roundTripJson = $state(false);
+	let themeTick = $state(0);
 	let steps = $state.raw<Step[]>([]);
 	let active = $state<Stage>();
 	let current = $state<Stage>();
@@ -18,13 +21,25 @@
 	let raw = $state(false);
 	let controller: AbortController | undefined;
 	const selected = $derived(steps.find((s) => s.id === active));
+	const displayText = $derived.by(() => {
+		if (!selected) return '';
+		if (selected.id === 'svg' && selected.rawSvg) {
+			void themeTick;
+			return exportSvg(selected.rawSvg, data.colors) ?? selected.text;
+		}
+		return selected.text;
+	});
 	const link = $derived(
 		selected ? playgroundHref(data.coreVersion, { source: selected.source, ...selected.fence }) : ''
 	);
 	const pins = $derived(
 		new URLSearchParams({
 			core: data.coreVersion,
-			...(data.jsonVersion ? { json: data.jsonVersion } : {}),
+			...(format !== 'schemd' || roundTripJson
+				? data.jsonVersion
+					? { json: data.jsonVersion }
+					: {}
+				: {}),
 			...(direction !== 'keep' && data.layoutVersion ? { layout: data.layoutVersion } : {}),
 			...(format === 'tex' && data.texPublished && data.texVersion
 				? { circuitikz: data.texVersion }
@@ -45,11 +60,15 @@
 					} as const
 				]
 			: []),
-		{
-			id: 'json',
-			name: 'JSON IR',
-			hint: data.jsonVersion ? 'v' + data.jsonVersion : t('Unavailable')
-		},
+		...(format !== 'schemd' || roundTripJson
+			? [
+					{
+						id: 'json',
+						name: 'JSON IR',
+						hint: data.jsonVersion ? 'v' + data.jsonVersion : t('Unavailable')
+					} as const
+				]
+			: []),
 		...(direction === 'keep'
 			? []
 			: [
@@ -83,7 +102,8 @@
 					colors: data.colors,
 					format,
 					converter: !!data.texVersion,
-					direction
+					direction,
+					roundTripJson
 				},
 				signal,
 				(id) => {
@@ -114,13 +134,23 @@
 			controller?.abort();
 		};
 	});
+	$effect(() => {
+		const obs = new MutationObserver(() => {
+			themeTick += 1;
+		});
+		obs.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-theme', 'class']
+		});
+		return () => obs.disconnect();
+	});
 	let url = $state('');
 	$effect(() => {
 		if (selected?.id !== 'svg') {
 			url = '';
 			return;
 		}
-		const blob = URL.createObjectURL(new Blob([selected.text], { type: 'image/svg+xml' }));
+		const blob = URL.createObjectURL(new Blob([displayText], { type: 'image/svg+xml' }));
 		url = blob;
 		return () => URL.revokeObjectURL(blob);
 	});
@@ -142,7 +172,7 @@
 		</button>
 	</header>
 	<div class="flow" role="group" aria-label={t('Pipeline stages')}>
-		{#each stages as stage, i}
+		{#each stages as stage, i (stage.id)}
 			{@const output = steps.find((s) => s.id === stage.id)}
 			<button
 				aria-pressed={active === stage.id}
@@ -191,32 +221,43 @@
 					}
 				}}></textarea>
 			<div class="line">
-				<label for="direction">{t('Layout')}</label><select
-					id="direction"
-					bind:value={direction}
-					onchange={clear}
-				>
-					<option value="right">{t('Left to right')}</option><option value="down">
-						{t('Top to bottom')}
-					</option><option value="keep">{t('Keep positions')}</option>
-				</select>
+				<div class="row">
+					<label for="direction">{t('Layout')}</label><select
+						id="direction"
+						bind:value={direction}
+						onchange={clear}
+					>
+						<option value="right">{t('Left to right')}</option><option value="down">
+							{t('Top to bottom')}
+						</option><option value="keep">{t('Keep positions')}</option>
+					</select>
+				</div>
+				{#if format === 'schemd'}
+					<label class="row muted">
+						<input type="checkbox" bind:checked={roundTripJson} onchange={clear} />
+						{t('Round-trip JSON IR')}
+					</label>
+				{/if}
 			</div>
 		</section>
 		<section class="panel result" aria-live="polite">
 			{#if selected}
 				<div class="line">
-					<b>{stages.find((s) => s.id === active)?.name}</b>
+					<div>
+						<b>{stages.find((s) => s.id === active)?.name}</b>
+						{#if selected.summary}<div class="muted mono">{selected.summary}</div>{/if}
+					</div>
 					<div class="row">
 						{#if active === 'svg'}<button class="action" onclick={() => (raw = !raw)}>
 								{raw ? t('Preview') : t('View SVG')}
 							</button>{/if}
-						<Copy text={selected.text} />
+						<Copy text={displayText} />
 					</div>
 				</div>
 				{#if active === 'svg' && !raw}<div class="art">
 						{#if url}<img src={url} alt={t('Compiled drawing')} />{/if}
 					</div>
-				{:else}<pre>{selected.text}</pre>{/if}
+				{:else}<pre>{displayText}</pre>{/if}
 				<div class="line">
 					<span class="muted mono">
 						{active === 'svg' ? t('Total') + ' ' : ''}{(active === 'svg'

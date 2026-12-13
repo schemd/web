@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { satisfies } from 'semver';
 import { catalog } from '../catalog.server';
-import { runtimes } from '#lib/server/runtime-contract.ts';
+import { reference, runtimes } from '#lib/server/runtime-contract.ts';
 import type { Pins } from './resolve';
 export const load: PageServerLoad = async ({ url }) => {
 	const all = await catalog();
@@ -36,5 +36,12 @@ export const load: PageServerLoad = async ({ url }) => {
 			}))
 		};
 	});
-	return { packages, pins, missing, runtimes: runtimes() };
+	const ref = reference();
+	return {
+		packages,
+		pins,
+		missing,
+		runtimes: runtimes(),
+		conformance: { count: ref.cases.length, digest: ref.digest.slice(0, 12), core: ref.core }
+	};
 };

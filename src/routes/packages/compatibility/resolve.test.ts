@@ -33,3 +33,24 @@ it('offers only a repair satisfying every selected consumer', () => {
 	expect(both.conflicts).toHaveLength(1);
 	expect(both.repairs.size).toBe(0);
 });
+it('offers upgrading a conflicting consumer when a newer release accepts the selected peer', () => {
+	const consumer = {
+		name: '@schemd/mcp',
+		slug: 'mcp',
+		latest: '0.2.0',
+		releases: [
+			{ version: '0.2.0', peers: [peer('@schemd/core', ['1.6.1', '1.5.1'])] },
+			{ version: '0.1.0', peers: [peer('@schemd/core', ['1.5.1'])] }
+		]
+	};
+	const core = {
+		name: '@schemd/core',
+		slug: 'core',
+		latest: '1.6.1',
+		releases: ['1.6.1', '1.5.1'].map((version) => ({ version, peers: [] }))
+	};
+	const result = resolve([core, consumer], { '@schemd/core': '1.6.1', '@schemd/mcp': '0.1.0' });
+	expect(result.conflicts).toHaveLength(1);
+	expect(result.repairs.get('@schemd/core')).toBe('1.5.1');
+	expect(result.repairs.get('@schemd/mcp')).toBe('0.2.0');
+});

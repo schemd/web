@@ -25,6 +25,8 @@ export interface Step {
 	ms: number;
 	source: string;
 	fence: Fence;
+	rawSvg?: string;
+	summary?: string;
 }
 interface Options {
 	format: Format;
@@ -32,6 +34,7 @@ interface Options {
 	direction: 'down' | 'right' | 'keep';
 	converter: boolean;
 	colors: readonly string[];
+	roundTripJson?: boolean;
 }
 export async function run(
 	options: Options,
@@ -40,6 +43,7 @@ export async function run(
 	finish: (step: Step) => void
 ) {
 	const { input, format, converter, direction } = options;
+	const runJson = format !== 'schemd' || options.roundTripJson === true;
 	let source = input;
 	let fence: Fence = { title: 'schemd', bounds: 'auto' };
 	let before = performance.now();
@@ -48,9 +52,9 @@ export async function run(
 		start(id);
 		before = performance.now();
 	}
-	function done(id: Stage, text: string) {
+	function done(id: Stage, text: string, extra?: Pick<Step, 'rawSvg' | 'summary'>) {
 		signal.throwIfAborted();
-		finish({ id, text, ms: performance.now() - before, source, fence });
+		finish({ id, text, ms: performance.now() - before, source, fence, ...extra });
 	}
 	async function post(path: string, body: object): Promise<Result> {
 		const res = await fetch('/api/' + path, {
@@ -80,13 +84,15 @@ export async function run(
 		else source = readCircuitikz(input).source;
 		done('circuitikz', source);
 	}
-	begin('json');
-	const document: unknown =
-		format === 'json'
-			? JSON.parse(input)
-			: (await post('json', { direction: 'to-json', source, ...fence })).document;
-	accept(await post('json', { direction: 'to-schemd', document }));
-	done('json', JSON.stringify(document, null, 2));
+	if (runJson) {
+		begin('json');
+		const document: unknown =
+			format === 'json'
+				? JSON.parse(input)
+				: (await post('json', { direction: 'to-json', source, ...fence })).document;
+		accept(await post('json', { direction: 'to-schemd', document }));
+		done('json', JSON.stringify(document, null, 2));
+	}
 	if (direction !== 'keep') {
 		begin('layout');
 		accept(
@@ -125,10 +131,13 @@ export async function run(
 			},
 			null,
 			2
-		)
+		),
+		{
+			summary: `${result.sheet ? `${result.sheet.width}×${result.sheet.height} · ` : ''}${result.metrics.components} parts · ${result.metrics.connections} wires · ${(result.metrics.svgBytes / 1024).toFixed(1)} KiB`
+		}
 	);
 	begin('svg');
 	const svg = exportSvg(result.svg, options.colors);
 	if (!svg) throw Error('Missing SVG');
-	done('svg', svg);
+	done('svg', svg, { rawSvg: result.svg });
 }

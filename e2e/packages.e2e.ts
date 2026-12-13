@@ -124,7 +124,7 @@ test('MCP resolves transitive peers and incompatible pins block commands', async
 	await expect(page.locator('.suite')).not.toContainText('npm install');
 	await page.getByRole('button', { name: /Use @schemd\/core@/ }).click();
 	await page.getByRole('button', { name: 'pnpm', exact: true }).click();
-	await expect(command).toContainText('pnpm add --exact');
+	await expect(command).toContainText('pnpm add --save-exact');
 	await page.getByRole('checkbox', { name: '@schemd/mcp' }).uncheck();
 	await expect(command).not.toContainText('@schemd/json');
 	await page.getByRole('checkbox', { name: '@schemd/layout' }).check();

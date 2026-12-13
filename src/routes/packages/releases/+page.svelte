@@ -4,10 +4,19 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import { goto } from '$app/navigation';
-	const { t, href } = useLanguage();
+	const { t, href, locale } = useLanguage();
 	let { data }: PageProps = $props();
 	const base = $derived('/packages/releases?pkg=' + data.slug);
 	const older = $derived(data.versions.slice(data.versions.indexOf(data.target) + 1));
+	const peersChanged = $derived(
+		!!data.previous &&
+			data.peers.some((p) => p.from?.range !== p.to?.range || p.from?.optional !== p.to?.optional)
+	);
+	const prevMinor = $derived.by(() => {
+		if (!data.target) return undefined;
+		const curMinor = data.target.split('.').slice(0, 2).join('.');
+		return older.find((v) => v.split('.').slice(0, 2).join('.') !== curMinor);
+	});
 	const advice = $derived(
 		data.slug === 'core'
 			? t(
@@ -65,6 +74,11 @@
 							</select>
 						</label>
 						<span aria-hidden="true">→</span>
+						{#if prevMinor && prevMinor !== data.previous}
+							<a class="mono" href={href(base + '&to=' + data.target + '&from=' + prevMinor)}>
+								{t('Prev minor')} (v{prevMinor})
+							</a>
+						{/if}
 					{:else}<b>{t('First release')}</b>{/if}
 					<label>
 						{t('Release')}
@@ -80,7 +94,7 @@
 					</label>
 				</div>
 				<div class="pad">
-					{#each data.notes as note}
+					{#each data.notes as note, i (note.version)}
 						<div class="note">
 							<div class="row">
 								<h2>v{note.version}</h2>
@@ -89,12 +103,26 @@
 								</time>{#if data.installed === note.version}<span class="badge">
 										{t('On this site')}
 									</span>{/if}
+								{#if data.slug === 'core'}
+									<a
+										class="muted"
+										href={href(
+											'/docs/' + note.version.split('.').slice(0, 2).join('.') + '/overview'
+										)}
+									>
+										{t('Docs')}
+									</a>
+									<a class="muted" href={href('/playground/' + note.version)}>
+										{t('Playground')}
+									</a>
+								{/if}
 							</div>
 							{#if note.summary}
 								<p>{note.summary}</p>
-								{#if note.html}<details>
+								{#if note.html}<details open={i === 0}>
 										<summary>{t('Release notes')}</summary>
-										<div class="prose">
+										<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for long release notes.) -->
+										<div class="prose" tabindex="0">
 											<!-- eslint-disable-next-line svelte/no-at-html-tags -- Same restricted release renderer as /changelog. -->
 											{@html note.html}
 										</div>
@@ -117,14 +145,34 @@
 			<div class="stack">
 				<section class="panel stack pad">
 					<h2>{data.previous ? t('Upgrade guide') : t('First install')}</h2>
+					{#if data.previous}
+						<div class="row risk-strip">
+							{#if data.slug === 'core'}
+								<span class="pill" class:warn={data.drawingChanges.length > 0}>
+									{data.drawingChanges.length > 0 ? t('SVG changed') : t('Byte-identical SVG')}
+								</span>
+							{/if}
+							<span class="pill" class:warn={peersChanged}>
+								{peersChanged ? t('Peers changed') : t('Peers unchanged')}
+							</span>
+							{#if data.sizeDelta !== undefined}
+								<span class="pill mono">
+									{data.sizeDelta > 0 ? '+' : ''}{(data.sizeDelta / 1024).toFixed(1)} KiB
+								</span>
+							{/if}
+						</div>
+					{/if}
 					{#if data.sizeDelta !== undefined}<span class="mono">
 							{data.sizeDelta > 0 ? '+' : ''}{(data.sizeDelta / 1024).toFixed(1)} KiB · {t(
 								'Unpacked size change'
 							)}
 						</span>{/if}
-					{#if data.drawingChanges.length && data.previous}<strong>
-							{t('SVG output changed in {0}', [data.drawingChanges.join(', ')])}
-						</strong>{/if}
+					{#if data.drawingChanges.length && data.previous}<div class="row">
+							<strong>
+								{t('SVG output changed in {0}', [data.drawingChanges.join(', ')])}
+							</strong>
+							<a href={href('/diff/' + data.target)}>{t('Visual diff')} ↗</a>
+						</div>{/if}
 					{#each data.peers as p}
 						<div class="row">
 							<code>{p.name}</code>
@@ -149,9 +197,9 @@
 					<h2>{t('npm downloads')}</h2>
 					{#if data.points.length}
 						<div class="row">
-							<strong class="total">{data.total.toLocaleString('en-US')}</strong><span
-								class="muted mono"
-							>
+							<strong class="total">
+								{data.total.toLocaleString(locale() === 'es' ? 'es-ES' : 'en-US')}
+							</strong><span class="muted mono">
 								{data.points[0]?.label} — {data.points.at(-1)?.label}
 							</span>
 						</div>
@@ -264,5 +312,21 @@
 		overflow: auto;
 		max-height: 28rem;
 		padding-right: 0.75rem;
+	}
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+		font-size: 0.78rem;
+		font-weight: 600;
+		background: var(--tint);
+		color: var(--accent);
+		border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+	}
+	.pill.warn {
+		background: color-mix(in srgb, var(--danger) 10%, var(--bg));
+		color: var(--danger);
+		border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 	}
 </style>

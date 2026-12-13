@@ -22,11 +22,11 @@ R1.out -> OUT.in #amber [ortho]`;
 
 const circuit = `source:V1 "5 V" at (90, 200) #blue [type=battery orientation=down]
 resistor:R1 "1 k" at (270, 100) #amber
-diode:D1 "LED" at (450, 200) #rose [type=led orientation=down]
+diode:D1 "LED" at (450, 200) #emerald [type=led orientation=down]
 
 V1.positive -> R1.in #blue [ortho]
 R1.out -> D1.anode #amber [ortho]
-D1.cathode -> V1.negative #rose [ortho]`;
+D1.cathode -> V1.negative #emerald [ortho]`;
 
 const documentIR = {
 	components: [
