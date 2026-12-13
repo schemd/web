@@ -1,8 +1,30 @@
 import { getContext, setContext } from 'svelte';
 import { messageKey } from './message-key';
-import { DEFAULT_LOCALE, LANGUAGES, type Locale } from './locales';
+import {
+	DEFAULT_LOCALE,
+	LANGUAGES,
+	firstLocalizedDocLine,
+	hasLocalizedDocs,
+	INTL_LOCALE,
+	isLocale,
+	LOCALIZED_DOC_LINES,
+	OG_LOCALE,
+	type Locale,
+	type TranslatedLocale
+} from './locales';
 
-export type { Locale } from './locales';
+export {
+	DEFAULT_LOCALE,
+	LANGUAGES,
+	firstLocalizedDocLine,
+	hasLocalizedDocs,
+	INTL_LOCALE,
+	isLocale,
+	LOCALIZED_DOC_LINES,
+	OG_LOCALE,
+	type Locale,
+	type TranslatedLocale
+};
 export type Messages = Readonly<Record<string, string>>;
 export interface LanguageData {
 	locale: Locale;

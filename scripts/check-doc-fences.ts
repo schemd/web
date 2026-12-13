@@ -1,5 +1,5 @@
 /**
- * Compile every `schemd` fence in the English and Spanish documentation corpora.
+ * Compile every `schemd` fence in every supported documentation language.
  *
  * The docs pipeline compiles fences at request time, so a broken example is a
  * 500 for one page rather than a failed build. This walks the whole corpus and
@@ -20,12 +20,16 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
 
+import {
+	LOCALIZED_DOC_LINES,
+	type Locale,
+	type TranslatedLocale
+} from '../src/lib/i18n/locales.ts';
+
 const ROOT = join(process.cwd(), 'src/lib/content/schemd');
 const FENCE = /^```(schemd[^\n]*)\n([\s\S]*?)^```$/gm;
 const CODE_FENCE = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[\t ]*(?:\r?\n|$)/gm;
-/* Older lines intentionally fall back to English. These lines promise a
- * complete Spanish corpus, so deleting a directory must fail the gate too. */
-const SPANISH_LINES = ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7'];
+const TRANSLATED_LOCALES = Object.keys(LOCALIZED_DOC_LINES) as TranslatedLocale[];
 
 const requested = process.argv.slice(2);
 const documentedLines = (await readdir(ROOT, { withFileTypes: true }))
@@ -34,14 +38,15 @@ const documentedLines = (await readdir(ROOT, { withFileTypes: true }))
 	.filter((line) => /^\d+\.\d+$/.test(line))
 	.sort();
 const lines = documentedLines.filter((line) => requested.length === 0 || requested.includes(line));
-const translatedLines = new Set([
-	...SPANISH_LINES,
-	...(await readdir(join(ROOT, 'es'), { withFileTypes: true }).catch(() => []))
+const translatedLinesByLocale = new Map<TranslatedLocale, Set<string>>();
+for (const locale of TRANSLATED_LOCALES) {
+	const discovered = (await readdir(join(ROOT, locale), { withFileTypes: true }).catch(() => []))
 		.filter((entry) => entry.isDirectory() && /^\d+\.\d+$/.test(entry.name))
-		.map((entry) => entry.name)
-]);
+		.map((entry) => entry.name);
+	translatedLinesByLocale.set(locale, new Set([...LOCALIZED_DOC_LINES[locale], ...discovered]));
+}
 
-const counts = { en: 0, es: 0 };
+const counts: Record<Locale, number> = { en: 0, es: 0, de: 0, fr: 0 };
 let translatedPages = 0;
 let preservedFences = 0;
 const failures: string[] = [];
@@ -57,13 +62,15 @@ const bodiesByLine = new Map<string, string>();
 for (const line of requested) {
 	if (!lines.includes(line)) failures.push(`Unknown documentation line: ${line}`);
 }
-for (const line of translatedLines) {
-	if (!documentedLines.includes(line) && (requested.length === 0 || requested.includes(line))) {
-		failures.push(`es/${line}: no matching English documentation line`);
+for (const [locale, translatedLines] of translatedLinesByLocale) {
+	for (const line of translatedLines) {
+		if (!documentedLines.includes(line) && (requested.length === 0 || requested.includes(line))) {
+			failures.push(`${locale}/${line}: no matching English documentation line`);
+		}
 	}
 }
 
-function compileFences(markdown: string, where: string, line: string, locale: 'en' | 'es'): void {
+function compileFences(markdown: string, where: string, line: string, locale: Locale): void {
 	for (const [, info, body] of markdown.matchAll(FENCE)) {
 		counts[locale] += 1;
 		const fence = parseSchematicFence(info!);
@@ -152,9 +159,14 @@ function pageMeta(markdown: string, where: string): ReadonlyMap<string, string> 
 	return meta;
 }
 
-function checkTranslation(english: string, spanish: string, where: string): void {
-	const original = pageMeta(english, where.replace(/^es\//, ''));
-	const translation = pageMeta(spanish, where);
+function checkTranslation(
+	english: string,
+	translated: string,
+	where: string,
+	locale: TranslatedLocale
+): void {
+	const original = pageMeta(english, where.replace(new RegExp(`^${locale}/`), ''));
+	const translation = pageMeta(translated, where);
 	for (const key of ['id', 'order']) {
 		if (original?.get(key) !== translation?.get(key)) {
 			failures.push(`${where}: schemd-doc ${key} must match its English source`);
@@ -164,11 +176,11 @@ function checkTranslation(english: string, spanish: string, where: string): void
 		[...markdown.matchAll(/<!--\s*schemd-section:\s*([\s\S]*?)-->/g)].map((match) =>
 			fields(match[1]!).get('id')
 		);
-	if (JSON.stringify(sectionIds(english)) !== JSON.stringify(sectionIds(spanish))) {
+	if (JSON.stringify(sectionIds(english)) !== JSON.stringify(sectionIds(translated))) {
 		failures.push(`${where}: section IDs and their order must match its English source`);
 	}
 	const originalFences = [...english.matchAll(CODE_FENCE)].map((match) => match[0]);
-	const translatedFences = [...spanish.matchAll(CODE_FENCE)].map((match) => match[0]);
+	const translatedFences = [...translated.matchAll(CODE_FENCE)].map((match) => match[0]);
 	if (originalFences.length !== translatedFences.length) {
 		failures.push(
 			`${where}: expected ${originalFences.length} complete code fences, found ${translatedFences.length}`
@@ -195,45 +207,50 @@ for (const line of lines) {
 		englishByFile.set(file, markdown);
 		compileFences(markdown, `${line}/${file}`, line, 'en');
 	}
-	if (!translatedLines.has(line)) continue;
+	for (const locale of TRANSLATED_LOCALES) {
+		if (!translatedLinesByLocale.get(locale)?.has(line)) continue;
 
-	const spanishDirectory = join(ROOT, 'es', line);
-	let spanishFiles: string[];
-	try {
-		spanishFiles = (await readdir(spanishDirectory)).filter((name) => name.endsWith('.md')).sort();
-	} catch (error) {
-		failures.push(
-			`es/${line}: could not read required Spanish corpus: ${(error as Error).message}`
-		);
-		continue;
-	}
-	for (const file of files) {
-		if (!spanishFiles.includes(file))
-			failures.push(`es/${line}/${file}: missing Spanish translation`);
-	}
-	for (const file of spanishFiles) {
-		const markdown = await readFile(join(spanishDirectory, file), 'utf8');
-		const where = `es/${line}/${file}`;
-		compileFences(markdown, where, line, 'es');
-		const english = englishByFile.get(file);
-		if (english === undefined) {
-			failures.push(`${where}: no matching English source file`);
+		const localizedDirectory = join(ROOT, locale, line);
+		let localizedFiles: string[];
+		try {
+			localizedFiles = (await readdir(localizedDirectory))
+				.filter((name) => name.endsWith('.md'))
+				.sort();
+		} catch (error) {
+			failures.push(
+				`${locale}/${line}: could not read required ${locale} corpus: ${(error as Error).message}`
+			);
 			continue;
 		}
-		checkTranslation(english, markdown, where);
+		for (const file of files) {
+			if (!localizedFiles.includes(file))
+				failures.push(`${locale}/${line}/${file}: missing ${locale} translation`);
+		}
+		for (const file of localizedFiles) {
+			const markdown = await readFile(join(localizedDirectory, file), 'utf8');
+			const where = `${locale}/${line}/${file}`;
+			compileFences(markdown, where, line, locale);
+			const english = englishByFile.get(file);
+			if (english === undefined) {
+				failures.push(`${where}: no matching English source file`);
+				continue;
+			}
+			checkTranslation(english, markdown, where, locale);
+		}
 	}
 }
 
+const totalFences = counts.en + counts.es + counts.de + counts.fr;
 if (failures.length > 0) {
 	console.error(
-		`${failures.length} documentation checks failed across ${counts.en + counts.es} schematic fences:\n`
+		`${failures.length} documentation checks failed across ${totalFences} schematic fences:\n`
 	);
 	for (const failure of failures) console.error(`  ✗ ${failure}`);
 	process.exit(1);
 }
 console.info(
-	`All ${counts.en + counts.es} documentation schematic fences compile and reopen with matching sheets (English: ${counts.en}; Spanish: ${counts.es}) across ${lines.join(', ')}. No English example is shared between lines.`
+	`All ${totalFences} documentation schematic fences compile and reopen with matching sheets (English: ${counts.en}; Spanish: ${counts.es}; German: ${counts.de}; French: ${counts.fr}) across ${lines.join(', ')}. No English example is shared between lines.`
 );
 console.info(
-	`Spanish parity: ${translatedPages} pages, ${preservedFences} byte-identical code fences, matching file sets, metadata IDs/order and section IDs.`
+	`Translation parity: ${translatedPages} pages, ${preservedFences} byte-identical code fences, matching file sets, metadata IDs/order and section IDs.`
 );

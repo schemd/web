@@ -1,22 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { localeOf, localized, unlocalized, translator } from './index';
-import { isLocale } from './locales';
+import { firstLocalizedDocLine, hasLocalizedDocs, isLocale } from './locales';
 
 describe('language routes', () => {
 	it('rejects unconfigured locale values', () => {
 		for (const value of [null, {}, '__proto__', 'constructor', 'en/us', 'not-a-language'])
 			expect(isLocale(value)).toBe(false);
-		expect(isLocale('en')).toBe(true);
-		expect(isLocale('es')).toBe(true);
+		for (const code of ['en', 'es', 'de', 'fr']) expect(isLocale(code)).toBe(true);
 	});
 	it('preserves source queries and section hashes when changing languages', () => {
-		const path = '/playground/1.3.0?code=abc&w=600#preview';
-		expect(localized(path, 'es')).toBe('/es' + path);
-		expect(localized(localized(path, 'es'), 'en')).toBe(path);
-		expect(localized('/es', 'en')).toBe('/');
+		const path = '/playground/1.7.0?code=abc&w=600#preview';
+		for (const code of ['es', 'de', 'fr'] as const) {
+			expect(localized(path, code)).toBe(`/${code}${path}`);
+			expect(localized(localized(path, code), 'en')).toBe(path);
+			expect(localized(`/${code}`, 'en')).toBe('/');
+			expect(localeOf(`/${code}/docs/1.7/overview`)).toBe(code);
+		}
+		expect(localized('/de/templates', 'fr')).toBe('/fr/templates');
 		expect(unlocalized('/estimate')).toBe('/estimate');
-		expect(localeOf('/es/docs/1.3/overview')).toBe('es');
+		expect(unlocalized('/design')).toBe('/design');
+		expect(unlocalized('/frame')).toBe('/frame');
 		expect(localeOf('/estimate')).toBe('en');
+		expect(localeOf('/design')).toBe('en');
+		expect(localeOf('/frame')).toBe('en');
+	});
+	it('reports localized documentation coverage by minor line', () => {
+		expect(hasLocalizedDocs('en', '0.4')).toBe(true);
+		expect(hasLocalizedDocs('es', '1.2')).toBe(true);
+		expect(hasLocalizedDocs('es', '0.4')).toBe(false);
+		expect(hasLocalizedDocs('de', '1.7')).toBe(true);
+		expect(hasLocalizedDocs('de', '1.6')).toBe(false);
+		expect(hasLocalizedDocs('fr', '1.7')).toBe(true);
+		expect(hasLocalizedDocs('fr', '1.6')).toBe(false);
+		expect(firstLocalizedDocLine('es')).toBe('1.2');
+		expect(firstLocalizedDocLine('de')).toBe('1.7');
+		expect(firstLocalizedDocLine('fr')).toBe('1.7');
 	});
 	it('does not localize APIs, assets, external links or anchors', () => {
 		for (const path of [
@@ -26,7 +44,7 @@ describe('language routes', () => {
 			'/brand/mark.svg',
 			'#pins'
 		])
-			expect(localized(path, 'es')).toBe(path);
+			for (const code of ['es', 'de', 'fr'] as const) expect(localized(path, code)).toBe(path);
 	});
 });
 describe('message formatting', () => {
@@ -56,8 +74,10 @@ describe('mathematical content', () => {
 		expect(translator({})(math)).toBe(math);
 		expect(exact(' ')).toBe(' ');
 	});
-	it('preserves the query and hash on the Spanish home page', () => {
-		expect(localized('/es?ref=docs#main', 'en')).toBe('/?ref=docs#main');
-		expect(localized('/?ref=docs#main', 'es')).toBe('/es?ref=docs#main');
+	it('preserves the query and hash on localized home pages', () => {
+		for (const code of ['es', 'de', 'fr'] as const) {
+			expect(localized(`/${code}?ref=docs#main`, 'en')).toBe('/?ref=docs#main');
+			expect(localized('/?ref=docs#main', code)).toBe(`/${code}?ref=docs#main`);
+		}
 	});
 });

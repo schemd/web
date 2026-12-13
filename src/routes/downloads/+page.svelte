@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { useLanguage } from '#lib/i18n/index.ts';
+	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
 	/**
@@ -22,7 +22,7 @@
 	const stream = liveDownloads();
 	const snapshot = $derived(stream.ready ? stream.current : undefined);
 
-	const intlLocale = $derived(locale() === 'es' ? 'es-ES' : 'en-US');
+	const intlLocale = $derived(INTL_LOCALE[locale()]);
 	const clock = $derived(
 		new Intl.DateTimeFormat(intlLocale, {
 			hour: '2-digit',

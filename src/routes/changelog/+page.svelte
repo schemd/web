@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
-	import { useLanguage } from '#lib/i18n/index.ts';
+	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
 	import SheetFrame from '#lib/components/SheetFrame.svelte';
@@ -12,7 +12,7 @@
 
 	let { data }: PageProps = $props();
 
-	const intlLocale = $derived(locale() === 'es' ? 'es-ES' : 'en-US');
+	const intlLocale = $derived(INTL_LOCALE[locale()]);
 	const dateFormat = $derived(
 		new Intl.DateTimeFormat(intlLocale, {
 			year: 'numeric',

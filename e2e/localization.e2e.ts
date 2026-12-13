@@ -77,22 +77,98 @@ test('translated docs have their own metadata, historical notice and language-aw
 			{ exact: true }
 		)
 	).toBeVisible();
-	for (const path of [
-		'/es/docs/1.3',
-		'/es/playground/latest?code=YWJj',
-		'/es/inspector/latest',
-		'/es/diff/latest',
-		'/es/simulations/latest',
-		'/es/simulations/latest/rc',
-		'/es/simulations/latest/new'
+	for (const { code, fallbackNotice } of [
+		{
+			code: 'de',
+			fallbackNotice:
+				'Diese Dokumentation ist auf Englisch verfügbar. Die deutsche Dokumentation beginnt ab Version 1.7.'
+		},
+		{
+			code: 'fr',
+			fallbackNotice:
+				'Cette documentation est disponible en anglais. La documentation en français commence à la version 1.7.'
+		}
 	]) {
-		const response = await request.get(path, { maxRedirects: 0 });
-		expect([307, 308]).toContain(response.status());
-		expect(response.headers().location, path).toMatch(/^\/es\//);
+		await page.goto(`/${code}/docs/1.7/overview`);
+		await expect(page.locator('html')).toHaveAttribute('lang', code);
+		await expect(page.locator(`article[lang="${code}"]`)).toBeVisible();
+		await expect(page.locator('head link[hreflang="en"]')).toHaveAttribute(
+			'href',
+			/\/docs\/1\.7\/overview$/
+		);
+		await expect(page.locator(`head link[hreflang="${code}"]`)).toHaveAttribute(
+			'href',
+			new RegExp(`/${code}/docs/1\\.7/overview$`)
+		);
+		await page.goto(`/${code}/docs/0.4/overview`);
+		await expect(page.locator('article[lang="en"]')).toBeVisible();
+		await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+			'href',
+			/\/docs\/0\.4\/overview$/
+		);
+		await expect(page.getByText(fallbackNotice, { exact: true })).toBeVisible();
+	}
+	for (const code of ['es', 'de', 'fr']) {
+		for (const path of [
+			`/${code}/docs/1.7`,
+			`/${code}/playground/latest?code=YWJj`,
+			`/${code}/inspector/latest`,
+			`/${code}/diff/latest`,
+			`/${code}/simulations/latest`,
+			`/${code}/simulations/latest/rc`,
+			`/${code}/simulations/latest/new`
+		]) {
+			const response = await request.get(path, { maxRedirects: 0 });
+			expect([307, 308]).toContain(response.status());
+			expect(response.headers().location, path).toMatch(new RegExp(`^/${code}/`));
+		}
 	}
 });
 
-test('sitemap includes datasheets, templates and bilingual alternates', async ({ request }) => {
+for (const { code, model, limits, domain } of [
+	{
+		code: 'es',
+		model: 'solucionador booleano por eventos',
+		limits:
+			'operandos de 8 bits · 0–255; suma 0–511 con acarreo de salida; retardo de propagación por puerta',
+		domain: 'Señal mixta'
+	},
+	{
+		code: 'de',
+		model: 'ereignisgesteuerter boolescher Löser',
+		limits: '8-Bit-Operanden · 0–255; Summe 0–511 mit Übertrag; Gatterlaufzeit pro Stufe',
+		domain: 'Mischsignaltechnik'
+	},
+	{
+		code: 'fr',
+		model: 'solveur booléen événementiel',
+		limits:
+			'Opérandes 8 bits · 0–255; somme 0–511 avec retenue sortante; temps de propagation par porte',
+		domain: 'Signaux mixtes'
+	}
+]) {
+	test(`simulation cards show localized models, limits and domains in ${code}`, async ({
+		page
+	}) => {
+		await page.goto(`/${code}/simulations/latest`);
+		const card = (id: string) =>
+			page.locator('.lab-row').filter({
+				has: page.locator(`a[href$="/${id}"]`)
+			});
+		const adder = card('adder');
+		await expect(adder.locator('.model-line code')).toHaveText(model);
+		await expect(adder.locator('.bounds-inline')).toHaveText(limits);
+		const sigmaDelta = card('sigmadelta');
+		await expect(sigmaDelta.locator('.lab-index')).toContainText(domain);
+		if (code === 'fr') {
+			await expect(sigmaDelta.locator('.model-line code')).toHaveText(
+				'Modulateur ΔΣ du premier ou du deuxième ordre + FFT'
+			);
+		}
+	});
+}
+
+test('sitemap includes datasheets, templates and multilingual alternates', async ({ request }) => {
 	const response = await request.get('/sitemap.xml');
 	const xml = await response.text();
 	for (const path of [
@@ -100,22 +176,33 @@ test('sitemap includes datasheets, templates and bilingual alternates', async ({
 		'/components/lifeline',
 		'/templates',
 		'/es/templates',
+		'/de/templates',
+		'/fr/templates',
 		'/es/docs/1.2/fit',
-		'/es/docs/1.3/overview'
+		'/es/docs/1.3/overview',
+		'/de/docs/1.7/overview',
+		'/fr/docs/1.7/overview'
 	])
 		expect(xml).toContain(path + '</loc>');
-	expect(xml).toContain('hreflang="es"');
+	for (const code of ['es', 'de', 'fr']) expect(xml).toContain(`hreflang="${code}"`);
 	expect(xml).not.toContain('/es/docs/0.4/');
+	expect(xml).not.toContain('/de/docs/1.6/');
+	expect(xml).not.toContain('/fr/docs/1.6/');
 });
 
-test('English and Spanish SSR catalogs stay isolated', async ({ request }) => {
-	const responses = await Promise.all(
-		['/templates', '/es/templates', '/templates', '/es/templates'].map((path) => request.get(path))
-	);
+test('English, Spanish, German, and French SSR catalogs stay isolated', async ({ request }) => {
+	const cases = [
+		{ path: '/templates', lang: 'en', heading: 'Starter templates' },
+		{ path: '/es/templates', lang: 'es', heading: 'Plantillas iniciales' },
+		{ path: '/de/templates', lang: 'de', heading: 'Einstiegsvorlagen' },
+		{ path: '/fr/templates', lang: 'fr', heading: 'Modèles de départ' },
+		{ path: '/templates', lang: 'en', heading: 'Starter templates' }
+	];
+	const responses = await Promise.all(cases.map(({ path }) => request.get(path)));
 	for (let index = 0; index < responses.length; index += 1) {
 		const html = await responses[index]!.text();
-		expect(html).toContain(`<html lang="${index % 2 ? 'es' : 'en'}"`);
-		expect(html).toContain(index % 2 ? 'Plantillas iniciales' : 'Starter templates');
+		expect(html).toContain(`<html lang="${cases[index]!.lang}"`);
+		expect(html).toContain(cases[index]!.heading);
 	}
 });
 

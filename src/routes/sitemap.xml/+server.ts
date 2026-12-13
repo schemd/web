@@ -21,7 +21,7 @@ import { getRegistry } from '#lib/server/registry.ts';
 import { docManifest } from '#lib/server/docs.ts';
 import { DOCUMENTED_VERSIONS, LATEST_DOCUMENTED_VERSION } from '#lib/server/versions.ts';
 import { componentIndex } from '#lib/server/components.ts';
-import { localized, unlocalized } from '#lib/i18n/index.ts';
+import { hasLocalizedDocs, LANGUAGES, localized, unlocalized } from '#lib/i18n/index.ts';
 import { SIM_ENVIRONMENTS } from '#lib/server/simulations.ts';
 
 interface SitemapEntry {
@@ -102,13 +102,18 @@ export const GET: RequestHandler = async ({ url }) => {
 		}
 	}
 
-	const translated = (path: string): boolean =>
-		!path.startsWith('/docs/') || /^\/docs\/(?:1\.2|1\.3)\//.test(path);
-	entries.push(
-		...entries
-			.filter((entry) => translated(entry.path))
-			.map((entry) => ({ ...entry, path: localized(entry.path, 'es') }))
-	);
+	const localesForPath = (path: string) => {
+		const match = /^\/docs\/(\d+\.\d+)\//.exec(path);
+		if (!match) return LANGUAGES.map((l) => l.code);
+		return LANGUAGES.map((l) => l.code).filter((code) => hasLocalizedDocs(code, match[1]!));
+	};
+	const baseEntries = [...entries];
+	for (const entry of baseEntries) {
+		for (const code of localesForPath(entry.path)) {
+			if (code === 'en') continue;
+			entries.push({ ...entry, path: localized(entry.path, code) });
+		}
+	}
 	const body =
 		`<?xml version="1.0" encoding="UTF-8"?>` +
 		/* Presentation only. The sitemap protocol ignores processing instructions,
@@ -117,20 +122,26 @@ export const GET: RequestHandler = async ({ url }) => {
 		`<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>` +
 		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` +
 		entries
-			.map(
-				(entry) =>
-					`<url><loc>${xmlEscape(`${origin}${entry.path}`)}</loc>` +
-					(translated(unlocalized(entry.path))
-						? ['en', 'es', 'x-default']
-								.map(
+			.map((entry) => {
+				const bare = unlocalized(entry.path);
+				const available = localesForPath(bare);
+				const alternates =
+					available.length > 1
+						? [
+								...available.map(
 									(language) =>
-										`<xhtml:link rel="alternate" hreflang="${language}" href="${xmlEscape(origin + localized(entry.path, language === 'es' ? 'es' : 'en'))}"/>`
-								)
-								.join('')
-						: '') +
+										`<xhtml:link rel="alternate" hreflang="${language}" href="${xmlEscape(origin + localized(bare, language))}"/>`
+								),
+								`<xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(origin + localized(bare, 'en'))}"/>`
+							].join('')
+						: '';
+				return (
+					`<url><loc>${xmlEscape(`${origin}${entry.path}`)}</loc>` +
+					alternates +
 					(entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : '') +
 					`<priority>${entry.priority}</priority></url>`
-			)
+				);
+			})
 			.join('') +
 		`</urlset>`;
 

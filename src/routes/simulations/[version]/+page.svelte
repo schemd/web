@@ -185,12 +185,12 @@
 							{t('No prerequisite')}
 						{:else}
 							{t('Builds on')}
-							{t(environment.curriculum.prerequisites.map(titleFor).join(', '))}
+							{environment.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')}
 						{/if}
 					</p>
 					<div class="model-line">
 						<span class:frontier={environment.tier === 'Frontier'}>{t(environment.tier)}</span>
-						<code>{environment.model}</code>
+						<code>{t(environment.model)}</code>
 					</div>
 					<div class="lab-formula">{@html environment.formulaHtml}</div>
 					<div class="lab-meta">
@@ -199,7 +199,9 @@
 								<li>{t(item)}</li>
 							{/each}
 						</ul>
-						<p class="bounds-inline microlabel">{t(environment.boundaries.join('; '))}</p>
+						<p class="bounds-inline microlabel">
+							{environment.boundaries.map((item) => t(item)).join('; ')}
+						</p>
 					</div>
 				</div>
 

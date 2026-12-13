@@ -15,7 +15,14 @@
 	 * dropped unless a route says otherwise (a playground URL carries an entire
 	 * document in `?code=`, which must never become an indexable page).
 	 */
-	import { useLanguage, localized, unlocalized } from '#lib/i18n/index.ts';
+	import {
+		hasLocalizedDocs,
+		LANGUAGES,
+		localized,
+		OG_LOCALE,
+		unlocalized,
+		useLanguage
+	} from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 	import { page } from '$app/state';
 
@@ -50,14 +57,20 @@
 	}: Props = $props();
 
 	const origin = $derived(page.url.origin);
-	const english = $derived(`${origin}${localized(canonicalPath ?? page.url.pathname, 'en')}`);
-	const spanish = $derived(`${origin}${localized(canonicalPath ?? page.url.pathname, 'es')}`);
-	const translatedDocs = $derived(
-		!unlocalized(canonicalPath ?? page.url.pathname).startsWith('/docs/') ||
-			/^\/docs\/(?:1\.2|1\.3)\//.test(unlocalized(canonicalPath ?? page.url.pathname))
+	const rawPath = $derived(canonicalPath ?? page.url.pathname);
+	const barePath = $derived(unlocalized(rawPath));
+	const docLineMatch = $derived(/^\/docs\/(\d+\.\d+)\//.exec(barePath));
+	const availableLocales = $derived(
+		docLineMatch
+			? LANGUAGES.map((lang) => lang.code).filter((code) =>
+					hasLocalizedDocs(code, docLineMatch[1]!)
+				)
+			: LANGUAGES.map((lang) => lang.code)
 	);
+	const english = $derived(`${origin}${localized(rawPath, 'en')}`);
+	const currentTranslated = $derived(availableLocales.includes(locale()));
 	const canonical = $derived(
-		`${origin}${translatedDocs ? href(canonicalPath ?? page.url.pathname) : localized(canonicalPath ?? page.url.pathname, 'en')}`
+		`${origin}${currentTranslated ? href(rawPath) : localized(rawPath, 'en')}`
 	);
 	const imageUrl = $derived(`${origin}${image}`);
 
@@ -95,9 +108,10 @@
 	<title>{t(title)}</title>
 	<meta name="description" content={t(description)} />
 	<link rel="canonical" href={canonical} />
-	{#if translatedDocs}
-		<link rel="alternate" hreflang="en" href={english} />
-		<link rel="alternate" hreflang="es" href={spanish} />
+	{#if availableLocales.length > 1}
+		{#each availableLocales as lang (lang)}
+			<link rel="alternate" hreflang={lang} href={`${origin}${localized(rawPath, lang)}`} />
+		{/each}
 		<link rel="alternate" hreflang="x-default" href={english} />
 	{/if}
 
@@ -110,7 +124,7 @@
 	{/if}
 
 	<meta property="og:site_name" content="schemd" />
-	<meta property="og:locale" content={locale() === 'es' ? 'es_ES' : 'en_US'} />
+	<meta property="og:locale" content={OG_LOCALE[locale()]} />
 	<meta property="og:type" content={type} />
 	<meta property="og:title" content={t(title)} />
 	<meta property="og:description" content={t(description)} />

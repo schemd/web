@@ -257,7 +257,7 @@
 			headline: `${data.meta.title} — schemd v${data.version}`,
 			description: data.meta.summary,
 			version: data.version,
-			inLanguage: data.contentLocale === 'es' ? 'es' : 'en',
+			inLanguage: data.contentLocale,
 			url: `${page.url.origin}${href(`/docs/${data.version}/${data.meta.slug}`)}`,
 			author: { '@type': 'Person', name: 'John Owolabi Idogun' },
 			about: { '@type': 'SoftwareApplication', name: '@schemd/core' }
@@ -283,9 +283,12 @@
 		</a>
 	</p>
 {/if}
-{#if locale() === 'es' && data.contentLocale === 'en'}
+{#if locale() !== 'en' && data.contentLocale === 'en'}
 	<p class="page historical-notice">
-		{t('This documentation is available in English. Spanish documentation starts at version 1.2.')}
+		{t(
+			'This documentation is available in English. Documentation in this language starts at version {0}.',
+			[data.firstLocalizedDocLine ?? data.latestDocLine]
+		)}
 	</p>
 {/if}
 

@@ -6,7 +6,7 @@ The Svelte 5 and SvelteKit 3 documentation site, IDE, and simulation laboratory 
 
 The site serves fifteen documentation lines (`0.2` through `1.7`), a native-textarea browser IDE, an ecosystem package hub for `@schemd/*`, release and coverage
 reports, and twenty instrumented laboratories covering digital, analog, quantum, power and
-control systems. English and Spanish interfaces share the same routes; Spanish URLs begin with `/es`.
+control systems. English, Spanish, German, and French interfaces share the same routes; localized URLs begin with `/es`, `/de`, and `/fr`.
 
 ## Run it
 
@@ -39,7 +39,7 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 ## Architecture
 
 - Svelte 5 runes, strict TypeScript, native CSS, and `@sveltejs/adapter-bun`
-- `@schemd/core` 1.7 (with `@schemd/layout` and `@schemd/json` installed), plus independently versioned documentation from 0.2 through 1.7 (and Spanish docs for 1.2 through 1.7)
+- `@schemd/core` 1.7 (with `@schemd/layout` and `@schemd/json` installed), plus independently versioned documentation from 0.2 through 1.7 (Spanish for 1.2–1.7; German and French from 1.7)
 - a native-textarea IDE with syntax paint, completion, diagnostics, find/replace, keyboard editing,
   command palette, shareable URLs, and crash-safe local drafts—no editor framework
 - twenty route-split simulation models; server-rendered KaTeX supplies both visual HTML and
@@ -129,7 +129,7 @@ folders.
 
 ## Interface languages
 
-`src/lib/server/messages.es.json` maps English source messages to formal Spanish. Components use
+`src/lib/server/messages.{es,de,fr}.json` map English source messages to formal Spanish, German, and French. Components use
 `useLanguage()` for messages and links; the root layout provides a separate context per request.
 The native language selector lists the autonyms configured in `src/lib/i18n/locales.ts` and marks
 the current language. Add future languages to that registry once their translations are available.
@@ -138,17 +138,17 @@ the current query and hash. The form includes a submit fallback when JavaScript 
 
 The build collects English messages with `scripts/collect-messages.ts`, checks compact-key collisions,
 and replaces static message literals with compact references. Catalogs remain server data and are
-selected by language and site section. After changing interface copy, add its Spanish translation and
-run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
+selected by language and site section. After changing interface copy, update every translation catalog
+and run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
 
-Spanish documentation lives in `src/lib/content/schemd/es/{1.2..1.7}/`. Older lines retain their English
-content with a Spanish notice. `test:docs` compiles both languages and rejects mismatched file sets,
+Localized documentation lives in `src/lib/content/schemd/es/{1.2..1.7}/`, `de/1.7/`, and `fr/1.7/`. Older lines retain their English
+content with a localized notice. `test:docs` compiles every language and rejects mismatched file sets,
 metadata IDs/order, section IDs or code fences. Language links, metadata and sitemap alternates refer
 to the same translated pages.
 
 `/templates` contains eight compiler-verified starting points. Each opens the playground with source,
 canvas bounds, title and output mode encoded in its URL. The component index and every datasheet
-are also included in the bilingual sitemap.
+are also included in the sitemap for every supported language.
 
 ## Community
 

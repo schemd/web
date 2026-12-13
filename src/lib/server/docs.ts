@@ -15,7 +15,12 @@ import {
 	type DocSection,
 	type RenderedDoc
 } from './markdown';
-import { localized, type Locale } from '#lib/i18n/index.ts';
+import {
+	LOCALIZED_DOC_LINES,
+	localized,
+	type Locale,
+	type TranslatedLocale
+} from '#lib/i18n/index.ts';
 import { DOCUMENTED_VERSIONS, LATEST_DOCUMENTED_VERSION, versionedRawSources } from './versions';
 
 /** Ordered navigation manifest for the left index tree. */
@@ -73,21 +78,32 @@ const CORPORA = new Map<string, DocCorpus>(
 	DOCUMENTED_VERSIONS.map((version) => [version, buildCorpus(versionedRawSources(version)!)])
 );
 
-const spanishSources = import.meta.glob<string>('/src/lib/content/schemd/es/*/*.md', {
+const localizedSources = import.meta.glob<string>('/src/lib/content/schemd/{es,de,fr}/*/*.md', {
 	query: '?raw',
 	import: 'default',
 	eager: true
 });
-const SPANISH_CORPORA = new Map<string, DocCorpus>();
-for (const version of ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7']) {
-	const sources = Object.fromEntries(
-		Object.entries(spanishSources).filter(([path]) => path.includes(`/es/${version}/`))
-	);
-	if (Object.keys(sources).length) SPANISH_CORPORA.set(version, buildCorpus(sources));
+const LOCALIZED_CORPORA = new Map<TranslatedLocale, Map<string, DocCorpus>>();
+for (const locale of Object.keys(LOCALIZED_DOC_LINES) as TranslatedLocale[]) {
+	const byVersion = new Map<string, DocCorpus>();
+	for (const version of LOCALIZED_DOC_LINES[locale]) {
+		const sources = Object.fromEntries(
+			Object.entries(localizedSources).filter(([path]) => path.includes(`/${locale}/${version}/`))
+		);
+		if (Object.keys(sources).length) byVersion.set(version, buildCorpus(sources));
+	}
+	LOCALIZED_CORPORA.set(locale, byVersion);
 }
-export const SPANISH_DOC_VERSIONS = [...SPANISH_CORPORA.keys()];
+export const SPANISH_DOC_VERSIONS = [...(LOCALIZED_CORPORA.get('es')?.keys() ?? [])];
+export function hasDocTranslation(locale: Locale, version: string): boolean {
+	if (locale === 'en') return CORPORA.has(version);
+	return LOCALIZED_CORPORA.get(locale)?.has(version) ?? false;
+}
 function corpusFor(version: string, locale: Locale = 'en'): DocCorpus | undefined {
-	return (locale === 'es' ? SPANISH_CORPORA.get(version) : undefined) ?? CORPORA.get(version);
+	return (
+		(locale !== 'en' ? LOCALIZED_CORPORA.get(locale)?.get(version) : undefined) ??
+		CORPORA.get(version)
+	);
 }
 
 export function docManifest(version: string, locale: Locale = 'en'): readonly DocPageMeta[] {
@@ -129,15 +145,20 @@ export function loadDoc(
 	const raw = corpusFor(version, locale)?.rawBySlug.get(slug);
 	if (!raw) return undefined;
 	let doc = renderMarkdownDoc(raw, `${version}-${slug}`);
-	if (locale === 'es')
+	const SCROLLABLE_LABEL: Readonly<Record<TranslatedLocale, string>> = {
+		es: 'Código desplazable: $1',
+		de: 'Scrollbarer Bereich: $1',
+		fr: 'Zone défilable : $1'
+	};
+	if (locale !== 'en')
 		doc = {
 			...doc,
 			html: doc.html
 				.replace(
-					/href="(\/(?:docs|playground|components|simulations|inspector|changelog|templates|examples)[^"]*)"/g,
+					/href="(\/(?:docs|playground|components|simulations|inspector|changelog|templates|examples|packages)[^"]*)"/g,
 					(_, path: string) => `href="${localized(path, locale)}"`
 				)
-				.replace(/aria-label="Scrollable ([^"]*)"/g, 'aria-label="Código desplazable: $1"')
+				.replace(/aria-label="Scrollable ([^"]*)"/g, `aria-label="${SCROLLABLE_LABEL[locale]}"`)
 		};
 	rendered.set(key, doc);
 	return doc;

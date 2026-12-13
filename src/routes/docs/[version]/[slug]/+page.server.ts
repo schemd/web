@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { localeOf } from '#lib/i18n/index.ts';
-import { docManifest, loadDoc, SPANISH_DOC_VERSIONS } from '#lib/server/docs.ts';
+import { firstLocalizedDocLine, localeOf } from '#lib/i18n/index.ts';
+import { docManifest, hasDocTranslation, loadDoc } from '#lib/server/docs.ts';
 import { getRegistry } from '#lib/server/registry.ts';
 import { LATEST_DOCUMENTED_VERSION, resolveDocVersion } from '#lib/server/versions.ts';
 
@@ -27,7 +27,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		version,
 		latestDocLine: LATEST_DOCUMENTED_VERSION,
 		latestDocSlug,
-		contentLocale: locale === 'es' && SPANISH_DOC_VERSIONS.includes(version) ? 'es' : 'en',
+		contentLocale: hasDocTranslation(locale, version) ? locale : 'en',
+		firstLocalizedDocLine: firstLocalizedDocLine(locale),
 		latest: registry.latest,
 		meta,
 		manifest,
