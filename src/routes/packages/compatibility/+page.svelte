@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import Copy from '../Copy.svelte';
 	import Manager, { commands } from '../Manager.svelte';
@@ -118,7 +119,7 @@
 							onchange={(e) => updatePin(pkg.name, e.currentTarget.checked ? pkg.latest! : '')}
 						/>
 						<div>
-							<a class="mono" href={href('/packages/' + pkg.slug)}>{pkg.name}</a>
+							<a class="mono" href={href(packageHref(pkg.slug))}>{pkg.name}</a>
 							{#if required && pkg.slug !== 'core'}<div class="muted">
 									{t('Required by {0}', [
 										plan.checks
@@ -148,7 +149,7 @@
 					<textarea
 						rows="4"
 						aria-label={t('Paste package.json dependencies')}
-						placeholder={'{"dependencies": {"@schemd/core": "1.6.1", "@schemd/layout": "0.1.0"}}'}
+						placeholder={'{"dependencies": {"@schemd/core": "1.7.0", "@schemd/layout": "0.1.1"}}'}
 						bind:value={importText}></textarea>
 					<div class="row">
 						<button type="button" class="btn" onclick={importPackageJson}>

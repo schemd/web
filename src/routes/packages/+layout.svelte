@@ -18,7 +18,8 @@
 	function target(path: string) {
 		const link = '/packages' + path;
 		if (!context || !/^[a-z0-9][a-z0-9._-]*$/.test(context)) return link;
-		if (!path) return active ? '/packages/' + encodeURIComponent(context) : link;
+		if (!path)
+			return active && context !== 'core' ? '/packages/' + encodeURIComponent(context) : link;
 		if (path === '/pipeline' && !['core', 'layout', 'json', 'circuitikz'].includes(context))
 			return link;
 		return link + '?pkg=' + encodeURIComponent(context);

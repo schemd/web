@@ -5,12 +5,44 @@ import { playgroundHref } from '#lib/state-uri.ts';
 import { highlightCodeHtml } from '#lib/server/code-highlight.ts';
 
 type Topic = readonly [string, string];
+
+export interface GuideVariant {
+	readonly id: string;
+	readonly label: string;
+	readonly code: string;
+	readonly language?: string;
+	readonly highlighted?: string;
+	readonly drawing?: {
+		readonly html: string;
+		readonly link: string;
+	};
+}
+
+export interface GuideCapabilityGroup {
+	readonly id: string;
+	readonly label: string;
+	readonly items: readonly Topic[];
+}
+
 interface Guide {
-	summary: string;
-	topics: Topic[];
-	code: string;
-	language?: string;
-	source?: string;
+	readonly summary: string;
+	readonly topics: Topic[];
+	readonly code: string;
+	readonly language?: string;
+	readonly source?: string;
+	readonly standard?: 'ieee' | 'iec';
+	readonly extraVariants?: readonly {
+		readonly id: string;
+		readonly label: string;
+		readonly code: string;
+		readonly source?: string;
+		readonly standard?: 'ieee' | 'iec';
+		readonly standaloneCsp?: boolean;
+		readonly fromJson?: Record<string, unknown>;
+		readonly fromLayout?: string;
+	}[];
+	readonly capabilityGroups?: readonly GuideCapabilityGroup[];
+	readonly subpaths?: readonly Topic[];
 }
 
 const ladder = `port:IN "Input" #blue
@@ -19,6 +51,16 @@ port:OUT "Output" #emerald
 
 IN.out -> R1.in #blue [ortho]
 R1.out -> OUT.in #amber [ortho]`;
+
+const iecLadder = `source:VS "12 V" #blue [type=battery]
+resistor:R1 "4.7 k\\Omega" #amber
+switch:SW1 "Stop" #rose [type=pushbutton-nc]
+ground:GND #slate
+
+VS.positive -> R1.in #blue [ortho]
+R1.out -> SW1.in #amber [ortho]
+SW1.out -> GND.in #rose [ortho]
+VS.negative -> GND.in #slate [ortho]`;
 
 const circuit = `source:V1 "5 V" at (90, 200) #blue [type=battery orientation=down]
 resistor:R1 "1 k" at (270, 100) #amber
@@ -36,6 +78,15 @@ const documentIR = {
 	connections: [{ from: 'R1.out', to: 'C1.in', color: '#cyan' }]
 };
 
+const iecDocumentIR = {
+	fence: { title: 'IEC RC stage', bounds: 'auto', standard: 'iec' },
+	components: [
+		{ kind: 'resistor', id: 'R1', label: '4.7 k\\Omega', color: '#amber' },
+		{ kind: 'capacitor', id: 'C1', label: '100 nF', color: '#cyan' }
+	],
+	connections: [{ from: 'R1.out', to: 'C1.in', color: '#cyan', curve: 'ortho' }]
+};
+
 // Converted with schemd/circuitikz at 43dc6b5 from the README input. Keep the
 // preview reproducible even before an npm build is available.
 const tex = `\\begin{circuitikz}
@@ -45,35 +96,9 @@ const tex = `\\begin{circuitikz}
   -- (4,0) -- (0,0);
 \\end{circuitikz}`;
 
-export const guides = new Map<string, Guide>([
-	[
-		'core',
-		{
-			summary: 'Compile a text schematic into SVG and inspect its connections.',
-			source: circuit,
-			code: `import { compileSchematic } from '@schemd/core';
+const CORE_SUMMARY = 'Compile a text schematic into SVG and inspect its connections.';
 
-const source = \`${circuit}\`;
-const { svg } = compileSchematic(source, {
-  bounds: 'auto', title: 'LED circuit'
-});
-console.log(svg);`,
-			topics: [
-				[
-					'compileSchematic',
-					'Pass source text and a title. Automatic bounds fit the entire drawing, including labels.'
-				],
-				[
-					'@schemd/core/diagnostics',
-					'Use auditSchematic to inspect connectivity, routing and overlapping labels.'
-				],
-				[
-					'@schemd/core/format',
-					'Use patchSchematicSource to edit a declaration while preserving the surrounding text.'
-				]
-			]
-		}
-	],
+export const guides = new Map<string, Guide>([
 	[
 		'layout',
 		{
@@ -82,10 +107,28 @@ console.log(svg);`,
 
 const result = layoutSchematic(\`${ladder}\`);
 if (result.ok) console.log(result.source);`,
+			extraVariants: [
+				{
+					id: 'iec-layout',
+					label: 'IEC standard',
+					fromLayout: iecLadder,
+					standard: 'iec',
+					code: `import { layoutSchematic } from '@schemd/layout';
+
+const result = layoutSchematic(\`${iecLadder}\`, {
+  fence: { title: 'IEC safety loop', bounds: 'auto', standard: 'iec' }
+});
+// Preserves fence.standard and measures IEC extents with @schemd/core 1.7+.`
+				}
+			],
 			topics: [
 				[
 					'layoutSchematic',
 					'Declare components and wires without coordinates. The layout engine groups connected parts and chooses positions for them.'
+				],
+				[
+					'fence.standard',
+					'Preserves sheet-level IEEE/IEC standards and forwards them to component measurement and audit checks.'
 				],
 				[
 					'result.source',
@@ -111,12 +154,24 @@ const result = jsonToSchemd({
   connections: ${JSON.stringify(documentIR.connections)}
 });
 if (result.ok) console.log(result.source);`,
+			extraVariants: [
+				{
+					id: 'iec-json',
+					label: 'IEC fence IR',
+					fromJson: iecDocumentIR,
+					standard: 'iec',
+					code: `import { compileSchemdJson } from '@schemd/json';
+
+const result = compileSchemdJson(${JSON.stringify(iecDocumentIR, null, 2)});
+// Validates fence.standard and lowers directly to IEC 60617 SVG on core 1.7+.`
+				}
+			],
 			topics: [
 				['getSchemdJsonSchema', 'Use the JSON Schema to constrain a generator or editor.'],
 				['validateSchemdJson', 'Find invalid fields by their JSON Pointer paths.'],
 				[
 					'schemdToJson',
-					'Parse a schematic into structured data. Converting back produces canonical source.'
+					'Parse a schematic into structured data while preserving explicit IEEE overrides under IEC fences.'
 				],
 				[
 					'compileSchemdJson',
@@ -180,7 +235,10 @@ console.log(result.ok ? result.source : result.diagnostics);`,
 				2
 			),
 			topics: [
-				['schemd_compile', 'Pass source and sheet options to render an SVG.'],
+				[
+					'schemd_compile',
+					'Pass source and sheet options (including standard: "iec") to render an SVG.'
+				],
 				['schemd_diagnose', 'Inspect compiler diagnostics before proposing a source edit.'],
 				[
 					'schemd_layout · schemd_from_json',
@@ -190,10 +248,99 @@ console.log(result.ok ? result.source : result.diagnostics);`,
 					'schemd://reference/schema.json',
 					'Read the schema from the server to generate valid component records.'
 				]
+			],
+			capabilityGroups: [
+				{
+					id: 'tools',
+					label: '10 Tools',
+					items: [
+						['schemd_schema', 'Query component schemas, options, variants and valid ports.'],
+						[
+							'schemd_compile',
+							'Compile schemd source to SVG with bounded host limits and IEEE/IEC standards.'
+						],
+						[
+							'schemd_diagnose',
+							'Run structured diagnostics, design rules and label-overlap audits.'
+						],
+						['schemd_inspect', 'Return netlist topology, nodes, nets, edges and placement data.'],
+						['schemd_describe', 'Generate deterministic plain-English connectivity descriptions.'],
+						['schemd_snapshot', 'Produce canonical text geometry snapshots for diffing.'],
+						['schemd_decompile', 'Recover schemd source declarations from full-mode SVG output.'],
+						['schemd_from_json', 'Validate JSON IR and lower it to canonical schemd and SVG.'],
+						['schemd_layout', 'Auto-place coordinate-free diagrams with deterministic spacing.'],
+						['schemd_patch', 'Apply structured semantic edits without fragile string replacement.']
+					]
+				},
+				{
+					id: 'resources',
+					label: '5 Resources',
+					items: [
+						[
+							'schemd://reference/grammar.ebnf',
+							'Human- and parser-readable EBNF grammar for the installed core.'
+						],
+						[
+							'schemd://reference/grammar.gbnf',
+							'Constrained-decoding GBNF grammar for local LLM runtimes.'
+						],
+						[
+							'schemd://reference/schema.json',
+							'Draft 2020-12 JSON Schema for strict structured tool outputs.'
+						],
+						[
+							'schemd://reference/descriptor.json',
+							'Complete machine descriptor of kinds, options and 96 math symbols.'
+						],
+						['ui://schemd/preview.html', 'Interactive HTML preview resource for MCP-capable hosts.']
+					]
+				},
+				{
+					id: 'prompts',
+					label: '3 Prompts',
+					items: [
+						[
+							'design_circuit',
+							'Guided circuit authoring workflow with schema lookup and audit loop.'
+						],
+						[
+							'repair_schematic',
+							'Iterative structured-diagnostic and label-overlap repair prompt.'
+						],
+						['explain_svg', 'Decompile and explain an existing full-mode schemd SVG.']
+					]
+				}
 			]
 		}
 	]
 ]);
+
+function renderDrawing(
+	source: string,
+	slug: string,
+	version: string,
+	idSuffix: string,
+	standard?: 'ieee' | 'iec',
+	standaloneCsp?: boolean
+) {
+	const title = '@schemd/' + slug;
+	const compiled = compileSchematic(source, {
+		title,
+		bounds: 'auto',
+		...(standard && standard !== 'ieee' ? { standard } : {}),
+		...(standaloneCsp ? { mode: 'default', standalone: true, palette: 'light' } : {}),
+		idPrefix: `package-${slug}-${idSuffix}`
+	});
+	return {
+		html: compiled.svg,
+		link: playgroundHref(version, { source, title, standard })
+	};
+}
+
+export function packageSummary(slug: string, fallback: string): string {
+	if (slug === 'core') return CORE_SUMMARY;
+	return guides.get(slug)?.summary ?? fallback;
+}
 
 export function example(slug: string, version: string) {
 	const guide = guides.get(slug);
@@ -204,19 +351,57 @@ export function example(slug: string, version: string) {
 		if (!result.ok) throw new Error('Invalid package example for ' + slug);
 		source = result.source;
 	}
-	const title = '@schemd/' + slug;
+	const defaultDrawing = source
+		? renderDrawing(source, slug, version, 'default', guide.standard)
+		: undefined;
+
+	const variants: GuideVariant[] = [
+		{
+			id: 'default',
+			label: slug === 'layout' ? 'Auto-layout' : 'JSON → schemd',
+			code: guide.code,
+			language: guide.language ?? 'JavaScript',
+			highlighted: highlightCodeHtml(guide.code, 'js'),
+			drawing: defaultDrawing
+		}
+	];
+
+	for (const extra of guide.extraVariants ?? []) {
+		let extraSource = extra.source;
+		if (extra.fromJson) {
+			const res = jsonToSchemd(extra.fromJson);
+			if (res.ok) extraSource = res.source;
+		} else if (extra.fromLayout) {
+			const res = layoutSchematic(extra.fromLayout, {
+				fence: {
+					title: '@schemd/' + slug,
+					bounds: 'auto',
+					...(extra.standard ? { standard: extra.standard } : {})
+				}
+			});
+			if (res.ok) extraSource = res.source;
+		}
+		variants.push({
+			id: extra.id,
+			label: extra.label,
+			code: extra.code,
+			language: guide.language ?? 'JavaScript',
+			highlighted: highlightCodeHtml(extra.code, 'js'),
+			drawing: extraSource
+				? renderDrawing(extraSource, slug, version, extra.id, extra.standard, extra.standaloneCsp)
+				: undefined
+		});
+	}
+
 	return {
 		topics: guide.topics,
 		code: guide.code,
 		language: guide.language ?? 'JavaScript',
 		highlighted: highlightCodeHtml(guide.code, 'js'),
-		drawing: source
-			? {
-					html: compileSchematic(source, { title, bounds: 'auto', idPrefix: 'package-' + slug })
-						.svg,
-					link: playgroundHref(version, { source, title })
-				}
-			: undefined
+		drawing: defaultDrawing,
+		variants: variants.length > 1 ? variants : undefined,
+		capabilityGroups: guide.capabilityGroups,
+		subpaths: guide.subpaths
 	};
 }
 

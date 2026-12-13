@@ -18,8 +18,10 @@ import {
 import {
 	compileSchematic,
 	SCHEMATIC_LABEL_MODES,
+	SCHEMATIC_STANDARDS,
 	SchematicSyntaxError,
-	type SchematicLabelMode
+	type SchematicLabelMode,
+	type SchematicStandard
 } from '@schemd/core';
 import { auditSchematic, diagnoseSchematicStructured } from '@schemd/core/diagnostics';
 import {
@@ -35,6 +37,7 @@ const MAX_EDITS = 100;
 const MIN_DIMENSION = 64;
 const MAX_DIMENSION = 4096;
 const VALID_LABEL_MODES = new Set<string>(SCHEMATIC_LABEL_MODES);
+const VALID_STANDARDS = new Set<string>(SCHEMATIC_STANDARDS);
 
 type FormatAction = 'canonical' | 'materialize' | 'patch';
 
@@ -46,6 +49,7 @@ interface FormatRequest {
 	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
 	readonly title: string;
 	readonly labels?: SchematicLabelMode;
+	readonly standard?: SchematicStandard;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -206,7 +210,8 @@ function parseRequest(body: unknown): FormatRequest | undefined {
 		width,
 		height,
 		title = 'Formatted schematic',
-		labels
+		labels,
+		standard
 	} = body;
 
 	if (typeof source !== 'string' || source.length === 0 || source.length > MAX_SOURCE_CHARACTERS) {
@@ -216,6 +221,9 @@ function parseRequest(body: unknown): FormatRequest | undefined {
 	if (typeof includeRelative !== 'boolean') return undefined;
 	if (typeof title !== 'string' || title.length > 512) return undefined;
 	if (labels !== undefined && (typeof labels !== 'string' || !VALID_LABEL_MODES.has(labels))) {
+		return undefined;
+	}
+	if (standard !== undefined && (typeof standard !== 'string' || !VALID_STANDARDS.has(standard))) {
 		return undefined;
 	}
 
@@ -248,7 +256,8 @@ function parseRequest(body: unknown): FormatRequest | undefined {
 		edits: parsedEdits,
 		bounds: resolvedBounds,
 		title: title.replace(/"/g, '').trim() || 'Formatted schematic',
-		...(labels === undefined ? {} : { labels: labels as SchematicLabelMode })
+		...(labels === undefined ? {} : { labels: labels as SchematicLabelMode }),
+		...(standard === undefined ? {} : { standard: standard as SchematicStandard })
 	};
 }
 
@@ -283,6 +292,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 		bounds: parsed.bounds,
 		title: parsed.title,
 		...(parsed.labels === undefined ? {} : { labels: parsed.labels }),
+		...(parsed.standard === undefined ? {} : { standard: parsed.standard }),
 		limits: HOST_COMPILER_LIMITS
 	};
 

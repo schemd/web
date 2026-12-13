@@ -12,7 +12,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { compileSchematic, SchematicSyntaxError } from '@schemd/core';
 import { getRegistry, resolveReleaseVersion } from '#lib/server/registry.ts';
-import { decodeWorkspaceState, workspaceLabelMode } from '#lib/state-uri.ts';
+import { decodeWorkspaceState, workspaceLabelMode, workspaceStandard } from '#lib/state-uri.ts';
 
 const FALLBACK_SOURCE = `port:VIN "V_{in}" at (80, 110) #blue
 resistor:R1 "R" at (300, 110) #amber
@@ -98,7 +98,11 @@ export const GET: RequestHandler = async ({ params, url }) => {
 	const height = clampDimension(rawH, 380);
 	const source = (code ? decodeWorkspaceState(code) : undefined) ?? FALLBACK_SOURCE;
 	const labels = workspaceLabelMode(url.searchParams.get('l'));
+	const standard = workspaceStandard(url.searchParams.get('s'));
 	const theme = url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
+	const csp = url.searchParams.get('csp') === '1';
+	const rawDescription = url.searchParams.get('desc')?.trim();
+	const description = rawDescription ? rawDescription.slice(0, 2048) : undefined;
 	const title =
 		url.searchParams
 			.get('t')
@@ -107,10 +111,27 @@ export const GET: RequestHandler = async ({ params, url }) => {
 			.slice(0, 512) || 'Embedded schematic';
 
 	try {
+		if (csp) {
+			const compiled = compileSchematic(source, {
+				bounds: isAuto ? 'auto' : { width, height },
+				labels,
+				...(standard !== 'ieee' ? { standard } : {}),
+				title,
+				...(description ? { description } : {}),
+				limits: HOST_COMPILER_LIMITS,
+				mode: 'default',
+				standalone: true,
+				palette: theme,
+				idPrefix: 'embed'
+			});
+			return svgResponse(compiled.svg);
+		}
 		const compiled = compileSchematic(source, {
 			bounds: isAuto ? 'auto' : { width, height },
 			labels,
+			...(standard !== 'ieee' ? { standard } : {}),
 			title,
+			...(description ? { description } : {}),
 			limits: HOST_COMPILER_LIMITS,
 			mode: 'embedded-css',
 			idPrefix: 'embed'

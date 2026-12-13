@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.6.1",
-			"publishedAt": "2026-12-09T03:47:50.639Z",
+			"latest": "1.7.0",
+			"publishedAt": "2026-12-13T15:43:00.067Z",
 			"description": "Zero-dependency text-to-SVG compiler for schematics and UML.",
-			"unpackedSize": 239237,
+			"unpackedSize": 247473,
 			"fileCount": 42,
 			"repo": "schemd/core",
-			"releaseCount": 31,
+			"releaseCount": 32,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -17,15 +17,28 @@
 		},
 		{
 			"name": "@schemd/layout",
-			"latest": "0.1.0",
-			"publishedAt": "2026-12-12T01:23:33.253Z",
+			"latest": "0.1.1",
+			"publishedAt": "2026-12-13T15:23:58.652Z",
 			"description": "Deterministic, label-aware auto-layout pass for schemd schematics.",
-			"unpackedSize": 29789,
+			"unpackedSize": 30526,
 			"fileCount": 5,
 			"peerCoreRange": "^1.6.0",
 			"repo": "schemd/layout",
-			"releaseCount": 1,
+			"releaseCount": 2,
 			"history": [
+				{
+					"version": "0.1.1",
+					"publishedAt": "2026-12-13T15:23:58.652Z",
+					"unpackedSize": 30526,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						}
+					],
+					"notes": "Forward the drafting standard to scratch diagnostics and component measurement. Keep temporary placement coordinates out of the caller’s source budget while checking both the input and the final layout."
+				},
 				{
 					"version": "0.1.0",
 					"publishedAt": "2026-12-12T01:23:33.253Z",
@@ -47,15 +60,28 @@
 		},
 		{
 			"name": "@schemd/json",
-			"latest": "0.1.0",
-			"publishedAt": "2026-12-12T01:20:43.509Z",
+			"latest": "0.1.1",
+			"publishedAt": "2026-12-13T15:25:14.406Z",
 			"description": "Strict JSON IR to schemd DSL bridge for structured LLM outputs and programmatic tooling.",
-			"unpackedSize": 37225,
+			"unpackedSize": 39194,
 			"fileCount": 5,
 			"peerCoreRange": "^1.6.0",
 			"repo": "schemd/json",
-			"releaseCount": 1,
+			"releaseCount": 2,
 			"history": [
+				{
+					"version": "0.1.1",
+					"publishedAt": "2026-12-13T15:25:14.406Z",
+					"unpackedSize": 39194,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						}
+					],
+					"notes": "Preserve IEEE overrides on IEC sheets during JSON conversion. Reject unsupported sheet standards on core 1.6.x so validation, compilation and the exported schema agree."
+				},
 				{
 					"version": "0.1.0",
 					"publishedAt": "2026-12-12T01:20:43.509Z",
@@ -86,15 +112,38 @@
 		},
 		{
 			"name": "@schemd/mcp",
-			"latest": "0.1.0",
-			"publishedAt": "2026-12-12T01:30:06.877Z",
+			"latest": "0.1.1",
+			"publishedAt": "2026-12-13T15:32:51.719Z",
 			"description": "Zero-dependency Model Context Protocol (MCP) server for schemd compilation, diagnostics, layout, and inspection.",
-			"unpackedSize": 39695,
+			"unpackedSize": 41016,
 			"fileCount": 7,
 			"peerCoreRange": "^1.6.0",
 			"repo": "schemd/mcp",
-			"releaseCount": 1,
+			"releaseCount": 2,
 			"history": [
+				{
+					"version": "0.1.1",
+					"publishedAt": "2026-12-13T15:32:51.719Z",
+					"unpackedSize": 41016,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						},
+						{
+							"name": "@schemd/json",
+							"range": "^0.1.0",
+							"optional": false
+						},
+						{
+							"name": "@schemd/layout",
+							"range": "^0.1.0",
+							"optional": false
+						}
+					],
+					"notes": "Validate sheet standards on tool calls and JSON-RPC requests. Advertise IEC and IEEE only when the installed peers support them. Older installations receive an upgrade diagnostic for unsupported requests."
+				},
 				{
 					"version": "0.1.0",
 					"publishedAt": "2026-12-12T01:30:06.877Z",

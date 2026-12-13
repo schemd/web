@@ -1,6 +1,6 @@
 export type CorpusStatus = 'identical' | 'changed' | 'noop' | 'initial' | 'legacy';
 /** Releases that altered emitted SVG bytes for existing valid documents. */
-const DRAWING_CHANGE_RELEASES = new Set(['1.3.1', '1.0.0', '0.4.0', '0.3.3', '0.3.0']);
+const DRAWING_CHANGE_RELEASES = new Set(['1.7.0', '1.3.1', '1.0.0', '0.4.0', '0.3.3', '0.3.0']);
 
 /** Releases recorded as byte-identical across existing documents when new syntax is omitted. */
 const BYTE_IDENTICAL_RELEASES = new Set([

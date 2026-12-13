@@ -1,14 +1,150 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
+	import Manager, { commands } from '../Manager.svelte';
+	import Copy from '../Copy.svelte';
+
 	const { t, href } = useLanguage();
 	let { data }: PageProps = $props();
 	const active = $derived(data.active);
 	const guide = $derived(data.guide);
-	import Manager, { commands } from '../Manager.svelte';
-	import Copy from '../Copy.svelte';
+
 	let manager = $state<keyof typeof commands>('npm');
+	let hoveredSlug = $state<string | undefined>();
+
+	/* ---------- Interactive Stack Composer (directory view) ---------- */
+	const RECIPES = [
+		{ id: 'core', label: 'Compiler only', slugs: ['core'] },
+		{ id: 'layout', label: 'Auto-layout', slugs: ['core', 'layout'] },
+		{ id: 'json', label: 'LLM & JSON IR', slugs: ['core', 'json', 'layout'] },
+		{ id: 'mcp', label: 'AI Agent (MCP)', slugs: ['mcp'] },
+		{ id: 'all', label: 'Full suite', slugs: ['core', 'layout', 'json', 'mcp'] }
+	] as const;
+
+	let selectedSlugs = $state<string[]>(['core', 'layout', 'json']);
+
+	const publishedEntries = $derived(data.entries.filter((entry) => entry.published));
+
+	const resolvedStack = $derived.by(() => {
+		const bySlug = new Map(publishedEntries.map((entry) => [entry.slug, entry]));
+		const byName = new Map(publishedEntries.map((entry) => [entry.name, entry]));
+		const picked = new SvelteSet<string>(['core']);
+		const requiredBy = new SvelteMap<string, string[]>();
+		const queue: string[] = [];
+
+		for (const slug of selectedSlugs) {
+			if (bySlug.has(slug)) {
+				picked.add(slug);
+				queue.push(slug);
+			}
+		}
+		if (!queue.includes('core') && bySlug.has('core')) queue.unshift('core');
+
+		for (let i = 0; i < queue.length; i += 1) {
+			const slug = queue[i]!;
+			const pkg = bySlug.get(slug);
+			if (!pkg) continue;
+			for (const peer of pkg.peers) {
+				if (peer.optional) continue;
+				const dep = byName.get(peer.name);
+				if (!dep) continue;
+				const owners = requiredBy.get(dep.slug) ?? [];
+				if (!owners.includes(pkg.slug)) owners.push(pkg.slug);
+				requiredBy.set(dep.slug, owners);
+				if (!picked.has(dep.slug)) {
+					picked.add(dep.slug);
+					queue.push(dep.slug);
+				}
+			}
+		}
+
+		const ordered = publishedEntries.filter((entry) => picked.has(entry.slug));
+		const totalBytes = ordered.reduce((sum, entry) => sum + (entry.unpackedSize ?? 0), 0);
+		const specs = ordered.map((entry) => entry.name);
+		const compatParams = new URLSearchParams(
+			ordered.flatMap((entry) => (entry.latest ? [[entry.slug, entry.latest]] : []))
+		);
+		const pipelineTarget = picked.has('json') ? 'json' : picked.has('layout') ? 'layout' : 'core';
+		return {
+			picked,
+			requiredBy,
+			ordered,
+			totalBytes,
+			command: commands[manager] + ' ' + specs.join(' '),
+			compatHref: '/packages/compatibility?' + compatParams.toString(),
+			pipelineHref: '/packages/pipeline?pkg=' + pipelineTarget
+		};
+	});
+
+	function applyRecipe(slugs: readonly string[]): void {
+		selectedSlugs = [...slugs];
+	}
+
+	function toggleStackSlug(slug: string): void {
+		if (slug === 'core') return;
+		if (resolvedStack.requiredBy.has(slug)) return;
+		if (selectedSlugs.includes(slug)) {
+			selectedSlugs = selectedSlugs.filter((item) => item !== slug);
+		} else {
+			selectedSlugs = [...selectedSlugs, slug];
+		}
+	}
+
+	function matchesRecipe(slugs: readonly string[]): boolean {
+		const target = new SvelteSet(['core', ...slugs]);
+		if (slugs.includes('mcp')) {
+			target.add('layout');
+			target.add('json');
+		}
+		return (
+			target.size === resolvedStack.picked.size &&
+			[...target].every((slug) => resolvedStack.picked.has(slug))
+		);
+	}
+
+	/* ---------- Interactive Topology Highlights ---------- */
+	const RELATED_SLUGS: Readonly<Record<string, readonly string[]>> = {
+		core: ['core', 'layout', 'json', 'circuitikz', 'mcp'],
+		layout: ['layout', 'core', 'json', 'mcp'],
+		json: ['json', 'layout', 'core', 'mcp'],
+		circuitikz: ['circuitikz', 'core', 'layout'],
+		mcp: ['mcp', 'core', 'layout', 'json']
+	};
+
+	const FLOW_NOTES: Readonly<Record<string, string>> = {
+		core: 'All companion packages compile, validate and audit through @schemd/core.',
+		layout: 'Places coordinate-free schemd from humans, JSON IR or TeX before core routes copper.',
+		json: 'Validates structured LLM or tool JSON against the core schema and lowers to canonical schemd.',
+		circuitikz:
+			'Converts strict CircuiTikZ LaTeX environments into topology-verified schemd source.',
+		mcp: 'Orchestrates core, layout and JSON IR over stdio for Claude, Cursor and VS Code agents.'
+	};
+
+	function isRelated(slug: string): boolean {
+		if (!hoveredSlug) return false;
+		return (RELATED_SLUGS[hoveredSlug] ?? [hoveredSlug]).includes(slug);
+	}
+
+	/* ---------- Package Datasheet Interactive State ---------- */
+	let variantState = $state<{ readonly slug: string; readonly id: string }>({
+		slug: '',
+		id: 'default'
+	});
+	const activeVariantId = $derived(
+		active && variantState.slug === active.slug ? variantState.id : 'default'
+	);
+	const currentVariant = $derived(
+		guide?.variants?.find((v) => v.id === activeVariantId) ?? guide?.variants?.[0]
+	);
+
+	let mcpTabState = $state<string>('tools');
+	const activeMcpGroup = $derived(
+		guide?.capabilityGroups?.find((g) => g.id === mcpTabState) ?? guide?.capabilityGroups?.[0]
+	);
+
 	let mcpClient = $state<'standard' | 'claude' | 'cursor' | 'vscode'>('standard');
 	const mcpClients = [
 		['standard', 'Standard', 'mcpServers'],
@@ -26,22 +162,39 @@
 		)
 	);
 	const mcpPath = $derived(mcpClients.find(([k]) => k === mcpClient)?.[2] ?? 'mcpServers');
+
+	const shownCode = $derived(
+		active?.slug === 'mcp' ? mcpCode : (currentVariant?.code ?? guide?.code ?? '')
+	);
+	const shownHighlighted = $derived(
+		active?.slug === 'mcp'
+			? mcpClient === 'standard'
+				? guide?.highlighted
+				: undefined
+			: (currentVariant?.highlighted ?? guide?.highlighted)
+	);
+	const shownDrawing = $derived(currentVariant?.drawing ?? guide?.drawing);
+
 	const lanes = $derived(
 		[
 			{
+				id: 'inputs',
 				label: t('Inputs'),
 				items: data.entries.filter((e) => ['circuitikz', 'json', 'other'].includes(e.capability))
 			},
 			{
+				id: 'engine',
 				label: t('Engine'),
 				items: data.entries.filter((e) => ['compile', 'layout'].includes(e.capability))
 			},
 			{
+				id: 'agents',
 				label: t('Agents'),
 				items: data.entries.filter((e) => e.capability === 'mcp')
 			}
 		].filter((l) => l.items.length > 0)
 	);
+
 	const paths = {
 		compile: 'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
 		layout: 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4M6 16v-4h12v4',
@@ -83,38 +236,167 @@
 	{#if !active}
 		<header class="hero">
 			<div>
-				<div class="eyebrow">@schemd</div>
+				<div class="eyebrow">@schemd · {t('{0} packages', [data.entries.length])}</div>
 				<h1>{title}</h1>
 				<p>{intro}</p>
+				<div class="hero-actions">
+					<a class="btn btn-solid" href={href('/packages/pipeline')}>{t('Try live pipeline')} →</a>
+					<a class="btn" href={href('/packages/compatibility')}>{t('Compatibility matrix')}</a>
+				</div>
 			</div>
-			<nav class="network" aria-label={t('Package connections')}>
-				{#each lanes as lane (lane.label)}
-					<div class="lane">
-						<span class="lane-label">{lane.label}</span>
-						<div class="lane-nodes">
-							{#each lane.items as item (item.slug)}
-								<a class={item.slug} href={href('/packages/' + item.slug)}>
-									{item.slug}
-								</a>
-							{/each}
+			<nav
+				class="network"
+				aria-label={t('Package connections')}
+				onpointerleave={() => (hoveredSlug = undefined)}
+			>
+				<div class="network-lanes">
+					{#each lanes as lane, laneIdx (lane.id)}
+						<div class="lane">
+							<span class="lane-label">{lane.label}</span>
+							<div class="lane-nodes">
+								{#each lane.items as item (item.slug)}
+									<a
+										class={item.slug}
+										class:lit={isRelated(item.slug)}
+										class:dim={!!hoveredSlug && !isRelated(item.slug)}
+										href={href(packageHref(item.slug))}
+										onpointerenter={() => (hoveredSlug = item.slug)}
+										onfocus={() => (hoveredSlug = item.slug)}
+										onblur={() => (hoveredSlug = undefined)}
+									>
+										<span>{item.slug}</span>
+										<em class="node-ver">{item.latest ? 'v' + item.latest : t('dev')}</em>
+									</a>
+								{/each}
+							</div>
 						</div>
-					</div>
-				{/each}
+						{#if laneIdx < lanes.length - 1}
+							<svg
+								class="bus-arrow"
+								class:active={!!hoveredSlug}
+								width="24"
+								height="32"
+								viewBox="0 0 24 32"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								{#if laneIdx === 0}
+									<path d="M2 16h18m-5-5 5 5-5 5" />
+								{:else}
+									<path d="M22 16H4m5-5-5 5 5 5" stroke-dasharray="3 3" />
+								{/if}
+							</svg>
+						{/if}
+					{/each}
+				</div>
+				<p class="network-note">
+					{hoveredSlug && FLOW_NOTES[hoveredSlug]
+						? t(FLOW_NOTES[hoveredSlug])
+						: t('Hover or focus any package to trace how it wires into @schemd/core.')}
+				</p>
 			</nav>
 		</header>
-		<div class="bar">
+
+		<section class="composer" aria-label={t('Compose a package stack')}>
+			<div class="composer-head">
+				<div>
+					<h2>{t('Compose your stack')}</h2>
+					<p class="composer-sub">
+						{t(
+							'Pick a workflow or toggle packages. Required peer dependencies are added automatically.'
+						)}
+					</p>
+				</div>
+				<Manager bind:manager />
+			</div>
+			<div class="recipe-row" role="group" aria-label={t('Workflow recipes')}>
+				{#each RECIPES as recipe (recipe.id)}
+					<button
+						type="button"
+						class="recipe-btn"
+						aria-pressed={matchesRecipe(recipe.slugs)}
+						onclick={() => applyRecipe(recipe.slugs)}
+					>
+						{t(recipe.label)}
+					</button>
+				{/each}
+			</div>
+			<div class="stack-pills" role="group" aria-label={t('Toggle published packages')}>
+				{#each publishedEntries as entry (entry.slug)}
+					{@const checked = resolvedStack.picked.has(entry.slug)}
+					{@const locked = entry.slug === 'core' || resolvedStack.requiredBy.has(entry.slug)}
+					<button
+						type="button"
+						class="stack-pill"
+						class:checked
+						class:locked
+						aria-pressed={checked}
+						disabled={locked}
+						title={locked && entry.slug !== 'core'
+							? t('Required by {0}', [resolvedStack.requiredBy.get(entry.slug)!.join(', ')])
+							: entry.name}
+						onclick={() => toggleStackSlug(entry.slug)}
+					>
+						<span class="pill-mark" aria-hidden="true">{checked ? '✓' : '+'}</span>
+						<span class="pill-name">{entry.slug}</span>
+						{#if entry.latest}<span class="pill-ver">v{entry.latest}</span>{/if}
+					</button>
+				{/each}
+			</div>
+			<div class="composer-out">
+				<div class="stack-cmd">
+					<code>{resolvedStack.command}</code>
+					<Copy text={resolvedStack.command} />
+				</div>
+				<div class="composer-meta">
+					<span class="tabular">
+						{t('{0} packages · {1} KiB unpacked', [
+							resolvedStack.ordered.length,
+							(resolvedStack.totalBytes / 1024).toFixed(1)
+						])}
+					</span>
+					<div class="composer-links">
+						<a href={href(resolvedStack.pipelineHref)}>{t('Try in pipeline')} →</a>
+						<a href={href(resolvedStack.compatHref)}>{t('Pin exact versions')} →</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="bar directory-head">
 			<h2>{t('All packages')} <small>{data.entries.length}</small></h2>
-			<Manager bind:manager />
+			<span class="dir-hint">
+				{t('{0} published on npm · auto-synced from registry', [publishedEntries.length])}
+			</span>
 		</div>
 		<ul>
 			{#each data.entries as item (item.name)}
 				<li>
-					<a href={href('/packages/' + item.slug)} class="entry">
+					<a href={href(packageHref(item.slug))} class="entry">
 						{@render icon(item)}
 						<span>
-							<strong>{item.name}</strong>
-							<small>{item.latest ? 'v' + item.latest : t('Preview')}</small><span class="desc">
-								{t(item.summary)}
+							<span class="entry-title-row">
+								<strong>{item.name}</strong>
+								<small>{item.latest ? 'v' + item.latest : t('Preview')}</small>
+								{#if item.installedVersion && item.slug !== 'mcp'}
+									<span class="live-chip">{t('Live on site')}</span>
+								{/if}
+							</span>
+							<span class="desc">{t(item.summary)}</span>
+							<span class="meta-line">
+								{#if item.peerCoreRange}
+									<span>core {item.peerCoreRange}</span>
+								{/if}
+								{#if item.unpackedSize}
+									<span>{(item.unpackedSize / 1024).toFixed(1)} KiB</span>
+								{/if}
+								{#if item.releaseCount}
+									<span>{t('{0} releases', [item.releaseCount])}</span>
+								{/if}
 							</span>
 						</span>
 						<span class="arrow" aria-hidden="true">→</span>
@@ -133,10 +415,11 @@
 			<a href={href('/packages')}>← {t('All packages')}</a>
 			{#each data.entries as item (item.name)}
 				<a
-					href={href('/packages/' + item.slug)}
+					href={href(packageHref(item.slug))}
 					aria-current={item.name === active.name ? 'page' : undefined}
 				>
-					{item.slug}
+					<span>{item.slug}</span>
+					<em class="rail-ver">{item.latest ? 'v' + item.latest : t('dev')}</em>
 				</a>
 			{/each}
 		</nav>
@@ -145,13 +428,16 @@
 				{@render icon(active)}
 				<h1>{active.name}</h1>
 				<small>{active.latest ? 'v' + active.latest : t('Preview')}</small>
+				{#if active.installedVersion && active.slug !== 'mcp'}
+					<span class="live-chip">{t('Live on site')}</span>
+				{/if}
 			</div>
 			<p>{intro}</p>
 			<div class="facts">
 				<a href={active.repoUrl}>GitHub ↗</a>
 				{#if active.published}<a href={active.npmUrl}>npm ↗</a>{/if}
 				{#if active.peerCoreRange}<span>
-						<a href={href('/packages/core')}>@schemd/core</a>
+						<a href={href('/')}>@schemd/core</a>
 						{active.peerCoreRange}
 					</span>{/if}
 				{#if active.unpackedSize}<span>
@@ -176,7 +462,7 @@
 			</p>
 		{/if}
 		<div class="tools-ribbon">
-			{#if ['core', 'layout', 'json', 'circuitikz'].includes(active.slug)}
+			{#if ['layout', 'json', 'circuitikz'].includes(active.slug)}
 				<a href={href('/packages/pipeline?pkg=' + active.slug)}>{t('Try in pipeline')} →</a>
 			{/if}
 			<a href={href('/packages/compatibility?pkg=' + active.slug)}>{t('Check versions')} →</a>
@@ -204,27 +490,39 @@
 										</button>
 									{/each}
 								</div>
+							{:else if guide.variants}
+								<div class="seg" role="group" aria-label={t('Example variant')}>
+									{#each guide.variants as variant (variant.id)}
+										<button
+											type="button"
+											aria-pressed={activeVariantId === variant.id}
+											onclick={() => (variantState = { slug: active.slug, id: variant.id })}
+										>
+											{t(variant.label)}
+										</button>
+									{/each}
+								</div>
 							{/if}
-							<Copy text={active.slug === 'mcp' ? mcpCode : guide.code} />
+							<Copy text={shownCode} />
 						</div>
 					</div>
 					<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
 					<pre tabindex="0"><code
-							>{#if active.slug === 'mcp' && mcpClient !== 'standard'}{mcpCode}{:else if guide.highlighted}{@html guide.highlighted}{:else}{guide.code}{/if}</code
+							>{#if shownHighlighted}{@html shownHighlighted}{:else}{shownCode}{/if}</code
 						></pre>
 					<!-- eslint-enable svelte/no-at-html-tags -->
 				</div>
-				{#if guide.drawing}
+				{#if shownDrawing}
 					<div class="canvas">
 						<div class="bar">
-							<strong>{t('Compiled drawing')}</strong><a href={href(guide.drawing.link)}>
+							<strong>{t('Compiled drawing')}</strong><a href={href(shownDrawing.link)}>
 								{t('Open in playground')} ↗
 							</a>
 						</div>
 						<div class="drawing">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- server compiler output for a fixed source -->
-							{@html guide.drawing.html}
+							{@html shownDrawing.html}
 						</div>
 					</div>
 				{:else}
@@ -239,24 +537,68 @@
 							</li>
 							<li>{t('Check for schemd_compile in the tools list, then ask for a drawing.')}</li>
 						</ol>
-						<a href={href('/docs/' + data.latest + '/machine-interfaces')}>
+						<a href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/machine-interfaces')}>
 							{t('Machine interfaces')} →
 						</a>
 					</div>
 				{/if}
 			</section>
+
+			{#if guide.capabilityGroups}
+				<section class="reference capabilities">
+					<div class="bar">
+						<h2>{t('Server capabilities')}</h2>
+						<div class="cap-tabs" role="tablist" aria-label={t('MCP capabilities')}>
+							{#each guide.capabilityGroups as group (group.id)}
+								<button
+									type="button"
+									role="tab"
+									aria-selected={activeMcpGroup?.id === group.id}
+									onclick={() => (mcpTabState = group.id)}
+								>
+									{t(group.label)}
+								</button>
+							{/each}
+						</div>
+					</div>
+					{#if activeMcpGroup}
+						<dl>
+							{#each activeMcpGroup.items as [name, detail] (name)}
+								<div>
+									<dt>{name}</dt>
+									<dd>{t(detail)}</dd>
+								</div>
+							{/each}
+						</dl>
+					{/if}
+				</section>
+			{/if}
+
 			<section class="reference">
 				<h2>{t('Quick reference')}</h2>
 				<dl>
-					{#each guide.topics as [name, detail]}<div>
+					{#each guide.topics as [name, detail] (name)}
+						<div>
 							<dt>{name}</dt>
 							<dd>{t(detail)}</dd>
-						</div>{/each}
+						</div>
+					{/each}
 				</dl>
-				{#if active.slug === 'core'}<a href={href('/docs/' + data.latest + '/overview')}>
-						{t('Read the documentation')} →
-					</a>{/if}
 			</section>
+
+			{#if guide.subpaths}
+				<section class="reference">
+					<h2>{t('Opt-in subpaths')}</h2>
+					<dl>
+						{#each guide.subpaths as [name, detail] (name)}
+							<div>
+								<dt>{name}</dt>
+								<dd>{t(detail)}</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
+			{/if}
 		{:else}
 			<section class="fallback-card">
 				<h2>{t('Package details')}</h2>
@@ -282,55 +624,73 @@
 	.hero,
 	.demo {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
 		align-items: center;
-		gap: 3rem;
+		gap: 2.5rem;
 	}
 	.hero {
-		margin-bottom: 2.25rem;
+		margin-bottom: 2rem;
+	}
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.65rem;
+		margin-top: 1.25rem;
 	}
 	.eyebrow,
 	code,
 	small,
 	dt,
-	.network a {
+	.network a,
+	.node-ver,
+	.rail-ver,
+	.meta-line,
+	.pill-ver {
 		font-family: var(--font-mono);
 	}
 	.eyebrow {
 		color: var(--accent);
 		font-weight: 600;
+		font-size: 0.86rem;
 		margin-bottom: 0.45rem;
 	}
 	h1 {
-		font-size: clamp(2.3rem, 5vw, 4.3rem);
+		font-size: clamp(2.3rem, 5vw, 4.1rem);
 		letter-spacing: -0.05em;
 		line-height: 1.05;
 		overflow-wrap: anywhere;
 	}
 	h2 {
-		font-size: 1.35rem;
+		font-size: 1.3rem;
 		letter-spacing: -0.025em;
 	}
 	header p {
 		margin: 0.85rem 0 0;
-		font-size: 1.15rem;
+		font-size: 1.1rem;
 		color: var(--ink-mute);
 		max-width: 48ch;
 	}
+
+	/* ---------- Wired Architecture Topology ---------- */
 	.network {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-		gap: 0.9rem;
+		gap: 0.85rem;
 		padding: 1.15rem;
 		background: var(--canvas-dots), var(--bg-inset);
 		background-size: 16px 16px;
 		border-radius: var(--radius-lg);
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
+	}
+	.network-lanes {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
 	}
 	.lane {
+		flex: 1;
 		display: flex;
 		flex-direction: column;
-		gap: 0.55rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 	.lane-label {
@@ -342,34 +702,206 @@
 	.lane-nodes {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.48rem;
+	}
+	.bus-arrow {
+		flex: none;
+		color: var(--line-strong);
+		transition: color var(--dur-fast) var(--ease-precise);
+	}
+	.bus-arrow.active {
+		color: var(--accent);
 	}
 	.network a {
-		display: grid;
-		place-items: center;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.35rem;
 		background: var(--bg);
-		box-shadow: 0 3px 0 var(--line);
+		box-shadow: 0 2px 0 var(--line);
 		border: 1px solid var(--line-strong);
-		border-radius: 8px;
-		font-size: clamp(0.76rem, 1.25vw, 0.88rem);
+		border-radius: 7px;
+		font-size: 0.82rem;
 		font-weight: 600;
-		padding: 0.5rem 0.7rem;
+		padding: 0.48rem 0.6rem;
 		color: var(--ink);
-		overflow-wrap: anywhere;
+		transition:
+			opacity var(--dur-fast) var(--ease-precise),
+			border-color var(--dur-fast) var(--ease-precise),
+			background var(--dur-fast) var(--ease-precise);
+	}
+	.node-ver {
+		font-style: normal;
+		font-size: 0.68rem;
+		font-weight: 500;
+		color: var(--ink-mute);
 	}
 	.network .core {
-		padding: 0.7rem 0.9rem;
+		padding: 0.62rem 0.72rem;
 		background: var(--mark);
 		color: var(--mark-ink);
 		border-color: var(--accent);
-		font-size: 0.95rem;
+		font-size: 0.9rem;
+	}
+	.network .core .node-ver {
+		color: var(--mark-ink);
+	}
+	.network a.lit {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+	}
+	.network a.dim {
+		opacity: 0.48;
 	}
 	.network a:hover,
 	.network a:focus-visible {
 		background: var(--accent);
 		color: var(--accent-ink);
 		text-decoration: none;
+		opacity: 1;
 	}
+	.network a:hover .node-ver,
+	.network a:focus-visible .node-ver {
+		color: var(--accent-ink);
+	}
+	.network-note {
+		margin: 0;
+		padding-top: 0.65rem;
+		border-top: 1px solid var(--line);
+		font-size: 0.82rem;
+		line-height: 1.4;
+		color: var(--ink-mute);
+	}
+
+	/* ---------- Composable Stack Builder ---------- */
+	.composer {
+		display: grid;
+		gap: 1rem;
+		padding: 1.25rem 1.35rem;
+		margin-bottom: 2.2rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-lg);
+		background: var(--bg-inset);
+	}
+	.composer-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.85rem;
+	}
+	.composer-sub {
+		margin: 0.2rem 0 0;
+		font-size: 0.9rem;
+		color: var(--ink-mute);
+	}
+	.recipe-row,
+	.stack-pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+	.recipe-btn {
+		padding: 0.35rem 0.72rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink);
+		font-size: 0.84rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		&[aria-pressed='true'] {
+			background: var(--mark);
+			color: var(--mark-ink);
+			border-color: var(--accent);
+		}
+	}
+	.stack-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.34rem 0.65rem;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink-mute);
+		font-size: 0.82rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&.checked {
+			border-color: var(--accent);
+			color: var(--ink);
+			background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+		}
+
+		&.locked {
+			cursor: default;
+		}
+	}
+	.pill-mark {
+		color: var(--accent);
+		font-weight: 800;
+	}
+	.pill-ver {
+		font-size: 0.72rem;
+		color: var(--ink-mute);
+	}
+	.composer-out {
+		display: grid;
+		gap: 0.65rem;
+	}
+	.stack-cmd {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.65rem 0.9rem;
+		border-radius: 8px;
+		background: #102e2a;
+		color: #d9f9bb;
+		overflow-x: auto;
+	}
+	.stack-cmd code {
+		color: inherit;
+		font-size: 0.88rem;
+		overflow-wrap: anywhere;
+	}
+	.composer-meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		font-size: 0.84rem;
+		color: var(--ink-mute);
+	}
+	.composer-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		font-weight: 600;
+
+		& a {
+			color: var(--accent);
+		}
+	}
+
+	.directory-head {
+		margin-bottom: 0.25rem;
+	}
+	.dir-hint {
+		font-size: 0.84rem;
+		color: var(--ink-mute);
+	}
+
+	/* ---------- Directory List & Badges ---------- */
 	.tools-ribbon {
 		display: flex;
 		flex-wrap: wrap;
@@ -411,15 +943,39 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 	}
+	.entry-title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+	}
+	.live-chip {
+		display: inline-block;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		font-weight: 700;
+		padding: 0.1rem 0.42rem;
+		border-radius: 4px;
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
+	.meta-line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.9rem;
+		margin-top: 0.32rem;
+		font-size: 0.76rem;
+		color: var(--ink-faint);
+	}
 	ul {
 		list-style: none;
-		margin: 1rem 0;
+		margin: 0.75rem 0 1rem;
 		padding: 0;
 		border-top: 1px solid var(--line);
 	}
 	ul li {
 		position: relative;
-		padding: 1.2rem 0.5rem 1.2rem 0;
+		padding: 1.15rem 0.5rem 1.15rem 0;
 		border-bottom: 1px solid var(--line);
 	}
 	.entry {
@@ -441,7 +997,7 @@
 		inset: 0;
 	}
 	.entry strong {
-		font-size: 1.18rem;
+		font-size: 1.15rem;
 		letter-spacing: -0.025em;
 		overflow-wrap: anywhere;
 	}
@@ -458,22 +1014,22 @@
 	}
 	.desc {
 		display: block;
-		font-size: 0.96rem;
+		font-size: 0.95rem;
 		color: var(--ink-mute);
-		margin-top: 0.18rem;
+		margin-top: 0.2rem;
 	}
 	.arrow {
 		position: absolute;
 		right: 0.5rem;
-		font-size: 1.5rem;
+		font-size: 1.45rem;
 	}
 	.glyph {
 		flex: none;
-		width: 48px;
-		height: 48px;
+		width: 46px;
+		height: 46px;
 		display: grid;
 		place-items: center;
-		border-radius: 12px;
+		border-radius: 10px;
 		background: var(--wash);
 		color: var(--accent);
 	}
@@ -497,6 +1053,26 @@
 		background: #ede5ff;
 		color: #6742ae;
 	}
+	:global([data-blueprint='negative']) .glyph.compile {
+		background: #13392e;
+		color: #6ee7b7;
+	}
+	:global([data-blueprint='negative']) .glyph.json {
+		background: #3d2812;
+		color: #fbbf24;
+	}
+	:global([data-blueprint='negative']) .glyph.layout {
+		background: #182c4d;
+		color: #93c5fd;
+	}
+	:global([data-blueprint='negative']) .glyph.circuitikz {
+		background: #42192a;
+		color: #fda4af;
+	}
+	:global([data-blueprint='negative']) .glyph.mcp {
+		background: #2c1e4a;
+		color: #d8b4fe;
+	}
 	.install,
 	.repo {
 		position: relative;
@@ -516,25 +1092,35 @@
 	}
 	.rail {
 		flex-wrap: wrap;
-		gap: 0.28rem;
-		font-size: 0.93rem;
+		gap: 0.35rem;
+		font-size: 0.9rem;
 	}
 	.rail a {
-		padding: 0.3rem 0.7rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.3rem 0.65rem;
 		color: var(--ink-mute);
 		border-radius: 6px;
+		border: 1px solid transparent;
 	}
 	.rail a:first-child {
 		padding-left: 0;
 		color: var(--accent);
 	}
+	.rail-ver {
+		font-style: normal;
+		font-size: 0.72rem;
+		opacity: 0.8;
+	}
 	.rail [aria-current] {
-		background: var(--wash);
-		color: var(--accent);
+		background: var(--mark);
+		color: var(--mark-ink);
+		border-color: var(--accent);
 		font-weight: 650;
 	}
 	.detail {
-		margin: 2rem 0 1.45rem;
+		margin: 1.75rem 0 1.35rem;
 	}
 	.heading {
 		flex-wrap: wrap;
@@ -576,14 +1162,41 @@
 	}
 	.demo .bar {
 		min-height: 50px;
-		font-size: 0.9rem;
-		padding: 0.4rem 1rem;
+		font-size: 0.88rem;
+		padding: 0.45rem 1rem;
 		border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+	}
+	.demo .row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.code {
 		background: #12282c;
 		color: #eaf8f7;
 		min-width: 0;
+	}
+	.code .seg {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+	.code .seg button {
+		padding: 0.22rem 0.52rem;
+		border-radius: 5px;
+		border: 1px solid rgb(234 248 247 / 0.25);
+		background: transparent;
+		color: #d2e2e1;
+		font-size: 0.76rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			background: #c1f279;
+			color: #102b2d;
+			border-color: #c1f279;
+		}
 	}
 	pre {
 		margin: 0;
@@ -634,17 +1247,38 @@
 	.reference {
 		margin-top: 2.25rem;
 	}
+	.cap-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+	.cap-tabs button {
+		padding: 0.3rem 0.68rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink);
+		font-size: 0.82rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&[aria-selected='true'] {
+			background: var(--mark);
+			color: var(--mark-ink);
+			border-color: var(--accent);
+		}
+	}
 	dl div {
 		display: grid;
 		grid-template-columns: 32% 1fr;
 		gap: 1.5rem;
-		padding-block: 1rem;
+		padding-block: 0.9rem;
 		border-top: 1px solid var(--line);
 	}
 	dt {
 		font-weight: 600;
 		overflow-wrap: anywhere;
-		font-size: 0.94rem;
+		font-size: 0.92rem;
 	}
 	dd {
 		margin: 0;
@@ -653,6 +1287,7 @@
 	@media (max-width: 900px) {
 		.hero {
 			gap: 1.5rem;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		ul .install code {
 			display: none;
@@ -666,8 +1301,17 @@
 	}
 	@media (max-width: 700px) {
 		.hero {
-			grid-template-columns: minmax(0, 1fr);
 			margin-bottom: 1.5rem;
+		}
+		.network-lanes {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.bus-arrow {
+			display: none;
+		}
+		.composer {
+			padding: 1rem;
 		}
 		.glyph {
 			width: 36px;
@@ -682,12 +1326,6 @@
 		}
 		.heading h1 {
 			font-size: clamp(1.17rem, 5vw, 1.75rem);
-		}
-		.network a {
-			padding-inline: 0.44rem;
-		}
-		.network .core {
-			padding: 0.6rem 0.8rem;
 		}
 		.bar {
 			gap: 0.65rem;

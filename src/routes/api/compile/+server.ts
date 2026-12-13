@@ -55,6 +55,8 @@ function requestKey(request: CompileRequest): string {
 		.update('\0')
 		.update(request.labels ?? 'both')
 		.update('\0')
+		.update(request.standard ?? 'ieee')
+		.update('\0')
 		.update(request.title)
 		.update('\0')
 		.update(request.source)

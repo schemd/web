@@ -692,14 +692,66 @@ VS.negative -> GS.in #slate [ortho]`;
 		</div>
 	</section>
 
+	{#if data.ecosystemPackages?.length}
+		<section class="ecosystem-band" aria-labelledby="ecosystem-heading">
+			<div class="eco-head">
+				<div>
+					<h2 id="ecosystem-heading">{t('One compiler, composable packages')}</h2>
+					<p class="section-lede">
+						{t(
+							'Use @schemd/core alone, or wire in auto-layout, strict JSON IR, CircuiTikZ import and MCP tools from the same release line.'
+						)}
+					</p>
+				</div>
+				<div class="eco-actions">
+					<a class="btn btn-solid" href={href('/packages')}>{t('Explore packages')} →</a>
+					<a class="btn" href={href('/packages/pipeline')}>{t('Run pipeline')}</a>
+				</div>
+			</div>
+			<div class="eco-strip">
+				{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg (pkg.name)}
+					<a class="eco-card" href={href('/packages/' + pkg.slug)}>
+						<div class="eco-top">
+							<strong>{pkg.name}</strong>
+							<span class="eco-badge" class:live={!!pkg.installedVersion && pkg.slug !== 'mcp'}>
+								{pkg.latest ? 'v' + pkg.latest : t('Preview')}
+							</span>
+						</div>
+						<p>{t(pkg.summary)}</p>
+					</a>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
 	<section aria-labelledby="glance">
 		<h2 id="glance">{t('At a glance')}</h2>
 		<table class="spec glance">
 			<tbody>
 				<tr>
 					<th scope="row">{t('Package')}</th>
-					<td><a href={href('/packages/core')}><code>@schemd/core</code></a> {t(data.latest)}</td>
+					<td>
+						<a href={href(`/docs/${data.docLines[0] ?? data.latest}/overview`)}>
+							<code>@schemd/core</code>
+						</a>
+						{t(data.latest)}
+					</td>
 				</tr>
+				{#if data.ecosystemPackages?.length}
+					<tr>
+						<th scope="row">{t('Companions')}</th>
+						<td>
+							{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg, idx (pkg.name)}
+								{#if idx > 0}
+									·
+								{/if}
+								<a href={href('/packages/' + pkg.slug)}><code>{pkg.name}</code></a>
+								{#if pkg.latest}
+									<span class="tabular">{pkg.latest}</span>{/if}
+							{/each}
+						</td>
+					</tr>
+				{/if}
 				<tr>
 					<th scope="row">{t('Component kinds')}</th>
 					<td><a href={href('/components')}>{t(data.evidence.kinds)}</a></td>
@@ -1402,6 +1454,89 @@ VS.negative -> GS.in #slate [ortho]`;
 		}
 		.source-list {
 			max-block-size: 180px;
+		}
+	}
+
+	/* ---------- Ecosystem band ---------- */
+	.ecosystem-band {
+		margin-block: var(--space-12) 0;
+		padding-block-start: var(--space-8);
+		border-block-start: 1px solid var(--line);
+	}
+	.eco-head {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--space-4);
+		margin-block-end: var(--space-5);
+	}
+	.eco-head .section-lede {
+		margin-block-end: 0;
+	}
+	.eco-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	.eco-strip {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+		gap: var(--space-3);
+	}
+	.eco-card {
+		display: grid;
+		align-content: start;
+		gap: 0.45rem;
+		padding: var(--space-4);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-md);
+		background: var(--bg-inset);
+		color: var(--ink);
+		text-decoration: none;
+
+		&:hover {
+			border-color: var(--accent);
+			text-decoration: none;
+		}
+
+		&:hover strong {
+			color: var(--accent);
+		}
+
+		& p {
+			margin: 0;
+			font-size: var(--text-sm);
+			line-height: 1.45;
+			color: var(--ink-mute);
+		}
+	}
+	.eco-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+
+		& strong {
+			font-family: var(--font-mono);
+			font-size: 0.92rem;
+		}
+	}
+	.eco-badge {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		font-weight: 600;
+		padding: 0.1rem 0.42rem;
+		border-radius: 4px;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		color: var(--ink-mute);
+		white-space: nowrap;
+
+		&.live {
+			background: var(--mark);
+			color: var(--mark-ink);
+			border-color: var(--accent);
 		}
 	}
 </style>

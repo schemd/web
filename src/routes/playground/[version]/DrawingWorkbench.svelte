@@ -203,6 +203,7 @@
 					}
 					patch.title = result.fence.title ?? starting.title;
 					patch.labels = result.fence.labels ?? 'both';
+					patch.standard = result.fence.standard ?? 'ieee';
 				}
 			}
 			const result = await compileInBrowser(patch);

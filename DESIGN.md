@@ -6,6 +6,15 @@ The playground separates the parts library, editable source and drawing with res
 
 On narrow screens the editor comes first and the library starts collapsed. The command palette, terminal selectors, numeric size fields and export menu keep pointer gestures optional. See [the playground guide](README.md#playground) for the interactions.
 
+## Unified multi-package ecosystem (v1.7)
+
+Rather than treating companion packages as a disconnected `/packages` appendix, every package under `@schemd/*` (`core`, `layout`, `json`, `mcp`, `circuitikz`, and future auto-discovered releases) is integrated into the same drafting-table system:
+
+1. **Global `@schemd` scope switcher (`PackageSwitcher.svelte`):** Replaces a standalone top-bar `Packages` link by sitting immediately beside the `schemd` wordmark in the sticky bar. It reflects the current package scope (`@schemd/core` on the main site, or `@schemd/<pkg>` inside a companion datasheet) and opens an architectural sheet listing every auto-discovered package with its live/npm/preview badge plus direct jumps to the directory, interactive pipeline, compatibility matrix, and release ledger. Selecting `@schemd/core` returns directly to the main web app (`/`) rather than a duplicate package page (`/packages/core` permanently redirects with HTTP `308` to `/`).
+2. **Wired topology & Composable Stack Builder (`/packages`):** The package directory replaces isolated cards with an interactive schematic-bus graph showing how `json`, `circuitikz`, `layout`, and `mcp` wire into `@schemd/core`. Hovering or focusing any node highlights its upstream/downstream flow. Below it, a recipe-driven Stack Builder (`Compiler only`, `Auto-layout`, `LLM & JSON IR`, `AI Agent (MCP)`, `Full suite`) resolves transitive peer dependencies automatically, lets visitors toggle packages or pin exact versions, reports combined unpacked footprint, and generates a single install command.
+3. **Interactive companion datasheets (`/packages/[pkg]`):** Each companion package guide pairs a horizontal switcher rail (with `core` pointing straight back to `/`) with server-compiled example variant tabs (`Auto-layout` / `IEC standard` for `layout`; `JSON → schemd` / `IEC fence IR` for `json`) and a tabbed MCP Capabilities Explorer (`10 Tools` / `5 Resources` / `3 Prompts`) for `mcp`.
+4. **Contextual bridges across existing surfaces:** Home introduces the companion packages below the hero; Docs appends an `Ecosystem packages` group inside the sticky contents sidebar; Playground surfaces live companion availability badges beside `Compare and import`; Changelog and Downloads expose a package scope bar so every package's release history and telemetry are one click away; and Footer organizes the ecosystem in its own `Ecosystem` directory column.
+
 ## Previous design notes
 
 # Design: The Plotter Sheet (v1.6)

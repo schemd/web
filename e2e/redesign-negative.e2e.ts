@@ -8,6 +8,9 @@ const messageKeys = new Set(
 	Object.keys(JSON.parse(readFileSync('src/lib/server/messages.en.json', 'utf8'))).map(messageKey)
 );
 const pages = [
+	'/packages',
+	'/packages/layout',
+	'/packages/mcp',
 	'/packages/pipeline',
 	'/packages/releases',
 	'/packages/compatibility',

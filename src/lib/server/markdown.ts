@@ -14,7 +14,8 @@ import {
 	compileSchematic,
 	parseSchematicFence,
 	SchematicSyntaxError,
-	type SchematicLabelMode
+	type SchematicLabelMode,
+	type SchematicStandard
 } from '@schemd/core';
 import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
 import { highlightSourceHtml } from '#lib/tokenizer.ts';
@@ -37,6 +38,7 @@ export interface DocExample {
 	readonly title: string;
 	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
 	readonly labels?: SchematicLabelMode;
+	readonly standard?: SchematicStandard;
 	readonly source: string;
 	readonly sourceHtml: string;
 	readonly svg: string;
@@ -357,6 +359,7 @@ function extractSchemdFences(
 					? 'auto'
 					: { width: fence.bounds.width, height: fence.bounds.height },
 			...(fence.labels && fence.labels !== 'both' ? { labels: fence.labels } : {}),
+			...(fence.standard && fence.standard !== 'ieee' ? { standard: fence.standard } : {}),
 			source,
 			sourceHtml,
 			svg: describedDiagram(compiled),

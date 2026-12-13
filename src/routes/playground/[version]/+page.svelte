@@ -20,7 +20,12 @@
 	import type DrawingWorkbench from './DrawingWorkbench.svelte';
 	import IdeCommandPalette from './IdeCommandPalette.svelte';
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
-	import { compileInBrowser, formatInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
+	import {
+		compileInBrowser,
+		exportCspSvgInBrowser,
+		formatInBrowser,
+		prefetchCompiler
+	} from '#lib/compile-client.ts';
 	import { COMPILE_LIMITS } from '#lib/compile-contract.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { rasterExportScale } from '#lib/playground-export.ts';
@@ -29,9 +34,11 @@
 		shareableWorkspaceUrl,
 		WORKSPACE_OUTPUT_MODES,
 		WORKSPACE_LABEL_MODES,
+		WORKSPACE_STANDARDS,
 		WORKSPACE_QUERY_KEYS,
 		workspaceLabelMode,
-		workspaceOutputMode
+		workspaceOutputMode,
+		workspaceStandard
 	} from '#lib/state-uri.ts';
 	import { playError, playSuccess } from '#lib/audio.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
@@ -144,6 +151,7 @@
 						draft.height !== boundsHeight ||
 						Boolean(draft.autoBounds) !== autoBounds ||
 						(draft.labels ?? 'both') !== labels ||
+						(draft.standard ?? 'ieee') !== standard ||
 						draft.title !== title ||
 						draft.mode !== mode;
 					source = draft.source;
@@ -151,6 +159,7 @@
 					boundsHeight = draft.height;
 					autoBounds = Boolean(draft.autoBounds);
 					labels = draft.labels ?? 'both';
+					standard = draft.standard ?? 'ieee';
 					title = draft.title;
 					mode = draft.mode;
 					if (changed) {
@@ -176,22 +185,25 @@
 	});
 
 	/**
-	 * Accept a pasted Markdown ```schemd fence: hoist its bounds and title out of
-	 * the source so an example (or a docs snippet) opens exactly as authored. The
-	 * match only fires on a *complete* fence, so ordinary typing is untouched.
+	 * Accept a pasted Markdown ```schemd fence: hoist its bounds, title, labels,
+	 * and drafting standard in any attribute order so an example (or a docs
+	 * snippet) opens exactly as authored. The match only fires on a *complete*
+	 * fence, so ordinary typing is untouched.
 	 */
-	const FENCE_PATTERN =
-		/^```schemd(?:\s+bounds="(?:(\d+)x(\d+)|auto)")?(?:\s+title="([^"]*)")?(?:\s+labels="(both|id|value|none)")?[^\S\n]*\r?\n([\s\S]*?)\n```\s*$/;
+	const FENCE_SHELL = /^```schemd([^\n]*)\r?\n([\s\S]*?)\n```\s*$/;
+	const FENCE_ATTR = /\b(bounds|title|labels|standard)="([^"]*)"/g;
 	let autoBounds = $state(
 		params.get('w') === 'auto' || (shared !== null && !params.has('w') && !params.has('h'))
 	);
 	let labels = $state(workspaceLabelMode(params.get('l')));
+	let standard = $state(workspaceStandard(params.get('s')));
 	const workspace = $derived({
 		source,
 		width: boundsWidth,
 		height: boundsHeight,
 		autoBounds,
 		labels,
+		standard,
 		title,
 		mode
 	});
@@ -214,20 +226,35 @@
 		cancelFlatPulse = pulseSvgWires(svgEl);
 	}
 	function absorbFence(candidate: string): boolean {
-		const match = FENCE_PATTERN.exec(candidate.trim());
+		const match = FENCE_SHELL.exec(candidate.trim());
 		if (!match) return false;
-		if (match[1] === undefined) {
+		const header = match[1] ?? '';
+		const attrs: Record<string, string> = {};
+		let consumed = header;
+		for (const attr of header.matchAll(FENCE_ATTR)) {
+			const key = attr[1]!;
+			if (Object.hasOwn(attrs, key)) return false;
+			attrs[key] = attr[2]!;
+			consumed = consumed.replace(attr[0], '');
+		}
+		if (consumed.trim() !== '') return false;
+		const boundsAttr = attrs.bounds;
+		if (boundsAttr === undefined || boundsAttr === 'auto') {
 			autoBounds = true;
 		} else {
+			const dims = /^(\d+)x(\d+)$/.exec(boundsAttr);
+			if (!dims) return false;
 			autoBounds = false;
-			boundsWidth = Math.max(64, Math.min(4096, Number(match[1])));
-			boundsHeight = Math.max(64, Math.min(4096, Number(match[2])));
+			boundsWidth = Math.max(64, Math.min(4096, Number(dims[1])));
+			boundsHeight = Math.max(64, Math.min(4096, Number(dims[2])));
 		}
-		if (match[3] !== undefined && match[3] !== '') {
-			title = match[3].slice(0, COMPILE_LIMITS.maxTitleCharacters);
+		const titleAttr = attrs.title;
+		if (titleAttr !== undefined && titleAttr !== '') {
+			title = titleAttr.slice(0, COMPILE_LIMITS.maxTitleCharacters);
 		}
-		labels = workspaceLabelMode(match[4]);
-		source = match[5]!;
+		labels = workspaceLabelMode(attrs.labels);
+		standard = workspaceStandard(attrs.standard);
+		source = match[2]!;
 		return true;
 	}
 	$effect(() => {
@@ -296,6 +323,7 @@
 		if (patch.height !== undefined) boundsHeight = patch.height;
 		if (patch.autoBounds !== undefined) autoBounds = patch.autoBounds;
 		if (patch.labels !== undefined) labels = patch.labels;
+		if (patch.standard !== undefined) standard = patch.standard;
 		if (patch.title !== undefined) title = patch.title;
 		if (patch.mode !== undefined) mode = patch.mode;
 		undoEdit = { before, after: JSON.stringify(workspace) };
@@ -560,6 +588,7 @@
 		source = data.sample;
 		autoBounds = false;
 		labels = 'both';
+		standard = 'ieee';
 		boundsWidth = 760;
 		boundsHeight = 440;
 		title = 'Workspace schematic';
@@ -813,6 +842,7 @@
 							source: before.source,
 							title: before.title,
 							labels: before.labels,
+							standard: before.standard,
 							...(before.autoBounds
 								? { bounds: 'auto' }
 								: { width: before.width, height: before.height }),
@@ -1278,7 +1308,8 @@
 								? { bounds: 'auto' }
 								: { width: before.width, height: before.height }),
 							title: before.title,
-							labels: before.labels
+							labels: before.labels,
+							standard: before.standard
 						})
 					})
 				).json()) as {
@@ -1316,6 +1347,7 @@
 			(title.replace(/["\r\n]/g, '').trim() || 'Playground schematic') +
 			'"' +
 			(labels === 'both' ? '' : ' labels="' + labels + '"') +
+			(standard === 'ieee' ? '' : ' standard="' + standard + '"') +
 			'\n' +
 			source +
 			'\n```'
@@ -1420,6 +1452,22 @@
 		triggerDownload(url, `${safeFilename()}.svg`);
 		trackInteraction('download_svg');
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	async function downloadCspSvg(palette: 'light' | 'dark'): Promise<void> {
+		if (!browser || !current || result.svg === '') return;
+		const exported = await exportCspSvgInBrowser(workspace, { palette });
+		if (!exported?.ok) {
+			showNotice(
+				exported && !exported.ok ? exported.message : 'CSP export requires the local compiler.'
+			);
+			return;
+		}
+		const url = URL.createObjectURL(new Blob([exported.svg], { type: 'image/svg+xml' }));
+		triggerDownload(url, `${safeFilename()}-csp-${palette}.svg`);
+		trackInteraction('download_svg');
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		showNotice(`CSP-safe standalone SVG (${palette}) downloaded.`);
 	}
 
 	function downloadPng(): void {
@@ -1974,6 +2022,13 @@
 							{#each WORKSPACE_LABEL_MODES as label}<option value={label}>{t(label)}</option>{/each}
 						</select>
 					</label>
+					<label>
+						<span>{t('Standard')}</span><select bind:value={standard}>
+							{#each WORKSPACE_STANDARDS as std}<option value={std}>
+									{std.toUpperCase()}
+								</option>{/each}
+						</select>
+					</label>
 					<label class="fence-title">
 						<span>{t('Title')}</span>
 						<input type="text" maxlength="512" bind:value={title} />
@@ -2109,7 +2164,18 @@
 				</section>
 			{/if}
 			<details class="workbench" bind:open={workbenchOpen}>
-				<summary>{t('Compare and import')}</summary>
+				<summary class="workbench-summary">
+					<span>{t('Compare and import')}</span>
+					<span class="workbench-pills" aria-hidden="true">
+						{#if data.capabilities.layout.installed}
+							<span class="wb-chip">layout v{data.capabilities.layout.installedVersion}</span>
+						{/if}
+						{#if data.capabilities.json.installed}
+							<span class="wb-chip">json v{data.capabilities.json.installedVersion}</span>
+						{/if}
+						<span class="wb-chip">TeX</span>
+					</span>
+				</summary>
 				{#if Panel}<Panel
 						{firstDrawing}
 						bind:this={workbench}
@@ -2269,7 +2335,7 @@
 						</span>
 					{:else if selected && selectedSchema}
 						<code>{selected.id}</code>
-						{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option}
+						{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'standard', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option}
 							<select
 								aria-label={option.name}
 								value=""
@@ -2505,6 +2571,13 @@
 			</details>
 			<button type="button" disabled={!current || !result.svg} onclick={downloadSvg}>
 				{t('Download SVG')}
+			</button>
+			<button
+				type="button"
+				disabled={!current || !result.svg}
+				onclick={() => void downloadCspSvg(ui.blueprint === 'negative' ? 'dark' : 'light')}
+			>
+				{t('Download CSP standalone SVG')}
 			</button>
 			<button type="button" disabled={!current || !result.svg} onclick={downloadPng}>
 				{t('Download PNG')}
@@ -3532,5 +3605,27 @@
 			white-space: normal;
 			flex: 1;
 		}
+	}
+	.workbench-summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.workbench-pills {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+	.wb-chip {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		font-weight: 600;
+		padding: 0.08rem 0.4rem;
+		border-radius: 4px;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		color: var(--ink-mute);
 	}
 </style>

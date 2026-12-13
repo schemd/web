@@ -79,7 +79,7 @@ const spanishSources = import.meta.glob<string>('/src/lib/content/schemd/es/*/*.
 	eager: true
 });
 const SPANISH_CORPORA = new Map<string, DocCorpus>();
-for (const version of ['1.2', '1.3', '1.4', '1.5', '1.6']) {
+for (const version of ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7']) {
 	const sources = Object.fromEntries(
 		Object.entries(spanishSources).filter(([path]) => path.includes(`/es/${version}/`))
 	);

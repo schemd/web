@@ -250,6 +250,23 @@
 					'Every published release of @schemd/core with signed footprint deltas, byte-identity compatibility seals, and live compiled specimens. The server returns a deterministic snapshot immediately, then refreshes npm and GitHub in the background.'
 				)}
 			</p>
+			{#if data.ecosystemPackages?.length}
+				<nav class="pkg-scope-bar" aria-label={t('Package release histories')}>
+					{#each data.ecosystemPackages as pkg (pkg.name)}
+						{#if pkg.slug === 'core'}
+							<span class="pkg-scope-pill current" aria-current="page">
+								{pkg.name}
+								<em>v{data.latest}</em>
+							</span>
+						{:else}
+							<a class="pkg-scope-pill" href={href('/packages/releases?pkg=' + pkg.slug)}>
+								{pkg.name}
+								<em>{pkg.latest ? 'v' + pkg.latest : t('Preview')}</em>
+							</a>
+						{/if}
+					{/each}
+				</nav>
+			{/if}
 			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
 		</header>
 	</SheetFrame>
@@ -1573,6 +1590,48 @@
 
 		.page-btn.page-all {
 			margin-inline-start: 0;
+		}
+	}
+
+	.pkg-scope-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-block-start: var(--space-4);
+	}
+	.pkg-scope-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.28rem 0.65rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		font-weight: 600;
+
+		& em {
+			font-style: normal;
+			font-size: 0.72rem;
+			color: var(--ink-mute);
+		}
+
+		&:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+			text-decoration: none;
+		}
+
+		&.current {
+			background: var(--mark);
+			color: var(--mark-ink);
+			border-color: var(--accent);
+
+			& em {
+				color: var(--mark-ink);
+			}
 		}
 	}
 </style>

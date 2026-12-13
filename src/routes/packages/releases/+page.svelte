@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import { goto } from '$app/navigation';
@@ -46,7 +47,7 @@
 			<h1>{t('Releases')}</h1>
 			<p>{t('Compare releases, review changes and plan an upgrade.')}</p>
 		</div>
-		<a href={href('/packages/' + data.slug)}>{data.name} ↗</a>
+		<a href={href(packageHref(data.slug))}>{data.name} ↗</a>
 	</header>
 	<nav aria-label={t('Packages')}>
 		{#each data.packages as pkg}<a

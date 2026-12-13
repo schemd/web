@@ -23,7 +23,8 @@ import type {
 	SchematicLabelMode,
 	SchemdOutputMode,
 	SchematicLimitOptions,
-	SchematicSourceMap
+	SchematicSourceMap,
+	SchematicStandard
 } from '@schemd/core';
 import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 
@@ -80,6 +81,13 @@ const LABEL_MODES = {
 
 export const COMPILE_LABEL_MODES = Object.keys(LABEL_MODES) as readonly SchematicLabelMode[];
 
+const STANDARDS = {
+	ieee: true,
+	iec: true
+} as const satisfies Record<SchematicStandard, true>;
+
+export const COMPILE_STANDARDS = Object.keys(STANDARDS) as readonly SchematicStandard[];
+
 export interface CompileRequest {
 	readonly source: string;
 	readonly width: number;
@@ -88,6 +96,8 @@ export interface CompileRequest {
 	readonly autoBounds?: boolean;
 	/** Default label visibility for non-UML components; omitted defaults to `'both'`. */
 	readonly labels?: SchematicLabelMode;
+	/** Drafting symbol standard for resistors and logic gates; omitted defaults to `'ieee'`. */
+	readonly standard?: SchematicStandard;
 	readonly title: string;
 	readonly mode: SchemdOutputMode;
 }
@@ -160,6 +170,11 @@ export function isCompileLabelMode(value: unknown): value is SchematicLabelMode 
 	return typeof value === 'string' && Object.hasOwn(LABEL_MODES, value);
 }
 
+/** Whether a value is one of the compiler's drafting standards. */
+export function isCompileStandard(value: unknown): value is SchematicStandard {
+	return typeof value === 'string' && Object.hasOwn(STANDARDS, value);
+}
+
 /**
  * Validate and canonicalize an untrusted compile request.
  *
@@ -170,12 +185,13 @@ export function isCompileLabelMode(value: unknown): value is SchematicLabelMode 
  */
 export function normalizeCompileRequest(body: unknown): CompileRequest | undefined {
 	if (!isRecord(body)) return undefined;
-	const { source, width, height, autoBounds, labels, title, mode } = body;
+	const { source, width, height, autoBounds, labels, standard, title, mode } = body;
 	if (typeof source !== 'string' || source.length > COMPILE_LIMITS.maxSourceCharacters) {
 		return undefined;
 	}
 	if (autoBounds !== undefined && typeof autoBounds !== 'boolean') return undefined;
 	if (labels !== undefined && !isCompileLabelMode(labels)) return undefined;
+	if (standard !== undefined && !isCompileStandard(standard)) return undefined;
 	if (typeof width !== 'number' || typeof height !== 'number') return undefined;
 	if (!Number.isFinite(width) || !Number.isFinite(height)) return undefined;
 	if (width < COMPILE_LIMITS.minDimension || width > COMPILE_LIMITS.maxDimension) return undefined;
@@ -192,6 +208,7 @@ export function normalizeCompileRequest(body: unknown): CompileRequest | undefin
 		height: Math.trunc(height),
 		...(autoBounds ? { autoBounds: true } : {}),
 		...(labels !== undefined && labels !== 'both' ? { labels } : {}),
+		...(standard !== undefined && standard !== 'ieee' ? { standard } : {}),
 		title: title.replace(/"/g, '').trim() || DEFAULT_COMPILE_TITLE,
 		mode
 	};

@@ -111,6 +111,26 @@ for (const locale of ['en', 'es']) {
 		await expect(page.locator('h1')).toContainText('1.6.1');
 		await expect(page.locator('#patch-1-6-1')).toContainText('1.6.1');
 	});
+
+	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'es' ? '/es' : '';
+		const alias = await request.get(`${prefix}/docs/1.7.0/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.7/overview`);
+		await page.goto(`${prefix}/docs/1.7.0/overview#iec-and-csp`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.7/overview#iec-and-csp$`));
+		await expect(page.locator('h1')).toContainText('1.7.0');
+		await expect(page.locator('#iec-and-csp')).toBeVisible();
+		await expect(page.locator('.doc-article')).toContainText('IEC 60617');
+		await expect(page.locator('.doc-article')).toContainText('standard="iec"');
+		await page.goto(`${prefix}/docs/1.7/output-modes#standalone-csp`);
+		await expect(page.locator('#standalone-csp')).toBeVisible();
+		await expect(page.locator('.doc-article')).toContainText('standalone');
+	});
 }
 
 test('the source sheet leaves the complete hero drawing visible at desktop widths', async ({

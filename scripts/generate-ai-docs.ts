@@ -19,11 +19,13 @@ import {
 	SCHEMATIC_LABEL_POSITIONS,
 	SCHEMATIC_LIMITS,
 	SCHEMATIC_ORIENTATIONS,
+	SCHEMATIC_PALETTES,
 	SCHEMATIC_PLACEMENT_KINDS,
 	SCHEMATIC_RULE_CODES,
 	SCHEMATIC_RULES,
 	SCHEMATIC_SIGNAL_KINDS,
 	SCHEMATIC_SIGNAL_MARKERS,
+	SCHEMATIC_STANDARDS,
 	SEMANTIC_COLORS,
 	UML_RELATION_KINDS
 } from '@schemd/core';
@@ -240,7 +242,13 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		`- Semantic colors: ${SEMANTIC_COLORS.map((c) => `\`#${c}\``).join(', ')} (or hex, \`rgb()\`, \`hsl()\`).`,
 		`- Orientations: ${SCHEMATIC_ORIENTATIONS.map((o) => `\`${o}\``).join(', ')}.`,
 		`- Label visibility (\`labels=\`): ${SCHEMATIC_LABEL_MODES.map((m) => `\`${m}\``).join(', ')}; side (\`label-pos=\`): ${SCHEMATIC_LABEL_POSITIONS.map((p) => `\`${p}\``).join(', ')}.`,
-		`- Fence header: \`schemd bounds="auto" title="..." labels="both"\` (omit \`bounds\` or use \`"auto"\` to measure the sheet automatically).`,
+		`- Drafting standards (\`standard=\`): ${SCHEMATIC_STANDARDS.map((s) => `\`${s}\``).join(', ')} (sheet-wide on the fence or per-component on \`resistor\` and classical logic gates).`,
+		`- Fence header: \`schemd bounds="auto" title="..." labels="both" standard="ieee"\` (attributes accepted in any order; omit \`bounds\` or use \`"auto"\` to measure the sheet automatically).`,
+		`- Self-contained SVG options: \`standalone: true\` (bare \`<svg>\`), \`description\` (custom \`<desc>\` up to 2,048 UTF-16 code units), and \`palette: ${Object.keys(
+			SCHEMATIC_PALETTES
+		)
+			.map((p) => `'${p}'`)
+			.join(' | ')} | Record<string, string>\` for strict \`style-src 'none'\` CSP output.`,
 		'',
 		'## Verified minimal example',
 		'',
@@ -252,6 +260,7 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		'',
 		'## Interactive tools',
 		'',
+		`- [Packages & pipeline](${SITE}/packages): Interactive multi-package directory, live CircuiTikZ → JSON IR → Layout → Core → SVG pipeline, peer compatibility solver, and release comparisons.`,
 		`- [Playground](${SITE}/playground): Live browser compiler running \`@schemd/core\` in a Web Worker.`,
 		`- [Inspector](${SITE}/inspector/${coreVersion}): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.`,
 		`- [Machine grammar](${SITE}/grammar): Copy or download EBNF, GBNF, JSON IR Schema, and descriptor JSON.`,
@@ -260,8 +269,8 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		'',
 		'## Packages & ecosystem',
 		'',
-		'- `@schemd/core` (npm): Compiler, parser, netlist, structural linter, prose describer (`./describe`), geometry snapshotter (`./snapshot`), SVG decompiler (`./decompile`), component schema (`./schema`), plus 1.6 opt-in machine subpaths: `./grammar`, `./diagnostics`, and `./format` (zero bytes added to the compile bundle).',
-		'- Companion tooling: `@schemd/circuitikz` (CircuiTikZ importer), `@schemd/json` (strict JSON IR), `@schemd/layout` (deterministic auto-layout), `@schemd/mcp` (Model Context Protocol server).',
+		'- `@schemd/core` (npm): Compiler, parser, netlist, structural linter, prose describer (`./describe`), geometry snapshotter (`./snapshot`), SVG decompiler (`./decompile`), component schema (`./schema`), plus opt-in machine subpaths: `./grammar`, `./diagnostics`, and `./format`.',
+		'- Published companions (npm): `@schemd/layout` (deterministic auto-layout), `@schemd/json` (strict JSON IR bridge), `@schemd/mcp` (Model Context Protocol stdio server with 10 tools, 5 resources, 3 prompts); in preview: `@schemd/circuitikz` (strict CircuiTikZ LaTeX importer).',
 		''
 	].join('\n');
 }
@@ -307,8 +316,8 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		'### Hosted HTTP endpoints',
 		'',
 		`- \`GET ${SITE}/api/grammar?format=ebnf|gbnf|json-schema|descriptor\` (add \`&download=1\` for attachment headers)`,
-		`- \`POST ${SITE}/api/verify\` — \`{ source, bounds?: "auto", width?, height?, title?, labels? }\` returning rules, \`labelOverlaps\`, \`sheet\`, or 422 \`structuredDiagnostics\``,
-		`- \`POST ${SITE}/api/format\` — \`{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels? }\``,
+		`- \`POST ${SITE}/api/verify\` — \`{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }\` returning rules, \`labelOverlaps\`, \`sheet\`, or 422 \`structuredDiagnostics\``,
+		`- \`POST ${SITE}/api/format\` — \`{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }\``,
 		'',
 		'## 3. DSL grammar summary',
 		'',

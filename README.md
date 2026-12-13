@@ -4,7 +4,7 @@ The Svelte 5 and SvelteKit 3 documentation site, IDE, and simulation laboratory 
 [`@schemd/core`](https://github.com/schemd/core). Schemd is pronounced _“skemd”_
 (`/skɛmd/`).
 
-The site serves fourteen documentation lines (`0.2` through `1.6`), a native-textarea browser IDE, release and coverage
+The site serves fifteen documentation lines (`0.2` through `1.7`), a native-textarea browser IDE, an ecosystem package hub for `@schemd/*`, release and coverage
 reports, and twenty instrumented laboratories covering digital, analog, quantum, power and
 control systems. English and Spanish interfaces share the same routes; Spanish URLs begin with `/es`.
 
@@ -39,7 +39,7 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 ## Architecture
 
 - Svelte 5 runes, strict TypeScript, native CSS, and `@sveltejs/adapter-bun`
-- `@schemd/core` 1.6, with independently versioned documentation from 0.2 through 1.6 (and Spanish docs for 1.2 through 1.6)
+- `@schemd/core` 1.7 (with `@schemd/layout` and `@schemd/json` installed), plus independently versioned documentation from 0.2 through 1.7 (and Spanish docs for 1.2 through 1.7)
 - a native-textarea IDE with syntax paint, completion, diagnostics, find/replace, keyboard editing,
   command palette, shareable URLs, and crash-safe local drafts—no editor framework
 - twenty route-split simulation models; server-rendered KaTeX supplies both visual HTML and
@@ -54,20 +54,20 @@ The playground, live editors, inspector and viewer use a lazy compiler worker. T
 
 ## Playground
 
-Opening an example from the docs preserves its fence title, bounds and label mode. Historical docs open the current playground. The toolbar identifies the installed compiler even on a link to an older release. A shared URL with source alone uses measured bounds. Explicit dimensions stay fixed until the author changes them.
+Opening an example from the docs preserves its fence title, bounds, symbol standard (`ieee` or `iec`) and label mode. Historical docs open the current playground. The toolbar identifies the installed compiler even on a link to an older release. A shared URL with source alone uses measured bounds. Explicit dimensions stay fixed until the author changes them.
 
 - Click a diagnostic or press Command/Control + . to reach repairs. If a fixed sheet is too small, the dashed box marks its original edges. Fit, expand or move the part, then use **Undo workspace edit** to restore the prior state.
 - Select **Connect pins** to drag a wire or choose its two endpoints. Shift-drag a positioned part to snap it relative to a neighbour. Select a rotatable part and press R to rotate it.
 - Use **Probe net** to trace a connection. **Drawing inspection** exposes routing, clearance, unconnected pins and label collisions.
 - **Compare and import** keeps up to eight snapshots in this page session. It previews changes and reports connectivity before applying a replacement. The repair packet copies source and diagnostics to the clipboard. No AI service receives it automatically.
 - The built-in CircuiTikZ reader accepts numeric coordinates, short wires, ground nodes and R, C, L, D and V paths. It uses shared endpoints to reconstruct connections and drafts new positions. Unsupported syntax stops conversion. No TeX is executed.
-- **Export** includes a read-only interactive viewer at `/viewer/<release>`, a printable drawing, SVG and PNG colour settings, and pasteable Markdown and publishing snippets. Shared links and embeds contain encoded source that anyone with the URL can read.
+- **Export** includes a read-only interactive viewer at `/viewer/<release>`, a printable drawing, CSP-safe standalone SVG (`standalone: true` with explicit palette and `<desc>`), SVG and PNG colour settings, and pasteable Markdown and publishing snippets. Shared links and embeds contain encoded source that anyone with the URL can read.
 
 ## Companion packages
 
-`/packages` links to every package in the ecosystem catalog. Each `/packages/<slug>`
-page shows the current npm version and installation commands when published. Preview
-packages link to their repositories. The directory, command palette and sitemap read
+`/packages` links to every package in the ecosystem catalog, reachable from the global `@schemd` scope switcher beside the header wordmark (replacing a separate top-bar `Packages` link), alongside an interactive dependency topology and a composable stack builder with automatic peer resolution. Selecting `@schemd/core` opens the main web application (`/`, with `/packages/core` permanently redirecting to `/`); each companion `/packages/<slug>`
+page shows the current npm version, installation commands, live compiled example variants (including IEC 60617), and structured API or MCP capability references when published. Preview
+packages link to their repositories. The directory, switcher, command palette and sitemap read
 the same catalog. Discovery alone never imports a new dependency.
 
 Add a reviewed example and quick reference to `src/routes/packages/guides.server.ts`
@@ -111,11 +111,12 @@ Documentation lives under `src/lib/content/schemd/<major.minor>/`; never backfil
 historical line. Adding a documented line means adding a folder; the manifest, search index, version
 selector, sitemap, and fence compiler discover it.
 
-- `/docs/1.6/[slug]` — current documentation (including `/docs/1.6/machine-interfaces`)
-- `/playground/1.6.1` — dependency-free source/vector IDE
-- `/embed/1.6.1` — standalone compiled SVG
-- `/simulations/1.6.1` and `/simulations/1.6.1/[environment]` — curriculum and laboratories
-- `/inspector/1.6.1` and `/diff/1.6.1` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
+- `/docs/1.7/[slug]` — current documentation (including `/docs/1.7/overview#iec-and-csp`, `/docs/1.7/output-modes#standalone-csp`, and `/docs/1.7/machine-interfaces`)
+- `/packages` and `/packages/[pkg]` — unified `@schemd/*` ecosystem directory, stack builder, package datasheets, interactive pipeline, compatibility checker, and release comparison
+- `/playground/1.7.0` — dependency-free source/vector IDE with IEEE/IEC standard switching and CSP standalone SVG export
+- `/embed/1.7.0` — standalone compiled SVG (supports `?s=iec`, `?csp=1`, and `?desc=...`)
+- `/simulations/1.7.0` and `/simulations/1.7.0/[environment]` — curriculum and laboratories
+- `/inspector/1.7.0` and `/diff/1.7.0` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
 - `/grammar` — live explorer for `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and 96 math commands)
 - `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents
 - `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
@@ -140,7 +141,7 @@ and replaces static message literals with compact references. Catalogs remain se
 selected by language and site section. After changing interface copy, add its Spanish translation and
 run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
 
-Spanish documentation lives in `src/lib/content/schemd/es/{1.2..1.6}/`. Older lines retain their English
+Spanish documentation lives in `src/lib/content/schemd/es/{1.2..1.7}/`. Older lines retain their English
 content with a Spanish notice. `test:docs` compiles both languages and rejects mismatched file sets,
 metadata IDs/order, section IDs or code fences. Language links, metadata and sitemap alternates refer
 to the same translated pages.
@@ -157,8 +158,8 @@ are also included in the bilingual sitemap.
 ### Package tools
 
 - `/packages/pipeline` runs the selected example on opening. Edits stay local until Run or Ctrl/⌘+Enter. The existing same-origin services convert JSON and lay out the drawing. The browser compiler produces the final SVG. Until the full CircuiTikZ converter is installed, the local reader accepts only supported coordinate paths.
-- `/packages/compatibility?pkg=mcp` resolves required peers, checks optional peers when selected and generates exact install commands. A link such as `?core=1.6.1&json=0.1.0` restores a selection. Peer metadata describes declared compatibility. The deployment still runs its installed compiler.
-- `/packages/releases?pkg=core&from=1.3.0&to=1.6.1` lists the releases after the baseline through the target. Download trends cover the whole package. Companion notes come from the matching `## [x.y.z]` section of `CHANGELOG.md` at tag `vx.y.z`. Rerun the ecosystem sync to pick up notes if the tag arrives after npm publication.
+- `/packages/compatibility?pkg=mcp` resolves required peers, checks optional peers when selected and generates exact install commands. A link such as `?core=1.7.0&json=0.1.1` restores a selection. Peer metadata describes declared compatibility. The deployment still runs its installed compiler.
+- `/packages/releases?pkg=core&from=1.3.0&to=1.7.0` lists the releases after the baseline through the target. Download trends cover the whole package. Companion notes come from the matching `## [x.y.z]` section of `CHANGELOG.md` at tag `vx.y.z`. Rerun the ecosystem sync to pick up notes if the tag arrives after npm publication.
 
 ### Registering a Rust or Go compiler
 
@@ -171,7 +172,7 @@ Use the `schemd-core` topic on a public, non-fork repository in the schemd organ
 	"schema": 1,
 	"language": "Rust",
 	"name": "schemd-core",
-	"core": "1.6.1",
+	"core": "1.7.0",
 	"digest": "<64 lowercase hex digits>"
 }
 ```

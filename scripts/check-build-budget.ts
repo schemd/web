@@ -87,8 +87,10 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
  * in #41. Stays in the lazy worker, off every document's path.
  */
 // The worker now includes structured diagnostics, design-rule inspection and source formatting.
-// Measured 62.95 KiB gzip with these compiler subpaths.
-const MAX_COMPILER_JS_GZIP = 64 * 1024;
+// Measured 62.95 KiB gzip on 1.6.1; raised to 66 KiB for `@schemd/core` 1.7.0 (measured 64.9 KiB
+// gzip), reflecting IEC 60617 drafting standards, switch glyphs, standalone/palette CSP rendering
+// and the `export-csp` worker action. Stays off every document's eager path.
+const MAX_COMPILER_JS_GZIP = 66 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -203,7 +205,11 @@ const MAX_COMPILER_JS_GZIP = 64 * 1024;
 // bring the measured total across all document chunks to about 266 KiB.
 // Package directory and shared guide route bring the aggregate to 269.4 KiB.
 // Shared package navigation and three lazy tool routes add about 12 KiB across all routes.
-const MAX_DOCUMENT_JS_GZIP = 285 * 1024;
+// Raised to 294 KiB for `@schemd/core` 1.7.0 controls (IEEE/IEC standard + CSP standalone export)
+// and the unified multi-package UI (global PackageSwitcher, interactive Stack Builder + topology,
+// datasheet variant tabs, MCP capabilities tabs, and Home/Docs/Changelog/Downloads ecosystem bridges),
+// measured 291.6 KiB gzip across all routes combined.
+const MAX_DOCUMENT_JS_GZIP = 294 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -313,7 +319,10 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Measured 1,572 KiB including the Vite manifest and all lazy route styles.
 // Package navigation, the lazy directory and guide styles measure 1,589.3 KiB overall.
 // Includes the package tools, shared SVG export, compatibility matrix/import, MCP presets and release risk strip.
-const MAX_CLIENT_OUTPUT = 1_644 * 1024;
+// Raised to 1,692 KiB for `@schemd/core` 1.7.0 and the unified multi-package UI + scoped styles
+// (PackageSwitcher, Stack Builder, wired topology, datasheet variants/MCP tabs, and cross-route
+// ecosystem bridges), measured 1,678.7 KiB raw client output.
+const MAX_CLIENT_OUTPUT = 1_692 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both
