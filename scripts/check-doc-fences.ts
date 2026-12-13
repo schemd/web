@@ -1,5 +1,5 @@
 /**
- * Compile every `schemd` fence in the English and Spanish documentation corpora.
+ * Compile every `schemd` fence in every supported documentation language.
  *
  * The docs pipeline compiles fences at request time, so a broken example is a
  * 500 for one page rather than a failed build. This walks the whole corpus and

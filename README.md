@@ -138,8 +138,8 @@ the current query and hash. The form includes a submit fallback when JavaScript 
 
 The build collects English messages with `scripts/collect-messages.ts`, checks compact-key collisions,
 and replaces static message literals with compact references. Catalogs remain server data and are
-selected by language and site section. After changing interface copy, add its Spanish translation and
-run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
+selected by language and site section. After changing interface copy, update every translation catalog
+and run `bun scripts/collect-messages.ts`. Mathematical notation and compiler source are preserved.
 
 Localized documentation lives in `src/lib/content/schemd/es/{1.2..1.7}/`, `de/1.7/`, and `fr/1.7/`. Older lines retain their English
 content with a localized notice. `test:docs` compiles every language and rejects mismatched file sets,
@@ -148,7 +148,7 @@ to the same translated pages.
 
 `/templates` contains eight compiler-verified starting points. Each opens the playground with source,
 canvas bounds, title and output mode encoded in its URL. The component index and every datasheet
-are also included in the bilingual sitemap.
+are also included in the sitemap for every supported language.
 
 ## Community
 
