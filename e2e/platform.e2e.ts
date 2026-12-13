@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { DEFAULT_LOCALE, LANGUAGES } from '../src/lib/i18n/locales.ts';
 import { failOnClientErrors } from './support';
 
 /*
@@ -372,8 +373,14 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 			.filter((url) => url.includes('/simulations/'))
 			.every((url) => url.includes(`/${CURRENT_ENGINE}/`) || url.endsWith(`/${CURRENT_ENGINE}`))
 	).toBe(true);
-	expect(locations.filter((url) => url.includes('/playground/'))).toHaveLength(2);
-	expect(locations.filter((url) => /\/es\/playground\//.test(url))).toHaveLength(1);
+	const origin = new URL(sitemap.url()).origin;
+	const expectedPlaygrounds = LANGUAGES.map(({ code }) => {
+		const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
+		return `${origin}${prefix}/playground/${CURRENT_ENGINE}`;
+	});
+	expect(locations.filter((url) => url.includes('/playground/')).sort()).toEqual(
+		expectedPlaygrounds.sort()
+	);
 	expect(xml).toContain('<lastmod>');
 	expect(xml).toContain('/docs/0.2/component-reference');
 	expect(xml).toContain('/docs/0.4/component-reference');
