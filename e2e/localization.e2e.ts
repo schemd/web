@@ -125,6 +125,49 @@ test('translated docs have their own metadata, historical notice and language-aw
 	}
 });
 
+for (const { code, model, limits, domain } of [
+	{
+		code: 'es',
+		model: 'solucionador booleano por eventos',
+		limits:
+			'operandos de 8 bits · 0–255; suma 0–511 con acarreo de salida; retardo de propagación por puerta',
+		domain: 'Señal mixta'
+	},
+	{
+		code: 'de',
+		model: 'ereignisgesteuerter boolescher Löser',
+		limits: '8-Bit-Operanden · 0–255; Summe 0–511 mit Übertrag; Gatterlaufzeit pro Stufe',
+		domain: 'Mischsignaltechnik'
+	},
+	{
+		code: 'fr',
+		model: 'solveur booléen événementiel',
+		limits:
+			'Opérandes 8 bits · 0–255; somme 0–511 avec retenue sortante; temps de propagation par porte',
+		domain: 'Signaux mixtes'
+	}
+]) {
+	test(`simulation cards show localized models, limits and domains in ${code}`, async ({
+		page
+	}) => {
+		await page.goto(`/${code}/simulations/latest`);
+		const card = (id: string) =>
+			page.locator('.lab-row').filter({
+				has: page.locator(`a[href$="/${id}"]`)
+			});
+		const adder = card('adder');
+		await expect(adder.locator('.model-line code')).toHaveText(model);
+		await expect(adder.locator('.bounds-inline')).toHaveText(limits);
+		const sigmaDelta = card('sigmadelta');
+		await expect(sigmaDelta.locator('.lab-index')).toContainText(domain);
+		if (code === 'fr') {
+			await expect(sigmaDelta.locator('.model-line code')).toHaveText(
+				'Modulateur ΔΣ du premier ou du deuxième ordre + FFT'
+			);
+		}
+	});
+}
+
 test('sitemap includes datasheets, templates and multilingual alternates', async ({ request }) => {
 	const response = await request.get('/sitemap.xml');
 	const xml = await response.text();

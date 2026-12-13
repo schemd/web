@@ -105,6 +105,8 @@ export async function collectMessages(): Promise<void> {
 	scan('src');
 	for (const label of ['left', 'right', 'top', 'bottom', 'electrical', 'digital', 'quantum', 'uml'])
 		add(label, 'src/lib/shared.ts', true);
+	// This simulation domain is a hyphenated label, which the single-word filter skips.
+	add('Mixed-signal', 'src/lib/server/simulations.ts', true);
 	// A collision must fail the build, never silently display an unrelated message.
 	const keys = new Map<string, string>();
 	for (const source of inventory.keys()) {

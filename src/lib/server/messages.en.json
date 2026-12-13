@@ -2363,6 +2363,7 @@
 	"Missing SVG": ["packages"],
 	"MIT": ["home"],
 	"MIT licence, ©": ["global"],
+	"Mixed-signal": ["simulations"],
 	"Mode": ["simulations"],
 	"models this application ships, and cannot name anything else.": ["simulations"],
 	"Models:": ["simulations"],
