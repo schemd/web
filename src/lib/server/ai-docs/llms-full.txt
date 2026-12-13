@@ -1,4 +1,4 @@
-# schemd — Complete Machine Reference (`@schemd/core@1.6.1`, docs v1.6)
+# schemd — Complete Machine Reference (`@schemd/core@1.7.0`, docs v1.7)
 
 Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 1), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
@@ -34,8 +34,8 @@ if (audit.ok) {
 ### Hosted HTTP endpoints
 
 - `GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor` (add `&download=1` for attachment headers)
-- `POST https://schemd.johnowolabiidogun.dev/api/verify` — `{ source, bounds?: "auto", width?, height?, title?, labels? }` returning rules, `labelOverlaps`, `sheet`, or 422 `structuredDiagnostics`
-- `POST https://schemd.johnowolabiidogun.dev/api/format` — `{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels? }`
+- `POST https://schemd.johnowolabiidogun.dev/api/verify` — `{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }` returning rules, `labelOverlaps`, `sheet`, or 422 `structuredDiagnostics`
+- `POST https://schemd.johnowolabiidogun.dev/api/format` — `{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }`
 
 ## 3. DSL grammar summary
 
@@ -153,7 +153,7 @@ V1.negative -> G1.in #slate [ortho]
 
 | Kind | Default ports | Options (plus `labels`, `label-pos` on non-UML) |
 | --- | --- | --- |
-| `resistor` | in, out | type=fixed|variable|rheostat|potentiometer|thermistor|ldr (default fixed); orientation=right|down|left|up (default right) |
+| `resistor` | in, out | type=fixed|variable|rheostat|potentiometer|thermistor|ldr (default fixed); standard=ieee|iec (default ieee); orientation=right|down|left|up (default right) |
 | `capacitor` | in, out | type=fixed|variable|polarized (default fixed); orientation=right|down|left|up (default right) |
 | `inductor` | in, out | type=fixed|coupled|transformer (default fixed); orientation=right|down|left|up (default right) |
 | `diode` | anode, cathode | type=standard|schottky|zener|led|photodiode|varactor|scr|triac (default standard); orientation=right|down|left|up (default right) |
@@ -165,7 +165,7 @@ V1.negative -> G1.in #slate [ortho]
 | `testpoint` | node | — |
 | `connector` | in, out | orientation=right|down|left|up (default right) |
 | `power` | in | type=vcc|vdd|vss|positive|negative (default vcc); orientation=right|down|left|up (default right) |
-| `switch` | in, out | type=spst|spdt|pushbutton|relay (default spst); orientation=right|down|left|up (default right) |
+| `switch` | in, out | type=spst|spst-closed|spdt|pushbutton|pushbutton-nc|relay (default spst); orientation=right|down|left|up (default right) |
 | `protection` | in, out | type=fuse|breaker (default fuse); orientation=right|down|left|up (default right) |
 | `amplifier` | positive, negative, out, v+, v- | type=opamp|comparator|instrumentation (default opamp); orientation=right|down|left|up (default right) |
 | `resonator` | in, out | type=crystal|ceramic (default crystal); orientation=right|down|left|up (default right) |

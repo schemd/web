@@ -25,6 +25,7 @@ export interface CompanionFence {
 	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
 	readonly title: string;
 	readonly labels?: 'both' | 'value' | 'id' | 'none';
+	readonly standard?: 'ieee' | 'iec';
 }
 
 const PACKAGE_OF: Readonly<Record<CompanionCapability, string>> = {
@@ -34,17 +35,21 @@ const PACKAGE_OF: Readonly<Record<CompanionCapability, string>> = {
 };
 
 const LABEL_MODES = new Set(['both', 'value', 'id', 'none']);
+const STANDARDS = new Set(['ieee', 'iec']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Parse optional `bounds`/`width`/`height`/`title`/`labels` into a compiler fence. */
+/** Parse optional `bounds`/`width`/`height`/`title`/`labels`/`standard` into a compiler fence. */
 export function parseCompanionFence(body: Record<string, unknown>): CompanionFence | undefined {
-	const { bounds, width, height, title = 'Schematic', labels } = body;
+	const { bounds, width, height, title = 'Schematic', labels, standard } = body;
 	if (typeof title !== 'string' || title.length > COMPILE_LIMITS.maxTitleCharacters)
 		return undefined;
 	if (labels !== undefined && (typeof labels !== 'string' || !LABEL_MODES.has(labels))) {
+		return undefined;
+	}
+	if (standard !== undefined && (typeof standard !== 'string' || !STANDARDS.has(standard))) {
 		return undefined;
 	}
 	let resolved: CompanionFence['bounds'] = 'auto';
@@ -63,6 +68,9 @@ export function parseCompanionFence(body: Record<string, unknown>): CompanionFen
 		title: title.replace(/"/g, '').trim() || 'Schematic',
 		...(labels !== undefined && labels !== 'both'
 			? { labels: labels as CompanionFence['labels'] }
+			: {}),
+		...(standard !== undefined && standard !== 'ieee'
+			? { standard: standard as CompanionFence['standard'] }
 			: {})
 	};
 }

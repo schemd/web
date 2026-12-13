@@ -8,6 +8,7 @@ import {
 	shareableWorkspaceUrl,
 	workspaceLabelMode,
 	workspaceOutputMode,
+	workspaceStandard,
 	writeWorkspaceQuery
 } from './state-uri';
 
@@ -121,5 +122,42 @@ describe('workspace URI state', () => {
 		expect(parsedAuto.searchParams.get('w')).toBe('auto');
 		expect(parsedAuto.searchParams.get('h')).toBeNull();
 		expect(parsedAuto.searchParams.get('l')).toBeNull();
+	});
+
+	test('encodes and validates IEEE/IEC drawing standards cleanly', () => {
+		expect(workspaceStandard('iec')).toBe('iec');
+		expect(workspaceStandard('ieee')).toBe('ieee');
+		expect(workspaceStandard('din')).toBe('ieee');
+		expect(workspaceStandard(null)).toBe('ieee');
+
+		const iecUrl = writeWorkspaceQuery(new URL('https://schemd.test/playground/1.7.0'), {
+			source: 'resistor:R1 "10 k\\Omega" at (140, 100) #amber',
+			width: 760,
+			height: 440,
+			autoBounds: true,
+			standard: 'iec',
+			title: 'IEC stage',
+			mode: 'full'
+		});
+		expect(iecUrl.searchParams.get('s')).toBe('iec');
+
+		const ieeeReset = writeWorkspaceQuery(iecUrl, {
+			source: 'resistor:R1 "10 k\\Omega" at (140, 100) #amber',
+			width: 760,
+			height: 440,
+			autoBounds: true,
+			standard: 'ieee',
+			title: 'IEEE stage',
+			mode: 'full'
+		});
+		expect(ieeeReset.searchParams.get('s')).toBeNull();
+
+		const href = playgroundHref('1.7.0', {
+			source: 'resistor:R1 "10 k\\Omega" at (140, 100) #amber',
+			bounds: 'auto',
+			standard: 'iec'
+		});
+		const parsed = new URL(href, 'https://schemd.test');
+		expect(parsed.searchParams.get('s')).toBe('iec');
 	});
 });

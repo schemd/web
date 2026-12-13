@@ -72,4 +72,23 @@ describe('POST /api/format', () => {
 		});
 		expect(malformed.status).toBe(400);
 	});
+
+	it('forwards standard=iec and preserves explicit per-component IEEE overrides', async () => {
+		const response = await postFormat({
+			source: 'resistor:R1 "10 k\\Omega" at (200, 120) #amber [standard=ieee]',
+			action: 'canonical',
+			standard: 'iec'
+		});
+		expect(response.status).toBe(200);
+		const payload = await response.json();
+		expect(payload.ok).toBe(true);
+		expect(payload.source).toContain('standard=ieee');
+
+		const invalid = await postFormat({
+			source: 'resistor:R1 "10 k\\Omega" at (200, 120) #amber',
+			action: 'canonical',
+			standard: 'din'
+		});
+		expect(invalid.status).toBe(400);
+	});
 });

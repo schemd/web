@@ -61,17 +61,21 @@ export type WorkspaceOutputMode = (typeof WORKSPACE_OUTPUT_MODES)[number];
 export const WORKSPACE_LABEL_MODES = ['both', 'value', 'id', 'none'] as const;
 export type WorkspaceLabelMode = (typeof WORKSPACE_LABEL_MODES)[number];
 
+export const WORKSPACE_STANDARDS = ['ieee', 'iec'] as const;
+export type WorkspaceStandard = (typeof WORKSPACE_STANDARDS)[number];
+
 export interface WorkspaceQueryState {
 	readonly source: string;
 	readonly width: number;
 	readonly height: number;
 	readonly autoBounds?: boolean;
 	readonly labels?: WorkspaceLabelMode;
+	readonly standard?: WorkspaceStandard;
 	readonly title: string;
 	readonly mode: WorkspaceOutputMode;
 }
 
-export const WORKSPACE_QUERY_KEYS = ['code', 'w', 'h', 't', 'm', 'l'] as const;
+export const WORKSPACE_QUERY_KEYS = ['code', 'w', 'h', 't', 'm', 'l', 's'] as const;
 
 /** Write the complete reproducible workspace state into an existing URL. */
 export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
@@ -90,10 +94,15 @@ export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
 	} else {
 		url.searchParams.delete('l');
 	}
+	if (state.standard && state.standard !== 'ieee') {
+		url.searchParams.set('s', state.standard);
+	} else {
+		url.searchParams.delete('s');
+	}
 	return url;
 }
 
-/** Build a relative `/playground/<version>?...` href preserving bounds, auto, title, and labels. */
+/** Build a relative `/playground/<version>?...` href preserving bounds, auto, title, labels, and standard. */
 export function playgroundHref(
 	version: string,
 	options: {
@@ -101,6 +110,7 @@ export function playgroundHref(
 		readonly bounds?: 'auto' | { readonly width: number; readonly height: number };
 		readonly title?: string;
 		readonly labels?: WorkspaceLabelMode;
+		readonly standard?: WorkspaceStandard;
 		readonly mode?: WorkspaceOutputMode;
 	}
 ): string {
@@ -117,6 +127,9 @@ export function playgroundHref(
 	}
 	if (options.labels && options.labels !== 'both') {
 		params.set('l', options.labels);
+	}
+	if (options.standard && options.standard !== 'ieee') {
+		params.set('s', options.standard);
 	}
 	if (options.mode) {
 		params.set('m', options.mode);
@@ -162,4 +175,12 @@ export function workspaceLabelMode(
 	fallback: WorkspaceLabelMode = 'both'
 ): WorkspaceLabelMode {
 	return WORKSPACE_LABEL_MODES.find((mode) => mode === raw) ?? fallback;
+}
+
+/** Narrow a query-string drafting standard without trusting arbitrary URL input. */
+export function workspaceStandard(
+	raw: string | null | undefined,
+	fallback: WorkspaceStandard = 'ieee'
+): WorkspaceStandard {
+	return WORKSPACE_STANDARDS.find((standard) => standard === raw) ?? fallback;
 }

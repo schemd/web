@@ -194,7 +194,8 @@
 									source: entry.source,
 									bounds: entry.bounds,
 									title: entry.title,
-									labels: entry.labels
+									labels: entry.labels,
+									standard: entry.standard
 								})
 							)}
 						>

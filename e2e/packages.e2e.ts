@@ -140,7 +140,7 @@ test('release ranges and package links preserve version context', async ({ page 
 	await page.getByRole('combobox', { name: 'From', exact: true }).selectOption('1.3.0');
 	await expect(page.locator('.suite')).toContainText('SVG output changed in 1.3.1');
 	await page.locator('.suite nav a').filter({ hasText: 'json' }).click();
-	await expect(page.locator('.suite')).toContainText('Convert structured JSON');
+	await expect(page.locator('.suite')).toContainText('JSON conversion');
 	await page.getByRole('link', { name: 'Check versions' }).click();
 	await expect(page.locator('.suite .terminal').first()).toContainText('@schemd/json@');
 	await page.setViewportSize({ width: 360, height: 790 });
@@ -163,4 +163,58 @@ test('package tools carry the selected package without duplicate links', async (
 	await page.goto('/packages/compatibility?core=9.9.9');
 	await expect(page.locator('.suite')).toContainText('No published version matches');
 	await expect(page.locator('.suite .terminal')).toHaveCount(0);
+});
+
+test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities and CSP embed work end-to-end', async ({
+	page,
+	request
+}) => {
+	await page.goto('/');
+	const switcher = page.getByRole('button', { name: 'Switch @schemd package' });
+	await expect(switcher).toBeVisible();
+	await switcher.click();
+	const menu = page.getByRole('region', { name: '@schemd packages' });
+	await expect(menu).toBeVisible();
+	await menu.getByRole('link', { name: /@schemd\/layout/ }).click();
+	await expect(page).toHaveURL(/\/packages\/layout$/);
+	await expect(page.getByRole('heading', { name: '@schemd/layout' })).toBeVisible();
+
+	await page.goto('/packages');
+	const composer = page.getByRole('region', { name: 'Compose a package stack' });
+	await composer.getByRole('button', { name: 'AI Agent (MCP)' }).click();
+	const stackCode = composer.locator('.stack-cmd code');
+	await expect(stackCode).toContainText('@schemd/core');
+	await expect(stackCode).toContainText('@schemd/layout');
+	await expect(stackCode).toContainText('@schemd/json');
+	await expect(stackCode).toContainText('@schemd/mcp');
+
+	await page.goto('/packages/core');
+	await page.getByRole('button', { name: 'IEC 60617', exact: true }).click();
+	const iecLink = new URL(
+		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
+		page.url()
+	);
+	expect(iecLink.searchParams.get('s')).toBe('iec');
+	await page.getByRole('button', { name: 'CSP standalone', exact: true }).click();
+	await expect(page.locator('.code pre')).toContainText('standalone: true');
+
+	await page.goto('/packages/mcp');
+	const tabs = page.getByRole('tablist', { name: 'MCP capabilities' });
+	await expect(tabs.getByRole('tab', { name: '10 Tools' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await tabs.getByRole('tab', { name: '5 Resources' }).click();
+	await expect(page.locator('.capabilities')).toContainText('schemd://reference/grammar.ebnf');
+	await tabs.getByRole('tab', { name: '3 Prompts' }).click();
+	await expect(page.locator('.capabilities')).toContainText('design_circuit');
+
+	const code = Buffer.from('resistor:R1 "10 k\\Omega" at (140, 100) #amber').toString('base64url');
+	const cspRes = await request.get(`/embed/1.7.0?s=iec&csp=1&desc=IEC+resistor&code=${code}`);
+	expect(cspRes.status()).toBe(200);
+	const cspSvg = await cspRes.text();
+	expect(cspSvg.startsWith('<svg ')).toBe(true);
+	expect(cspSvg).not.toContain('<style');
+	expect(cspSvg).toContain('symbol-resistor-iec');
+	expect(cspSvg).toContain('<desc id="embed-description">IEC resistor</desc>');
 });

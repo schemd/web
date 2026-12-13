@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Mark from '#lib/components/Mark.svelte';
+	import type { EcosystemNavPackage } from '#lib/components/PackageSwitcher.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -21,9 +22,11 @@
 		registryLive: boolean;
 		/** Published releases the registry knows about. */
 		releases: number;
+		/** Discovered `@schemd/*` ecosystem packages. */
+		packages?: readonly EcosystemNavPackage[];
 	}
 
-	let { latest, docLine, registryLive, releases }: Props = $props();
+	let { latest, docLine, registryLive, releases, packages = [] }: Props = $props();
 
 	const columns = $derived([
 		{
@@ -51,6 +54,24 @@
 			]
 		},
 		{
+			heading: 'Ecosystem',
+			links:
+				packages.length > 0
+					? [
+							...packages.map((pkg) => ({
+								label: pkg.name,
+								href: `/packages/${pkg.slug}`
+							})),
+							{ label: 'Interactive pipeline', href: '/packages/pipeline' },
+							{ label: 'Compatibility matrix', href: '/packages/compatibility' }
+						]
+					: [
+							{ label: 'All packages', href: '/packages' },
+							{ label: 'Interactive pipeline', href: '/packages/pipeline' },
+							{ label: 'Compatibility matrix', href: '/packages/compatibility' }
+						]
+		},
+		{
 			heading: 'Evidence',
 			links: [
 				{ label: 'Changelog', href: '/changelog' },
@@ -64,8 +85,8 @@
 	]);
 
 	const elsewhere = [
-		{ label: 'GitHub', href: 'https://github.com/schemd/core' },
-		{ label: 'npm', href: 'https://www.npmjs.com/package/@schemd/core' },
+		{ label: 'GitHub', href: 'https://github.com/schemd' },
+		{ label: 'npm', href: 'https://www.npmjs.com/org/schemd' },
 		{ label: 'Author', href: 'https://www.johnowolabiidogun.dev' }
 	];
 
@@ -78,7 +99,7 @@
 			<p class="name"><Mark size={26} />{t('schemd')}</p>
 			<p>
 				{t(
-					'A text-to-schematic compiler with no dependencies. Every drawing on this site is compiled by the release it documents.'
+					'A zero-dependency text-to-schematic compiler and composable package suite. Every drawing on this site is compiled by the release it documents.'
 				)}
 			</p>
 			<ul class="elsewhere">
@@ -129,8 +150,8 @@
 
 	.columns {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-		gap: var(--space-8);
+		grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 1fr));
+		gap: var(--space-6);
 	}
 
 	.name {

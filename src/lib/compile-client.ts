@@ -113,10 +113,14 @@ function loadWorker(): Worker | undefined {
 }
 
 function runWorker<T>(
-	kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch',
+	kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch' | 'export-csp',
 	request: CompileRequest,
 	signal?: AbortSignal,
-	edit?: SchematicSourceEdit
+	extra?: {
+		readonly edit?: SchematicSourceEdit;
+		readonly palette?: 'light' | 'dark';
+		readonly description?: string;
+	}
 ): Promise<T | undefined> {
 	if (signal?.aborted) return Promise.resolve(undefined);
 	const worker = loadWorker();
@@ -140,7 +144,14 @@ function runWorker<T>(
 		});
 		if (signal && abort) signal.addEventListener('abort', abort, { once: true });
 		try {
-			worker.postMessage({ id, kind, request, edit });
+			worker.postMessage({
+				id,
+				kind,
+				request,
+				edit: extra?.edit,
+				palette: extra?.palette,
+				description: extra?.description
+			});
 		} catch {
 			resetWorker(true);
 		}
@@ -194,6 +205,21 @@ export function formatInBrowser(
 		action,
 		request,
 		undefined,
-		edit
+		{ edit }
+	);
+}
+
+/** Export a zero-`<style>` standalone SVG using `@schemd/core` 1.7.0 `palette` + `standalone`. */
+export async function exportCspSvgInBrowser(
+	request: CompileRequest,
+	options: { readonly palette: 'light' | 'dark'; readonly description?: string }
+): Promise<{ readonly ok: true; readonly svg: string } | CompileFailure | undefined> {
+	const normalized = normalizeCompileRequest(request);
+	if (!normalized) return MALFORMED_COMPILE_REQUEST;
+	return runWorker<{ readonly ok: true; readonly svg: string } | CompileFailure>(
+		'export-csp',
+		normalized,
+		undefined,
+		options
 	);
 }

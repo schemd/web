@@ -11,6 +11,7 @@
 	import Telemetry from '#lib/components/Telemetry.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import Mark from '#lib/components/Mark.svelte';
+	import PackageSwitcher from '#lib/components/PackageSwitcher.svelte';
 	import {
 		BLUEPRINT_MODES,
 		BLUEPRINT_LABELS,
@@ -89,6 +90,7 @@
 			<a class="wordmark" href={href('/')} aria-label={t('schemd home')}>
 				<Mark size={32} />{t('schemd')}
 			</a>
+			<PackageSwitcher packages={data.ecosystemPackages} />
 			<span class="coord-chip tabular" aria-hidden="true">
 				({String(cursorX).padStart(3, '0')}, {String(cursorY).padStart(3, '0')})
 			</span>
@@ -216,6 +218,7 @@
 			docLine={data.docLines[0] ?? data.latest}
 			registryLive={data.registryLive}
 			releases={data.versions.length}
+			packages={data.ecosystemPackages}
 		/>
 	{/if}
 
@@ -419,9 +422,9 @@
 	@media (max-width: 1020px) {
 		.ruler-inner {
 			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-columns: auto auto minmax(0, 1fr);
 			grid-template-rows: 46px 46px;
-			column-gap: var(--space-3);
+			column-gap: var(--space-2);
 			row-gap: 0;
 			min-block-size: 0;
 		}

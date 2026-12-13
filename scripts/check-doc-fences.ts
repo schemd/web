@@ -9,7 +9,12 @@
  *
  *   bun scripts/check-doc-fences.ts [0.4 …]
  */
-import { playgroundHref, decodeWorkspaceState, workspaceLabelMode } from '../src/lib/state-uri.ts';
+import {
+	playgroundHref,
+	decodeWorkspaceState,
+	workspaceLabelMode,
+	workspaceStandard
+} from '../src/lib/state-uri.ts';
 import { normalizeCompileRequest, HOST_COMPILER_LIMITS } from '../src/lib/compile-contract.ts';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,7 +25,7 @@ const FENCE = /^```(schemd[^\n]*)\n([\s\S]*?)^```$/gm;
 const CODE_FENCE = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[\t ]*(?:\r?\n|$)/gm;
 /* Older lines intentionally fall back to English. These lines promise a
  * complete Spanish corpus, so deleting a directory must fail the gate too. */
-const SPANISH_LINES = ['1.2', '1.3', '1.4', '1.5', '1.6'];
+const SPANISH_LINES = ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7'];
 
 const requested = process.argv.slice(2);
 const documentedLines = (await readdir(ROOT, { withFileTypes: true }))
@@ -91,6 +96,7 @@ function compileFences(markdown: string, where: string, line: string, locale: 'e
 				title: query.get('t'),
 				mode: 'full',
 				labels: workspaceLabelMode(query.get('l')),
+				standard: workspaceStandard(query.get('s')),
 				autoBounds,
 				width: autoBounds ? 760 : Number(query.get('w')),
 				height: autoBounds ? 440 : Number(query.get('h'))
@@ -99,13 +105,15 @@ function compileFences(markdown: string, where: string, line: string, locale: 'e
 				!request ||
 				request.source !== source ||
 				request.title !== fence.title ||
-				(request.labels ?? 'both') !== (fence.labels ?? 'both')
+				(request.labels ?? 'both') !== (fence.labels ?? 'both') ||
+				(request.standard ?? 'ieee') !== (fence.standard ?? 'ieee')
 			)
-				throw Error('Playground link changed the source, title or labels.');
+				throw Error('Playground link changed the source, title, labels or standard.');
 			const reopened = compileSchematic(request.source, {
 				bounds: autoBounds ? 'auto' : { width: request.width, height: request.height },
 				title: request.title,
 				labels: request.labels,
+				standard: request.standard,
 				mode: request.mode,
 				limits: HOST_COMPILER_LIMITS
 			});

@@ -16,7 +16,8 @@ import {
 	SCHEMATIC_RULES,
 	type SchematicDiagnostic,
 	type SchematicLabelMode,
-	type SchematicRuleCode
+	type SchematicRuleCode,
+	type SchematicStandard
 } from '@schemd/core';
 import { encodeWorkspaceState } from '#lib/state-uri.ts';
 import { latestRawSources } from './versions';
@@ -42,6 +43,7 @@ export interface ConformanceEntry {
 	readonly doc: string;
 	readonly bounds: 'auto' | { readonly width: number; readonly height: number };
 	readonly labels?: SchematicLabelMode;
+	readonly standard?: SchematicStandard;
 	readonly source: string;
 	/** Playground deep link, so a reader can open and edit the diagram. */
 	readonly code: string;
@@ -133,6 +135,7 @@ export function loadConformance(): ConformanceReport {
 							? 'auto'
 							: { width: fence.bounds.width, height: fence.bounds.height },
 					...(fence.labels && fence.labels !== 'both' ? { labels: fence.labels } : {}),
+					...(fence.standard && fence.standard !== 'ieee' ? { standard: fence.standard } : {}),
 					source,
 					code: encodeWorkspaceState(source),
 					diagnostics: unexpected,

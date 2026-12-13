@@ -18,6 +18,7 @@ export interface GalleryItem {
 	readonly code: string;
 	readonly bounds: SchematicFence['bounds'];
 	readonly labels: SchematicFence['labels'];
+	readonly standard?: 'ieee' | 'iec';
 	readonly width: number;
 	readonly height: number;
 }
@@ -54,6 +55,7 @@ export function loadGallery(): readonly GalleryItem[] {
 					code: encodeWorkspaceState(source),
 					bounds: fence.bounds,
 					labels: fence.labels,
+					...(fence.standard ? { standard: fence.standard } : {}),
 					width: compiled.sheet.width,
 					height: compiled.sheet.height
 				});

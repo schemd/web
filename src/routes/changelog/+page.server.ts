@@ -93,6 +93,7 @@ export interface PaginationState {
 /** Preferred documentation slug and 1-based fence index for each minor line's specimen. */
 const SPECIMEN_PICK: Readonly<Record<string, { readonly slug: string; readonly ordinal: number }>> =
 	{
+		'1.7': { slug: 'overview', ordinal: 5 },
 		'1.6': { slug: 'overview', ordinal: 5 },
 		'1.5': { slug: 'overview', ordinal: 4 },
 		'1.4': { slug: 'overview', ordinal: 3 },

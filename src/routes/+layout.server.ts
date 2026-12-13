@@ -1,4 +1,5 @@
 import { getEcosystem } from '#lib/server/ecosystem.ts';
+import { guides } from '../routes/packages/guides.server';
 import { messagesFor } from '#lib/server/message-catalog.ts';
 import { localeOf } from '#lib/i18n/index.ts';
 import type { LayoutServerLoad } from './$types';
@@ -31,6 +32,15 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 		docLines: DOCUMENTED_VERSIONS,
 		docSlugs: DOC_SLUGS_BY_LINE,
 		registryLive: registry.live,
+		ecosystemPackages: packages.map((pkg) => ({
+			name: pkg.name,
+			slug: pkg.slug,
+			latest: pkg.latest,
+			installedVersion: pkg.installedVersion,
+			published: pkg.published,
+			capability: pkg.capability,
+			summary: guides.get(pkg.slug)?.summary ?? pkg.description
+		})),
 		paletteEntries: [
 			{ title: 'Landing', hint: 'route', href: '/' },
 			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },

@@ -11,6 +11,8 @@
 	let format = $state<Format>('tex');
 	let samples = $state({ tex: '', json: '', schemd: '' });
 	let direction = $state<'right' | 'down' | 'keep'>('right');
+	let standard = $state<'ieee' | 'iec'>('ieee');
+	let cspStandalone = $state(false);
 	let roundTripJson = $state(false);
 	let themeTick = $state(0);
 	let steps = $state.raw<Step[]>([]);
@@ -23,6 +25,7 @@
 	const selected = $derived(steps.find((s) => s.id === active));
 	const displayText = $derived.by(() => {
 		if (!selected) return '';
+		if (selected.id === 'svg' && cspStandalone && selected.cspSvg) return selected.cspSvg;
 		if (selected.id === 'svg' && selected.rawSvg) {
 			void themeTick;
 			return exportSvg(selected.rawSvg, data.colors) ?? selected.text;
@@ -103,6 +106,12 @@
 					format,
 					converter: !!data.texVersion,
 					direction,
+					standard,
+					palette:
+						typeof document !== 'undefined' &&
+						document.documentElement.getAttribute('data-blueprint') === 'negative'
+							? 'dark'
+							: 'light',
 					roundTripJson
 				},
 				signal,
@@ -231,6 +240,13 @@
 							{t('Top to bottom')}
 						</option><option value="keep">{t('Keep positions')}</option>
 					</select>
+					<label for="pipeline-standard">{t('Standard')}</label><select
+						id="pipeline-standard"
+						bind:value={standard}
+						onchange={clear}
+					>
+						<option value="ieee">IEEE</option><option value="iec">IEC</option>
+					</select>
 				</div>
 				{#if format === 'schemd'}
 					<label class="row muted">
@@ -248,6 +264,13 @@
 						{#if selected.summary}<div class="muted mono">{selected.summary}</div>{/if}
 					</div>
 					<div class="row">
+						{#if active === 'svg' && selected.cspSvg}<button
+								class="action"
+								aria-pressed={cspStandalone}
+								onclick={() => (cspStandalone = !cspStandalone)}
+							>
+								{cspStandalone ? t('Themed SVG') : t('CSP standalone')}
+							</button>{/if}
 						{#if active === 'svg'}<button class="action" onclick={() => (raw = !raw)}>
 								{raw ? t('Preview') : t('View SVG')}
 							</button>{/if}

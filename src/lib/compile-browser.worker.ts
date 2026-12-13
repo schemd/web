@@ -21,8 +21,10 @@ import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
 	readonly id: number;
-	readonly kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch';
+	readonly kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch' | 'export-csp';
 	readonly edit?: import('@schemd/core/format').SchematicSourceEdit;
+	readonly palette?: 'light' | 'dark';
+	readonly description?: string;
 	readonly request: CompileRequest;
 }
 
@@ -37,7 +39,12 @@ type InspectionOutcome =
 
 interface WorkerResponse {
 	readonly id: number;
-	readonly result: CompileOutcome | InspectionOutcome | FormatResult | undefined;
+	readonly result:
+		| CompileOutcome
+		| InspectionOutcome
+		| FormatResult
+		| { readonly ok: true; readonly svg: string }
+		| undefined;
 }
 
 const corePromise = import('@schemd/core').catch(() => undefined);
@@ -60,11 +67,22 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 			? ('auto' as const)
 			: { width: normalized.width, height: normalized.height },
 		...(normalized.labels ? { labels: normalized.labels } : {}),
+		...(normalized.standard ? { standard: normalized.standard } : {}),
 		title: normalized.title,
 		limits: HOST_COMPILER_LIMITS
 	};
 
 	try {
+		if (message.kind === 'export-csp') {
+			const compiled = core.compileSchematic(normalized.source, {
+				...options,
+				mode: 'default',
+				standalone: true,
+				palette: message.palette === 'dark' ? 'dark' : 'light',
+				...(message.description ? { description: message.description } : {})
+			});
+			return { id: message.id, result: { ok: true, svg: compiled.svg } };
+		}
 		if (message.kind === 'inspect') {
 			const document = core.parseSchematic(normalized.source, options);
 			const svg = core.renderSchematic(document, {
@@ -142,7 +160,8 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 			value['kind'] !== 'inspect' &&
 			value['kind'] !== 'patch' &&
 			value['kind'] !== 'canonical' &&
-			value['kind'] !== 'materialize') ||
+			value['kind'] !== 'materialize' &&
+			value['kind'] !== 'export-csp') ||
 		!isRecord(value['request'])
 	) {
 		return;
@@ -151,6 +170,9 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 		id: value['id'],
 		kind: value['kind'],
 		edit: value.edit as WorkerRequest['edit'],
+		palette:
+			value['palette'] === 'dark' ? 'dark' : value['palette'] === 'light' ? 'light' : undefined,
+		description: typeof value['description'] === 'string' ? value['description'] : undefined,
 		request: value['request'] as unknown as CompileRequest
 	};
 	void execute(message)

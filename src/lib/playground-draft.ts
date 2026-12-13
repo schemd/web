@@ -2,6 +2,7 @@ import {
 	COMPILE_LIMITS,
 	isCompileLabelMode,
 	isCompileOutputMode,
+	isCompileStandard,
 	type CompileRequest
 } from '#lib/compile-contract.ts';
 
@@ -86,8 +87,10 @@ export function parsePlaygroundDraft(
 		}
 		const autoBounds = value['autoBounds'];
 		const labels = value['labels'];
+		const standard = value['standard'];
 		if (autoBounds !== undefined && typeof autoBounds !== 'boolean') return undefined;
 		if (labels !== undefined && !isCompileLabelMode(labels)) return undefined;
+		if (standard !== undefined && !isCompileStandard(standard)) return undefined;
 		return {
 			schema: 1,
 			savedAt,
@@ -96,6 +99,7 @@ export function parsePlaygroundDraft(
 			height,
 			...(autoBounds ? { autoBounds: true } : {}),
 			...(labels !== undefined && labels !== 'both' ? { labels } : {}),
+			...(standard !== undefined && standard !== 'ieee' ? { standard } : {}),
 			title,
 			mode
 		};

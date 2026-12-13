@@ -139,6 +139,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
     const options = {
       bounds: request.autoBounds ? 'auto' : { width: request.width, height: request.height },
       ...(request.labels ? { labels: request.labels } : {}),
+      ...(request.standard ? { standard: request.standard } : {}),
       title: request.title,
       limits
     };
@@ -191,7 +192,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
       parentPort.postMessage({
         kind: 'complete',
         outcome: { ok: false, message: failure.message, line: failure.line,
-          ...(operation==='compile' ? {issues:(await import(workerData.diagnosticsUrl)).diagnoseSchematicStructured(request.source,{bounds:request.autoBounds?'auto':{width:request.width,height:request.height},title:request.title,labels:request.labels,limits})}: {}) }
+          ...(operation==='compile' ? {issues:(await import(workerData.diagnosticsUrl)).diagnoseSchematicStructured(request.source,{bounds:request.autoBounds?'auto':{width:request.width,height:request.height},title:request.title,labels:request.labels,standard:request.standard,limits})}: {}) }
       });
     } else {
       parentPort.postMessage({ kind: 'failed' });

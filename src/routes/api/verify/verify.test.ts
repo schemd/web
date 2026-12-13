@@ -65,5 +65,26 @@ R1.bogus -> R2.in #amber [ortho]`
 			labels: 'bogus'
 		});
 		expect(badLabels.status).toBe(400);
+
+		const badStandard = await postVerify({
+			source: 'port:A "A" at (80, 80) #blue',
+			standard: 'din'
+		});
+		expect(badStandard.status).toBe(400);
+	});
+
+	it('forwards standard=iec during audit and verification', async () => {
+		const response = await postVerify({
+			source: `resistor:R1 "4.7 k\\Omega" at (160, 120) #amber
+switch:SW1 "Stop" at (340, 120) #rose [type=pushbutton-nc]
+R1.out -> SW1.in #amber [ortho]`,
+			bounds: 'auto',
+			standard: 'iec',
+			title: 'IEC verification'
+		});
+		expect(response.status).toBe(200);
+		const payload = await response.json();
+		expect(payload.ok).toBe(true);
+		expect(payload.netlist.components).toBe(2);
 	});
 });

@@ -116,6 +116,7 @@
 		const source = railSource;
 		const title = activeExample.fenceTitle;
 		const labels = activeExample.labels;
+		const standard = activeExample.standard;
 		const bounds = activeExample.bounds;
 		const generation = ++railGeneration;
 		const controller = new AbortController();
@@ -127,6 +128,7 @@
 					height: bounds && bounds !== 'auto' ? bounds.height : 520,
 					autoBounds: !bounds || bounds === 'auto',
 					...(labels ? { labels } : {}),
+					...(standard ? { standard } : {}),
 					title,
 					mode: 'embedded-css'
 				},
@@ -353,6 +355,35 @@
 					</ul>
 				</details>
 			{/each}
+			{#if data.ecosystemPackages?.length}
+				<details open class="ecosystem-nav">
+					<summary>{t('Ecosystem packages')}</summary>
+					<ul>
+						{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg (pkg.name)}
+							<li>
+								<a
+									class="eco-link"
+									href={href('/packages/' + pkg.slug)}
+									onclick={() => (mobileIndexOpen = false)}
+								>
+									<span>{pkg.name}</span>
+									<span class="eco-ver">{pkg.latest ? 'v' + pkg.latest : t('Preview')}</span>
+								</a>
+							</li>
+						{/each}
+						<li>
+							<a href={href('/packages/pipeline')} onclick={() => (mobileIndexOpen = false)}>
+								{t('Interactive pipeline')} →
+							</a>
+						</li>
+						<li>
+							<a href={href('/packages/compatibility')} onclick={() => (mobileIndexOpen = false)}>
+								{t('Compatibility matrix')} →
+							</a>
+						</li>
+					</ul>
+				</details>
+			{/if}
 		</nav>
 	</aside>
 
@@ -484,7 +515,8 @@
 								source: railEditing ? railSource : activeExample.source,
 								bounds: activeExample.bounds,
 								title: activeExample.fenceTitle,
-								labels: activeExample.labels
+								labels: activeExample.labels,
+								standard: activeExample.standard
 							})
 						)}
 					>
@@ -612,6 +644,26 @@
 				color: var(--mark-ink);
 			}
 		}
+	}
+
+	.ecosystem-nav {
+		margin-block-start: var(--space-5);
+		padding-block-start: var(--space-4);
+		border-block-start: 1px solid var(--line);
+	}
+
+	.doc-nav details.ecosystem-nav li a.eco-link {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.eco-ver {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--ink-mute);
+		flex-shrink: 0;
 	}
 
 	.section-tree {

@@ -10,11 +10,14 @@
 	 * movement: npm settles a day's counts hours after the day closes, so the
 	 * numbers step rather than tick, and the header says when it last looked.
 	 */
+	import type { PageProps } from './$types';
 	import SheetFrame from '#lib/components/SheetFrame.svelte';
 	import { liveDownloads } from './downloads.remote';
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import BarSeries from '#lib/components/charts/BarSeries.svelte';
+
+	let { data }: PageProps = $props();
 
 	const stream = liveDownloads();
 	const snapshot = $derived(stream.ready ? stream.current : undefined);
@@ -102,6 +105,23 @@
 				)}
 			</p>
 			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
+			{#if data.ecosystemPackages?.length}
+				<nav class="pkg-scope-bar" aria-label={t('Package download histories')}>
+					{#each data.ecosystemPackages as pkg (pkg.name)}
+						{#if pkg.slug === 'core'}
+							<span class="pkg-scope-pill current" aria-current="page">
+								{pkg.name}
+								<em>v{data.latest}</em>
+							</span>
+						{:else}
+							<a class="pkg-scope-pill" href={href('/packages/releases?pkg=' + pkg.slug)}>
+								{pkg.name}
+								<em>{pkg.latest ? 'v' + pkg.latest : t('Preview')}</em>
+							</a>
+						{/if}
+					{/each}
+				</nav>
+			{/if}
 		</header>
 	</SheetFrame>
 
@@ -285,6 +305,48 @@
 	@media (max-width: 720px) {
 		.stat-band {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.pkg-scope-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-block-start: var(--space-3);
+	}
+	.pkg-scope-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.28rem 0.65rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		font-weight: 600;
+
+		& em {
+			font-style: normal;
+			font-size: 0.72rem;
+			color: var(--ink-mute);
+		}
+
+		&:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+			text-decoration: none;
+		}
+
+		&.current {
+			background: var(--mark);
+			color: var(--mark-ink);
+			border-color: var(--accent);
+
+			& em {
+				color: var(--mark-ink);
+			}
 		}
 	}
 </style>
