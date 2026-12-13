@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { useLanguage } from '#lib/i18n/index.ts';
+	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
@@ -199,7 +199,7 @@
 					{#if data.points.length}
 						<div class="row">
 							<strong class="total">
-								{data.total.toLocaleString(locale() === 'es' ? 'es-ES' : 'en-US')}
+								{data.total.toLocaleString(INTL_LOCALE[locale()])}
 							</strong><span class="muted mono">
 								{data.points[0]?.label} — {data.points.at(-1)?.label}
 							</span>

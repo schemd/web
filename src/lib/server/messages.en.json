@@ -293,6 +293,7 @@
 		"sitemap.xml"
 	],
 	"<xhtml:link rel=\"alternate\" hreflang=\"{0}\" href=\"{1}\"/>": ["sitemap.xml"],
+	"<xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"{0}\"/>": ["sitemap.xml"],
 	"|\\Phi^+\\rangle = \\dfrac{|00\\rangle + |11\\rangle}{\\sqrt{2}}": ["simulations"],
 	"|\\Phi^+\\rangle = \\dfrac{|00\\rangle + |11\\rangle}{\\sqrt{2}} \\;\\cdot\\; \\langle Z \\otimes Z \\rangle \\in [-1, +1]": [
 		"simulations"
@@ -711,7 +712,6 @@
 	"Apply the controlled phase": ["simulations"],
 	"Apply the second round — the optimum.": ["simulations"],
 	"Apply Vᵢₙ": ["simulations"],
-	"aria-label=\"Código desplazable: $1\"": ["global"],
 	"ArrowDown": ["global", "playground"],
 	"ArrowLeft": ["global"],
 	"ArrowRight": ["global"],
@@ -980,6 +980,7 @@
 	"Code editor. Tab indents; Shift+Tab outdents. Press Escape then Tab to move focus out of the editor. Control or Command slash toggles comments. Control or Command F opens find.": [
 		"global"
 	],
+	"Código desplazable: $1": ["global"],
 	"coherent coupling, nominal": ["simulations"],
 	"collect another sample and inspect the CHSH witness": ["simulations"],
 	"collect two independent 64-shot samples": ["simulations"],
@@ -3218,6 +3219,7 @@
 	"Scrollable code block": ["global"],
 	"Scrollable Markdown fence": ["playground"],
 	"Scrollable raw SVG": ["playground"],
+	"Scrollbarer Bereich: $1": ["global"],
 	"Scrub compiler stages from source to inked SVG": ["home"],
 	"Scrub through a schemd compilation stage by stage — tokens, AST, resolved placement, routing and congestion, design rules, emitted bytes, and derived prose.": [
 		"inspector"
@@ -3839,7 +3841,7 @@
 	"This document already states every position as coordinates.": ["playground"],
 	"This document is too large for a reliable embed address": ["playground"],
 	"This document is too large for a reliable share link": ["playground"],
-	"This documentation is available in English. Spanish documentation starts at version 1.2.": [
+	"This documentation is available in English. Documentation in this language starts at version {0}.": [
 		"docs"
 	],
 	"This kind has no pins; it is drawn but not wired.": ["components"],
@@ -4220,6 +4222,7 @@
 	"Z₀ 25 – 150 Ω": ["simulations"],
 	"ZC": ["simulations"],
 	"Zener reference": ["templates"],
+	"Zone défilable : $1": ["global"],
 	"Zoom in": ["playground", "viewer"],
 	"Zoom out": ["playground", "viewer"],
 	"α (reference)": ["simulations"],

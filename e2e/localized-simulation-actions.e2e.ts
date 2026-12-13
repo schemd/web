@@ -58,3 +58,26 @@ test('Spanish Grover timeline advances the same guided round contract', async ({
 	}
 	await expect(completed).toHaveCount(2);
 });
+
+for (const { code, capacitanceLabel } of [
+	{ code: 'de', capacitanceLabel: 'Kapazität' },
+	{ code: 'fr', capacitanceLabel: 'Capacité' }
+]) {
+	test(`${code.toUpperCase()} RC controls advance guided work after their accessible names are translated`, async ({
+		page
+	}) => {
+		await page.goto(`/${code}/simulations/0.4.0/rc`);
+		await expect(page.locator('html')).toHaveAttribute('lang', code);
+		await page.locator('.prediction').getByRole('button').first().click();
+
+		const completed = page.locator('.walkthrough .guided-step.is-complete');
+		await page.locator('[data-lab-control="rc-frequency"]').fill('3');
+		await expect(completed).toHaveCount(1);
+
+		const capacitance = page.locator('[data-lab-control="rc-capacitance"]');
+		await expect(capacitance).toHaveAttribute('aria-label', capacitanceLabel);
+		await page.waitForTimeout(350);
+		await capacitance.fill('-8');
+		await expect(completed).toHaveCount(2);
+	});
+}

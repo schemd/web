@@ -3,6 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'svelte/compiler';
 import spanish from './messages.es.json';
+import german from './messages.de.json';
+import french from './messages.fr.json';
+
+const CATALOGS = [
+	['Spanish', spanish],
+	['German', german],
+	['French', french]
+] as const;
 
 function messageLiterals(directory: string): string[] {
 	const result: string[] = [];
@@ -36,16 +44,25 @@ function messageLiterals(directory: string): string[] {
 }
 
 describe('interface translation coverage', () => {
-	it('has a Spanish entry for every literal interface message', () => {
-		const missing = [...new Set(messageLiterals('src'))].filter(
-			(message) => /[A-Za-z]/.test(message) && !Object.hasOwn(spanish, message)
-		);
-		expect(missing).toEqual([]);
-	});
-	it('preserves message parameters and numeric TeX braces', () => {
-		const parameters = (message: string) =>
-			[...message.matchAll(/\{\d+\}/g)].map((match) => match[0]).sort();
-		for (const [english, translation] of Object.entries(spanish))
-			expect(parameters(translation), english).toEqual(parameters(english));
+	const literals = [...new Set(messageLiterals('src'))].filter((message) =>
+		/[A-Za-z]/.test(message)
+	);
+	const parameters = (message: string) =>
+		[...message.matchAll(/\{\d+\}/g)].map((match) => match[0]).sort();
+
+	for (const [language, catalog] of CATALOGS) {
+		it(`has a ${language} entry for every literal interface message`, () => {
+			const missing = literals.filter((message) => !Object.hasOwn(catalog, message));
+			expect(missing).toEqual([]);
+		});
+		it(`preserves message parameters and numeric TeX braces in ${language}`, () => {
+			for (const [english, translation] of Object.entries(catalog))
+				expect(parameters(translation), `${language}: ${english}`).toEqual(parameters(english));
+		});
+	}
+	it('keeps identical key sets across Spanish, German, and French catalogs', () => {
+		const expected = Object.keys(spanish).sort();
+		expect(Object.keys(german).sort()).toEqual(expected);
+		expect(Object.keys(french).sort()).toEqual(expected);
 	});
 });

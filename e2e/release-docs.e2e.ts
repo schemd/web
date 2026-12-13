@@ -111,13 +111,15 @@ for (const locale of ['en', 'es']) {
 		await expect(page.locator('h1')).toContainText('1.6.1');
 		await expect(page.locator('#patch-1-6-1')).toContainText('1.6.1');
 	});
+}
 
+for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({
 		page,
 		request
 	}) => {
 		failOnClientErrors(page);
-		const prefix = locale === 'es' ? '/es' : '';
+		const prefix = locale === 'en' ? '' : `/${locale}`;
 		const alias = await request.get(`${prefix}/docs/1.7.0/overview`, { maxRedirects: 0 });
 		expect(alias.status()).toBe(308);
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.7/overview`);

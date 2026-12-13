@@ -2636,14 +2636,19 @@ function localizedEnvironments(locale: Locale): readonly SimEnvironment[] {
 	});
 }
 export const SIM_ENVIRONMENTS: readonly SimEnvironment[] = localizedEnvironments('en');
-let spanishEnvironments: readonly SimEnvironment[] | undefined;
+const localizedEnvCache = new Map<Locale, readonly SimEnvironment[]>();
 const META_BY_ID = new Map(SIM_ENVIRONMENTS.map((environment) => [environment.id, environment]));
 const compiledCache = new Map<string, CompiledSimulation>();
 
 /** List the environment descriptors for the selector — no compilation cost. */
 export function listSimulationEnvironments(locale: Locale = 'en'): readonly SimEnvironment[] {
-	if (locale === 'es') return (spanishEnvironments ??= localizedEnvironments('es'));
-	return SIM_ENVIRONMENTS;
+	if (locale === 'en') return SIM_ENVIRONMENTS;
+	let cached = localizedEnvCache.get(locale);
+	if (!cached) {
+		cached = localizedEnvironments(locale);
+		localizedEnvCache.set(locale, cached);
+	}
+	return cached;
 }
 
 /** True when `id` names a real laboratory environment. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { useLanguage } from '#lib/i18n/index.ts';
+	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
 	/**
@@ -404,7 +404,7 @@
 					<dl class="tiles">
 						<div>
 							<dt>{t('SVG bytes')}</dt>
-							<dd>{data.metrics.svgBytes.toLocaleString(locale() === 'es' ? 'es-ES' : 'en-US')}</dd>
+							<dd>{data.metrics.svgBytes.toLocaleString(INTL_LOCALE[locale()])}</dd>
 						</div>
 						<div>
 							<dt>{t('Components')}</dt>
@@ -417,9 +417,7 @@
 						<div>
 							<dt>{t('Source chars')}</dt>
 							<dd>
-								{data.metrics.sourceCharacters.toLocaleString(
-									locale() === 'es' ? 'es-ES' : 'en-US'
-								)}
+								{data.metrics.sourceCharacters.toLocaleString(INTL_LOCALE[locale()])}
 							</dd>
 						</div>
 					</dl>

@@ -6,7 +6,7 @@
  * previously indexed URLs keep resolving.
  */
 import { redirect } from '@sveltejs/kit';
-import { localeOf, localized, unlocalized } from '#lib/i18n/index.ts';
+import { DEFAULT_LOCALE, isLocale, localeOf, localized, unlocalized } from '#lib/i18n/index.ts';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getRegistry, HISTORICAL_CORE_VERSION } from '#lib/server/registry.ts';
 import {
@@ -71,8 +71,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const { search } = event.url;
 	const locale = localeOf(event.url.pathname);
 	const pathname = unlocalized(event.url.pathname);
-	if (event.url.pathname === '/' && event.cookies.get('schemd-language') === 'es')
-		redirect(307, `/es${search}`);
+	const savedLanguage = event.cookies.get('schemd-language');
+	if (event.url.pathname === '/' && isLocale(savedLanguage) && savedLanguage !== DEFAULT_LOCALE)
+		redirect(307, `/${savedLanguage}${search}`);
 
 	const legacy = legacyTarget(pathname);
 	if (legacy !== undefined) redirect(308, `${localized(legacy, locale)}${search}`);
