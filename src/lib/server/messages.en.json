@@ -421,7 +421,6 @@
 	"3-section L–C ladder (Z₀, t_d)": ["simulations"],
 	"3.39 kHz": ["simulations"],
 	"3× qubit trace (ψ, A, B)": ["simulations"],
-	"36 structured sub-codes, hints, overlap audit and auditSchematic().": ["packages"],
 	"4 · Ink": ["home"],
 	"4 Bell states": ["simulations"],
 	"4 guarded transitions": ["simulations"],
@@ -846,8 +845,6 @@
 	"cannot be written together.": ["components"],
 	"Canonical DSL": ["inspector"],
 	"Canonical DSL and materialized coordinates.": ["inspector"],
-	"Canonical formatter, coordinate materialization and semantic patching.": ["packages"],
-	"Canonical text geometry digests for snapshot regression tests.": ["packages"],
 	"Canvas tool": ["playground"],
 	"Canvas unavailable.": ["playground"],
 	"Capacitance": ["simulations"],
@@ -1292,7 +1289,6 @@
 	"Design rules and label-overlap geometry.": ["inspector"],
 	"detector {0} volts": ["simulations"],
 	"deterministic $\\delta$": ["simulations"],
-	"Deterministic plain-English circuit connectivity summaries.": ["packages"],
 	"deterministic δ": ["simulations"],
 	"Detune past $K_vK_d$. The phase error now runs away, $v_c$ beats instead of settling, and the portrait traces a closed orbit: cycle slipping.": [
 		"simulations"
@@ -1470,7 +1466,6 @@
 	],
 	"Each net routes as one orthogonal tree with junction dots and bridge arcs.": ["home"],
 	"Each template opens as editable source in the playground.": ["templates"],
-	"EBNF, GBNF, JSON IR Schema and language descriptor.": ["packages"],
 	"Echo toward the source": ["simulations"],
 	"Ecosystem": ["global"],
 	"Ecosystem packages": ["docs"],
@@ -1594,9 +1589,6 @@
 	"Explore packages": ["home"],
 	"Explorer": ["global"],
 	"Export": ["playground"],
-	"Export live EBNF, GBNF constrained-decoding grammar, Draft 2020-12 JSON Schema and the 96-command math descriptor.": [
-		"packages"
-	],
 	"Export snippet copied.": ["playground"],
 	"ext{CHSH witness}quad ext{local realism}le 2": ["simulations"],
 	"ext{framing }{0}quad ext{parity }{1}": ["simulations"],
@@ -1837,23 +1829,12 @@
 	"idle": ["simulations"],
 	"IDLE · PEN UP": ["global"],
 	"idle (LOW)": ["simulations"],
-	"IEC 60617": ["packages"],
 	"IEC fence IR": ["packages"],
 	"IEC RC stage": ["packages"],
 	"IEC standard": ["packages"],
-	"IEEE circuit": ["packages"],
 	"If placement fails, inspect the diagnostics before compiling the result.": ["packages"],
 	"image/svg+xml; charset=utf-8": ["badge", "embed"],
 	"Impedance cannot be negative.": ["global"],
-	"import { compileSchematic } from '@schemd/core'; const { svg } = compileSchematic(source, { bounds: 'auto', title: 'LED circuit', standalone: true, palette: 'light', description: '5 V battery driving an LED through a 1 k resistor.' }); // Starts with <svg ...>, zero <style> tags, safe under style-src 'none'.": [
-		"packages"
-	],
-	"import { compileSchematic } from '@schemd/core'; const source = `{0}`; const { svg } = compileSchematic(source, { bounds: 'auto', title: 'IEC interlock', standard: 'iec' });": [
-		"packages"
-	],
-	"import { compileSchematic } from '@schemd/core'; const source = `{0}`; const { svg } = compileSchematic(source, { bounds: 'auto', title: 'LED circuit' }); console.log(svg);": [
-		"packages"
-	],
 	"import { compileSchemdJson } from '@schemd/json'; const result = compileSchemdJson({0}); // Validates fence.standard and lowers directly to IEC 60617 SVG on core 1.7+.": [
 		"packages"
 	],
@@ -2179,7 +2160,6 @@
 	"Line {0}: {1}": ["docs", "home", "simulations"],
 	"Line characteristic impedance": ["simulations"],
 	"line level,": ["simulations"],
-	"Linear full-mode SVG recovery back into canonical schemd source.": ["packages"],
 	"Lines": ["home"],
 	"Lines tokenize with column-exact diagnostics; parts wait at the left margin.": ["home"],
 	"Link copied": ["playground"],
@@ -2694,9 +2674,6 @@
 		"packages"
 	],
 	"Pass source and sheet options (including standard: \"iec\") to render an SVG.": ["packages"],
-	"Pass source text, title, optional standard (\"ieee\" | \"iec\"), standalone, description and palette.": [
-		"packages"
-	],
 	"passband tracking": ["simulations"],
 	"Paste package.json dependencies": ["packages"],
 	"Paste this into any Markdown pipeline": ["playground"],
@@ -2999,9 +2976,8 @@
 	"RCLK": ["simulations"],
 	"Read a reflection coefficient from a near-end echo and terminate a line.": ["simulations"],
 	"Read documentation": ["grammar"],
-	"Read full docs": ["packages"],
 	"Read full release notes": ["changelog"],
-	"Read the documentation": ["home", "packages"],
+	"Read the documentation": ["home"],
 	"Read the package README": ["packages"],
 	"Read the schema from the server to generate valid component records.": ["packages"],
 	"Read the syndrome, not the data.": ["simulations"],
@@ -3390,9 +3366,6 @@
 	"source:SRC5 \"AC\" at (80, 120) #blue [type=voltage-ac] capacitor:CS5 \"C\" at (280, 120) #cyan junction:JN5 at (460, 120) #cyan resistor:RS5 \"R\" at (460, 240) #amber [orientation=down] port:VO5 \"out\" at (720, 120) #emerald SRC5.positive -> CS5.in #blue [ortho] CS5.out -> JN5.node #cyan [ortho] JN5.node -> RS5.in #amber [ortho] JN5.node -> VO5.in #emerald [ortho]": [
 		"templates"
 	],
-	"source:V1 \"24 V\" at (80, 170) #blue [type=voltage-dc] switch:ES \"E-Stop\" at (240, 100) #rose [type=pushbutton-nc] switch:SW \"Door\" at (410, 100) #emerald [type=spst-closed] resistor:R1 \"4.7 k\\Omega\" at (590, 100) #amber ground:G1 at (590, 240) #slate [label-pos=bottom] V1.positive -> ES.in #blue [ortho] ES.out -> SW.in #rose [ortho] SW.out -> R1.in #emerald [ortho] R1.out -> G1.in #amber [ortho] V1.negative -> G1.in #slate [ortho]": [
-		"packages"
-	],
 	"source:V1 \"5 V\" at (90, 200) #blue [type=battery orientation=down] resistor:R1 \"1 k\" at (270, 100) #amber diode:D1 \"LED\" at (450, 200) #emerald [type=led orientation=down] V1.positive -> R1.in #blue [ortho] R1.out -> D1.anode #amber [ortho] D1.cathode -> V1.negative #emerald [ortho]": [
 		"packages"
 	],
@@ -3430,7 +3403,6 @@
 	"Stage 03 · Route": ["home"],
 	"Stage 04 · Ink": ["home"],
 	"stage delay {0} seconds": ["simulations"],
-	"Standalone netlist builder and structural design rules without layout.": ["packages"],
 	"Standard": ["packages", "playground"],
 	"START": ["simulations"],
 	"Start with $|00\\rangle$, apply $H$ to the first qubit, then a CNOT, and you reach $|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt 2}$. Notice what is missing: there is **no** $|01\\rangle$ and **no** $|10\\rangle$. The two qubits have no state of their own — only the *pair* has a state. A skeptic says \"they were secretly agreed in advance,\" like two gloves in sealed boxes. Quantum mechanics answers with the CHSH test: local hidden agreements can never push the correlation witness $S$ above $2$, yet this state reaches $S = 2\\sqrt 2 \\approx 2.83$. Watching $S$ climb past $2$ is watching local realism fail in front of you.": [
@@ -3976,7 +3948,6 @@
 	"TX line polarity inverted": ["simulations"],
 	"Type a command…": ["playground"],
 	"Type two numbers and watch the front move.": ["simulations"],
-	"Typed schemas and describeComponentPorts() for all 114 kinds.": ["packages"],
 	"TypeScript": ["global"],
 	"u = K_p e + K_i\\!\\int e\\,dt + K_d\\,\\dfrac{de}{dt} \\;\\cdot\\; J\\dot\\omega = K u - b\\,\\omega - \\tau_L": [
 		"simulations"
@@ -4033,17 +4004,11 @@
 	"Use @schemd/core alone, or wire in auto-layout, strict JSON IR, CircuiTikZ import and MCP tools from the same release line.": [
 		"home"
 	],
-	"Use auditSchematic and diagnoseSchematicStructured to inspect connectivity, routing and overlapping labels.": [
-		"packages"
-	],
 	"Use auto sheet bounds": ["playground"],
 	"Use fixed bounds to resize the sheet.": ["playground"],
 	"Use fixed sheet bounds": ["playground"],
 	"Use loop gain and phase to predict oscillator startup or decay.": ["simulations"],
 	"Use numeric coordinates and R, C, L, D, V or short wires. The full converter supports a different set of TeX commands.": [
-		"packages"
-	],
-	"Use patchSchematicSource and formatSchematicDocument to edit declarations while preserving surrounding text and IEC/IEEE overrides.": [
 		"packages"
 	],
 	"Use the JSON Schema to constrain a generator or editor.": ["packages"],

@@ -3,6 +3,7 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
 	import Manager, { commands } from '../Manager.svelte';
 	import Copy from '../Copy.svelte';
 
@@ -258,7 +259,7 @@
 										class={item.slug}
 										class:lit={isRelated(item.slug)}
 										class:dim={!!hoveredSlug && !isRelated(item.slug)}
-										href={href('/packages/' + item.slug)}
+										href={href(packageHref(item.slug))}
 										onpointerenter={() => (hoveredSlug = item.slug)}
 										onfocus={() => (hoveredSlug = item.slug)}
 										onblur={() => (hoveredSlug = undefined)}
@@ -375,7 +376,7 @@
 		<ul>
 			{#each data.entries as item (item.name)}
 				<li>
-					<a href={href('/packages/' + item.slug)} class="entry">
+					<a href={href(packageHref(item.slug))} class="entry">
 						{@render icon(item)}
 						<span>
 							<span class="entry-title-row">
@@ -414,7 +415,7 @@
 			<a href={href('/packages')}>← {t('All packages')}</a>
 			{#each data.entries as item (item.name)}
 				<a
-					href={href('/packages/' + item.slug)}
+					href={href(packageHref(item.slug))}
 					aria-current={item.name === active.name ? 'page' : undefined}
 				>
 					<span>{item.slug}</span>
@@ -436,7 +437,7 @@
 				<a href={active.repoUrl}>GitHub ↗</a>
 				{#if active.published}<a href={active.npmUrl}>npm ↗</a>{/if}
 				{#if active.peerCoreRange}<span>
-						<a href={href('/packages/core')}>@schemd/core</a>
+						<a href={href('/')}>@schemd/core</a>
 						{active.peerCoreRange}
 					</span>{/if}
 				{#if active.unpackedSize}<span>
@@ -461,16 +462,11 @@
 			</p>
 		{/if}
 		<div class="tools-ribbon">
-			{#if ['core', 'layout', 'json', 'circuitikz'].includes(active.slug)}
+			{#if ['layout', 'json', 'circuitikz'].includes(active.slug)}
 				<a href={href('/packages/pipeline?pkg=' + active.slug)}>{t('Try in pipeline')} →</a>
 			{/if}
 			<a href={href('/packages/compatibility?pkg=' + active.slug)}>{t('Check versions')} →</a>
 			<a href={href('/packages/releases?pkg=' + active.slug)}>{t('Compare releases')} →</a>
-			{#if active.slug === 'core'}
-				<a href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/overview')}>
-					{t('Read full docs')} →
-				</a>
-			{/if}
 		</div>
 		{#if guide}
 			<section class="demo">
@@ -541,7 +537,7 @@
 							</li>
 							<li>{t('Check for schemd_compile in the tools list, then ask for a drawing.')}</li>
 						</ol>
-						<a href={href('/docs/' + data.latest + '/machine-interfaces')}>
+						<a href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/machine-interfaces')}>
 							{t('Machine interfaces')} →
 						</a>
 					</div>
@@ -588,11 +584,6 @@
 						</div>
 					{/each}
 				</dl>
-				{#if active.slug === 'core'}<a
-						href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/overview')}
-					>
-						{t('Read the documentation')} →
-					</a>{/if}
 			</section>
 
 			{#if guide.subpaths}

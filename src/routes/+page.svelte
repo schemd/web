@@ -709,7 +709,7 @@ VS.negative -> GS.in #slate [ortho]`;
 				</div>
 			</div>
 			<div class="eco-strip">
-				{#each data.ecosystemPackages as pkg (pkg.name)}
+				{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg (pkg.name)}
 					<a class="eco-card" href={href('/packages/' + pkg.slug)}>
 						<div class="eco-top">
 							<strong>{pkg.name}</strong>
@@ -730,7 +730,12 @@ VS.negative -> GS.in #slate [ortho]`;
 			<tbody>
 				<tr>
 					<th scope="row">{t('Package')}</th>
-					<td><a href={href('/packages/core')}><code>@schemd/core</code></a> {t(data.latest)}</td>
+					<td>
+						<a href={href(`/docs/${data.docLines[0] ?? data.latest}/overview`)}>
+							<code>@schemd/core</code>
+						</a>
+						{t(data.latest)}
+					</td>
 				</tr>
 				{#if data.ecosystemPackages?.length}
 					<tr>

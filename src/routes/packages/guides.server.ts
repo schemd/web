@@ -70,18 +70,6 @@ V1.positive -> R1.in #blue [ortho]
 R1.out -> D1.anode #amber [ortho]
 D1.cathode -> V1.negative #emerald [ortho]`;
 
-const iecCircuit = `source:V1 "24 V" at (80, 170) #blue [type=voltage-dc]
-switch:ES "E-Stop" at (240, 100) #rose [type=pushbutton-nc]
-switch:SW "Door" at (410, 100) #emerald [type=spst-closed]
-resistor:R1 "4.7 k\\Omega" at (590, 100) #amber
-ground:G1 at (590, 240) #slate [label-pos=bottom]
-
-V1.positive -> ES.in #blue [ortho]
-ES.out -> SW.in #rose [ortho]
-SW.out -> R1.in #emerald [ortho]
-R1.out -> G1.in #amber [ortho]
-V1.negative -> G1.in #slate [ortho]`;
-
 const documentIR = {
 	components: [
 		{ kind: 'resistor', id: 'R1', label: '1 k', color: '#amber' },
@@ -108,93 +96,9 @@ const tex = `\\begin{circuitikz}
   -- (4,0) -- (0,0);
 \\end{circuitikz}`;
 
+const CORE_SUMMARY = 'Compile a text schematic into SVG and inspect its connections.';
+
 export const guides = new Map<string, Guide>([
-	[
-		'core',
-		{
-			summary: 'Compile a text schematic into SVG and inspect its connections.',
-			source: circuit,
-			code: `import { compileSchematic } from '@schemd/core';
-
-const source = \`${circuit}\`;
-const { svg } = compileSchematic(source, {
-  bounds: 'auto', title: 'LED circuit'
-});
-console.log(svg);`,
-			extraVariants: [
-				{
-					id: 'iec',
-					label: 'IEC 60617',
-					source: iecCircuit,
-					standard: 'iec',
-					code: `import { compileSchematic } from '@schemd/core';
-
-const source = \`${iecCircuit}\`;
-const { svg } = compileSchematic(source, {
-  bounds: 'auto',
-  title: 'IEC interlock',
-  standard: 'iec'
-});`
-				},
-				{
-					id: 'csp',
-					label: 'CSP standalone',
-					source: circuit,
-					standaloneCsp: true,
-					code: `import { compileSchematic } from '@schemd/core';
-
-const { svg } = compileSchematic(source, {
-  bounds: 'auto',
-  title: 'LED circuit',
-  standalone: true,
-  palette: 'light',
-  description: '5 V battery driving an LED through a 1 k resistor.'
-});
-// Starts with <svg ...>, zero <style> tags, safe under style-src 'none'.`
-				}
-			],
-			topics: [
-				[
-					'compileSchematic',
-					'Pass source text, title, optional standard ("ieee" | "iec"), standalone, description and palette.'
-				],
-				[
-					'@schemd/core/diagnostics',
-					'Use auditSchematic and diagnoseSchematicStructured to inspect connectivity, routing and overlapping labels.'
-				],
-				[
-					'@schemd/core/format',
-					'Use patchSchematicSource and formatSchematicDocument to edit declarations while preserving surrounding text and IEC/IEEE overrides.'
-				],
-				[
-					'@schemd/core/grammar',
-					'Export live EBNF, GBNF constrained-decoding grammar, Draft 2020-12 JSON Schema and the 96-command math descriptor.'
-				]
-			],
-			subpaths: [
-				['@schemd/core/schema', 'Typed schemas and describeComponentPorts() for all 114 kinds.'],
-				['@schemd/core/grammar', 'EBNF, GBNF, JSON IR Schema and language descriptor.'],
-				[
-					'@schemd/core/diagnostics',
-					'36 structured sub-codes, hints, overlap audit and auditSchematic().'
-				],
-				[
-					'@schemd/core/format',
-					'Canonical formatter, coordinate materialization and semantic patching.'
-				],
-				[
-					'@schemd/core/netlist',
-					'Standalone netlist builder and structural design rules without layout.'
-				],
-				[
-					'@schemd/core/decompile',
-					'Linear full-mode SVG recovery back into canonical schemd source.'
-				],
-				['@schemd/core/describe', 'Deterministic plain-English circuit connectivity summaries.'],
-				['@schemd/core/snapshot', 'Canonical text geometry digests for snapshot regression tests.']
-			]
-		}
-	],
 	[
 		'layout',
 		{
@@ -433,6 +337,11 @@ function renderDrawing(
 	};
 }
 
+export function packageSummary(slug: string, fallback: string): string {
+	if (slug === 'core') return CORE_SUMMARY;
+	return guides.get(slug)?.summary ?? fallback;
+}
+
 export function example(slug: string, version: string) {
 	const guide = guides.get(slug);
 	if (!guide) return;
@@ -449,7 +358,7 @@ export function example(slug: string, version: string) {
 	const variants: GuideVariant[] = [
 		{
 			id: 'default',
-			label: slug === 'core' ? 'IEEE circuit' : slug === 'layout' ? 'Auto-layout' : 'JSON → schemd',
+			label: slug === 'layout' ? 'Auto-layout' : 'JSON → schemd',
 			code: guide.code,
 			language: guide.language ?? 'JavaScript',
 			highlighted: highlightCodeHtml(guide.code, 'js'),

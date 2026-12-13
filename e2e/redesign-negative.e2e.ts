@@ -9,7 +9,7 @@ const messageKeys = new Set(
 );
 const pages = [
 	'/packages',
-	'/packages/core',
+	'/packages/layout',
 	'/packages/mcp',
 	'/packages/pipeline',
 	'/packages/releases',

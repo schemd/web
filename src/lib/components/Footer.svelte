@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Mark from '#lib/components/Mark.svelte';
 	import type { EcosystemNavPackage } from '#lib/components/PackageSwitcher.svelte';
+	import { packageHref } from '#lib/package-href.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -60,7 +61,7 @@
 					? [
 							...packages.map((pkg) => ({
 								label: pkg.name,
-								href: `/packages/${pkg.slug}`
+								href: packageHref(pkg.slug)
 							})),
 							{ label: 'Interactive pipeline', href: '/packages/pipeline' },
 							{ label: 'Compatibility matrix', href: '/packages/compatibility' }

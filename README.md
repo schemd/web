@@ -65,8 +65,8 @@ Opening an example from the docs preserves its fence title, bounds, symbol stand
 
 ## Companion packages
 
-`/packages` links to every package in the ecosystem catalog, alongside a global `@schemd` scope switcher in the header, an interactive dependency topology, and a composable stack builder with automatic peer resolution. Each `/packages/<slug>`
-page shows the current npm version, installation commands, live compiled example variants (such as IEEE, IEC 60617, and CSP standalone), and structured API or MCP capability references when published. Preview
+`/packages` links to every package in the ecosystem catalog, reachable from the global `@schemd` scope switcher beside the header wordmark (replacing a separate top-bar `Packages` link), alongside an interactive dependency topology and a composable stack builder with automatic peer resolution. Selecting `@schemd/core` opens the main web application (`/`, with `/packages/core` permanently redirecting to `/`); each companion `/packages/<slug>`
+page shows the current npm version, installation commands, live compiled example variants (including IEC 60617), and structured API or MCP capability references when published. Preview
 packages link to their repositories. The directory, switcher, command palette and sitemap read
 the same catalog. Discovery alone never imports a new dependency.
 

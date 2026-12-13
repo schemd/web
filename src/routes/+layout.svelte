@@ -63,7 +63,6 @@
 			label: 'Playground',
 			match: '/playground'
 		},
-		{ href: '/packages', label: 'Packages', match: '/packages' },
 		{ href: '/components', label: 'Components', match: '/components' },
 		{ href: '/templates', label: 'Templates', match: '/templates' },
 		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' },

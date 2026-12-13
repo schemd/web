@@ -21,9 +21,12 @@ test('the package directory follows the registry and distinguishes source previe
 	await expect(list.getByRole('listitem')).toHaveCount(catalog.packages.length);
 	for (const pkg of catalog.packages) {
 		const item = list.getByRole('listitem').filter({ hasText: pkg.name });
-		await expect(item.locator('.entry')).toHaveAttribute('href', '/packages/' + pkg.slug);
-		expect(sitemap).toContain('/packages/' + pkg.slug + '</loc>');
-		expect(sitemap).toContain('/es/packages/' + pkg.slug + '</loc>');
+		const expectedHref = pkg.slug === 'core' ? '/' : '/packages/' + pkg.slug;
+		await expect(item.locator('.entry')).toHaveAttribute('href', expectedHref);
+		if (pkg.slug !== 'core') {
+			expect(sitemap).toContain('/packages/' + pkg.slug + '</loc>');
+			expect(sitemap).toContain('/es/packages/' + pkg.slug + '</loc>');
+		}
 		if (!pkg.published) {
 			await expect(item).toContainText('Preview');
 			await expect(item.getByRole('button')).toHaveCount(0);
@@ -42,9 +45,16 @@ test('the package directory follows the registry and distinguishes source previe
 });
 
 test('each drawing deep-links to its worked source and MCP provides a usable client configuration', async ({
-	page
+	page,
+	request
 }) => {
-	for (const slug of ['core', 'layout', 'json', 'circuitikz']) {
+	const coreRedirect = await request.get('/packages/core', { maxRedirects: 0 });
+	expect(coreRedirect.status()).toBe(308);
+	expect(coreRedirect.headers()['location']).toBe('/');
+	const esCoreRedirect = await request.get('/es/packages/core', { maxRedirects: 0 });
+	expect(esCoreRedirect.status()).toBe(308);
+	expect(esCoreRedirect.headers()['location']).toBe('/es');
+	for (const slug of ['layout', 'json', 'circuitikz']) {
 		await page.goto('/packages/' + slug);
 		await expect(page.locator('.drawing svg')).toBeVisible();
 		const url = new URL(
@@ -170,6 +180,9 @@ test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities a
 	request
 }) => {
 	await page.goto('/');
+	await expect(
+		page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Packages' })
+	).toHaveCount(0);
 	const switcher = page.getByRole('button', { name: 'Switch @schemd package' });
 	await expect(switcher).toBeVisible();
 	await switcher.click();
@@ -179,6 +192,20 @@ test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities a
 	await expect(page).toHaveURL(/\/packages\/layout$/);
 	await expect(page.getByRole('heading', { name: '@schemd/layout' })).toBeVisible();
 
+	await page.getByRole('button', { name: 'IEC standard', exact: true }).click();
+	const iecLink = new URL(
+		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
+		page.url()
+	);
+	expect(iecLink.searchParams.get('s')).toBe('iec');
+
+	await switcher.click();
+	await page
+		.getByRole('region', { name: '@schemd packages' })
+		.getByRole('link', { name: /@schemd\/core/ })
+		.click();
+	await expect(page).toHaveURL(/\/$/);
+
 	await page.goto('/packages');
 	const composer = page.getByRole('region', { name: 'Compose a package stack' });
 	await composer.getByRole('button', { name: 'AI Agent (MCP)' }).click();
@@ -187,16 +214,6 @@ test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities a
 	await expect(stackCode).toContainText('@schemd/layout');
 	await expect(stackCode).toContainText('@schemd/json');
 	await expect(stackCode).toContainText('@schemd/mcp');
-
-	await page.goto('/packages/core');
-	await page.getByRole('button', { name: 'IEC 60617', exact: true }).click();
-	const iecLink = new URL(
-		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
-		page.url()
-	);
-	expect(iecLink.searchParams.get('s')).toBe('iec');
-	await page.getByRole('button', { name: 'CSP standalone', exact: true }).click();
-	await expect(page.locator('.code pre')).toContainText('standalone: true');
 
 	await page.goto('/packages/mcp');
 	const tabs = page.getByRole('tablist', { name: 'MCP capabilities' });

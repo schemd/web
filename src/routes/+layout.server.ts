@@ -1,5 +1,6 @@
 import { getEcosystem } from '#lib/server/ecosystem.ts';
-import { guides } from '../routes/packages/guides.server';
+import { packageHref } from '#lib/package-href.ts';
+import { packageSummary } from '../routes/packages/guides.server';
 import { messagesFor } from '#lib/server/message-catalog.ts';
 import { localeOf } from '#lib/i18n/index.ts';
 import type { LayoutServerLoad } from './$types';
@@ -39,10 +40,10 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			installedVersion: pkg.installedVersion,
 			published: pkg.published,
 			capability: pkg.capability,
-			summary: guides.get(pkg.slug)?.summary ?? pkg.description
+			summary: packageSummary(pkg.slug, pkg.description)
 		})),
 		paletteEntries: [
-			{ title: 'Landing', hint: 'route', href: '/' },
+			{ title: 'Landing', hint: `@schemd/core · v${latest}`, href: '/' },
 			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },
 			{ title: 'Simulation Lab', hint: `route · v${latest}`, href: `/simulations/${latest}` },
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },
@@ -51,11 +52,13 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Pipeline', hint: 'Packages', href: '/packages/pipeline' },
 			{ title: 'Compatibility', hint: 'Packages', href: '/packages/compatibility' },
 			{ title: 'Releases', hint: 'Packages', href: '/packages/releases' },
-			...packages.map((pkg) => ({
-				title: pkg.name,
-				hint: pkg.latest ? 'npm · v' + pkg.latest : 'GitHub',
-				href: '/packages/' + pkg.slug
-			})),
+			...packages
+				.filter((pkg) => pkg.slug !== 'core')
+				.map((pkg) => ({
+					title: pkg.name,
+					hint: pkg.latest ? 'npm · v' + pkg.latest : 'GitHub',
+					href: packageHref(pkg.slug)
+				})),
 			...docSearchIndex(activeVersion, locale)
 		]
 	};

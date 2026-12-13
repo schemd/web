@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { useLanguage, unlocalized } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
 
 	export interface EcosystemNavPackage {
 		readonly name: string;
@@ -90,7 +91,7 @@
 				{#each packages as pkg (pkg.name)}
 					<a
 						class="scope-item"
-						href={href('/packages/' + pkg.slug)}
+						href={href(packageHref(pkg.slug))}
 						aria-current={activeSlug === pkg.slug ? 'page' : undefined}
 						onclick={close}
 					>
