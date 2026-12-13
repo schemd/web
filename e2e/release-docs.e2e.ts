@@ -125,13 +125,28 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.7/overview`);
 		await page.goto(`${prefix}/docs/1.7.0/overview#iec-and-csp`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.7/overview#iec-and-csp$`));
-		await expect(page.locator('h1')).toContainText('1.7.0');
+		await expect(page.locator('h1')).toContainText('1.7.1');
 		await expect(page.locator('#iec-and-csp')).toBeVisible();
 		await expect(page.locator('.doc-article')).toContainText('IEC 60617');
 		await expect(page.locator('.doc-article')).toContainText('standard="iec"');
 		await page.goto(`${prefix}/docs/1.7/output-modes#standalone-csp`);
 		await expect(page.locator('#standalone-csp')).toBeVisible();
 		await expect(page.locator('.doc-article')).toContainText('standalone');
+	});
+
+	test(`1.7.1 ${locale} docs record leaner A* routing and smaller compiler bundles on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.7.1/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.7/overview`);
+		await page.goto(`${prefix}/docs/1.7.1/overview#patch-1-7-1`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.7/overview#patch-1-7-1$`));
+		await expect(page.locator('h1')).toContainText('1.7.1');
+		await expect(page.locator('#patch-1-7-1')).toContainText('1.7.1');
 	});
 }
 

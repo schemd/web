@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.7.0; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
+<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.7.1; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
 
 `schemd` wird „skemd“ (`/skɛmd/`) ausgesprochen. Version **1.7.0** ergänzt die Unterstützung der Zeichnungsnorm IEC 60617 auf Blattebene und pro Bauteil (`standard="iec"` für Widerstände und klassische Logikgatter), klar unterscheidbare Schalter- und Tastersymbole (`spst-closed`, überarbeiteter T-Stößel für `pushbutton`, `pushbutton-nc`), reine `<svg>`-Ausgabe (`standalone: true`), benutzerdefinierten `<desc>`-Text (`description`) sowie CSP-sicheres, eigenständiges Rendering (`palette` mit Präsentationsattributen `color`, expliziten `gateLabel`-Füllungen und nativen `text-anchor`-Attributen für eine Ausgabe ohne `<style>`-Element unter `style-src 'none'`). Zugleich behebt die Version sich selbst kreuzende orthogonale Leitungsführungen (`#30`), Regressionen im Kreuzungsraster unter JavaScriptCore (`#31`), vertikale Ausdehnungen passiver Bauteile und Dioden, die Klassifizierung von `component-out-of-bounds` in `@schemd/core/diagnostics` sowie die Apostroph-Dekodierung von `&#39;` in einem Durchgang in `@schemd/core/decompile`. Frühere 1.x-Funktionen bleiben unverändert erhalten: optionale Maschinen-Subpfade (`@schemd/core/grammar`, `diagnostics`, `format`) und die Beschleunigungen durch räumliche Indizierung in 1.6.1 (1.6), deklarative Beschriftungen und 96 Mathematikbefehle (1.5), automatisch vermessene Blätter und Entwurfsplatzierung (1.4), das Bauteilschema und die [Datenblätter](/components) (1.3), optionale Beschriftungen (1.2), [`fit=wires`](/docs/1.7/fit) und die [Anschlussausrichtung](/docs/1.7/placement#terminals) (1.1) sowie baumbasierte Leitungsführung mit vermessenem Text und spaltengenauen [Diagnosen](/docs/1.7/diagnostics) (1.0).
 
@@ -240,6 +240,16 @@ VS.negative -> GND.in #slate [ortho]
 ```
 
 Informationen zu `standalone`, `palette` und `description` finden Sie unter [Ausgabemodi](/docs/1.7/output-modes#standalone-csp); die vollständige Paketfamilie (`@schemd/layout`, `@schemd/json`, `@schemd/mcp`, `@schemd/circuitikz`) entdecken Sie unter [Pakete](/packages).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-7-1; title=1.7.1: schlankeres A*-Routing und kleineres Compiler-Bundle -->
+
+Version **1.7.1** ist ein reines Leistungs- und Bundle-Größen-Patch auf Basis von 1.7.0. Grammatik, öffentliche APIs, ausgegebene SVG-Bytes und TypeScript-Deklarationen bleiben unverändert (`270/270` Korpusdokumente und `30.000/30.000` zufällig erzeugte Routing-Layouts stimmen Byte für Byte mit 1.7.0 überein), sodass dieses Patch dieselbe 1.7-Dokumentation teilt.
+
+- **Verschlankter A\*-Router:** Bottom-up-Absenken nach Floyd mit verzögerten `f`-Vergleichen reduziert Vergleiche in der Prioritätswarteschlange, ein erweiterter `hotSt`-Direktpfad überspringt Warteschlangen-Operationen, wenn ein Nachfolger bereits an der Spitze steht, und eine redundante Wiederholungssuche entfällt.
+- **Besseres Tree-Shaking und kleineres Compiler-Bundle:** `/* @__PURE__ */`-Annotationen auf `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` und `SCHEMATIC_LIMITS` erlauben Anwendungen, die nur `compileSchematic` importieren, ungenutzte Register wegzulassen. Gegenüber 1.7.0 schrumpft das Compiler-Bundle um 534 Bytes minifiziert (`126.695 B`), 147 Bytes gzip (`48.963 B`, 189 B unter dem Budget) und 79 Bytes brotli-11 (`42.888 B`).
+- **Schlankerer Renderer und Parser:** Der Renderer überspringt das Sammeln von Markern bei Diagrammen ohne Leitungen, und der Parser spart eine zweite Map-Abfrage beim Lesen von Bauteiloptionen ein.
 
 <!-- /schemd-section -->
 

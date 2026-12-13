@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.7.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.7.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
 
 `schemd` is pronounced "skemd" (`/skɛmd/`). Version **1.7.0** adds sheet-level and per-component IEC 60617 drafting support (`standard="iec"` across resistors and classical logic gates), distinct switch and push-button glyphs (`spst-closed`, upgraded T-plunger `pushbutton`, `pushbutton-nc`), bare `<svg>` output (`standalone: true`), custom `<desc>` text (`description`), and CSP-safe self-contained rendering (`palette` with presentation `color` attributes, explicit `gateLabel` fills and native `text-anchor` attributes for zero-`<style>` output under `style-src 'none'`), while fixing self-crossing orthogonal routes (`#30`), JavaScriptCore crossing-grid regressions (`#31`), passive/diode vertical extents, `component-out-of-bounds` classification in `@schemd/core/diagnostics`, and single-pass `&#39;` apostrophe decoding in `@schemd/core/decompile`. Earlier 1.x features remain in place: opt-in machine subpaths (`@schemd/core/grammar`, `diagnostics`, `format`) and spatial-indexed 1.6.1 speedups (1.6), declarative labels and 96 math commands (1.5), measured sheets and draft placement (1.4), the component schema and [datasheets](/components) (1.3), optional labels (1.2), [`fit=wires`](/docs/1.7/fit) and [terminal alignment](/docs/1.7/placement#terminals) (1.1), and tree routing with measured text and column-accurate [diagnostics](/docs/1.7/diagnostics) (1.0).
 
@@ -240,6 +240,16 @@ VS.negative -> GND.in #slate [ortho]
 ```
 
 See [Output modes](/docs/1.7/output-modes#standalone-csp) for `standalone`, `palette` and `description`, or explore the full multi-package suite (`@schemd/layout`, `@schemd/json`, `@schemd/mcp`, `@schemd/circuitikz`) in [Packages](/packages).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-7-1; title=1.7.1: leaner A* routing and smaller compiler bundle -->
+
+Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Grammar, public APIs, emitted SVG bytes and TypeScript declarations are unchanged (`270/270` corpus documents and `30,000/30,000` seeded routing layouts match 1.7.0 byte-for-byte), so this patch shares the 1.7 documentation.
+
+- **Streamlined A\* router:** Floyd bottom-up sift-down with lazy `f`-first child comparisons reduces priority-queue comparisons, an expanded `hotSt` bypass skips queue round-trips when a successor is already next, and a redundant search retry is removed.
+- **Better tree-shaking & smaller compiler bundle:** Pure IIFE annotations on `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` and `SCHEMATIC_LIMITS` let apps importing only `compileSchematic` drop unused registries. Compared with 1.7.0, the compiler bundle shrinks by 534 bytes minified (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B under budget) and 79 bytes brotli-11 (`42,888 B`).
+- **Leaner renderer and parser:** The renderer skips marker collection on wire-free diagrams and the parser avoids a redundant map lookup when reading component options.
 
 <!-- /schemd-section -->
 
