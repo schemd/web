@@ -2946,7 +2946,7 @@
 	"Query component schemas, options, variants and valid ports.": ["packages"],
 	"Quick reference": ["packages"],
 	"Quickstart": ["global"],
-	"R · C · L · battery1 · D · zD · leD · nos · ospst · short": ["packages"],
+	"R · C · L · battery · D · zD · leD · nos · ospst · cspst · ground · short": ["packages"],
 	"R 100 Ω – 1 MΩ": ["simulations"],
 	"R A": ["simulations"],
 	"R and C must be positive and frequency cannot be negative.": ["simulations"],
@@ -3473,6 +3473,9 @@
 	"Superposition": ["simulations"],
 	"superposition formed": ["simulations"],
 	"supply {0} volts": ["simulations"],
+	"Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, open switches, node[ground]{}, core 1.5 math labels and wires.": [
+		"packages"
+	],
 	"Sustain Vₒ": ["simulations"],
 	"SVG": ["packages"],
 	"SVG and PNG colours": ["playground"],
@@ -3705,9 +3708,6 @@
 		"global"
 	],
 	"The preview appears once the manifest is valid and its diagram compiles.": ["simulations"],
-	"The preview supports passives, a single cell, diodes, open switches and wires. Other battery forms and ground nodes are pending.": [
-		"packages"
-	],
 	"The probe sees the attenuated, phase-shifted output only after the storage node responds.": [
 		"simulations"
 	],
