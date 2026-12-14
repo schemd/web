@@ -87,7 +87,7 @@ const iecDocumentIR = {
 	connections: [{ from: 'R1.out', to: 'C1.in', color: '#cyan', curve: 'ortho' }]
 };
 
-// Converted with schemd/circuitikz at 43dc6b5 from the README input. Keep the
+// Converted with schemd/circuitikz 0.1.0 from the README input. Keep the
 // preview reproducible even before an npm build is available.
 const tex = `\\begin{circuitikz}
 \\draw (0,0) to[battery1] (0,2)
@@ -202,8 +202,8 @@ console.log(result.ok ? result.source : result.diagnostics);`,
 					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
 				],
 				[
-					'R · C · L · battery1 · D · zD · leD · nos · ospst · short',
-					'The preview supports passives, a single cell, diodes, open switches and wires. Other battery forms and ground nodes are pending.'
+					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ground · short',
+					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, open switches, node[ground]{}, core 1.5 math labels and wires.'
 				],
 				[
 					'connectivityOf',
