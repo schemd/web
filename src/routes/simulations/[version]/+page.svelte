@@ -2,7 +2,6 @@
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
-	import SheetFrame from '#lib/components/SheetFrame.svelte';
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
@@ -114,109 +113,94 @@
 	{jsonLd}
 />
 
-<div class="selector grid-backdrop">
-	<SheetFrame label={t('Simulation laboratory')}>
-		<header class="terminal sheet-head">
-			<div class="terminal-head">
-				<span class="microlabel">{t('Revision')} {t(data.version)}</span>
-				<span class="microlabel">{t(environments.length)} {t('labs')}</span>
-			</div>
-			<h1>{t('Simulation labs')}</h1>
-			<p class="terminal-lede">
-				{t(environments.length)}
-				{t(
-					'live circuits on three tracks: digital, analog, and quantum. Start at the left of a track; every lab to its right builds on the one it is wired to. Each is compiled from'
-				)}
-				<code>@schemd/core</code>
-				{t('source and runs a real numerical model you tune on the parts themselves.')}
-				<a href={href(`/simulations/${data.version}/new`)}>{t('Describe one of your own')}</a>
-			</p>
-			{#if data.map}
-				<CurriculumMap svg={data.map.svg} labs={mapLabs} next={nextLab} />
-			{/if}
-		</header>
-	</SheetFrame>
-
-	<div class="catalog-bar plate">
+<div class="desk">
+	<header class="desk-title">
+		<h1>{t('Simulation labs')}</h1>
+		<a class="btn" href={href(`/simulations/${data.version}/new`)}>
+			{t('Describe one of your own')}
+		</a>
+	</header>
+	<section class="progress-panel">
 		<div>
-			<span class="microlabel">{t('Recommended order, with progress kept on this device')}</span>
-			<p>
-				{t(visibleEnvironments.length)}
+			<p class="completion-summary" role="status">
+				{completionCount}
 				{t('of')}
-				{t(environments.length)}
-				{t('laboratories online')}
-			</p>
-			<p class="completion-summary" role="status" aria-live="polite">
-				{t(completionCount)}
-				{t('of')}
-				{t(environments.length)}
+				{environments.length}
 				{t('experiments completed on this device')}
 			</p>
+			<progress value={completionCount} max={environments.length} aria-label={t('Progress')}
+			></progress>
 		</div>
-		<div class="tier-filters" role="group" aria-label={t('Filter simulations by complexity tier')}>
-			{#each tiers as option (option)}
-				<button type="button" aria-pressed={tier === option} onclick={() => (tier = option)}>
+		{#if nextLab}<a href={href(`/simulations/${data.version}/${nextLab}`)}>
+				{t('Next')} · {t(titleFor(nextLab))} →
+			</a>{/if}
+	</section>
+	{#if data.map}<details class="map">
+			<summary>{t('Curriculum map')}</summary><CurriculumMap
+				svg={data.map.svg}
+				labs={mapLabs}
+				next={nextLab}
+			/>
+		</details>{/if}
+	<div class="desk-bar">
+		<div class="selector-tabs" role="group" aria-label={t('Filter simulations by complexity tier')}>
+			{#each tiers as option}<button
+					type="button"
+					aria-pressed={tier === option}
+					onclick={() => (tier = option)}
+				>
 					{t(option)}
-				</button>
-			{/each}
+				</button>{/each}
 		</div>
+		<span class="desk-count">{visibleEnvironments.length} {t('labs')}</span>
 	</div>
 
 	<ul class="lab-list" aria-label={t('Simulation environments')}>
 		{#each visibleEnvironments as environment, index (environment.id)}
 			<li class="lab-row plate" style={`--i: ${index}`}>
-				<a class="lab-icon" href={href(`/simulations/${data.version}/${environment.id}`)}>
-					<span class="lab-index microlabel">{t(environment.index)}, {t(environment.domain)}</span>
-					<!-- Named by what it shows, then the lab it opens. -->
-					<span class="visually-hidden">{t(environment.title)}</span>
-				</a>
-
+				<span class="lab-index">{environment.index} · {t(environment.domain)}</span>
 				<div class="lab-info">
 					<a class="lab-titlelink" href={href(`/simulations/${data.version}/${environment.id}`)}>
 						<h2>{t(environment.title)}</h2>
 					</a>
 					<p class="tagline">{t(environment.tagline)}</p>
-					<p class="curriculum-objective">
-						<span>{t('Lab')} {t(environment.curriculum.order)} {t('objective:')}</span>
-						{t(environment.curriculum.objective)}
-					</p>
-					<p class="curriculum-prerequisites">
-						{#if environment.curriculum.prerequisites.length === 0}
-							{t('No prerequisite')}
-						{:else}
-							{t('Builds on')}
-							{environment.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')}
-						{/if}
-					</p>
-					<div class="model-line">
-						<span class:frontier={environment.tier === 'Frontier'}>{t(environment.tier)}</span>
-						<code>{t(environment.model)}</code>
-					</div>
-					<div class="lab-formula">{@html environment.formulaHtml}</div>
-					<div class="lab-meta">
-						<ul class="chips">
-							{#each environment.inventory as item (item)}
-								<li>{t(item)}</li>
-							{/each}
-						</ul>
-						<p class="bounds-inline microlabel">
-							{environment.boundaries.map((item) => t(item)).join('; ')}
+					<details>
+						<summary>{t('Model and prerequisites')}</summary>
+						<p class="curriculum-objective">
+							<span>{t('Lab')} {t(environment.curriculum.order)} {t('objective:')}</span>
+							{t(environment.curriculum.objective)}
 						</p>
-					</div>
+						<p class="curriculum-prerequisites">
+							{#if environment.curriculum.prerequisites.length === 0}
+								{t('No prerequisite')}
+							{:else}
+								{t('Builds on')}
+								{environment.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')}
+							{/if}
+						</p>
+						<div class="model-line">
+							<span class:frontier={environment.tier === 'Frontier'}>{t(environment.tier)}</span>
+							<code>{t(environment.model)}</code>
+						</div>
+						<div class="lab-formula">{@html environment.formulaHtml}</div>
+						<div class="lab-meta">
+							<ul class="chips">
+								{#each environment.inventory as item (item)}
+									<li>{t(item)}</li>
+								{/each}
+							</ul>
+							<p class="bounds-inline microlabel">
+								{environment.boundaries.map((item) => t(item)).join('; ')}
+							</p>
+						</div>
+					</details>
 				</div>
-
 				<div class="lab-action">
-					<span
-						class="completion-state"
-						class:is-complete={isLabComplete(progress, environment.id)}
-					>
-						{isLabComplete(progress, environment.id)
-							? t('Completed on this device')
-							: t('Not completed')}
-					</span>
-					<span class="fault-note">{t('Diagnosis challenge: the fault is hidden')}</span>
+					{#if isLabComplete(progress, environment.id)}<span class="completion-state is-complete">
+							{t('Completed on this device')}
+						</span>{/if}
 					<a
-						class="init"
+						class="btn init"
 						href={href(`/simulations/${data.version}/${environment.id}`)}
 						onmouseenter={() => ui.audio && playTick(520 + index * 30)}
 					>
@@ -231,333 +215,118 @@
 </div>
 
 <style>
-	.selector {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
-		display: grid;
-		gap: var(--space-6);
-	}
-
-	/* ---------- Terminal status banner ---------- */
-	.terminal {
-		display: grid;
-		gap: var(--space-3);
-
-		& h1 {
-			font-size: var(--text-xl);
-		}
-	}
-
-	.terminal-head {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-4);
-		flex-wrap: wrap;
-		padding-block-end: var(--space-2);
-		border-block-end: 1px solid var(--line);
-	}
-
-	.terminal-lede {
-		max-inline-size: 74ch;
-		margin: 0;
-		color: var(--ink-mute);
-
-		/* A link inside a sentence is underlined; colour alone is not enough. */
-		& a {
-			text-decoration: underline;
-			text-decoration-thickness: 1px;
-			text-underline-offset: 0.2em;
-		}
-	}
-
-	.catalog-bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-4);
-		padding: var(--space-3) var(--space-4);
-
-		& p {
-			margin: 2px 0 0;
-			color: var(--ink-mute);
-			font-size: var(--text-sm);
-		}
-	}
-
-	.tier-filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1px;
-		padding: 1px;
-		background: var(--line);
-
-		& button {
-			padding: 0.45rem 0.8rem;
-			background: var(--bg-raised);
-			color: var(--ink-mute);
-			font-family: var(--font-sans);
-			font-variant-numeric: tabular-nums;
-			font-size: var(--text-2xs);
-
-			&:hover {
-				color: var(--ink);
-			}
-
-			&[aria-pressed='true'] {
-				background: var(--ink);
-				color: var(--bg);
-			}
-		}
-	}
-
-	/* ---------- Selection catalog rows ---------- */
-	.lab-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: var(--space-4);
-	}
-
+	.progress-panel,
 	.lab-row {
 		display: grid;
-		grid-template-columns: 172px minmax(0, 1fr) minmax(200px, 240px);
-		gap: clamp(var(--space-4), 3vw, var(--space-8));
-		padding: clamp(var(--space-5), 2.4vw, var(--space-7));
-		align-items: start;
-		transition: border-color var(--dur-kinetic) var(--ease-kinetic);
-		animation: sweep-in var(--dur-med) var(--ease-precise) both;
-		animation-delay: calc(var(--i) * 50ms);
-
-		&:hover {
-			border-color: var(--line-strong);
-		}
-	}
-
-	/* left: the lab's index and domain */
-	.lab-icon {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-		color: inherit;
-
-		&:hover {
-			text-decoration: none;
-		}
-	}
-
-	.lab-index {
-		color: var(--ink-faint);
-	}
-
-	/* middle: identity + governing model + meta */
-	.lab-info {
-		display: grid;
-		gap: var(--space-2);
-		min-inline-size: 0;
-	}
-
-	.lab-titlelink {
-		color: inherit;
-
-		&:hover {
-			text-decoration: none;
-
-			& h2 {
-				color: var(--ink);
-			}
-		}
-
-		& h2 {
-			font-family: var(--font-sans);
-			font-variant-numeric: tabular-nums;
-			font-size: var(--text-md);
-			transition: color var(--dur-fast) var(--ease-precise);
-		}
-	}
-
-	.tagline {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--ink-mute);
-	}
-
-	.curriculum-objective,
-	.curriculum-prerequisites,
-	.completion-summary {
-		margin: 0;
-		font-size: var(--text-xs);
-		color: var(--ink-mute);
-	}
-
-	.curriculum-objective {
-		display: grid;
-		gap: 2px;
-		padding-inline-start: var(--space-3);
-		border-inline-start: 2px solid var(--line-strong);
-
-		& span {
-			font-family: var(--font-sans);
-			font-variant-numeric: tabular-nums;
-			font-size: var(--text-2xs);
-			color: var(--ink);
-		}
-	}
-
-	.curriculum-prerequisites {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-	}
-
-	.model-line {
-		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		flex-wrap: wrap;
-
-		& span {
-			padding: 0.12rem 0.5rem;
-			border: 1px solid var(--line-strong);
-			color: var(--ink-mute);
-			font-family: var(--font-sans);
-			font-variant-numeric: tabular-nums;
-			font-size: var(--text-2xs);
-
-			&.frontier {
-				border-color: var(--ink);
-				color: var(--ink);
-				box-shadow: none;
-			}
-		}
-
-		& code {
-			color: var(--ink-faint);
-			font-size: var(--text-2xs);
-		}
+		gap: 20px;
 	}
-
-	.lab-formula {
-		font-size: var(--text-sm);
-		color: var(--ink);
-		overflow-x: auto;
-		padding-block: var(--space-2);
-		border-block: 1px solid var(--line);
-		margin-block: var(--space-1);
+	.progress-panel {
+		grid-template-columns: 1fr auto;
+		background: #102e32;
+		color: #f5faf9;
+		border: 1px solid var(--line);
+		padding: 20px;
+		border-radius: 10px;
 	}
+	.progress-panel a {
+		color: var(--mark);
 
-	.lab-meta {
-		display: grid;
-		gap: var(--space-2);
+		font-weight: 650;
 	}
-
+	progress {
+		display: block;
+		width: 100%;
+		accent-color: var(--mark);
+		appearance: none;
+		border: none;
+		border-radius: 8px;
+		overflow: hidden;
+		background: #456166;
+		height: 10px;
+	}
+	.completion-summary {
+		margin: 0 0 7px;
+		font-size: 0.9rem;
+	}
+	summary {
+		color: var(--accent);
+		font-weight: 600;
+		cursor: pointer;
+		min-height: 32px;
+	}
+	.lab-list,
 	.chips {
-		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-
-		& li {
-			font-family: var(--font-sans);
-			font-variant-numeric: tabular-nums;
-			font-size: var(--text-2xs);
-			padding: 0.1em 0.5em;
-			border: 1px solid var(--line);
-			background: var(--bg-inset);
-			color: var(--ink-mute);
-		}
+		list-style: none;
 	}
-
-	.bounds-inline {
-		margin: 0;
-		font-size: var(--text-2xs);
+	.lab-row {
+		grid-template-columns: 15% minmax(0, 1fr) auto;
+		padding: 18px 4px;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		border-radius: 0;
+	}
+	.lab-index {
+		font: 0.8rem var(--font-mono);
 		color: var(--ink-mute);
-		text-transform: none;
+		align-self: start;
+		padding-top: 5px;
 	}
-
-	/* right: fault relay + initialize CTA */
+	.lab-info h2 {
+		margin: 0;
+	}
+	.lab-info p,
+	.lab-info summary,
+	.lab-action {
+		font-size: 0.87rem;
+	}
+	.lab-info p {
+		margin: 5px 0;
+		color: var(--ink-mute);
+	}
+	.lab-info summary {
+		padding-block: 4px;
+	}
+	.lab-formula {
+		overflow: auto;
+		padding: 12px 0;
+	}
 	.lab-action {
 		display: grid;
-		gap: var(--space-3);
-		align-content: start;
+		gap: 8px;
+		justify-items: end;
 	}
-
-	.fault-note {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-	}
-
 	.completion-state {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-
-		&.is-complete {
-			color: var(--ok);
-		}
+		color: var(--accent);
 	}
-
-	/* A real link keeps catalogue navigation functional before hydration. */
-	.init {
-		display: block;
-		padding: 0.55rem 0.95rem;
-		border: 1px solid var(--line-strong);
-		background: var(--bg-raised);
-		color: var(--ink);
-		font-size: var(--text-sm);
-		font-weight: 560;
-		text-align: center;
-		transition: border-color var(--dur-fast) var(--ease-precise);
-
-		&:hover {
-			border-color: var(--ink);
-		}
+	.chips,
+	.model-line {
+		display: flex;
+		gap: 12px;
+		flex-wrap: wrap;
+		font-size: 0.83rem;
 	}
-
-	.init-label {
-		position: relative;
-		z-index: 1;
-	}
-
-	@media (max-width: 940px) {
-		.lab-row {
-			grid-template-columns: 140px minmax(0, 1fr);
+	@media (max-width: 740px) {
+		.lab-row,
+		.progress-panel {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 6px;
 		}
-
 		.lab-action {
-			grid-column: 1 / -1;
-			grid-template-columns: 1fr auto;
+			display: flex;
 			align-items: center;
-			padding-block-start: var(--space-3);
-			border-block-start: 1px solid var(--line);
+			flex-wrap: wrap;
 		}
 	}
-
-	@media (max-width: 620px) {
-		.catalog-bar {
-			align-items: stretch;
-			flex-direction: column;
-		}
-
-		.tier-filters {
-			display: grid;
-			grid-template-columns: repeat(2, 1fr);
-		}
-
-		.lab-row {
-			grid-template-columns: 1fr;
-			gap: var(--space-3);
-		}
-
-		.lab-action {
-			grid-template-columns: 1fr;
-		}
+	progress::-webkit-progress-bar {
+		background: transparent;
+	}
+	progress::-webkit-progress-value {
+		background: var(--mark);
+	}
+	progress::-moz-progress-bar {
+		background: var(--mark);
 	}
 </style>

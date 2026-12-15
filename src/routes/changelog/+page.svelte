@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { codeExamples } from '#lib/code-examples.ts';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
-	import SheetFrame from '#lib/components/SheetFrame.svelte';
+	import Copy from '#lib/components/Copy.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import type { PageProps } from './$types';
@@ -47,54 +48,35 @@
 
 	let metric = $state<ChartMetric>('size');
 	let highlighted = $state<string | null>(null);
-	let copiedCmd = $state(false);
 
 	const chronological = $derived([...data.index].reverse());
 
-	const chartPoints = $derived.by(() => {
-		if (metric === 'size') {
-			return chronological
-				.filter((release) => release.unpackedSize !== undefined)
-				.map((release) => {
-					const delta = formatSignedBytes(release.sizeDelta);
-					const files =
-						release.fileCount !== undefined ? `${release.fileCount} ${t('files')}` : undefined;
-					return {
-						version: release.version,
-						label: `v${release.version}`,
-						value: release.unpackedSize ?? 0,
-						note: [delta, files].filter(Boolean).join(' · ') || undefined
-					};
-				});
-		}
-		return chronological
-			.filter((release) => release.fileCount !== undefined)
-			.map((release) => ({
-				version: release.version,
-				label: `v${release.version}`,
-				value: release.fileCount ?? 0,
-				note: formatSignedCount(release.fileDelta)
-			}));
-	});
-
-	const cliffAnnotations = $derived.by(() => {
-		const v14 = data.index.find((release) => release.version === '1.4.0');
-		let v14Text = 'v1.4';
-		if (
-			metric === 'size' &&
-			v14?.unpackedSize !== undefined &&
-			v14.sizeDelta &&
-			v14.sizeDelta < 0
-		) {
-			const prev = v14.unpackedSize - v14.sizeDelta;
-			if (prev > 0) v14Text = `1.4 −${Math.round((Math.abs(v14.sizeDelta) / prev) * 100)}%`;
-		}
-		return [
-			{ label: 'v1.0.0', text: t('1.0 router') },
-			{ label: 'v1.4.0', text: v14Text }
-		];
-	});
-
+	const chartPoints = $derived(
+		chronological.flatMap((release) => {
+			const size = metric === 'size';
+			const value = size ? release.unpackedSize : release.fileCount;
+			if (value === undefined) return [];
+			return [
+				{
+					version: release.version,
+					label: 'v' + release.version,
+					value,
+					note: size
+						? [
+								formatSignedBytes(release.sizeDelta),
+								release.fileCount === undefined ? '' : release.fileCount + ' ' + t('files')
+							]
+								.filter(Boolean)
+								.join(' · ')
+						: formatSignedCount(release.fileDelta)
+				}
+			];
+		})
+	);
+	const cliffAnnotations = $derived([
+		{ label: 'v1.0.0', text: t('1.0 router') },
+		{ label: 'v1.4.0', text: metric === 'size' ? data.sizeMilestone : 'v1.4' }
+	]);
 	const highlightRange = $derived.by<readonly [number, number] | null>(() => {
 		if (!data.upgradeRange) return null;
 		const start = chartPoints.findIndex((point) => point.version === data.upgradeRange!.from);
@@ -173,17 +155,6 @@
 		);
 	}
 
-	async function copyInstall(version: string): Promise<void> {
-		if (!browser) return;
-		try {
-			await navigator.clipboard.writeText(`npm i @schemd/core@${version}`);
-			copiedCmd = true;
-			setTimeout(() => (copiedCmd = false), 1500);
-		} catch {
-			/* Clipboard unavailable. */
-		}
-	}
-
 	function corpusLabel(status: CorpusStatus): string {
 		if (status === 'identical') return t('Byte-identical');
 		if (status === 'changed') return t('Drawings changed');
@@ -235,41 +206,16 @@
 	type="article"
 />
 
-<article class="changelog">
-	<SheetFrame label={t('Changelog')}>
-		<header class="changelog-head sheet-head">
-			<p class="microlabel sync" class:live={data.live}>
-				<span class="sync-dot" aria-hidden="true"></span>
-				{data.live
-					? t('registry synced {0}', [dateFormat.format(new Date(data.syncedAt))])
-					: t('serving seed — registry refresh runs in the background')}
-			</p>
-			<h1>{t('Revision ledger')}</h1>
-			<p class="lede">
-				{t(
-					'Every published release of @schemd/core with signed footprint deltas, byte-identity compatibility seals, and live compiled specimens. The server returns a deterministic snapshot immediately, then refreshes npm and GitHub in the background.'
-				)}
-			</p>
-			{#if data.ecosystemPackages?.length}
-				<nav class="pkg-scope-bar" aria-label={t('Package release histories')}>
-					{#each data.ecosystemPackages as pkg (pkg.name)}
-						{#if pkg.slug === 'core'}
-							<span class="pkg-scope-pill current" aria-current="page">
-								{pkg.name}
-								<em>v{data.latest}</em>
-							</span>
-						{:else}
-							<a class="pkg-scope-pill" href={href('/packages/releases?pkg=' + pkg.slug)}>
-								{pkg.name}
-								<em>{pkg.latest ? 'v' + pkg.latest : t('Preview')}</em>
-							</a>
-						{/if}
-					{/each}
-				</nav>
-			{/if}
-			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
-		</header>
-	</SheetFrame>
+<article class="desk">
+	<header class="desk-title">
+		<h1>{t('Changelog')} <span class="desk-count">@schemd/core</span></h1>
+		<p class="microlabel sync" class:live={data.live}>
+			<span class="sync-dot" aria-hidden="true"></span>
+			{data.live
+				? t('registry synced {0}', [dateFormat.format(new Date(data.syncedAt))])
+				: t('Registry snapshot')}
+		</p>
+	</header>
 
 	<dl class="stat-band" aria-label={t('Compiler at a glance')}>
 		{#each stats as stat (stat.label)}
@@ -280,7 +226,8 @@
 		{/each}
 	</dl>
 
-	<section class="metrics plate" aria-label={t('Compiler metrics')}>
+	<details class="metrics plate">
+		<summary>{t('Compiler metrics')}</summary>
 		<div class="metrics-grid">
 			<figure class="metric">
 				<figcaption class="metric-bar">
@@ -327,17 +274,6 @@
 			</figure>
 
 			<aside class="bench-panel" aria-label={t('Live benchmark workload')}>
-				<dl class="bench-readouts">
-					<div>
-						<dt class="microlabel">{t('Engine processing speed')}</dt>
-						<dd class="readout big">{data.benchmark.medianMs} ms</dd>
-					</div>
-					<div>
-						<dt class="microlabel">{t('Workload output weight')}</dt>
-						<dd class="readout big">{formatCount(data.benchmark.svgBytes)} B</dd>
-					</div>
-				</dl>
-
 				<div
 					class="whisker"
 					role="img"
@@ -380,7 +316,7 @@
 				</figure>
 			</aside>
 		</div>
-	</section>
+	</details>
 
 	<section class="controls plate" aria-label={t('Filter and upgrade inspector')}>
 		<div class="controls-row">
@@ -483,10 +419,10 @@
 					{/if}
 				</div>
 				<div class="range-actions">
-					<button type="button" class="cmd-btn" onclick={() => copyInstall(data.upgradeRange!.to)}>
+					<div class="cmd-btn">
 						<code>npm i @schemd/core@{data.upgradeRange.to}</code>
-						<span>{copiedCmd ? t('Copied') : t('Copy')}</span>
-					</button>
+						<Copy text={'npm i @schemd/core@' + data.upgradeRange.to} />
+					</div>
 					<a class="diff-link" href={href(`/diff/${data.upgradeRange.to}`)}>
 						{t('Compare in diff')}
 					</a>
@@ -592,7 +528,7 @@
 									</summary>
 									<div class="rev-expanded" class:has-specimen={Boolean(release.specimen)}>
 										{#if release.notesHtml}
-											<div class="notes prose">
+											<div class="notes prose" use:codeExamples={release.notesHtml}>
 												<!-- eslint-disable-next-line svelte/no-at-html-tags -- server-sanitized Markdown HTML -->
 												{@html release.notesHtml}
 											</div>
@@ -713,19 +649,6 @@
 </article>
 
 <style>
-	.changelog {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
-		display: grid;
-		gap: var(--space-6);
-	}
-
-	.changelog-head h1 {
-		font-size: var(--text-xl);
-		margin-block: var(--space-2);
-	}
-
 	.sync {
 		display: inline-flex;
 		align-items: center;
@@ -755,44 +678,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.sync.live .sync-dot {
 			animation: none;
-		}
-	}
-
-	.lede {
-		color: var(--ink-mute);
-		max-inline-size: 70ch;
-		margin: 0;
-	}
-
-	/* ---------- Stat band ---------- */
-	.stat-band {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 1px;
-		margin: 0;
-		background: var(--line);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-		box-shadow: var(--shadow-plate);
-	}
-
-	.stat {
-		background: var(--bg-panel);
-		padding: var(--space-4);
-		display: grid;
-		gap: 2px;
-		align-content: start;
-
-		& .readout {
-			order: -1;
-			margin: 0;
-			font-size: var(--text-lg);
-			white-space: nowrap;
-		}
-
-		& dt {
-			color: var(--ink-faint);
 		}
 	}
 
@@ -864,21 +749,6 @@
 		gap: var(--space-4);
 		border-inline-start: 1px solid var(--line);
 		padding-inline-start: var(--space-5);
-	}
-
-	.bench-readouts {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-4);
-		margin: 0;
-
-		& dd {
-			margin: 2px 0 0;
-		}
-
-		& .big {
-			font-size: var(--text-lg);
-		}
 	}
 
 	.whisker {
@@ -1049,24 +919,12 @@
 	}
 
 	.cmd-btn {
-		appearance: none;
 		display: inline-flex;
 		align-items: center;
-		gap: var(--space-2);
-		border: 1px solid var(--line-strong);
-		background: var(--bg-panel);
-		color: var(--ink);
-		border-radius: var(--radius-sm);
-		padding: 0.3rem 0.6rem;
+		gap: 8px;
+		overflow-wrap: anywhere;
 		font-size: var(--text-xs);
-		cursor: pointer;
-
-		& code {
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-		}
 	}
-
 	.diff-link {
 		font-size: var(--text-xs);
 		font-weight: 500;
@@ -1572,10 +1430,6 @@
 	}
 
 	@media (max-width: 640px) {
-		.stat-band {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
 		.milestone {
 			padding-inline: var(--space-3);
 		}
@@ -1593,45 +1447,13 @@
 		}
 	}
 
-	.pkg-scope-bar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-block-start: var(--space-4);
+	summary {
+		font-size: 0.95rem;
 	}
-	.pkg-scope-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.28rem 0.65rem;
-		border: 1px solid var(--line-strong);
-		border-radius: 6px;
-		background: var(--bg);
-		color: var(--ink);
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		font-weight: 600;
-
-		& em {
-			font-style: normal;
-			font-size: 0.72rem;
-			color: var(--ink-mute);
-		}
-
-		&:hover {
-			border-color: var(--accent);
-			color: var(--accent);
-			text-decoration: none;
-		}
-
-		&.current {
-			background: var(--mark);
-			color: var(--mark-ink);
-			border-color: var(--accent);
-
-			& em {
-				color: var(--mark-ink);
-			}
-		}
+	.metrics {
+		padding: 6px 16px;
+	}
+	.metrics-grid {
+		padding: 12px 0;
 	}
 </style>

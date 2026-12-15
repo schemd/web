@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ReleaseScope from '#lib/components/ReleaseScope.svelte';
+	import { codeExamples } from '#lib/code-examples.ts';
 	import type { PageProps } from './$types';
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	import { packageHref } from '#lib/package-href.ts';
@@ -49,14 +51,7 @@
 		</div>
 		<a href={href(packageHref(data.slug))}>{data.name} ↗</a>
 	</header>
-	<nav aria-label={t('Packages')}>
-		{#each data.packages as pkg}<a
-				href={href('/packages/releases?pkg=' + pkg.slug)}
-				aria-current={data.slug === pkg.slug ? 'page' : undefined}
-			>
-				{pkg.slug} <small>{pkg.latest ? 'v' + pkg.latest : t('Preview')}</small>
-			</a>{/each}
-	</nav>
+	<ReleaseScope packages={data.packages} active={data.slug} />
 	{#if data.target}
 		<div class="split">
 			<section class="panel">
@@ -123,7 +118,7 @@
 								{#if note.html}<details open={i === 0}>
 										<summary>{t('Release notes')}</summary>
 										<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for long release notes.) -->
-										<div class="prose" tabindex="0">
+										<div class="prose" use:codeExamples={note.html} tabindex="0">
 											<!-- eslint-disable-next-line svelte/no-at-html-tags -- Same restricted release renderer as /changelog. -->
 											{@html note.html}
 										</div>
@@ -226,33 +221,8 @@
 </article>
 
 <style>
-	nav {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-		margin-bottom: 1.4rem;
-	}
-	.suite nav a {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.65rem;
-		padding: 0.9rem 1rem;
-		white-space: nowrap;
-		border: var(--rule);
-		border-radius: 8px;
-		font: 600 1rem var(--font-mono);
-		color: var(--ink);
-	}
-	nav small {
-		font-weight: 400;
-		font-size: 0.77rem;
-	}
-	.suite nav a[aria-current] {
-		background: var(--accent);
-		color: var(--accent-ink);
-		border-color: var(--accent);
+	.suite :global(.selector-tabs) {
+		margin-bottom: 20px;
 	}
 	label {
 		display: flex;
@@ -302,10 +272,6 @@
 		.line label {
 			flex-direction: column;
 			align-items: start;
-		}
-		.suite nav a {
-			font-size: 0.85rem;
-			padding: 0.55rem;
 		}
 	}
 	.note .prose {

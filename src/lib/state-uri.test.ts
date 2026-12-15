@@ -6,6 +6,8 @@ import {
 	MAX_WORKSPACE_URL_CHARACTERS,
 	playgroundHref,
 	playgroundTexHref,
+	playgroundJsonHref,
+	studioUrl,
 	shareableWorkspaceUrl,
 	workspaceLabelMode,
 	workspaceOutputMode,
@@ -179,4 +181,25 @@ describe('workspace URI state', () => {
 		expect(minimal.searchParams.get('strict')).toBeNull();
 		expect(minimal.searchParams.get('t')).toBeNull();
 	});
+});
+
+test('shared inputs preserve Unicode and broken drafts, then shed import options on adoption', () => {
+	const json = '{"label":"µΩ",';
+	const base = new URL(playgroundJsonHref('1.7.1', json), 'https://schemd.test');
+	expect(decodeWorkspaceState(base.searchParams.get('json')!)).toBe(json);
+	const tex = new URL(studioUrl(base, { tex: 'Ω', title: 'Gate', strict: true }, 'default')!);
+	expect(tex.searchParams.has('json')).toBe(false);
+	expect(tex.searchParams.get('strict')).toBe('1');
+	expect(tex.searchParams.get('m')).toBe('default');
+	const adopted = shareableWorkspaceUrl(tex, {
+		source: 'R',
+		width: 600,
+		height: 220,
+		title: 'Adopted',
+		mode: 'full'
+	})!;
+	expect([...adopted.searchParams.keys()]).toEqual(['code', 'w', 'h', 't', 'm']);
+	expect(
+		studioUrl(base, { json: 'Ω'.repeat(MAX_WORKSPACE_URL_CHARACTERS) }, 'full')
+	).toBeUndefined();
 });

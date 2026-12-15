@@ -33,3 +33,72 @@ export function exportSvg(
 		`$1<style>${rootRule}${tokenRules}.schematic-color--rose{--schematic-vector:${value('--schematic-color-rose')};color:${value('--schematic-color-rose')}}</style>`
 	);
 }
+
+export function formattedSvg(svg: string) {
+	let depth = 0;
+	return svg
+		.replace(/></g, '>\n<')
+		.split('\n')
+		.map((tag) => {
+			if (/^<\//.test(tag)) depth = Math.max(0, depth - 1);
+			const indented = '  '.repeat(depth) + tag;
+			if (/^<[^/!?][^>]*[^/]>$/.test(tag) && !/^<(text|title|tspan)/.test(tag)) depth += 1;
+			return indented;
+		})
+		.join('\n');
+}
+
+export function exportSnippet(
+	kind: 'picture' | 'typst' | 'latex' | 'viewer',
+	stem: string,
+	embedUrl: string | undefined,
+	title: string,
+	{ width, height }: { width: number; height: number }
+) {
+	const viewerUrl = embedUrl?.replace('/embed/', '/viewer/');
+	const name = stem + '.svg';
+	const escape = (v: string) =>
+		v
+			.replaceAll('&', '&amp;')
+			.replaceAll('"', '&quot;')
+			.replaceAll('<', '&lt;')
+			.replaceAll('>', '&gt;');
+	let snippet = kind === 'typst' ? '#image("' + name + '")' : '\\includesvg{' + stem + '}';
+	if (kind === 'picture' || kind === 'viewer') {
+		if (!embedUrl || !viewerUrl) return;
+		const dark = new URL(embedUrl),
+			light = new URL(embedUrl);
+		light.searchParams.set('theme', 'light');
+		dark.searchParams.set('theme', 'dark');
+		snippet =
+			kind === 'picture'
+				? '<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="' +
+					escape(dark.href) +
+					'">\n  <img src="' +
+					escape(light.href) +
+					'" alt="' +
+					escape(title) +
+					'">\n</picture>'
+				: '<iframe src="' +
+					escape(viewerUrl) +
+					'" title="' +
+					escape(title) +
+					'" width="' +
+					width +
+					'" height="' +
+					height +
+					'" loading="lazy"></iframe>';
+	}
+	return snippet;
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+	const anchor = document.createElement('a');
+	const url = URL.createObjectURL(blob);
+	anchor.href = url;
+	anchor.download = filename;
+	document.body.append(anchor);
+	anchor.click();
+	anchor.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

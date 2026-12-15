@@ -3,7 +3,7 @@
 	const { t, href } = useLanguage();
 
 	import type { PageProps } from './$types';
-	import type { Component } from 'svelte';
+
 	import { browser } from '$app/env';
 	import Seo from '#lib/components/Seo.svelte';
 	import Pronounce from '#lib/components/Pronounce.svelte';
@@ -12,7 +12,7 @@
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { playgroundHref } from '#lib/state-uri.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
-	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -93,7 +93,7 @@ VS.negative -> GS.in #slate [ortho]`;
 	let liveEvidence = $state<PlotterEvidence | undefined>();
 	let liveError = $state<string | undefined>();
 	let liveErrorLine = $state<number | undefined>();
-	let LiveCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
+
 	let liveStats = $state<
 		| {
 				readonly ms: number;
@@ -115,11 +115,6 @@ VS.negative -> GS.in #slate [ortho]`;
 	function openLiveEditor(): void {
 		if (browser) {
 			prefetchCompiler();
-			if (!LiveCodeEditor) {
-				void import('#lib/components/CodeEditor.svelte').then((mod) => {
-					LiveCodeEditor = mod.default;
-				});
-			}
 		}
 		view = 'live';
 	}
@@ -349,16 +344,12 @@ VS.negative -> GS.in #slate [ortho]`;
 						</a>
 					</div>
 					<div class="live-editor-host">
-						{#if LiveCodeEditor}
-							<LiveCodeEditor
-								bind:value={liveSource}
-								errorLine={liveErrorLine}
-								ariaLabel={t('Live schemd source')}
-								compact={true}
-							/>
-						{:else}
-							<p class="live-loading">{t('Loading editor…')}</p>
-						{/if}
+						<CodeEditor
+							bind:value={liveSource}
+							errorLine={liveErrorLine}
+							ariaLabel={t('Live schemd source')}
+							compact={true}
+						/>
 					</div>
 					{#if liveError}
 						<p class="live-error" role="alert">{liveError}</p>
@@ -370,29 +361,26 @@ VS.negative -> GS.in #slate [ortho]`;
 						<span class="mono-tag">{t(data.hero.title)}</span>
 						<span class="mono-hint">{t('Hover a line to find its wire.')}</span>
 					</div>
-					<ol
-						class="source source-list"
-						aria-label={t('Source; hover or focus a line to trace it')}
-						onmouseleave={() => (focusLine = undefined)}
-					>
-						{#each data.hero.lines as line (line.n)}
-							<li>
-								<button
-									type="button"
-									class="ln"
-									class:on={focusLines?.includes(line.n) ?? false}
-									onmouseenter={() => ((focusNet = undefined), (focusLine = line.n))}
-									onfocus={() => ((focusNet = undefined), (focusLine = line.n))}
-									onblur={() => (focusLine = undefined)}
-								>
-									<span class="visually-hidden">{t('Trace line')}</span>
-									<span class="n">{t(line.n)}</span>
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- tokenizer output, escaped -->
-									<code>{@html line.html}</code>
-								</button>
-							</li>
-						{/each}
-					</ol>
+					<div class="source-list">
+						<CodeEditor
+							readonly
+							fit
+							compact
+							ariaLabel="Source; hover or focus a line to trace it"
+							value={data.hero.source}
+							mappedLine={focusLines?.[0] === undefined ? undefined : focusLines[0] - 1}
+							ontrace={(line) => {
+								focusNet = undefined;
+								focusLine = line === undefined ? undefined : line + 1;
+							}}
+							oncaretline={(line) => {
+								if (browser && document.activeElement?.closest('.source-list')) {
+									focusNet = undefined;
+									focusLine = line + 1;
+								}
+							}}
+						/>
+					</div>
 				</div>
 			{/if}
 
@@ -544,11 +532,16 @@ VS.negative -> GS.in #slate [ortho]`;
 					</p>
 				</div>
 			{:else}
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<pre
-					class="inset svg-out"
-					tabindex="0"
-					aria-label={t('The beginning of the compiled SVG')}>{data.hero.svgHead}</pre>
+				<div class="svg-out">
+					<CodeEditor
+						readonly
+						fit
+						compact
+						language="plain"
+						value={data.hero.svgHead}
+						ariaLabel="The beginning of the compiled SVG"
+					/>
+				</div>
 			{/if}
 
 			<p class="bed-caption tabular">
@@ -661,7 +654,7 @@ VS.negative -> GS.in #slate [ortho]`;
 					</div>
 					<figcaption>
 						<b>{t(family.title)}</b>
-						<code class="line">{family.line}</code>
+						<CodeEditor readonly fit compact value={family.line} ariaLabel={t(family.title)} />
 					</figcaption>
 				</figure>
 			{/each}
@@ -846,55 +839,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		color: var(--ink);
 	}
 
-	.source-list {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		max-block-size: 300px;
-		overflow: auto;
-		padding-block-end: 2.25rem;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		line-height: 1.5;
-		/* The listing is longer than its window; fade the bottom edge so a cut
-		   line reads as "more below" rather than as a rendering fault. */
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.25rem), transparent);
-	}
-
-	.ln {
-		display: flex;
-		/* WCAG 2.2 target size: each line is a button, so 24 px is the floor. */
-		min-block-size: 24px;
-		align-items: center;
-		gap: var(--space-2);
-		inline-size: 100%;
-		padding-inline: var(--space-1);
-		border-radius: 3px;
-		text-align: start;
-		white-space: pre;
-
-		&.on,
-		&:focus-visible {
-			background: var(--mark);
-			color: var(--mark-ink);
-		}
-
-		& .n {
-			min-inline-size: 2ch;
-			text-align: end;
-			color: var(--ink-faint);
-			font-variant-numeric: tabular-nums;
-		}
-
-		&.on .n {
-			color: var(--mark-ink);
-		}
-
-		& code {
-			font-size: inherit;
-		}
-	}
-
 	.stage-note {
 		display: grid;
 		gap: var(--space-1);
@@ -965,17 +909,6 @@ VS.negative -> GS.in #slate [ortho]`;
 	.live-editor-host {
 		block-size: 248px;
 		min-block-size: 220px;
-	}
-
-	.live-loading {
-		margin: 0;
-		padding: var(--space-3);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--wash);
-		color: var(--ink-mute);
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
 	}
 
 	.live-error {
@@ -1273,14 +1206,7 @@ VS.negative -> GS.in #slate [ortho]`;
 
 		& figcaption b {
 			display: block;
-		}
-
-		& .line {
-			display: block;
-			margin-block-start: var(--space-1);
-			font-size: 0.8rem;
-			color: var(--ink);
-			overflow-wrap: anywhere;
+			margin-block-end: var(--space-2);
 		}
 	}
 
@@ -1393,7 +1319,7 @@ VS.negative -> GS.in #slate [ortho]`;
 		flex-wrap: wrap;
 	}
 	.source-list {
-		max-block-size: 208px;
+		--editor-max: 208px;
 		padding: 0.5rem;
 	}
 	.bed-col {
@@ -1453,7 +1379,7 @@ VS.negative -> GS.in #slate [ortho]`;
 			gap: 1rem;
 		}
 		.source-list {
-			max-block-size: 180px;
+			--editor-max: 180px;
 		}
 	}
 

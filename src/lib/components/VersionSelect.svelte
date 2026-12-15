@@ -106,7 +106,7 @@
 	>
 		{#each options as version (version)}
 			<option value={version}>
-				{t(version)}{!inDocs && version === latest ? t(' (latest)') : t('')}
+				{t(version)}{!inDocs && version === latest ? ' ' + t('(latest)') : ''}
 			</option>
 		{/each}
 	</select>

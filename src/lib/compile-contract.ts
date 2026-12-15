@@ -156,7 +156,7 @@ export const MALFORMED_COMPILE_REQUEST: CompileFailure = {
 	line: undefined
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null;
 }
 
@@ -211,5 +211,27 @@ export function normalizeCompileRequest(body: unknown): CompileRequest | undefin
 		...(standard !== undefined && standard !== 'ieee' ? { standard } : {}),
 		title: title.replace(/"/g, '').trim() || DEFAULT_COMPILE_TITLE,
 		mode
+	};
+}
+
+/** Defensively narrow the compiler-supplied source map from the JSON response. */
+export function parseSourceMap(value: unknown): SchematicSourceMap | undefined {
+	if (!isRecord(value)) return undefined;
+	const rawNodes = Array.isArray(value['nodes']) ? value['nodes'] : [];
+	const rawWires = Array.isArray(value['wires']) ? value['wires'] : [];
+	return {
+		nodes: rawNodes.flatMap((node) =>
+			isRecord(node) && typeof node['id'] === 'string' && typeof node['line'] === 'number'
+				? [{ id: node['id'], line: node['line'] }]
+				: []
+		),
+		wires: rawWires.flatMap((wire) =>
+			isRecord(wire) &&
+			typeof wire['source'] === 'string' &&
+			typeof wire['target'] === 'string' &&
+			typeof wire['line'] === 'number'
+				? [{ source: wire['source'], target: wire['target'], line: wire['line'] }]
+				: []
+		)
 	};
 }

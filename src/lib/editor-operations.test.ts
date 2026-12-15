@@ -3,6 +3,7 @@ import {
 	deleteEmptyPair,
 	findText,
 	indentSelection,
+	insertDeclaration,
 	lineSelection,
 	outdentSelection,
 	pairedEdit,
@@ -129,5 +130,23 @@ describe('editor search and navigation', () => {
 		expect(positionAtOffset('zero\none', 7)).toEqual({ line: 1, column: 2 });
 		expect(positionAtOffset('zero', -3)).toEqual({ line: 0, column: 0 });
 		expect(positionAtOffset('\nfirst', 0)).toEqual({ line: 0, column: 0 });
+	});
+});
+
+describe('insertDeclaration', () => {
+	it.each([
+		['', '', 'R1'],
+		['\t', '\nB', '\tR1\nB'],
+		['A\n', 'B', 'A\nR1\nB'],
+		['A\n', '\nB', 'A\nR1\nB'],
+		['  A', 'BC\nD', '  ABC\n  R1\nD'],
+		['A', '', 'A\nR1']
+	])('inserts a whole statement between %j and %j', (before, after, expected) => {
+		const offset = expected.indexOf('R1') + 2;
+		expect(insertDeclaration(before + after, before.length, 'R1')).toEqual({
+			text: expected,
+			start: offset,
+			end: offset
+		});
 	});
 });

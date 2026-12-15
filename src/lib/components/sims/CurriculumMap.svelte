@@ -94,7 +94,6 @@
 
 <figure class="curriculum">
 	<figcaption class="legend">
-		<span class="microlabel">{t('Curriculum map')}</span>
 		<ul>
 			{#each tracks as [key, name] (key)}
 				<li><i class="swatch {key}" aria-hidden="true"></i>{t(name)} {t('track')}</li>
@@ -233,13 +232,7 @@
 		overscroll-behavior-inline: contain;
 	}
 
-	/* On a phone the map keeps a width whose parts are real tap targets, and
-	   scrolls sideways; its links are what the keyboard reaches. */
-	@media (max-width: 760px) {
-		.map-drawing :global(svg) {
-			min-inline-size: 720px;
-		}
-	}
+	/* The compiled overview scales with the available column. */
 
 	.map-drawing :global(svg) {
 		display: block;

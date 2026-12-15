@@ -1,3 +1,4 @@
+import { playgroundHref } from '#lib/state-uri.ts';
 import type { PageServerLoad } from './$types';
 import { loadConformance } from '#lib/server/conformance.ts';
 
@@ -7,11 +8,26 @@ export const load: PageServerLoad = async () => {
 	return {
 		totals: report.totals,
 		byRule: report.byRule,
-		/* Only diagrams with something to say are listed; the clean majority is
-		   represented by the tally. */
-		flagged: report.entries.filter((entry) => entry.verdict !== 'clean'),
-		demonstrations: report.entries.filter(
-			(entry) => entry.verdict === 'clean' && entry.expected.length > 0
-		)
+		reports: [false, true].map((expected) => ({
+			expected,
+			items: report.entries
+				.filter((entry) =>
+					expected ? entry.expected.length && entry.verdict === 'clean' : entry.verdict !== 'clean'
+				)
+				.map((entry) => {
+					const diagnostics = expected ? entry.expected : entry.diagnostics;
+					return {
+						id: entry.id,
+						title: entry.title,
+						doc: entry.doc,
+						verdict: entry.verdict,
+						diagnostics,
+						search: [entry.title, entry.doc, ...diagnostics.map((d) => d.code)]
+							.join(' ')
+							.toLowerCase(),
+						link: playgroundHref('latest', entry)
+					};
+				})
+		}))
 	};
 };

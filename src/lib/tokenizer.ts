@@ -213,8 +213,13 @@ function escapeHtml(value: string): string {
  * All source text is HTML-escaped; class names come from a fixed set.
  */
 export function highlightLineHtml(line: string): string {
-	return tokenizeLine(line)
-		.tokens.map((token) =>
+	return highlightTokensHtml(tokenizeLine(line).tokens);
+}
+
+/** Only tokenizers provide class names. Source text always goes through escapeHtml. */
+export function highlightTokensHtml(tokens: readonly SchemdToken[]): string {
+	return tokens
+		.map((token) =>
 			token.cls === undefined
 				? escapeHtml(token.text)
 				: `<span class="tok-${token.cls}">${escapeHtml(token.text)}</span>`

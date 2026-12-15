@@ -1,16 +1,17 @@
 <script lang="ts">
+	import { codeExamples } from '#lib/code-examples.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
 	import type { PageProps } from './$types';
-	import type { Component } from 'svelte';
+
 	import { browser } from '$app/env';
 	import Seo from '#lib/components/Seo.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import Pronounce from '#lib/components/Pronounce.svelte';
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
-	import type CodeEditorType from '#lib/components/CodeEditor.svelte';
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { playgroundHref } from '#lib/state-uri.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
@@ -31,6 +32,8 @@
 	);
 	let prose = $state<HTMLElement | undefined>();
 	let railOpenMobile = $state(false);
+	let reading = $state(false);
+	let previewWidth = $state(31);
 	let mobileIndexOpen = $state(false);
 
 	/**
@@ -67,7 +70,7 @@
 	let railOverride = $state<RailOverride | undefined>();
 	let railGeometry = $state(false);
 	let railPlotter = $state<PlotterBed | undefined>();
-	let RailCodeEditor = $state<Component<Parameters<typeof CodeEditorType>[1]> | undefined>();
+
 	let railCopied = $state(false);
 	let railGeneration = 0;
 
@@ -159,11 +162,6 @@
 		if (!slot || !activeExample) return;
 		if (!slot.editing && browser) {
 			prefetchCompiler();
-			if (!RailCodeEditor) {
-				void import('#lib/components/CodeEditor.svelte').then((mod) => {
-					RailCodeEditor = mod.default;
-				});
-			}
 		}
 		slot.editing = !slot.editing;
 		if (!slot.editing) {
@@ -292,7 +290,20 @@
 	</p>
 {/if}
 
-<div class="docs-shell" class:nav-collapsed={ui.docsNavCollapsed}>
+<div
+	class="docs-shell"
+	class:reading
+	class:nav-collapsed={ui.docsNavCollapsed}
+	style:--preview-width={previewWidth + '%'}
+>
+	<div class="reader-tools">
+		<button class="btn" aria-pressed={reading} onclick={() => (reading = !reading)}>
+			{t('Reading mode')}
+		</button>
+		{#if !reading}<label>
+				{t('Preview width')}<input type="range" min="24" max="42" bind:value={previewWidth} />
+			</label>{/if}
+	</div>
 	<!-- LEFT: the contents -->
 	<aside class="doc-nav" class:mobile-open={mobileIndexOpen} aria-label={t('Documentation index')}>
 		<div class="doc-nav-head">
@@ -410,7 +421,7 @@
 			{/if}
 			<p class="doc-summary">{t(data.meta.summary)}</p>
 		</header>
-		<div class="prose">
+		<div class="prose" use:codeExamples={data.doc.html}>
 			<!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered from the docs corpus -->
 			{@html data.doc.html}
 		</div>
@@ -486,31 +497,26 @@
 					</figure>
 					{#if railEditing}
 						<div class="rail-editor-host">
-							{#if RailCodeEditor}
-								<RailCodeEditor
-									bind:value={() => railSource, setRailSource}
-									errorLine={railErrorLine}
-									ariaLabel={t('Edit active example source')}
-									compact={true}
-								/>
-							{:else}
-								<p class="rail-loading">{t('Loading editor…')}</p>
-							{/if}
+							<CodeEditor
+								bind:value={() => railSource, setRailSource}
+								errorLine={railErrorLine}
+								ariaLabel={t('Edit active example source')}
+								compact={true}
+							/>
 						</div>
 						{#if railError}
 							<p class="rail-error" role="alert">{railError}</p>
 						{/if}
 					{:else}
-						<!-- Keyboard focus exposes overflowing source to Safari users. -->
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<pre
-							class="codeblock rail-src"
-							tabindex="0"
-							role="region"
-							aria-label={t('Scrollable active example source')}><code
-								><!-- eslint-disable-next-line svelte/no-at-html-tags -- tokenizer output -->{@html activeExample.sourceHtml}</code
-							></pre>
-					{/if}
+						<div class="rail-src">
+							<CodeEditor
+								readonly
+								fit
+								compact
+								ariaLabel="Scrollable active example source"
+								value={activeExample.source}
+							/>
+						</div>{/if}
 					<a
 						class="btn rail-open"
 						href={href(
@@ -546,21 +552,24 @@
 <style>
 	.docs-shell {
 		display: grid;
-		grid-template-columns: 260px minmax(0, 1fr) minmax(300px, 400px);
-		inline-size: min(100% - 2 * var(--space-4), 1440px);
+		grid-template-columns: clamp(190px, 16vw, 244px) minmax(0, 1fr) minmax(
+				270px,
+				var(--preview-width)
+			);
+		inline-size: min(100%, 1440px);
 		margin-inline: auto;
 		min-block-size: calc(100vh - var(--header-h));
 
 		&.nav-collapsed {
-			grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+			grid-template-columns: minmax(0, 1fr) minmax(270px, var(--preview-width));
 		}
 	}
 
 	/* ----- left: contents ----- */
 	.doc-nav {
 		position: sticky;
-		inset-block-start: 44px;
-		block-size: calc(100vh - 44px);
+		inset-block-start: var(--header-h);
+		block-size: calc(100vh - var(--header-h));
 		overflow-y: auto;
 		padding: var(--space-6) var(--space-4) var(--space-6) 0;
 		border-inline-end: 1px solid var(--line);
@@ -690,7 +699,7 @@
 
 	/* ----- center: the reading column ----- */
 	.doc-article {
-		padding: var(--space-8) var(--space-8) var(--space-16);
+		padding: 24px clamp(16px, 1.8vw, 28px) var(--space-16);
 		min-inline-size: 0;
 	}
 
@@ -759,8 +768,8 @@
 	/* ----- right: the figure ----- */
 	.doc-rail {
 		position: sticky;
-		inset-block-start: 44px;
-		block-size: calc(100vh - 44px);
+		inset-block-start: var(--header-h);
+		block-size: calc(100vh - var(--header-h));
 		overflow-y: auto;
 		padding: var(--space-8) 0 var(--space-8) var(--space-6);
 		border-inline-start: 1px solid var(--line);
@@ -783,7 +792,7 @@
 	}
 
 	.rail-src {
-		max-block-size: 40vh;
+		--editor-max: 40vh;
 		font-size: 0.8125rem;
 	}
 
@@ -818,17 +827,6 @@
 		block-size: 210px;
 		min-block-size: 180px;
 		margin-block-end: var(--space-3);
-	}
-
-	.rail-loading {
-		margin: 0;
-		padding: var(--space-3);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--wash);
-		color: var(--ink-mute);
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
 	}
 
 	.rail-error {
@@ -956,5 +954,72 @@
 			inset-block-end: var(--space-3);
 			justify-content: center;
 		}
+	}
+
+	.reader-tools {
+		display: none;
+	}
+	@media (min-width: 1081px) {
+		.docs-shell {
+			grid-template-rows: auto 1fr;
+		}
+		.reader-tools {
+			display: flex;
+			grid-column: 1/-1;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 18px;
+			border-bottom: 1px solid var(--line);
+			padding-block: 10px;
+		}
+		.reader-tools label {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-size: 0.82rem;
+			font-weight: 600;
+		}
+		.reader-tools input {
+			accent-color: var(--accent);
+			direction: ltr;
+		}
+		.docs-shell.reading {
+			grid-template-columns: minmax(0, 1fr);
+			max-width: 970px;
+		}
+		.reading :is(.doc-nav, .doc-rail, .show-contents) {
+			display: none;
+		}
+		.reading .reader-tools {
+			position: sticky;
+			top: var(--header-h);
+			background: var(--bg);
+			z-index: 5;
+		}
+		.reading .reader-tools button {
+			background: var(--accent);
+			color: var(--accent-ink);
+		}
+		.reading .doc-header,
+		.reading .prose {
+			max-inline-size: none;
+		}
+		.reading .prose :global(:is(p, ul, ol, h2, h3)) {
+			max-width: 70ch;
+		}
+		.reading .doc-article {
+			padding-inline: 0;
+		}
+		.doc-rail {
+			padding: 20px 0 20px 16px;
+		}
+	}
+	.doc-article :global(.code-example .editor.fit) {
+		resize: vertical;
+		max-block-size: 78dvh;
+		min-block-size: 2.3rem;
+	}
+	.doc-header h1 {
+		letter-spacing: -0.045em;
 	}
 </style>

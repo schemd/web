@@ -359,7 +359,14 @@ export const load: PageServerLoad = async ({ url }) => {
 		tokens: buildPageTokens(page, totalPages)
 	};
 
+	const milestone = all.find((e) => e.index.version === '1.4.0')?.index;
+	const delta = milestone?.sizeDelta;
+	const sizeMilestone =
+		delta && delta < 0 && milestone?.unpackedSize !== undefined
+			? '1.4 −' + Math.round((-100 * delta) / (milestone.unpackedSize - delta)) + '%'
+			: 'v1.4';
 	return {
+		sizeMilestone,
 		index: all.map((entry) => entry.index),
 		pageReleases,
 		counts,

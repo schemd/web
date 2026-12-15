@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -112,12 +113,12 @@
 				<span class="microlabel">{t('Models:')} {t(data.models.join(', '))}</span>
 			</header>
 
-			<textarea
-				value={draft}
-				oninput={(event) => (edited = event.currentTarget.value)}
-				spellcheck="false"
-				aria-label={t('Laboratory manifest, as JSON')}></textarea>
-
+			<CodeEditor
+				language="json"
+				compact
+				bind:value={() => draft, (next) => (edited = next)}
+				ariaLabel="Laboratory manifest, as JSON"
+			/>
 			<div class="editor-actions">
 				<button type="button" class="btn btn-solid" onclick={apply} disabled={!dirty}>
 					{dirty ? t('Apply changes') : t('Applied')}
@@ -211,25 +212,9 @@
 		flex-wrap: wrap;
 	}
 
-	textarea {
-		inline-size: 100%;
-		min-block-size: 26rem;
-		resize: vertical;
-		font-family: var(--font-mono);
-		font-size: var(--text-sm);
-		line-height: 1.55;
-		color: var(--ink);
-		background: var(--bg-inset);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		padding: var(--space-3);
-
-		&:focus-visible {
-			outline: 2px solid var(--accent);
-			outline-offset: -2px;
-		}
+	.editor {
+		--editor-min: 26rem;
 	}
-
 	.editor-actions {
 		display: flex;
 		gap: var(--space-2);

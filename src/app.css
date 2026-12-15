@@ -1106,3 +1106,234 @@ pre.codeblock span[style*='--shiki-'] {
 	text-decoration: underline;
 	text-underline-offset: 0.16em;
 }
+
+.code-example {
+	min-inline-size: 0;
+	margin-block: var(--space-3);
+}
+.prose .code-example pre.highlight {
+	margin: 0;
+	border: 0;
+	font: inherit;
+	white-space: pre;
+	overflow: visible;
+	background: transparent;
+}
+
+/* Shared tools for the catalogue, reports and review pages. */
+.section-links,
+.desk,
+.docs-shell {
+	min-width: 0;
+}
+.section-links,
+.desk {
+	width: min(100%, var(--page-max));
+	margin-inline: auto;
+}
+.section-links,
+.selector-tabs,
+.desk-bar,
+.desk-title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.section-links {
+	gap: clamp(12px, 3vw, 34px);
+	border-bottom: 1px solid var(--line);
+}
+.section-links a {
+	padding: 18px 0 14px;
+	font-weight: 650;
+	font-size: 0.88rem;
+	color: var(--ink-mute);
+	border-bottom: 3px solid transparent;
+	text-decoration: none;
+}
+.section-links a[aria-current],
+.section-links a:hover {
+	color: var(--accent);
+	border-color: currentColor;
+}
+.desk {
+	padding-block: clamp(20px, 3vw, 36px) 52px;
+	display: grid;
+	align-content: start;
+	gap: 22px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.desk-title,
+.desk-bar {
+	justify-content: space-between;
+}
+.desk h1,
+.desk-title h1 {
+	margin: 0;
+	font-size: clamp(1.85rem, 3.5vw, 2.8rem);
+	letter-spacing: -0.045em;
+	line-height: 1.12;
+}
+.desk h2 {
+	font-size: 1.16rem;
+	margin: 0 0 12px;
+	letter-spacing: -0.022em;
+}
+.desk .intro {
+	margin: 6px 0 0;
+	color: var(--ink-mute);
+	max-width: 70ch;
+}
+.desk-bar {
+	padding: 10px 0;
+	border-block: 1px solid var(--line);
+}
+.desk-bar input[type='search'],
+.desk-search {
+	border-radius: 8px;
+	border: 1px solid var(--line-strong);
+	color: var(--ink);
+	background: var(--bg);
+	font: inherit;
+	font-size: 0.92rem;
+	min-width: 0;
+	padding: 10px 12px;
+	width: min(100%, 340px);
+}
+.selector-tabs {
+	gap: 3px;
+	max-width: 100%;
+}
+.selector-tabs button,
+.selector-tabs a {
+	padding: 8px 12px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	min-height: 36px;
+	color: var(--ink-mute);
+	border-radius: 6px;
+}
+.selector-tabs :is([aria-pressed='true'], [aria-selected='true'], .on) {
+	color: var(--accent-ink);
+	background: var(--accent);
+}
+.selector-tabs :is(a, button):hover {
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+.desk-count {
+	display: inline-block;
+	font: 500 0.8rem var(--font-mono);
+	vertical-align: middle;
+	background: var(--wash);
+	border-radius: 5px;
+	padding: 4px 7px;
+	color: var(--ink-mute);
+	letter-spacing: 0;
+}
+.dot-paper {
+	background-color: var(--wash);
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--ink-mute) 16%, transparent) 0.8px,
+		transparent 0.9px
+	);
+	background-size: 16px 16px;
+}
+@media (max-width: 680px) {
+	.page-sheet:has(.desk, .docs-shell) {
+		padding-inline: 12px;
+	}
+	.desk {
+		gap: 16px;
+	}
+	.section-links {
+		gap: 12px 16px;
+	}
+	.section-links a {
+		font-size: 0.8rem;
+		padding: 12px 0;
+	}
+	.selector-tabs button,
+	.selector-tabs a {
+		font-size: 0.8rem;
+		padding: 7px;
+	}
+	.desk-bar input[type='search'] {
+		width: 100%;
+	}
+}
+
+.stat-band {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+	border: 1px solid var(--line);
+	background: var(--line);
+	gap: 1px;
+	border-radius: 10px;
+	overflow: hidden;
+	margin: 0;
+}
+.stat-band > div {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	background: var(--wash);
+	padding: 16px;
+	min-width: 0;
+}
+.stat-band dt {
+	font: 500 0.8rem var(--font-sans);
+	color: var(--ink-mute);
+	overflow-wrap: anywhere;
+}
+.stat-band dd {
+	margin: 0;
+	font: 650 clamp(1.1rem, 1.8vw, 1.5rem) var(--font-sans);
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
+	order: -1;
+	overflow-wrap: anywhere;
+}
+.stat-band dd.ok {
+	color: var(--accent);
+}
+.stat-band dd.bad {
+	color: var(--danger);
+}
+.desk details > summary {
+	cursor: pointer;
+	color: var(--accent);
+	font-weight: 600;
+	padding-block: 10px;
+}
+@media (max-width: 700px) {
+	.stat-band {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.stat-band > div {
+		padding: 12px;
+	}
+}
+
+/* Gallery titles already label these previews. Keep the compiler descriptions accessible. */
+:is(.dot-paper, .drawer-glyph) figure.schematic-frame {
+	margin: 0;
+	min-width: 0;
+	width: 100%;
+	display: grid;
+	place-items: center;
+}
+:is(.dot-paper, .drawer-glyph) figure.schematic-frame > figcaption {
+	position: absolute;
+	clip-path: inset(50%);
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+:is(.dot-paper, .drawer-glyph) .schematic-summary {
+	display: block;
+	width: 100%;
+	overflow: hidden;
+}
