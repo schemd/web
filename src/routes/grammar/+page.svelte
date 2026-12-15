@@ -1,5 +1,7 @@
 <script lang="ts">
-	import SheetFrame from '#lib/components/SheetFrame.svelte';
+	import Copy from '#lib/components/Copy.svelte';
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
+
 	import Seo from '#lib/components/Seo.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import type { PageData } from './$types';
@@ -9,12 +11,7 @@
 
 	type Tab = 'ebnf' | 'gbnf' | 'json-schema' | 'math' | 'schemas';
 	let tab = $state<Tab>('ebnf');
-	let copied = $state('');
-
-	async function copyActive(key: 'ebnf' | 'gbnf' | 'json-schema') {
-		await navigator.clipboard?.writeText(data.artifacts[key].text);
-		copied = key;
-	}
+	let query = $state('');
 </script>
 
 <Seo
@@ -24,29 +21,19 @@
 	)}
 />
 
-<article class="gpage">
-	<SheetFrame label={t('Machine grammar')}>
-		<header class="sheet-head">
-			<p class="microlabel">
-				<code>@schemd/core/grammar</code> · v{data.engineVersion} · rev {data.grammarVersion}
-			</p>
-			<h1>{t('Machine grammar')}</h1>
-			<p class="lede">
-				{t(
-					'Generated directly from the installed compiler tables so constrained decoders, editors, and agents stay in sync with the parser.'
-				)}
-				<a href={href(`/docs/${data.docLine}/machine-interfaces`)}>{t('Read documentation')}</a>.
-			</p>
-			<div class="links">
-				<a href="/api/grammar?format=descriptor">{t('Descriptor JSON')}</a>
-				<a href="/llms.txt">llms.txt</a>
-				<a href="/llms-full.txt">llms-full.txt</a>
-				<a href="/SKILL.md">SKILL.md</a>
-			</div>
-		</header>
-	</SheetFrame>
-
-	<dl class="stats plate">
+<article class="desk">
+	<header class="desk-title">
+		<h1>{t('Machine grammar')}</h1>
+		<span class="desk-count">@schemd/core {data.engineVersion} · {data.grammarVersion}</span>
+	</header>
+	<div class="links">
+		<a href={href(`/docs/${data.docLine}/machine-interfaces`)}>{t('Read documentation')}</a>
+		<a href="/api/grammar?format=descriptor">{t('Descriptor JSON')}</a>
+		<a href="/llms.txt">llms.txt</a>
+		<a href="/llms-full.txt">llms-full.txt</a>
+		<a href="/SKILL.md">SKILL.md</a>
+	</div>
+	<dl class="stat-band">
 		<div>
 			<dt>{t('Primitives')}</dt>
 			<dd>{data.componentCount}</dd>
@@ -66,48 +53,53 @@
 	</dl>
 
 	<section class="panel plate" aria-label={t('Grammar artifacts')}>
-		<nav class="tabs" aria-label={t('Artifact format')}>
-			<button type="button" class:on={tab === 'ebnf'} onclick={() => (tab = 'ebnf')}>EBNF</button>
-			<button type="button" class:on={tab === 'gbnf'} onclick={() => (tab = 'gbnf')}>GBNF</button>
-			<button type="button" class:on={tab === 'json-schema'} onclick={() => (tab = 'json-schema')}>
-				{t('JSON Schema')}
-			</button>
-			<button type="button" class:on={tab === 'math'} onclick={() => (tab = 'math')}>
-				{t('Math symbols')} ({data.mathCommands.length})
-			</button>
-			<button type="button" class:on={tab === 'schemas'} onclick={() => (tab = 'schemas')}>
-				{t('Descriptor')}
-			</button>
+		<nav class="selector-tabs" aria-label={t('Artifact format')}>
+			{#each ['ebnf', 'gbnf', 'json-schema', 'math', 'schemas'] as id, i}
+				<button type="button" aria-pressed={tab === id} onclick={() => (tab = id as Tab)}>
+					{['EBNF', 'GBNF', t('JSON Schema'), t('Math symbols'), t('Descriptor')][i]}
+				</button>
+			{/each}
 		</nav>
-
 		{#if tab === 'ebnf' || tab === 'gbnf' || tab === 'json-schema'}
 			{@const active = data.artifacts[tab]}
 			<div class="bar">
 				<span class="microlabel">{active.bytes.toLocaleString('en-US')} B</span>
 				<div class="acts">
-					<button
-						type="button"
-						class="btn"
-						onclick={() => copyActive(tab as 'ebnf' | 'gbnf' | 'json-schema')}
-					>
-						{copied === tab ? t('Copied') : t('Copy')}
-					</button>
-					<a class="btn" href={`/api/grammar?format=${tab}&download=1`}>{t('Download')}</a>
+					<Copy text={active.text} /><a class="btn" href={`/api/grammar?format=${tab}&download=1`}>
+						{t('Download')}
+					</a>
 				</div>
 			</div>
-			<pre class="code"><code>{active.text}</code></pre>
+			<div class="code">
+				<CodeEditor
+					compact
+					readonly
+					language={tab === 'json-schema' ? 'json' : 'plain'}
+					value={active.text}
+					ariaLabel={tab}
+				/>
+			</div>
 		{:else if tab === 'math'}
+			<input
+				class="desk-search"
+				type="search"
+				bind:value={query}
+				aria-label={t('Search symbols')}
+				placeholder={t('Search symbols')}
+			/>
 			<p class="note">
 				{t('Wrappers')}: <code>{data.mathWrappers.map((w) => `\\${w}{...}`).join(', ')}</code> ·
 				{t('Escapes')}: <code>{data.mathEscapes.join('  ')}</code>
 			</p>
 			<div class="mgrid">
-				{#each data.mathCommands as item (item.command)}
+				{#each data.mathCommands.filter((item) => (item.command + item.symbol)
+						.toLowerCase()
+						.includes(query.trim().toLowerCase())) as item (item.command)}
 					<div class="mcell">
 						<span class="sym">{item.symbol}</span>
 						<code>{item.command}</code>
 					</div>
-				{/each}
+				{:else}<button class="btn" onclick={() => (query = '')}>{t('Reset filters')}</button>{/each}
 			</div>
 		{:else}
 			<dl class="desc">
@@ -150,95 +142,37 @@
 </article>
 
 <style>
-	.gpage {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
-		display: grid;
-		gap: var(--space-5);
-	}
-	h1 {
-		font-size: var(--text-xl);
-		margin: 0 0 var(--space-2);
-	}
-	.lede,
-	.note {
-		color: var(--ink-mute);
-		max-width: 70ch;
-		margin: 0 0 var(--space-3);
-	}
 	.links,
+	.bar,
 	.acts {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
-		gap: var(--space-3);
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
+		gap: 12px;
+		font-size: 0.87rem;
 	}
-	.stats {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-		gap: var(--space-4);
-		padding: var(--space-4);
-		margin: 0;
+	.bar {
+		justify-content: space-between;
+		padding: 8px 12px;
 	}
-	.stats dt,
+	.selector-tabs {
+		padding: 8px;
+		border-bottom: 1px solid var(--line);
+	}
+	.desk-search {
+		margin: 14px;
+		max-width: calc(100% - 28px);
+	}
+	.note,
 	.desc dt {
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-	}
-	.stats dd {
-		margin: 0;
-		font-size: var(--text-lg);
-		font-variant-numeric: tabular-nums;
+		font-size: 0.85rem;
 	}
 	.panel {
 		overflow: hidden;
 	}
-	.tabs {
-		display: flex;
-		flex-wrap: wrap;
-		border-bottom: 1px solid var(--line-strong);
-		background: var(--bg-panel);
-	}
-	.tabs button {
-		padding: var(--space-3) var(--space-4);
-		background: none;
-		border: 0;
-		border-bottom: 2px solid transparent;
-		color: var(--ink-mute);
-		font-family: var(--font-label);
-		font-size: var(--text-xs);
-		cursor: pointer;
-	}
-	.tabs button.on {
-		color: var(--ink);
-		border-bottom-color: var(--accent);
-	}
-	.bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: var(--space-2) var(--space-4);
-		border-bottom: 1px solid var(--line);
-	}
-	.btn {
-		padding: 0.2rem 0.6rem;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--bg-panel);
-		color: var(--ink);
-		text-decoration: none;
-		cursor: pointer;
-	}
 	.code {
-		margin: 0;
-		padding: var(--space-4);
-		max-height: 65vh;
-		overflow: auto;
-		font-family: var(--font-mono);
-		font-size: var(--text-2xs);
-		background: var(--bg-inset);
+		height: clamp(18rem, 58vh, 42rem);
+		min-width: 0;
 	}
 	.note,
 	.mgrid,

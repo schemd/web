@@ -30,17 +30,12 @@
 		document.documentElement.lang = locale();
 	});
 	let clientReady = $state(false);
-	let cursorX = $state(0);
-	let cursorY = $state(0);
+	let viewportWidth = $state(0);
+	const compactNav = $derived(clientReady && viewportWidth > 0 && viewportWidth <= 760);
 	onMount(() => {
 		hydrateUiPreferences();
 		clientReady = true;
 	});
-
-	function trackSheetPointer(event: PointerEvent): void {
-		cursorX = Math.max(0, Math.round(event.clientX));
-		cursorY = Math.max(0, Math.round(event.clientY));
-	}
 
 	const version = $derived(page.params['version'] ?? data.latest);
 
@@ -64,9 +59,9 @@
 			match: '/playground'
 		},
 		{ href: '/components', label: 'Components', match: '/components' },
-		{ href: '/templates', label: 'Templates', match: '/templates' },
 		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' },
 		{ href: `/inspector/${version}`, label: 'Inspector', match: '/inspector' },
+		{ href: `/diff/${version}`, label: 'Diff', match: '/diff' },
 		{ href: '/changelog', label: 'Changelog', match: '/changelog' }
 	]);
 
@@ -77,7 +72,7 @@
 	}
 </script>
 
-<svelte:window onpointermove={trackSheetPointer} />
+<svelte:window bind:innerWidth={viewportWidth} />
 
 {#if pathname.startsWith('/viewer/')}
 	{@render children()}
@@ -90,13 +85,39 @@
 				<Mark size={32} />{t('schemd')}
 			</a>
 			<PackageSwitcher packages={data.ecosystemPackages} />
-			<span class="coord-chip tabular" aria-hidden="true">
-				({String(cursorX).padStart(3, '0')}, {String(cursorY).padStart(3, '0')})
-			</span>
-			<nav class="nav-links" aria-label={t('Primary')}>
+			{#if compactNav}
+				<button
+					type="button"
+					class="menu-toggle"
+					popovertarget="primary-nav"
+					aria-label={t('Menu')}
+				>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 18 18"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						aria-hidden="true"
+					>
+						<path d="M1 3h16M1 9h16M1 15h16" />
+					</svg>
+					<span>{t('Menu')}</span>
+				</button>
+			{/if}
+			<nav
+				id="primary-nav"
+				class="nav-links"
+				popover={compactNav ? 'auto' : undefined}
+				aria-label={t('Primary')}
+			>
 				{#each nav as item (item.href)}
 					<a
 						href={href(item.href)}
+						onclick={(event) => {
+							if (compactNav) event.currentTarget.closest('nav')?.hidePopover();
+						}}
 						aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
 					>
 						{t(item.label)}
@@ -192,17 +213,20 @@
 
 	<main id="main" class:has-footer={showFooter} class:on-table={!onSheet}>
 		{#if onSheet}
-			<!-- The page is a calibrated plotter sheet with corner registration marks. -->
 			<div class="sheet-stack">
 				<div class="vellum page-sheet">
-					<div
-						class="sheet-reg"
-						class:home={pathname === '/' || pathname.startsWith('/packages')}
-						aria-hidden="true"
-					>
-						<span>┌ 000 · ORIGIN</span>
-						<span class="tabular">REV {data.latest} ┐</span>
-					</div>
+					{#if data.sectionLinks}
+						<nav class="section-links" aria-label={t('Related pages')}>
+							{#each data.sectionLinks as link}
+								<a
+									href={href(link.href)}
+									aria-current={pathname === link.href ? 'page' : undefined}
+								>
+									{t(link.title)}
+								</a>
+							{/each}
+						</nav>
+					{/if}
 					{@render children()}
 				</div>
 			</div>
@@ -273,28 +297,6 @@
 		--ink: var(--mark-ink);
 		--mark: #c1f279;
 	}
-	.coord-chip {
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		color: var(--ink-mute);
-		padding: 0.1rem 0.45rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		background: var(--wash);
-		white-space: nowrap;
-	}
-
-	.sheet-reg {
-		display: flex;
-		justify-content: space-between;
-		padding-block: var(--space-3) 0;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.04em;
-		color: var(--ink-faint);
-		user-select: none;
-	}
-
 	.wordmark {
 		display: inline-flex;
 		align-items: center;
@@ -410,14 +412,12 @@
 	}
 
 	@media (max-width: 1390px) {
-		.nav-tools kbd,
-		.coord-chip {
+		.nav-tools kbd {
 			display: none;
 		}
 	}
 
-	/* On a phone the ruler holds two rows: the links, then the tools, each
-	   scrolling sideways so nothing is ever cut short. */
+	/* Before hydration the links remain available as a scrollable row. */
 	@media (max-width: 1020px) {
 		.ruler-inner {
 			display: grid;
@@ -453,9 +453,6 @@
 		}
 	}
 
-	.sheet-reg.home {
-		display: none;
-	}
 	.ruler-bar .nav-tools :global(select) {
 		background-color: var(--bg);
 		color: var(--ink);
@@ -476,10 +473,48 @@
 			clip-path: inset(50%);
 		}
 		.nav-tools :global(select) {
-			max-inline-size: 114px;
+			font-size: 0.8rem;
 		}
 		.nav-links {
 			padding-inline-end: 1.5rem;
 		}
+	}
+
+	.menu-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-self: end;
+		gap: 0.45rem;
+		min-block-size: 40px;
+		min-inline-size: 40px;
+		justify-content: center;
+		color: var(--ink);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	@media (max-width: 380px) {
+		.menu-toggle span {
+			display: none;
+		}
+	}
+	.nav-links[popover] {
+		display: none;
+		position: fixed;
+		inset: 46px 1rem auto auto;
+		margin: 0;
+		inline-size: min(19rem, calc(100vw - 2rem));
+		max-block-size: calc(100dvh - 60px);
+		background: #102b30;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		padding: 0.5rem;
+		box-shadow: var(--shadow-overlay);
+		mask-image: none;
+	}
+	.nav-links:popover-open {
+		display: grid;
+	}
+	.nav-links[popover] a {
+		padding: 0.65rem 0.9rem;
 	}
 </style>

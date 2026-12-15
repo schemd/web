@@ -10,9 +10,12 @@
 	 * undo/redo stay native. A non-interactive token layer mirrors its scroll
 	 * position; source is rendered as Svelte text nodes, never injected HTML.
 	 */
-	import { onMount } from 'svelte';
-	import { tokenizeLine, type SchemdTokenLine } from '#lib/tokenizer.ts';
+	import { onMount, tick } from 'svelte';
+	import { sourceTokens, type SourceLanguage } from '#lib/source-tokens.ts';
+	import type { Snippet } from 'svelte';
+	import { type SchemdTokenLine } from '#lib/tokenizer.ts';
 	import {
+		insertDeclaration,
 		deleteEmptyPair,
 		findText,
 		indentSelection,
@@ -33,6 +36,7 @@
 
 	export interface CodeEditorApi {
 		readonly focus: () => void;
+		readonly insertPart: (declaration: string, apply: (edit: { source: string }) => void) => void;
 		readonly focusLine: (line: number) => void;
 		readonly openFind: (withReplace?: boolean) => void;
 		readonly toggleComment: () => void;
@@ -41,9 +45,24 @@
 	}
 
 	interface Props {
+		language?: SourceLanguage;
+		readonly?: boolean;
+		fit?: boolean;
+		id?: string;
+		placeholder?: string;
+		field?: HTMLTextAreaElement | undefined;
+		onedit?: () => void;
+		onpaste?: (event: ClipboardEvent) => void;
+		ondrop?: (event: DragEvent) => void;
+		ontrace?: (line: number | undefined) => void;
+		onpick?: (line: number) => void;
+		paint?: Snippet;
+		serverTokens?: HTMLElement;
+
 		value?: string;
 		vocabulary?: CompletionVocabulary | undefined;
 		mappedLine?: number | undefined;
+		invalid?: boolean;
 		errorLine?: number | undefined;
 		oncaretline?: (line: number) => void;
 		onpositionchange?: (position: { line: number; column: number }) => void;
@@ -57,9 +76,23 @@
 
 	let {
 		value = $bindable(''),
+		language = 'schemd',
+		readonly = false,
+		fit = false,
+		id,
+		placeholder,
+		field: textarea = $bindable(),
+		onedit,
+		onpaste,
+		ondrop,
+		ontrace,
+		onpick,
+		paint,
+		serverTokens,
 		vocabulary = undefined,
 		mappedLine = undefined,
 		errorLine = undefined,
+		invalid = false,
 		oncaretline,
 		onpositionchange,
 		oncompile,
@@ -70,7 +103,7 @@
 		compact = false
 	}: Props = $props();
 
-	let textarea = $state<HTMLTextAreaElement | undefined>();
+	const uid = $props.id();
 	let findInput = $state<HTMLInputElement | undefined>();
 	let scrollTop = $state(0);
 	let scrollLeft = $state(0);
@@ -97,21 +130,23 @@
 	function tokenizeSource(lines: readonly string[]): readonly SchemdTokenLine[] {
 		const nextCache: Record<string, SchemdTokenLine | undefined> = Object.create(null);
 		const tokenized = lines.map((line) => {
-			const cached = nextCache[line] ?? tokenCache[line];
-			const result = cached ?? tokenizeLine(line);
-			nextCache[line] = result;
+			const key = language + ':' + line;
+			const result = nextCache[key] ?? tokenCache[key] ?? sourceTokens(line, language);
+			nextCache[key] = result;
 			return result;
 		});
 		tokenCache = nextCache;
 		return tokenized;
 	}
 
-	const sourceLines = $derived(value.split('\n'));
+	const sourceLines = $derived(value.split(/\r\n?|\n/));
 	const lineCount = $derived(sourceLines.length);
 	const highlightingEnabled = $derived(
 		value.length <= HIGHLIGHT_CHARACTER_BUDGET && lineCount <= HIGHLIGHT_LINE_BUDGET
 	);
-	const tokenLines = $derived(highlightingEnabled ? tokenizeSource(sourceLines) : []);
+	const tokenLines = $derived(
+		!paint && !serverTokens && highlightingEnabled ? tokenizeSource(sourceLines) : []
+	);
 	const firstGutterLine = $derived(
 		Math.max(0, Math.min(lineCount - 1, Math.floor(scrollTop / measuredLineHeight) - 2))
 	);
@@ -142,6 +177,7 @@
 	 * entire document and keeps the textarea's native undo transaction useful.
 	 */
 	function applyEdit(edit: EditorEdit): void {
+		if (readonly) return;
 		const text =
 			maxLength === undefined ? edit.text : edit.text.slice(0, Math.max(0, Math.trunc(maxLength)));
 		const normalized: EditorEdit = {
@@ -178,6 +214,7 @@
 			'preserve'
 		);
 		value = field.value;
+		onedit?.();
 		field.setSelectionRange(normalized.start, normalized.end);
 		updatePosition();
 		refreshCompletion();
@@ -201,13 +238,14 @@
 	}
 
 	function runLineEdit(kind: 'indent' | 'outdent' | 'comment'): void {
+		if (kind === 'comment' && (language === 'json' || language === 'plain')) return;
 		const current = selection();
 		const edit =
 			kind === 'indent'
 				? indentSelection(value, current)
 				: kind === 'outdent'
 					? outdentSelection(value, current)
-					: toggleLineComments(value, current);
+					: toggleLineComments(value, current, language === 'tex' ? '%' : '//');
 		applyEdit(edit);
 	}
 
@@ -215,7 +253,7 @@
 
 	let completion = $state<CompletionContext | undefined>();
 	let activeItem = $state(0);
-	const activeId = $derived(completion ? `editor-completion-${activeItem}` : undefined);
+	const activeId = $derived(completion ? `${uid}-completion-${activeItem}` : undefined);
 	const caretVisualPosition = $derived(positionAtOffset(value, textarea?.selectionStart ?? 0));
 	const completionTop = $derived(
 		(caretVisualPosition.line + 1) * measuredLineHeight - scrollTop + 12
@@ -230,7 +268,7 @@
 	}
 
 	function refreshCompletion(): void {
-		if (composing || !vocabulary || !textarea) return;
+		if (readonly || language !== 'schemd' || composing || !vocabulary || !textarea) return;
 		completion = completionAt(value, textarea.selectionStart, vocabulary);
 		activeItem = 0;
 	}
@@ -311,6 +349,10 @@
 	/* ---------- Keyboard contract ---------- */
 
 	function onKeydown(event: KeyboardEvent): void {
+		if (readonly) {
+			if (event.key === 'Enter') onpick?.(caretLine);
+			return;
+		}
 		if (composing || event.isComposing) return;
 		const modifier = event.metaKey || event.ctrlKey;
 		if (completion) {
@@ -435,6 +477,16 @@
 	onMount(() => {
 		onready?.({
 			focus: () => textarea?.focus(),
+			insertPart: async (declaration, apply) => {
+				if (!textarea || readonly) return;
+				const edit = insertDeclaration(value, textarea.selectionStart, declaration);
+				apply({ source: edit.text });
+				await tick();
+				textarea?.focus();
+				textarea?.setSelectionRange(edit.start, edit.end);
+				revealOffset(edit.end);
+				updatePosition();
+			},
 			focusLine,
 			openFind,
 			toggleComment: () => runLineEdit('comment'),
@@ -447,6 +499,7 @@
 			const style = getComputedStyle(textarea);
 			const lineHeight = Number.parseFloat(style.lineHeight);
 			if (Number.isFinite(lineHeight) && lineHeight > 0) measuredLineHeight = lineHeight;
+			if (readonly || !vocabulary) return;
 			const canvas = document.createElement('canvas');
 			const context = canvas.getContext('2d');
 			if (context) {
@@ -469,12 +522,24 @@
 	});
 </script>
 
-<div class="editor" class:compact data-error={errorLine !== undefined}>
-	<p id="editor-instructions" class="sr-only">
-		{t(
-			'Code editor. Tab indents; Shift+Tab outdents. Press Escape then Tab to move focus out of the editor. Control or Command slash toggles comments. Control or Command F opens find.'
-		)}
-	</p>
+<div
+	class="editor"
+	data-language={language}
+	class:compact
+	class:fit
+	class:listing={readonly}
+	style:--rows={Math.min(20, lineCount)}
+	data-error={invalid || errorLine !== undefined}
+>
+	{#if !readonly}<p id={uid + '-help'} class="sr-only">
+			{language === 'json' || language === 'plain'
+				? t(
+						'Tab indents. Shift+Tab outdents. Press Escape then Tab to leave the editor. Control or Command F opens find.'
+					)
+				: t(
+						'Code editor. Tab indents; Shift+Tab outdents. Press Escape then Tab to move focus out of the editor. Control or Command slash toggles comments. Control or Command F opens find.'
+					)}
+		</p>{/if}
 
 	{#if findOpen}
 		<div class="findbar" role="search" aria-label={t('Find and replace')}>
@@ -586,7 +651,7 @@
 				{:else}<span
 						aria-hidden="true"
 						class="gutter-line"
-						class:caret={index === caretLine}
+						class:caret={!readonly && index === caretLine}
 						class:mapped={index === mappedLine}
 						class:error={index === errorLine}
 					>
@@ -600,21 +665,42 @@
 		<pre
 			class="highlight"
 			aria-hidden="true"
-			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
+			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if serverTokens}<span
+					{@attach (node) => {
+						if (serverTokens) node.append(...serverTokens.childNodes);
+					}}
+				></span>{:else if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
 						class="code-line"
+						class:traced={lineIndex === mappedLine}
 						>{#each line.tokens as token, tokenIndex (tokenIndex)}<span
 								class={token.cls ? `tok-${token.cls}` : undefined}>{token.text}</span
 							>{/each}</span
 					>{lineIndex < tokenLines.length - 1 ? '\n' : ''}{/each}{:else}{value}{/if}</pre>
 		<textarea
 			bind:this={textarea}
+			{readonly}
+			{id}
+			{placeholder}
+			{onpaste}
+			{ondrop}
+			ondragover={ondrop ? (event) => event.preventDefault() : undefined}
+			onmousemove={ontrace
+				? (e) => {
+						const line = Math.floor(
+							(e.offsetY + scrollTop - parseFloat(getComputedStyle(e.currentTarget).paddingTop)) /
+								measuredLineHeight
+						);
+						ontrace(line >= 0 && line < lineCount ? line : undefined);
+					}
+				: undefined}
+			onmouseleave={ontrace ? () => ontrace(undefined) : undefined}
 			bind:value
 			aria-label={t(ariaLabel)}
-			aria-describedby="editor-instructions"
-			aria-invalid={errorLine !== undefined}
-			aria-errormessage={errorLine !== undefined ? 'compiler-diagnostic' : undefined}
-			aria-autocomplete="list"
-			aria-controls={completion ? 'editor-completion-list' : undefined}
+			aria-describedby={readonly ? undefined : uid + '-help'}
+			aria-invalid={invalid || errorLine !== undefined}
+			aria-errormessage={errorLine !== undefined && onquickfix ? 'compiler-diagnostic' : undefined}
+			aria-autocomplete={vocabulary ? 'list' : undefined}
+			aria-controls={completion ? uid + '-list' : undefined}
 			aria-activedescendant={activeId}
 			spellcheck="false"
 			autocapitalize="off"
@@ -622,6 +708,7 @@
 			wrap="off"
 			maxlength={maxLength}
 			oninput={() => {
+				onedit?.();
 				updatePosition();
 				if (!composing) refreshCompletion();
 			}}
@@ -638,6 +725,7 @@
 			onkeyup={updatePosition}
 			onclick={() => {
 				updatePosition();
+				onpick?.(caretLine);
 				refreshCompletion();
 			}}
 			onselect={updatePosition}
@@ -650,7 +738,7 @@
 
 	{#if completion}
 		<ul
-			id="editor-completion-list"
+			id={uid + '-list'}
 			class="completions"
 			role="listbox"
 			aria-label={t('Source completions')}
@@ -658,7 +746,7 @@
 		>
 			{#each completion.items as item, index (item)}
 				<li
-					id={`editor-completion-${index}`}
+					id={`${uid}-completion-${index}`}
 					role="option"
 					aria-selected={index === activeItem}
 					class:active={index === activeItem}
@@ -681,12 +769,12 @@
 		</ul>
 	{/if}
 
-	<div class="position" aria-hidden="true">
-		{t('Ln')}
-		{t(caretLine + 1)}{t(', Col')}
-		{t(caretColumn + 1)}{highlightingEnabled ? t('') : t(', plain large-file mode')}
-	</div>
-	{#if !highlightingEnabled}
+	{#if !readonly && !compact}<div class="position" aria-hidden="true">
+			{t('Ln')}
+			{t(caretLine + 1)}{t(', Col')}
+			{t(caretColumn + 1)}{highlightingEnabled ? t('') : t(', plain large-file mode')}
+		</div>
+	{/if}{#if !highlightingEnabled}
 		<p class="sr-only" role="status">
 			{t(
 				'Syntax highlighting paused for this large source. Editing and compilation remain available.'
@@ -712,7 +800,7 @@
 		--editor-pad-inline: var(--space-3);
 
 		&.compact {
-			min-block-size: 14rem;
+			min-block-size: var(--editor-min, 14rem);
 			border: 1px solid var(--line-strong);
 			border-radius: var(--radius-sm);
 			font-size: 0.8rem;
@@ -731,6 +819,44 @@
 		}
 	}
 
+	.editor.fit {
+		block-size: calc(var(--rows) * 1lh + 2 * var(--editor-pad-block) + 4px);
+		min-block-size: 0;
+		max-block-size: var(--editor-max, 30rem);
+		border-radius: var(--radius-sm);
+	}
+	.editor {
+		min-inline-size: 0;
+		font-variant-ligatures: none;
+		text-align: start;
+	}
+	.editor.listing {
+		background: var(--wash);
+	}
+	.editor.listing .gutter {
+		background: transparent;
+	}
+	.code-line.traced {
+		/* Preserve token contrast in both themes. The solid marker belongs in the gutter. */
+		background: color-mix(in srgb, var(--mark) 10%, transparent);
+	}
+	.highlight :global(span[style*='--shiki-']) {
+		color: var(--shiki);
+		background: transparent !important;
+	}
+	textarea::placeholder {
+		color: var(--ink-mute);
+		-webkit-text-fill-color: var(--ink-mute);
+	}
+	@media (forced-colors: active) {
+		.highlight {
+			visibility: hidden;
+		}
+		.editor textarea {
+			color: CanvasText;
+			-webkit-text-fill-color: CanvasText;
+		}
+	}
 	.sr-only {
 		position: absolute;
 		inline-size: 1px;
@@ -748,7 +874,7 @@
 		grid-row: 1;
 		z-index: 2;
 		overflow: hidden;
-		min-inline-size: 3.4rem;
+		min-inline-size: 2.85rem;
 		padding-block: var(--editor-pad-block);
 		text-align: end;
 		color: var(--ink-faint);
@@ -774,8 +900,8 @@
 		}
 
 		&.mapped {
-			color: var(--accent-2);
-			background: var(--selection);
+			color: var(--mark-ink);
+			background: var(--mark);
 		}
 
 		&.error {

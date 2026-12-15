@@ -1,13 +1,22 @@
 <script lang="ts">
+	import JsonStudio from '#lib/components/JsonStudio.svelte';
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import type { PageProps } from './$types';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import Manager, { commands } from '../Manager.svelte';
-	import Copy from '../Copy.svelte';
-	import CircuitikzInteractive from './CircuitikzInteractive.svelte';
+	import Copy from '#lib/components/Copy.svelte';
+	import CircuitikzStudio from '#lib/components/CircuitikzStudio.svelte';
 
+	import { compileInBrowser } from '#lib/compile-client.ts';
+	import {
+		playgroundHref,
+		playgroundJsonHref,
+		MAX_WORKSPACE_URL_CHARACTERS
+	} from '#lib/state-uri.ts';
+	import type { StudioPatch } from '#lib/json-studio.ts';
 	const { t, href } = useLanguage();
 	let { data }: PageProps = $props();
 	const active = $derived(data.active);
@@ -17,27 +26,31 @@
 	let hoveredSlug = $state<string | undefined>();
 
 	/* ---------- Interactive Stack Composer (directory view) ---------- */
-	const RECIPES = [
+	const RECIPES = $derived([
 		{ id: 'core', label: 'Compiler only', slugs: ['core'] },
 		{ id: 'layout', label: 'Auto-layout', slugs: ['core', 'layout'] },
-		{ id: 'json', label: 'LLM & JSON IR', slugs: ['core', 'json', 'layout'] },
+		{ id: 'json', label: 'JSON', slugs: ['core', 'json'] },
 		{ id: 'circuitikz', label: 'CircuiTikZ LaTeX', slugs: ['core', 'circuitikz'] },
 		{ id: 'mcp', label: 'AI Agent (MCP)', slugs: ['mcp'] },
-		{ id: 'all', label: 'Full suite', slugs: ['core', 'layout', 'json', 'circuitikz', 'mcp'] }
-	] as const;
+		{
+			id: 'all',
+			label: 'Full suite',
+			slugs: data.entries.filter((entry) => entry.published).map((entry) => entry.slug)
+		}
+	] as const);
 
-	let selectedSlugs = $state<string[]>(['core', 'layout', 'json']);
+	let selectedSlugs = $state<string[]>(['core']);
 
 	const publishedEntries = $derived(data.entries.filter((entry) => entry.published));
 
-	const resolvedStack = $derived.by(() => {
+	function dependencies(slugs: readonly string[]) {
 		const bySlug = new Map(publishedEntries.map((entry) => [entry.slug, entry]));
 		const byName = new Map(publishedEntries.map((entry) => [entry.name, entry]));
 		const picked = new SvelteSet<string>(['core']);
 		const requiredBy = new SvelteMap<string, string[]>();
 		const queue: string[] = [];
 
-		for (const slug of selectedSlugs) {
+		for (const slug of slugs) {
 			if (bySlug.has(slug)) {
 				picked.add(slug);
 				queue.push(slug);
@@ -63,13 +76,23 @@
 			}
 		}
 
+		return { picked, requiredBy };
+	}
+	const resolvedStack = $derived.by(() => {
+		const { picked, requiredBy } = dependencies(selectedSlugs);
 		const ordered = publishedEntries.filter((entry) => picked.has(entry.slug));
 		const totalBytes = ordered.reduce((sum, entry) => sum + (entry.unpackedSize ?? 0), 0);
 		const specs = ordered.map((entry) => entry.name);
 		const compatParams = new URLSearchParams(
 			ordered.flatMap((entry) => (entry.latest ? [[entry.slug, entry.latest]] : []))
 		);
-		const pipelineTarget = picked.has('json') ? 'json' : picked.has('layout') ? 'layout' : 'core';
+		const pipelineTarget = picked.has('circuitikz')
+			? 'circuitikz'
+			: picked.has('json')
+				? 'json'
+				: picked.has('layout')
+					? 'layout'
+					: 'core';
 		return {
 			picked,
 			requiredBy,
@@ -96,11 +119,7 @@
 	}
 
 	function matchesRecipe(slugs: readonly string[]): boolean {
-		const target = new SvelteSet(['core', ...slugs]);
-		if (slugs.includes('mcp')) {
-			target.add('layout');
-			target.add('json');
-		}
+		const { picked: target } = dependencies(slugs);
 		return (
 			target.size === resolvedStack.picked.size &&
 			[...target].every((slug) => resolvedStack.picked.has(slug))
@@ -108,28 +127,15 @@
 	}
 
 	/* ---------- Interactive Topology Highlights ---------- */
-	const RELATED_SLUGS: Readonly<Record<string, readonly string[]>> = {
-		core: ['core', 'layout', 'json', 'circuitikz', 'mcp'],
-		layout: ['layout', 'core', 'json', 'mcp'],
-		json: ['json', 'layout', 'core', 'mcp'],
-		circuitikz: ['circuitikz', 'core', 'layout'],
-		mcp: ['mcp', 'core', 'layout', 'json']
-	};
-
-	const FLOW_NOTES: Readonly<Record<string, string>> = {
-		core: 'All companion packages compile, validate and audit through @schemd/core.',
-		layout: 'Places coordinate-free schemd from humans, JSON IR or TeX before core routes copper.',
-		json: 'Validates structured LLM or tool JSON against the core schema and lowers to canonical schemd.',
-		circuitikz:
-			'Converts strict CircuiTikZ LaTeX environments into topology-verified schemd source.',
-		mcp: 'Orchestrates core, layout and JSON IR over stdio for Claude, Cursor and VS Code agents.'
-	};
-
-	function isRelated(slug: string): boolean {
-		if (!hoveredSlug) return false;
-		return (RELATED_SLUGS[hoveredSlug] ?? [hoveredSlug]).includes(slug);
+	const hovered = $derived(data.entries.find((item) => item.slug === hoveredSlug));
+	function isRelated(slug: string) {
+		const entry = data.entries.find((item) => item.slug === slug);
+		return (
+			slug === hoveredSlug ||
+			!!entry?.peers.some((p) => p.name === hovered?.name) ||
+			!!hovered?.peers.some((p) => p.name === entry?.name)
+		);
 	}
-
 	/* ---------- Package Datasheet Interactive State ---------- */
 	let variantState = $state<{ readonly slug: string; readonly id: string }>({
 		slug: '',
@@ -184,17 +190,46 @@
 	);
 	const mcpPath = $derived(mcpClients.find(([k]) => k === mcpClient)?.[2] ?? 'mcpServers');
 
-	const shownCode = $derived(
-		active?.slug === 'mcp' ? mcpCode : (currentVariant?.code ?? guide?.code ?? '')
+	const shownCode = $derived(active?.slug === 'mcp' ? mcpCode : (currentVariant?.code ?? ''));
+	const shownHighlighted = $derived(currentVariant?.highlighted);
+	let jsonText = $derived(currentVariant?.code ?? '');
+	const preset = $derived(jsonText === currentVariant?.code ? currentVariant : undefined);
+	let jsonPreview = $derived<StudioPatch | undefined>(preset?.patch);
+	let jsonSvg = $derived(preset?.drawing?.html ?? '');
+	let jsonError = $state('');
+	const jsonLink = $derived(playgroundJsonHref(data.latest, jsonText));
+	const jsonOutput = $derived(
+		jsonPreview
+			? playgroundHref(data.latest, {
+					...jsonPreview,
+					bounds: jsonPreview.autoBounds
+						? 'auto'
+						: { width: jsonPreview.width, height: jsonPreview.height }
+				})
+			: undefined
 	);
-	const shownHighlighted = $derived(
-		active?.slug === 'mcp'
-			? mcpClient === 'standard'
-				? guide?.highlighted
-				: undefined
-			: (currentVariant?.highlighted ?? guide?.highlighted)
-	);
-	const shownDrawing = $derived(currentVariant?.drawing ?? guide?.drawing);
+	$effect(() => {
+		if (preset?.patch) {
+			jsonError = '';
+			return;
+		}
+		const input = jsonPreview;
+		jsonSvg = '';
+		jsonError = '';
+		if (active?.slug !== 'json' || !input) return;
+		const control = new AbortController();
+		void compileInBrowser({ ...input, mode: 'full' }, control.signal)
+			.then((result) => {
+				if (control.signal.aborted) return;
+				if (result?.ok) jsonSvg = result.svg;
+				else jsonError = result?.message ?? t('Conversion failed');
+			})
+			.catch(() => {
+				if (!control.signal.aborted) jsonError = t('Conversion failed');
+			});
+		return () => control.abort();
+	});
+	const shownDrawing = $derived(currentVariant?.drawing);
 
 	const lanes = $derived(
 		[
@@ -253,15 +288,34 @@
 	</span>
 {/snippet}
 
+{#snippet listing(
+	text: string,
+	html: string | undefined,
+	label: string,
+	language: 'js' | 'ts' | 'plain' | 'json' = 'ts'
+)}
+	{#snippet tokens()}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- escaped, server-generated tokens from static examples -->
+		{@html html ?? ''}
+	{/snippet}
+	<CodeEditor
+		compact
+		fit
+		readonly
+		{language}
+		ariaLabel={label}
+		value={text}
+		paint={html ? tokens : undefined}
+	/>
+{/snippet}
 <article class="page catalog">
 	{#if !active}
 		<header class="hero">
 			<div>
-				<div class="eyebrow">@schemd · {t('{0} packages', [data.entries.length])}</div>
 				<h1>{title}</h1>
 				<p>{intro}</p>
 				<div class="hero-actions">
-					<a class="btn btn-solid" href={href('/packages/pipeline')}>{t('Try live pipeline')} →</a>
+					<a class="btn btn-solid" href={href('/packages/pipeline')}>{t('Try live pipeline')}</a>
 					<a class="btn" href={href('/packages/compatibility')}>{t('Compatibility matrix')}</a>
 				</div>
 			</div>
@@ -315,8 +369,8 @@
 					{/each}
 				</div>
 				<p class="network-note">
-					{hoveredSlug && FLOW_NOTES[hoveredSlug]
-						? t(FLOW_NOTES[hoveredSlug])
+					{hovered
+						? t(hovered.summary)
 						: t('Hover or focus any package to trace how it wires into @schemd/core.')}
 				</p>
 			</nav>
@@ -381,8 +435,8 @@
 						])}
 					</span>
 					<div class="composer-links">
-						<a href={href(resolvedStack.pipelineHref)}>{t('Try in pipeline')} →</a>
-						<a href={href(resolvedStack.compatHref)}>{t('Pin exact versions')} →</a>
+						<a href={href(resolvedStack.pipelineHref)}>{t('Try in pipeline')}</a>
+						<a href={href(resolvedStack.compatHref)}>{t('Pin exact versions')}</a>
 					</div>
 				</div>
 			</div>
@@ -432,88 +486,121 @@
 			{/each}
 		</ul>
 	{:else}
-		<nav class="rail" aria-label={t('Packages')}>
-			<a href={href('/packages')}>← {t('All packages')}</a>
-			{#each data.entries as item (item.name)}
-				<a
-					href={href(packageHref(item.slug))}
-					aria-current={item.name === active.name ? 'page' : undefined}
-				>
-					<span>{item.slug}</span>
-					<em class="rail-ver">{item.latest ? 'v' + item.latest : t('dev')}</em>
-				</a>
-			{/each}
-		</nav>
-		<header class="detail pkg-masthead">
-			<div class="heading">
-				{@render icon(active)}
-				<h1>{active.name}</h1>
-				<small>{active.latest ? 'v' + active.latest : t('Preview')}</small>
-				{#if active.installedVersion && active.slug !== 'mcp'}
-					<span class="live-chip">{t('Live on site')}</span>
-				{/if}
-			</div>
-			<p>{intro}</p>
-			{#if guide?.highlights?.length}
-				<ul class="highlight-strip" aria-label={t('Key capabilities')}>
-					{#each guide.highlights as point (point)}
-						<li>{t(point)}</li>
-					{/each}
-				</ul>
+		<div class="package-intro">
+			<header class="detail pkg-masthead">
+				<div class="heading">
+					{@render icon(active)}
+					<h1>{active.name}</h1>
+					<small>{active.latest ? 'v' + active.latest : t('Preview')}</small>
+				</div>
+				<p>{intro}</p>
+				<div class="facts">
+					<a href={active.repoUrl}>GitHub ↗</a>
+					{#if active.published}<a href={active.npmUrl}>npm ↗</a>{/if}
+					{#if active.peerCoreRange}<span>
+							<a href={href('/')}>@schemd/core</a>
+							{active.peerCoreRange}
+						</span>{/if}
+					{#if active.unpackedSize}<span>
+							{t('{0} KiB unpacked', [(active.unpackedSize / 1024).toFixed(1)])}
+						</span>{/if}
+					{#if active.installedVersion && active.installedVersion !== active.latest && active.slug !== 'mcp'}<span>
+							{t('On this site · v{0}', [active.installedVersion])}
+						</span>{/if}
+				</div>
+			</header>
+			{#if active.published}
+				{@const cmd = commands[manager] + ' ' + active.name}
+				<div class="setup">
+					<Manager bind:manager />
+					<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
+				</div>
+			{:else}
+				<p class="notice">
+					{t(
+						'This package is in development. Explore the example below or build it from the repository.'
+					)}
+				</p>
 			{/if}
-			<div class="facts">
-				<a href={active.repoUrl}>GitHub ↗</a>
-				{#if active.published}<a href={active.npmUrl}>npm ↗</a>{/if}
-				{#if active.peerCoreRange}<span>
-						<a href={href('/')}>@schemd/core</a>
-						{active.peerCoreRange}
-					</span>{/if}
-				{#if active.unpackedSize}<span>
-						{t('{0} KiB unpacked', [(active.unpackedSize / 1024).toFixed(1)])}
-					</span>{/if}
-				{#if active.installedVersion && active.slug !== 'mcp'}<span>
-						{t('On this site · v{0}', [active.installedVersion])}
-					</span>{/if}
-			</div>
-		</header>
-		{#if active.published}
-			{@const cmd = commands[manager] + ' ' + active.name}
-			<div class="setup">
-				<Manager bind:manager />
-				<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
-			</div>
-		{:else}
-			<p class="notice">
-				{t(
-					'This package is in development. Explore the example below or build it from the repository.'
-				)}
-			</p>
-		{/if}
+		</div>
 		<div class="tools-ribbon">
-			{#if ['layout', 'json', 'circuitikz'].includes(active.slug)}
-				<a href={href('/packages/pipeline?pkg=' + active.slug)}>{t('Try in pipeline')} →</a>
-			{/if}
-			<a href={href('/packages/compatibility?pkg=' + active.slug)}>{t('Check versions')} →</a>
-			<a href={href('/packages/releases?pkg=' + active.slug)}>{t('Compare releases')} →</a>
 			{#if guide?.apiDocs?.length}
-				<a class="jump-link" href="#pkg-api">{t('API reference')} ↓</a>
+				<a class="jump-link" href="#pkg-api">{t('API reference')}</a>
 			{/if}
 			{#if guide?.subsetSections?.length}
-				<a class="jump-link" href="#pkg-subset">{t('Supported subset')} ↓</a>
+				<a class="jump-link" href="#pkg-subset">{t('Supported subset')}</a>
 			{/if}
 			{#if guide?.diagnosticDocs?.length}
-				<a class="jump-link" href="#pkg-diagnostics">{t('Diagnostics')} ↓</a>
+				<a class="jump-link" href="#pkg-diagnostics">{t('Diagnostics')}</a>
 			{/if}
 		</div>
 		{#if guide}
 			{#if active.slug === 'circuitikz' && guide.circuitikzPreview}
 				<div id="pkg-sandbox">
-					<CircuitikzInteractive
+					<CircuitikzStudio
 						initial={guide.circuitikzPreview}
 						coreVersion={data.latest}
 						activePresetRequest={sandboxPresetRequest}
 					/>
 				</div>
+			{:else if active.slug === 'json' && currentVariant}
+				<section id="pkg-sandbox" class="json-demo">
+					<div class="bar">
+						<div class="variants" role="group" aria-label={t('Example variant')}>
+							{#each guide.variants ?? [] as variant (variant.id)}
+								<button
+									type="button"
+									class="btn"
+									aria-pressed={activeVariantId === variant.id}
+									onclick={() => {
+										variantState = { slug: 'json', id: variant.id };
+										jsonText = variant.code;
+									}}
+								>
+									{t(variant.label)}
+								</button>
+							{/each}
+							<Copy text={jsonText} />
+						</div>
+						{#if jsonLink.length < MAX_WORKSPACE_URL_CHARACTERS}<a
+								class="btn btn-solid"
+								href={href(jsonLink)}
+							>
+								{t('Edit JSON in playground')}
+							</a>{/if}
+					</div>
+					<div class="demo">
+						<JsonStudio
+							bind:draft={jsonText}
+							initial={preset?.patch}
+							onpreview={(patch) => (jsonPreview = patch)}
+						/>
+						<div class="canvas">
+							<div class="bar">
+								<strong>{t('Compiled drawing')}</strong>
+								{#if jsonOutput && jsonSvg && jsonOutput.length < MAX_WORKSPACE_URL_CHARACTERS}
+									<a href={href(jsonOutput)}>{t('Open in playground')}</a>
+								{/if}
+							</div>
+							<div class="drawing">
+								{#if jsonSvg}
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -- verified compiler output from the isolated browser worker -->
+									{@html jsonSvg}
+								{:else}<p>{jsonError || t('The drawing appears when the source is valid.')}</p>{/if}
+							</div>
+						</div>
+					</div>
+					{#if jsonPreview}<details>
+							<summary>{t('Generated schemd')}</summary>
+							<CodeEditor
+								value={jsonPreview.source}
+								ariaLabel="Generated schemd"
+								readonly
+								compact
+								fit
+							/>
+						</details>{/if}
+				</section>
 			{:else}
 				<section class="demo" id="pkg-sandbox">
 					<div class="code">
@@ -536,7 +623,7 @@
 											</button>
 										{/each}
 									</div>
-								{:else if guide.variants}
+								{:else if guide.variants.length > 1}
 									<div class="seg" role="group" aria-label={t('Example variant')}>
 										{#each guide.variants as variant (variant.id)}
 											<button
@@ -552,12 +639,12 @@
 								<Copy text={shownCode} />
 							</div>
 						</div>
-						<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
-						<pre tabindex="0"><code
-								>{#if shownHighlighted}{@html shownHighlighted}{:else}{shownCode}{/if}</code
-							></pre>
-						<!-- eslint-enable svelte/no-at-html-tags -->
+						{@render listing(
+							shownCode,
+							shownHighlighted,
+							guide.language ?? 'Example',
+							active.slug === 'mcp' ? 'json' : 'js'
+						)}
 					</div>
 					{#if shownDrawing}
 						<div class="canvas">
@@ -650,11 +737,13 @@
 									</div>
 								</header>
 								<p class="api-summary">{t(doc.summary)}</p>
-								<!-- eslint-disable svelte/no-at-html-tags -- server Shiki HTML -->
-								<pre class="api-sig"><code
-										>{#if doc.signatureHtml}{@html doc.signatureHtml}{:else}{doc.signature}{/if}</code
-									></pre>
-								<!-- eslint-enable svelte/no-at-html-tags -->
+								{@render listing(
+									doc.signature,
+									doc.signatureHtml,
+									doc.name + ' signature',
+									active.slug === 'mcp' ? 'plain' : 'ts'
+								)}
+
 								{#if doc.fields?.length}
 									<div class="table-scroll">
 										<table class="spec-table">
@@ -685,11 +774,12 @@
 									<div class="api-example-bar">
 										<span>{t('Example')}</span>
 									</div>
-									<!-- eslint-disable svelte/no-at-html-tags -- server Shiki HTML -->
-									<pre class="api-code"><code
-											>{#if doc.exampleHtml}{@html doc.exampleHtml}{:else}{doc.example}{/if}</code
-										></pre>
-									<!-- eslint-enable svelte/no-at-html-tags -->
+									{@render listing(
+										doc.example,
+										doc.exampleHtml,
+										doc.name + ' example',
+										active.slug === 'mcp' ? 'json' : 'ts'
+									)}
 								</div>
 							</article>
 						{/each}
@@ -827,7 +917,7 @@
 
 <style>
 	.catalog {
-		padding-block: clamp(1.5rem, 3vw, 3rem) 4rem;
+		padding-block: clamp(1rem, 2.3vw, 2rem) 4rem;
 		max-width: 1120px;
 	}
 	.hero,
@@ -846,23 +936,16 @@
 		gap: 0.65rem;
 		margin-top: 1.25rem;
 	}
-	.eyebrow,
 	code,
 	small,
 	dt,
 	.network a,
 	.node-ver,
-	.rail-ver,
 	.meta-line,
 	.pill-ver {
 		font-family: var(--font-mono);
 	}
-	.eyebrow {
-		color: var(--accent);
-		font-weight: 600;
-		font-size: 0.86rem;
-		margin-bottom: 0.45rem;
-	}
+
 	h1 {
 		font-size: clamp(2.3rem, 5vw, 4.1rem);
 		letter-spacing: -0.05em;
@@ -904,7 +987,7 @@
 	}
 	.lane-label {
 		font: 600 0.72rem var(--font-mono);
-		text-transform: uppercase;
+		text-transform: none;
 		letter-spacing: 0.06em;
 		color: var(--ink-mute);
 	}
@@ -1140,7 +1223,6 @@
 	.setup,
 	.facts,
 	.heading,
-	.rail,
 	.install,
 	.entry,
 	ul li {
@@ -1299,37 +1381,89 @@
 	.install code {
 		overflow-wrap: anywhere;
 	}
-	.rail {
-		flex-wrap: wrap;
-		gap: 0.35rem;
-		font-size: 0.9rem;
-	}
-	.rail a {
-		display: inline-flex;
+	.package-intro {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.3rem 0.65rem;
-		color: var(--ink-mute);
-		border-radius: 6px;
-		border: 1px solid transparent;
+		gap: 1.5rem;
+		margin-bottom: 1.3rem;
 	}
-	.rail a:first-child {
-		padding-left: 0;
-		color: var(--accent);
+	.package-intro .setup {
+		display: grid;
+		justify-items: end;
+		gap: 0.55rem;
 	}
-	.rail-ver {
-		font-style: normal;
-		font-size: 0.72rem;
-		opacity: 0.8;
+	.package-intro .install {
+		background: #122e30;
+		color: #eefdf5;
+		border: none;
+		font-size: 0.84rem;
+		min-height: 2.65rem;
+		max-width: 100%;
 	}
-	.rail [aria-current] {
+	.package-intro .install :global(button) {
+		color: inherit;
+	}
+	@media (max-width: 910px) {
+		.package-intro {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1rem;
+		}
+		.package-intro .setup {
+			justify-items: start;
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.json-demo {
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		margin-top: 1rem;
+	}
+	.json-demo > .bar,
+	.json-demo summary {
+		padding: 0.65rem 1rem;
+		background: var(--wash);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--text-sm);
+	}
+	.json-demo .btn {
+		font-size: 0.86rem;
+		min-height: 2.1rem;
+		padding: 0.33rem 0.77rem;
+	}
+	.variants {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		align-items: center;
+	}
+	.variants [aria-pressed='true'] {
 		background: var(--mark);
 		color: var(--mark-ink);
-		border-color: var(--accent);
-		font-weight: 650;
+	}
+	.json-demo .demo {
+		border: 0;
+		margin: 0;
+		border-radius: 0;
+	}
+	.json-demo :global(.json-studio) {
+		min-height: 24rem;
+		border-inline-end: 1px solid var(--line);
+	}
+	.json-demo summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.json-demo .drawing p {
+		max-width: 33ch;
+		color: var(--ink-mute);
+	}
+	.json-demo .canvas {
+		min-width: 0;
 	}
 	.detail {
-		margin: 1.75rem 0 1.35rem;
+		margin: 0;
 	}
 	.heading {
 		flex-wrap: wrap;
@@ -1339,7 +1473,7 @@
 		font-size: clamp(1.6rem, 4vw, 2.85rem);
 	}
 	.detail p {
-		max-width: none;
+		max-width: 60ch;
 	}
 	.facts {
 		margin-top: 1rem;
@@ -1382,8 +1516,8 @@
 		gap: 0.5rem;
 	}
 	.code {
-		background: #12282c;
-		color: #eaf8f7;
+		background: var(--wash);
+		color: var(--ink);
 		min-width: 0;
 	}
 	.code .seg {
@@ -1396,7 +1530,7 @@
 		border-radius: 5px;
 		border: 1px solid rgb(234 248 247 / 0.25);
 		background: transparent;
-		color: #d2e2e1;
+		color: var(--ink-mute);
 		font-size: 0.76rem;
 		font-weight: 600;
 		cursor: pointer;
@@ -1407,17 +1541,10 @@
 			border-color: #c1f279;
 		}
 	}
-	pre {
-		margin: 0;
-		padding: 1.2rem;
-		overflow: auto;
-		line-height: 1.6;
-		font-size: 0.84rem;
-		max-height: 380px;
-		tab-size: 2;
-	}
-	pre :global(span) {
-		color: color-mix(in srgb, var(--shiki-negative, currentColor) 64%, white);
+	.code :global(.editor) {
+		border: none;
+		border-radius: 0;
+		--editor-max: 25rem;
 	}
 	.canvas {
 		display: flex;
@@ -1559,24 +1686,6 @@
 	}
 
 	/* ---------- Redesigned Package Datasheet Sections ---------- */
-	.highlight-strip {
-		list-style: none;
-		margin: 0.9rem 0 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.45rem;
-	}
-	.highlight-strip li {
-		display: inline-flex;
-		padding: 0.24rem 0.62rem;
-		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		background: var(--bg-inset);
-		color: var(--ink);
-		font-size: 0.78rem;
-		font-weight: 600;
-	}
 	.jump-link {
 		color: var(--ink-mute) !important;
 		font-weight: 500;
@@ -1620,8 +1729,8 @@
 		font-family: var(--font-mono);
 		font-size: 0.68rem;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		text-transform: none;
+		letter-spacing: normal;
 		padding: 0.14rem 0.45rem;
 		border-radius: 4px;
 		background: var(--mark);
@@ -1657,17 +1766,6 @@
 		line-height: 1.55;
 		color: var(--ink-mute);
 	}
-	.api-sig,
-	.api-code {
-		margin: 0;
-		padding: 0.75rem 0.9rem;
-		border-radius: 6px;
-		border: 1px solid var(--line);
-		background: var(--bg-inset);
-		overflow-x: auto;
-		font-size: 0.82rem;
-		line-height: 1.5;
-	}
 	.api-example {
 		display: grid;
 		gap: 0.35rem;
@@ -1675,8 +1773,8 @@
 	.api-example-bar {
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		text-transform: none;
+		letter-spacing: normal;
 		color: var(--ink-mute);
 	}
 	.table-scroll {
@@ -1700,7 +1798,7 @@
 		background: var(--bg-inset);
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
-		text-transform: uppercase;
+		text-transform: none;
 		letter-spacing: 0.04em;
 		color: var(--ink-mute);
 	}

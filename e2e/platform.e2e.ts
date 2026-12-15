@@ -82,7 +82,7 @@ test('hero views switch freely and a traced net lights only its own copper', asy
 		await tab('SVG out').click();
 		await tab('Source + drawing').click();
 	}
-	await page.getByRole('button', { name: /^Trace line 1 / }).hover();
+	await page.locator('.source-list textarea').hover({ position: { x: 32, y: 16 } });
 	await tab('Netlist').click();
 	await page
 		.getByRole('button', { name: /^Trace net / })
@@ -231,12 +231,15 @@ test('playground opens valid, maps source to vector, preserves URI state, and ex
 	const sharedCode = workspaceUrl.searchParams.get('code');
 	expect(sharedCode).toBeTruthy();
 
+	const sheet = page.getByRole('button', { name: 'Sheet', exact: true });
+	await sheet.click();
 	await page.getByRole('spinbutton', { name: 'width' }).fill('820');
 	await page.getByRole('spinbutton', { name: 'height' }).fill('500');
 	await page.getByRole('textbox', { name: 'title' }).fill('Shared laboratory');
 	await page.getByRole('radio', { name: 'embedded-css' }).click();
 	await expect.poll(() => new URL(page.url()).searchParams.get('m')).toBe('embedded-css');
 	await page.reload();
+	await sheet.click();
 	await expect(page.getByRole('spinbutton', { name: 'width' })).toHaveValue('820');
 	await expect(page.getByRole('spinbutton', { name: 'height' })).toHaveValue('500');
 	await expect(page.getByRole('textbox', { name: 'title' })).toHaveValue('Shared laboratory');

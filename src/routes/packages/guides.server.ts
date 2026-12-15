@@ -1,9 +1,10 @@
 import { buildNetlist, compileSchematic } from '@schemd/core';
-import { connectivityOf, convertCircuitikz } from '@schemd/circuitikz';
+import { connectivityOf, convertCircuitikz, type CircuitikzConversion } from '@schemd/circuitikz';
 import { jsonToSchemd } from '@schemd/json';
 import { layoutSchematic } from '@schemd/layout';
 import { CIRCUITIKZ_PRESETS } from '#lib/circuitikz-presets.ts';
-import { playgroundHref, playgroundTexHref } from '#lib/state-uri.ts';
+import { jsonPatch, type StudioPatch } from '#lib/json-studio.ts';
+import { playgroundHref } from '#lib/state-uri.ts';
 import { highlightCodeHtml } from '#lib/server/code-highlight.ts';
 
 type Topic = readonly [string, string];
@@ -19,8 +20,7 @@ export interface GuideVariant {
 		readonly link: string;
 		readonly source: string;
 	};
-	readonly liveInput?: string;
-	readonly texLink?: string;
+	readonly patch?: StudioPatch;
 }
 
 export interface GuideCapabilityGroup {
@@ -71,45 +71,21 @@ export interface CircuitikzInitialPreview {
 	readonly title: string;
 	readonly source: string;
 	readonly svg: string;
-	readonly playgroundLink: string;
-	readonly texLink: string;
-	readonly sourceMap: readonly {
-		readonly schemdLine: number;
-		readonly line: number;
-		readonly column: number;
-		readonly endColumn: number;
-	}[];
+	readonly sourceMap: CircuitikzConversion['sourceMap'];
 	readonly connectivity: readonly (readonly string[])[];
-	readonly diagnostics: readonly {
-		readonly code: string;
-		readonly severity: 'error' | 'warning';
-		readonly message: string;
-		readonly line: number;
-		readonly column: number;
-		readonly endColumn: number;
-	}[];
+	readonly diagnostics: CircuitikzConversion['diagnostics'];
 }
 
 interface Guide {
 	readonly summary: string;
-	readonly highlights: readonly string[];
-	readonly peerNote?: string;
 	readonly topics: Topic[];
-	readonly code: string;
 	readonly language?: string;
-	readonly source?: string;
-	readonly standard?: 'ieee' | 'iec';
-	readonly extraVariants?: readonly {
-		readonly id: string;
-		readonly label: string;
-		readonly code: string;
-		readonly source?: string;
-		readonly standard?: 'ieee' | 'iec';
-		readonly standaloneCsp?: boolean;
-		readonly fromJson?: Record<string, unknown>;
-		readonly fromLayout?: string;
-		readonly fromCircuitikz?: string;
-		readonly presetTitle?: string;
+	readonly layouts?: readonly {
+		id: string;
+		label: string;
+		input: string;
+		code: string;
+		standard?: 'ieee' | 'iec';
 	}[];
 	readonly apiDocs: readonly ApiDocEntry[];
 	readonly subsetSections?: readonly SubsetTableSection[];
@@ -161,9 +137,6 @@ const iecDocumentIR = {
 };
 
 const tex = CIRCUITIKZ_PRESETS[0]!.tex;
-const zenerTex = CIRCUITIKZ_PRESETS[1]!.tex;
-const groundTex = CIRCUITIKZ_PRESETS[2]!.tex;
-const exeTex = CIRCUITIKZ_PRESETS[3]!.tex;
 
 const CORE_SUMMARY = 'Compile a text schematic into SVG and inspect its connections.';
 
@@ -172,20 +145,20 @@ export const guides = new Map<string, Guide>([
 		'layout',
 		{
 			summary: 'Turn connections into a drawing with explicit component positions.',
-			highlights: [
-				'Deterministic topological placement',
-				'Label-aware spacing & collision checks',
-				'IEEE & IEC 60617 extent measurement'
-			],
-			code: `import { layoutSchematic } from '@schemd/layout';
+			layouts: [
+				{
+					id: 'default',
+					label: 'Auto-layout',
+					input: ladder,
+					code: `import { layoutSchematic } from '@schemd/layout';
 
 const result = layoutSchematic(\`${ladder}\`);
-if (result.ok) console.log(result.source);`,
-			extraVariants: [
+if (result.ok) console.log(result.source);`
+				},
 				{
 					id: 'iec-layout',
 					label: 'IEC standard',
-					fromLayout: iecLadder,
+					input: iecLadder,
 					standard: 'iec',
 					code: `import { layoutSchematic } from '@schemd/layout';
 
@@ -263,32 +236,6 @@ if (placed.ok) {
 		'json',
 		{
 			summary: 'Validate structured data and convert between JSON and schemd source.',
-			highlights: [
-				'Draft 2020-12 JSON Schema export',
-				'JSON Pointer error diagnostics',
-				'Lossless IEEE override preservation'
-			],
-			code: `import { jsonToSchemd } from '@schemd/json';
-
-const result = jsonToSchemd({
-  components: [
-    ${documentIR.components.map((part) => JSON.stringify(part)).join(',\n    ')}
-  ],
-  connections: ${JSON.stringify(documentIR.connections)}
-});
-if (result.ok) console.log(result.source);`,
-			extraVariants: [
-				{
-					id: 'iec-json',
-					label: 'IEC fence IR',
-					fromJson: iecDocumentIR,
-					standard: 'iec',
-					code: `import { compileSchemdJson } from '@schemd/json';
-
-const result = compileSchemdJson(${JSON.stringify(iecDocumentIR, null, 2)});
-// Validates fence.standard and lowers directly to IEC 60617 SVG on core 1.7+.`
-				}
-			],
 			apiDocs: [
 				{
 					id: 'jsonToSchemd',
@@ -297,8 +244,8 @@ const result = compileSchemdJson(${JSON.stringify(iecDocumentIR, null, 2)});
 					importFrom: '@schemd/json',
 					signature: `function jsonToSchemd(
   input: unknown,
-  options?: JsonBridgeOptions
-): JsonToSchemdResult`,
+  options?: JsonToSchemdOptions
+): SchemdJsonConversion`,
 					summary:
 						'Validates an untrusted JSON IR object against the installed core schema and lowers it into canonical schemd source plus a normalized fence.',
 					example: `import { jsonToSchemd } from '@schemd/json';
@@ -335,14 +282,14 @@ const ir = schemdToJson('resistor:R1 "1 k" at (120, 100) #amber', {
 					name: 'validateSchemdJson',
 					kind: 'function',
 					importFrom: '@schemd/json',
-					signature: `function validateSchemdJson(input: unknown): JsonValidationResult`,
+					signature: `function validateSchemdJson(input: unknown): readonly SchemdJsonIssue[]`,
 					summary:
 						'Checks structured LLM or API payloads without compiling, returning deterministic JSON Pointer paths for every invalid field.',
 					example: `import { validateSchemdJson, getSchemdJsonSchema } from '@schemd/json';
 
 const schema = getSchemdJsonSchema();
-const check = validateSchemdJson(payload);
-if (!check.ok) console.error(check.issues);`
+const issues = validateSchemdJson({ components: [{ id: 'R1' }] });
+for (const { path, message } of issues) console.error(path, message);`
 				},
 				{
 					id: 'compileSchemdJson',
@@ -351,8 +298,9 @@ if (!check.ok) console.error(check.issues);`
 					importFrom: '@schemd/json',
 					signature: `function compileSchemdJson(
   input: unknown,
-  options?: CompileJsonOptions
-): CompileJsonResult`,
+  options?: JsonToSchemdOptions & Pick<CompileSchematicOptions,
+    'idPrefix' | 'mode' | 'semanticHooks' | 'limits'>
+): SchemdJsonCompilation`,
 					summary:
 						'Runs JSON validation, canonical lowering, auto-layout when coordinates are omitted, and @schemd/core SVG compilation in one call.',
 					example: `import { compileSchemdJson } from '@schemd/json';
@@ -379,58 +327,6 @@ if (compiled.ok) console.log(compiled.svg);`
 		'circuitikz',
 		{
 			summary: 'Convert a CircuiTikZ environment into schemd while preserving connectivity.',
-			highlights: [
-				'Topology-verified netlist oracle',
-				'Exact TeX line:column diagnostics & source map',
-				'Zero runtime deps · 10.4 KiB gzip · Worker-safe'
-			],
-			peerNote: 'Requires @schemd/core ^1.5.0 as a peer dependency; tested on 1.5.0 and 1.7.1.',
-			code: `import { convertCircuitikz } from '@schemd/circuitikz';
-import { compileSchematic } from '@schemd/core';
-
-const tex = String.raw\`${tex}\`;
-const result = convertCircuitikz(tex, { title: 'Series circuit' });
-if (result.ok) {
-  const { svg, sheet } = compileSchematic(result.source, result.fence);
-}`,
-			extraVariants: [
-				{
-					id: 'zener',
-					label: 'Zener & junctions',
-					fromCircuitikz: zenerTex,
-					presetTitle: 'Zener regulator',
-					code: `import { convertCircuitikz } from '@schemd/circuitikz';
-
-const result = convertCircuitikz(String.raw\`${zenerTex}\`, {
-  title: 'Zener regulator'
-});
-// Preserves diode polarity, invert flags, and 3-way junctions.`
-				},
-				{
-					id: 'rc-ground',
-					label: 'Switch & ground',
-					fromCircuitikz: groundTex,
-					presetTitle: 'Switched RC stage',
-					code: `import { convertCircuitikz } from '@schemd/circuitikz';
-
-const result = convertCircuitikz(String.raw\`${groundTex}\`, {
-  title: 'Switched RC stage'
-});
-// Emits node[ground]{} as earth ground with label-pos=right.`
-				},
-				{
-					id: 'exelearning',
-					label: 'Math & voltage dir',
-					fromCircuitikz: exeTex,
-					presetTitle: 'Phase & temperature stage',
-					code: `import { convertCircuitikz } from '@schemd/circuitikz';
-
-const result = convertCircuitikz(String.raw\`${exeTex}\`, {
-  title: 'Phase & temperature stage'
-});
-// Honours [voltage dir=RP] and all 96 core 1.5 math commands + \\surd.`
-				}
-			],
 			apiDocs: [
 				{
 					id: 'convertCircuitikz',
@@ -481,8 +377,9 @@ const result = convertCircuitikz(String.raw\`${exeTex}\`, {
 					example: `import { convertCircuitikz } from '@schemd/circuitikz';
 import { compileSchematic } from '@schemd/core';
 
-const result = convertCircuitikz(tex, { title: 'RC filter', strict: true });
-if (result.ok) {
+const tex = String.raw\`${tex}\`;
+const result = convertCircuitikz(tex, { title: 'Series circuit', strict: true });
+if (result.ok && result.source !== undefined && result.fence !== undefined) {
   const { svg, sheet } = compileSchematic(result.source, result.fence);
   console.log(sheet, result.sourceMap);
 } else {
@@ -496,13 +393,15 @@ if (result.ok) {
 					name: 'connectivityOf',
 					kind: 'function',
 					importFrom: '@schemd/circuitikz',
-					presetId: 'zener',
+					presetId: 'series',
 					signature: `function connectivityOf(netlist: SchematicNetlist): CircuitConnectivity`,
 					summary:
 						'Projects a compiled @schemd/core netlist into canonical sorted terminal groups (ID.port), omitting junction parts and listing every unconnected terminal as a singleton net.',
-					example: `import { connectivityOf } from '@schemd/circuitikz';
+					example: `import { connectivityOf, convertCircuitikz } from '@schemd/circuitikz';
 import { buildNetlist, compileSchematic } from '@schemd/core';
 
+const result = convertCircuitikz(String.raw\`${tex}\`);
+if (!result.source || !result.fence) throw new Error('Conversion failed');
 const { document } = compileSchematic(result.source, result.fence);
 const nets = connectivityOf(buildNetlist(document));
 // [['B1.negative', 'R1.in'], ['B1.positive', 'R2.out'], ['R1.out', 'R2.in']]`
@@ -521,6 +420,7 @@ const nets = connectivityOf(buildNetlist(document));
 					example: `import { canonical, connectivityDifference } from '@schemd/circuitikz';
 
 const expected = canonical([['B1.negative', 'R1.in'], ['R1.out', 'B1.positive']]);
+const actual = canonical([['R1.in', 'B1.negative'], ['B1.positive', 'R1.out']]);
 const mismatch = connectivityDifference(expected, actual);
 if (mismatch) throw new Error(mismatch);`
 				},
@@ -783,17 +683,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 		'mcp',
 		{
 			summary: 'Give an MCP client tools to compile, inspect and repair schematics.',
-			highlights: [
-				'10 tools · 5 reference resources · 3 prompts',
-				'Stdio transport for Claude, Cursor & VS Code',
-				'Bounded host limits & structured JSON repair'
-			],
 			language: 'JSON',
-			code: JSON.stringify(
-				{ mcpServers: { schemd: { command: 'npx', args: ['-y', '@schemd/mcp'] } } },
-				null,
-				2
-			),
 			apiDocs: [
 				{
 					id: 'mcp-stdio',
@@ -899,15 +789,13 @@ function renderDrawing(
 	slug: string,
 	version: string,
 	idSuffix: string,
-	standard?: 'ieee' | 'iec',
-	standaloneCsp?: boolean
+	standard?: 'ieee' | 'iec'
 ) {
 	const title = '@schemd/' + slug;
 	const compiled = compileSchematic(source, {
 		title,
 		bounds: 'auto',
 		...(standard && standard !== 'ieee' ? { standard } : {}),
-		...(standaloneCsp ? { mode: 'default', standalone: true, palette: 'light' } : {}),
 		idPrefix: `package-${slug}-${idSuffix}`
 	});
 	return {
@@ -917,7 +805,7 @@ function renderDrawing(
 	};
 }
 
-function buildCircuitikzPreview(version: string): CircuitikzInitialPreview {
+function buildCircuitikzPreview(): CircuitikzInitialPreview {
 	const preset = CIRCUITIKZ_PRESETS[0]!;
 	const converted = convertCircuitikz(preset.tex, { title: preset.title });
 	if (!converted.ok || !converted.source || !converted.fence) {
@@ -934,8 +822,6 @@ function buildCircuitikzPreview(version: string): CircuitikzInitialPreview {
 		title: preset.title,
 		source: converted.source,
 		svg: compiled.svg,
-		playgroundLink: playgroundHref(version, { source: converted.source, title: preset.title }),
-		texLink: playgroundTexHref(version, { tex: preset.tex, title: preset.title }),
 		sourceMap: converted.sourceMap,
 		connectivity,
 		diagnostics: converted.diagnostics
@@ -950,89 +836,37 @@ export function packageSummary(slug: string, fallback: string): string {
 export function example(slug: string, version: string) {
 	const guide = guides.get(slug);
 	if (!guide) return;
-	let source = guide.source;
-	let defaultLiveInput: string | undefined;
+	// Convert each preset once. Editing switches from its verified SVG to a live preview.
+	const variants: GuideVariant[] = [];
 	if (slug === 'json') {
-		const result = jsonToSchemd(documentIR);
-		if (!result.ok) throw new Error('Invalid package example for json');
-		source = result.source;
-		defaultLiveInput = JSON.stringify(documentIR, null, 2);
-	} else if (slug === 'layout') {
-		const result = layoutSchematic(ladder);
-		if (!result.ok) throw new Error('Invalid package example for layout');
-		source = result.source;
-		defaultLiveInput = ladder;
-	} else if (slug === 'circuitikz') {
-		const result = convertCircuitikz(tex, { title: '@schemd/circuitikz' });
-		if (!result.ok || !result.source) throw new Error('Invalid package example for circuitikz');
-		source = result.source;
-		defaultLiveInput = tex;
+		for (const [id, label, document] of [
+			['default', 'JSON → schemd', documentIR],
+			['iec-json', 'IEC fence IR', iecDocumentIR]
+		] as const) {
+			const result = jsonToSchemd(document);
+			if (!result.ok) throw new Error('Invalid JSON example ' + id);
+			const { source, fence } = result;
+			const compiled = compileSchematic(source, { ...fence, idPrefix: 'package-json-' + id });
+			variants.push({
+				id,
+				label,
+				code: JSON.stringify(document, null, 2),
+				patch: jsonPatch(result),
+				drawing: { html: compiled.svg, source, link: playgroundHref(version, { source, ...fence }) }
+			});
+		}
 	}
-
-	const defaultDrawing = source
-		? renderDrawing(source, slug, version, 'default', guide.standard)
-		: undefined;
-
-	const variants: GuideVariant[] = [
-		{
-			id: 'default',
-			label:
-				slug === 'layout'
-					? 'Auto-layout'
-					: slug === 'circuitikz'
-						? 'Series battery'
-						: 'JSON → schemd',
-			code: guide.code,
-			language: guide.language ?? 'JavaScript',
-			highlighted: highlightCodeHtml(guide.code, slug === 'mcp' ? 'json' : 'js'),
-			drawing: defaultDrawing,
-			liveInput: defaultLiveInput,
-			...(slug === 'circuitikz'
-				? { texLink: playgroundTexHref(version, { tex, title: 'Series battery loop' }) }
-				: {})
-		}
-	];
-
-	for (const extra of guide.extraVariants ?? []) {
-		let extraSource = extra.source;
-		let extraLiveInput: string | undefined;
-		let extraTexLink: string | undefined;
-		if (extra.fromJson) {
-			const res = jsonToSchemd(extra.fromJson);
-			if (res.ok) extraSource = res.source;
-			extraLiveInput = JSON.stringify(extra.fromJson, null, 2);
-		} else if (extra.fromLayout) {
-			const res = layoutSchematic(extra.fromLayout, {
-				fence: {
-					title: '@schemd/' + slug,
-					bounds: 'auto',
-					...(extra.standard ? { standard: extra.standard } : {})
-				}
-			});
-			if (res.ok) extraSource = res.source;
-			extraLiveInput = extra.fromLayout;
-		} else if (extra.fromCircuitikz) {
-			const res = convertCircuitikz(extra.fromCircuitikz, {
-				title: extra.presetTitle ?? '@schemd/circuitikz'
-			});
-			if (res.ok && res.source) extraSource = res.source;
-			extraLiveInput = extra.fromCircuitikz;
-			extraTexLink = playgroundTexHref(version, {
-				tex: extra.fromCircuitikz,
-				title: extra.presetTitle
-			});
-		}
+	for (const { id, label, code, input, standard } of guide.layouts ?? []) {
+		const result = layoutSchematic(input, {
+			fence: { title: '@schemd/layout', bounds: 'auto', ...(standard ? { standard } : {}) }
+		});
+		if (!result.ok) throw new Error('Invalid layout example ' + id);
 		variants.push({
-			id: extra.id,
-			label: extra.label,
-			code: extra.code,
-			language: guide.language ?? 'JavaScript',
-			highlighted: highlightCodeHtml(extra.code, 'js'),
-			drawing: extraSource
-				? renderDrawing(extraSource, slug, version, extra.id, extra.standard, extra.standaloneCsp)
-				: undefined,
-			liveInput: extraLiveInput,
-			texLink: extraTexLink
+			id,
+			label,
+			code,
+			highlighted: highlightCodeHtml(code, 'js'),
+			drawing: renderDrawing(result.source, slug, version, id, standard)
 		});
 	}
 
@@ -1046,20 +880,15 @@ export function example(slug: string, version: string) {
 	}));
 
 	return {
-		highlights: guide.highlights,
-		peerNote: guide.peerNote,
 		topics: guide.topics,
-		code: guide.code,
 		language: guide.language ?? 'JavaScript',
-		highlighted: highlightCodeHtml(guide.code, slug === 'mcp' ? 'json' : 'js'),
-		drawing: defaultDrawing,
-		variants: variants.length > 1 ? variants : undefined,
+		variants,
 		apiDocs,
 		subsetSections: guide.subsetSections,
 		diagnosticDocs: guide.diagnosticDocs,
 		capabilityGroups: guide.capabilityGroups,
 		subpaths: guide.subpaths,
-		circuitikzPreview: slug === 'circuitikz' ? buildCircuitikzPreview(version) : undefined
+		circuitikzPreview: slug === 'circuitikz' ? buildCircuitikzPreview() : undefined
 	};
 }
 

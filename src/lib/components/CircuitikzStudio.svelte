@@ -1,71 +1,61 @@
 <script lang="ts">
-	import { CIRCUITIKZ_PRESETS } from '#lib/circuitikz-presets.ts';
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
+	import { CIRCUITIKZ_PRESETS, voltageRP, toggleVoltageRP } from '#lib/circuitikz-presets.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { playgroundHref, playgroundTexHref } from '#lib/state-uri.ts';
-	import type { CircuitikzInitialPreview } from '../guides.server';
-	import Copy from '../Copy.svelte';
+	import type { CircuitikzConversion, CircuitConnectivity } from '@schemd/circuitikz';
+	import { MAX_WORKSPACE_URL_CHARACTERS } from '#lib/state-uri.ts';
+
+	import Copy from './Copy.svelte';
 
 	const { t, href } = useLanguage();
 
-	interface DiagnosticItem {
-		readonly code: string;
-		readonly severity: 'error' | 'warning';
-		readonly message: string;
-		readonly line: number;
-		readonly column: number;
-		readonly endColumn: number;
-	}
-
-	interface SourceMapEntry {
-		readonly schemdLine: number;
-		readonly line: number;
-		readonly column: number;
-		readonly endColumn: number;
-	}
-
+	type Draft = { tex?: string; title?: string; strict: boolean };
+	type Preview = { source: string; title: string };
 	let {
 		initial,
 		coreVersion,
-		activePresetRequest
+		activePresetRequest,
+		draft,
+		onDraft,
+		onPreview,
+		onAdopt,
+		canAdopt = true,
+		onHighlightLine
 	}: {
-		initial: CircuitikzInitialPreview;
+		initial?: Pick<CircuitikzConversion, 'sourceMap' | 'diagnostics'> &
+			Preview & { presetId: string; svg: string; connectivity: CircuitConnectivity; tex: string };
 		coreVersion: string;
 		activePresetRequest?: { readonly id: string; readonly nonce: number };
+		draft?: Draft;
+		onDraft?: (draft: Required<Draft>) => void;
+		onPreview?: (patch: Preview | undefined) => void;
+		canAdopt?: boolean;
+		onAdopt?: (patch: Preview) => void;
+		onHighlightLine?: (line: number) => void;
 	} = $props();
-
-	let presetId = $state('');
-	let tex = $state('');
-	let title = $state('');
-	let strict = $state(false);
-	let channel = $state<'drawing' | 'schemd' | 'connectivity' | 'snippet'>('drawing');
-
-	let ok = $state(true);
-	let source = $state('');
-	let svg = $state('');
-	let sourceMap = $state<readonly SourceMapEntry[]>([]);
-	let connectivity = $state<readonly (readonly string[])[]>([]);
-	let diagnostics = $state<readonly DiagnosticItem[]>([]);
+	import { untrack } from 'svelte';
+	const first = untrack(() => initial);
+	const start = untrack(() => draft);
+	const sample = CIRCUITIKZ_PRESETS[0]!;
+	let tex = $state(first?.tex ?? start?.tex ?? sample.tex);
+	let title = $state(first?.title ?? start?.title ?? (start?.tex ? 'CircuiTikZ' : sample.title));
+	let strict = $state(start?.strict ?? false);
+	let channel = $state<'drawing' | 'schemd' | 'connectivity' | 'snippet'>(
+		first ? 'drawing' : 'schemd'
+	);
+	let ok = $state(!!first);
+	let source = $state(first?.source ?? '');
+	let svg = $state(first?.svg ?? '');
+	let sourceMap = $state<CircuitikzConversion['sourceMap']>(first?.sourceMap ?? []);
+	let connectivity = $state<CircuitConnectivity>(first?.connectivity ?? []);
+	let diagnostics = $state<CircuitikzConversion['diagnostics']>(first?.diagnostics ?? []);
 	let errorMessage = $state('');
-	let busy = $state(false);
+	let busy = $state(!first);
 	let selectedLine = $state<number | undefined>();
 	let editorEl = $state<HTMLTextAreaElement>();
-
-	let initialized = false;
-	$effect.pre(() => {
-		if (!initialized) {
-			initialized = true;
-			presetId = initial.presetId;
-			tex = initial.tex;
-			title = initial.title;
-			source = initial.source;
-			svg = initial.svg;
-			sourceMap = initial.sourceMap;
-			connectivity = initial.connectivity;
-			diagnostics = initial.diagnostics;
-		}
-	});
-
+	const presetId = $derived(CIRCUITIKZ_PRESETS.find((p) => p.tex === tex)?.id);
 	let lastNonce = 0;
 	$effect(() => {
 		if (activePresetRequest && activePresetRequest.nonce !== lastNonce) {
@@ -75,15 +65,12 @@
 		}
 	});
 
-	const hasVoltageDirRP = $derived(/\\begin\{circuitikz\}\[[^\]]*voltage dir\s*=\s*RP/.test(tex));
-
-	const playgroundLink = $derived(
-		source ? playgroundHref(coreVersion, { source, title }) : initial.playgroundLink
-	);
+	const hasVoltageDirRP = $derived(voltageRP(tex));
+	const playgroundLink = $derived(playgroundHref(coreVersion, { source, title }));
 	const texLink = $derived(playgroundTexHref(coreVersion, { tex, title, strict }));
 
 	const apiSnippet = $derived(
-		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = String.raw\`${tex}\`;\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''} });\nif (result.ok) {\n  const { svg, sheet } = compileSchematic(result.source, result.fence);\n}`
+		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = ${JSON.stringify(tex)};\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''} });\nif (result.ok && result.source !== undefined && result.fence !== undefined) {\n  const { svg, sheet } = compileSchematic(result.source, result.fence);\n}`
 	);
 
 	const activeSpan = $derived(
@@ -93,102 +80,105 @@
 	);
 
 	const warningCount = $derived(diagnostics.filter((d) => d.severity === 'warning').length);
+	const firstError = $derived(diagnostics.find((d) => d.severity === 'error'));
 	const errorCount = $derived(diagnostics.filter((d) => d.severity === 'error').length);
 
-	let abortController: AbortController | undefined;
-	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-
-	function scheduleConvert(delay = 220): void {
-		clearTimeout(debounceTimer);
-		debounceTimer = setTimeout(() => {
-			void runConvert();
-		}, delay);
-	}
-
-	async function runConvert(): Promise<void> {
-		abortController?.abort();
-		const control = new AbortController();
-		abortController = control;
-		busy = true;
-		errorMessage = '';
-		try {
-			const res = await fetch('/api/circuitikz', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ tex, title, strict }),
-				signal: control.signal
-			});
-			const data = await res.json();
-			if (control.signal.aborted) return;
-			diagnostics = Array.isArray(data.diagnostics) ? data.diagnostics : [];
-			if (!data.ok || typeof data.source !== 'string') {
-				ok = false;
-				source = '';
-				sourceMap = [];
-				connectivity = [];
-				errorMessage =
-					data.diagnostics?.[0]?.message ?? data.message ?? 'CircuiTikZ conversion failed.';
-				return;
-			}
+	$effect(() => {
+		const current = { tex, title, strict };
+		if (first && first.tex === tex && first.title === title && !strict) {
+			source = first.source;
+			svg = first.svg;
+			connectivity = first.connectivity;
+			diagnostics = first.diagnostics;
+			sourceMap = first.sourceMap;
 			ok = true;
-			source = data.source;
-			sourceMap = Array.isArray(data.sourceMap) ? data.sourceMap : [];
-			connectivity = Array.isArray(data.connectivity) ? data.connectivity : [];
-			selectedLine = sourceMap[0]?.schemdLine;
-
-			const compiled = await compileInBrowser({
-				source: data.source,
-				width: 760,
-				height: 440,
-				autoBounds: true,
-				title: data.fence?.title ?? title,
-				mode: 'full',
-				labels: 'both',
-				standard: 'ieee'
-			});
-			if (control.signal.aborted) return;
-			if (compiled?.ok) {
-				svg = compiled.svg;
-			}
-		} catch {
-			if (!control.signal.aborted) {
-				errorMessage = 'CircuiTikZ service unavailable.';
-			}
-		} finally {
-			if (!control.signal.aborted) busy = false;
+			busy = false;
+			selectedLine = undefined;
+			errorMessage = '';
+			return;
 		}
-	}
+		onDraft?.(current);
+		onPreview?.(undefined);
+		const control = new AbortController();
+		busy = true;
+		ok = false;
+		svg = '';
+		source = '';
+		sourceMap = [];
+		connectivity = [];
+		diagnostics = [];
+		selectedLine = undefined;
+		errorMessage = '';
+		const timer = setTimeout(async () => {
+			try {
+				const res = await fetch('/api/circuitikz', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify(current),
+					signal: control.signal
+				});
+				const data = await res.json();
+				if (control.signal.aborted) return;
+				diagnostics = Array.isArray(data.diagnostics) ? data.diagnostics : [];
+				if (!data.ok || typeof data.source !== 'string') {
+					ok = false;
+					source = '';
+					sourceMap = [];
+					connectivity = [];
+					errorMessage =
+						data.diagnostics?.[0]?.message ?? data.message ?? 'CircuiTikZ conversion failed.';
+					return;
+				}
+				source = data.source;
+				sourceMap = Array.isArray(data.sourceMap) ? data.sourceMap : [];
+				connectivity = Array.isArray(data.connectivity) ? data.connectivity : [];
+				selectedLine = sourceMap[0]?.schemdLine;
 
+				if (onPreview) {
+					ok = true;
+					onPreview({ source: data.source, title: data.fence?.title ?? current.title });
+					return;
+				}
+				const compiled = await compileInBrowser(
+					{
+						source: data.source,
+						width: 760,
+						height: 440,
+						autoBounds: true,
+						title: data.fence?.title ?? title,
+						mode: 'full',
+						labels: 'both',
+						standard: 'ieee'
+					},
+					control.signal
+				);
+				if (control.signal.aborted) return;
+				if (compiled?.ok) {
+					svg = compiled.svg;
+					ok = true;
+				} else {
+					errorMessage = t('Conversion failed');
+				}
+			} catch {
+				if (!control.signal.aborted) {
+					errorMessage = 'CircuiTikZ service unavailable.';
+				}
+			} finally {
+				if (!control.signal.aborted) busy = false;
+			}
+		}, 160);
+		return () => {
+			clearTimeout(timer);
+			control.abort();
+		};
+	});
 	function loadPreset(id: string): void {
 		const found = CIRCUITIKZ_PRESETS.find((p) => p.id === id);
 		if (!found) return;
-		presetId = found.id;
 		tex = found.tex;
 		title = found.title;
 		strict = Boolean(found.strict);
-		selectedLine = undefined;
-		scheduleConvert(0);
 	}
-
-	function toggleStrict(): void {
-		strict = !strict;
-		scheduleConvert(0);
-	}
-
-	function toggleVoltageDir(): void {
-		if (hasVoltageDirRP) {
-			tex = tex
-				.replace(/\\begin\{circuitikz\}\[\s*voltage dir\s*=\s*RP\s*\]/, '\\begin{circuitikz}')
-				.replace(/,?\s*voltage dir\s*=\s*RP/, '');
-		} else if (/\\begin\{circuitikz\}\[/.test(tex)) {
-			tex = tex.replace(/\\begin\{circuitikz\}\[/, '\\begin{circuitikz}[voltage dir=RP, ');
-		} else {
-			tex = tex.replace(/\\begin\{circuitikz\}/, '\\begin{circuitikz}[voltage dir=RP]');
-		}
-		presetId = 'custom';
-		scheduleConvert(0);
-	}
-
 	function focusTexSpan(line: number, column: number, endColumn: number): void {
 		if (!editorEl) return;
 		const lines = editorEl.value.split('\n');
@@ -201,38 +191,41 @@
 	}
 </script>
 
-<section class="ctkz-studio" aria-label={t('Interactive CircuiTikZ converter')}>
+<section
+	class="ctkz-studio"
+	class:docked={!!onAdopt}
+	aria-label={onAdopt ? t('CircuiTikZ Studio') : t('Interactive CircuiTikZ converter')}
+>
 	<div class="studio-head">
-		<div class="preset-row" role="group" aria-label={t('CircuiTikZ presets')}>
+		<select
+			class="preset-select"
+			aria-label={t('CircuiTikZ presets')}
+			value={presetId ?? ''}
+			onchange={(event) => loadPreset(event.currentTarget.value)}
+		>
+			<option disabled value="">{t('Custom')}</option>
 			{#each CIRCUITIKZ_PRESETS as preset (preset.id)}
-				<button
-					type="button"
-					class="preset-pill"
-					aria-pressed={presetId === preset.id}
-					onclick={() => loadPreset(preset.id)}
-				>
-					{t(preset.label)}
-				</button>
+				<option value={preset.id}>{t(preset.label)}</option>
 			{/each}
-		</div>
+		</select>
 		<div class="studio-toggles">
 			<button
 				type="button"
 				class="toggle-chip"
 				aria-pressed={hasVoltageDirRP}
-				onclick={toggleVoltageDir}
+				onclick={() => (tex = toggleVoltageRP(tex))}
 				title={t('Toggle [voltage dir=RP] battery polarity')}
 			>
-				voltage dir=RP
+				voltage RP
 			</button>
 			<button
 				type="button"
 				class="toggle-chip"
 				aria-pressed={strict}
-				onclick={toggleStrict}
+				onclick={() => (strict = !strict)}
 				title={t('Promote presentation warnings to errors')}
 			>
-				strict: {strict ? 'true' : 'false'}
+				{t('Strict')}
 			</button>
 		</div>
 	</div>
@@ -240,7 +233,7 @@
 	<div class="studio-grid">
 		<div class="pane input-pane">
 			<div class="pane-bar">
-				<strong>CircuiTikZ LaTeX</strong>
+				<strong>{onAdopt ? 'LaTeX' : 'CircuiTikZ LaTeX'}</strong>
 				<div class="bar-actions">
 					{#if busy}
 						<span class="status-pill busy">{t('Converting…')}</span>
@@ -259,16 +252,15 @@
 					<Copy text={tex} />
 				</div>
 			</div>
-			<textarea
-				bind:this={editorEl}
-				class="tex-editor"
-				spellcheck="false"
-				aria-label={t('CircuiTikZ LaTeX input')}
+			<CodeEditor
+				language="tex"
+				compact
+				bind:field={editorEl}
 				bind:value={tex}
-				oninput={() => {
-					presetId = 'custom';
-					scheduleConvert();
-				}}></textarea>
+				maxLength={131072}
+				ariaLabel={onAdopt ? 'CircuiTikZ LaTeX source' : 'CircuiTikZ LaTeX input'}
+				errorLine={firstError?.line ? firstError.line - 1 : undefined}
+			/>
 			{#if diagnostics.length > 0}
 				<div class="diag-tray" role="status" aria-label={t('Converter diagnostics')}>
 					{#each diagnostics as diag, idx (`${diag.line}:${diag.column}:${idx}`)}
@@ -291,14 +283,15 @@
 		<div class="pane output-pane">
 			<div class="pane-bar">
 				<div class="chan-tabs" role="tablist" aria-label={t('Converter output view')}>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={channel === 'drawing'}
-						onclick={() => (channel = 'drawing')}
-					>
-						{t('Drawing')}
-					</button>
+					{#if !onAdopt}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={channel === 'drawing'}
+							onclick={() => (channel = 'drawing')}
+						>
+							{t('Drawing')}
+						</button>{/if}
 					<button
 						type="button"
 						role="tab"
@@ -325,14 +318,33 @@
 					</button>
 				</div>
 				<div class="bar-links">
-					<a class="link-quiet" href={href(playgroundLink)}>{t('Open in playground')} ↗</a>
-					<a class="link-accent" href={href(texLink)}>{t('Edit TeX in playground')} ↗</a>
+					{#if onAdopt}
+						<button
+							class="btn btn-solid"
+							disabled={!canAdopt || !ok || busy}
+							onclick={() => onAdopt?.({ source, title })}
+						>
+							{t('Adopt into schemd editor')}
+						</button>
+					{:else}
+						{#if ok && playgroundLink.length < MAX_WORKSPACE_URL_CHARACTERS}<a
+								class="link-quiet"
+								href={href(playgroundLink)}
+							>
+								{t('Open in playground')} ↗
+							</a>{/if}
+						{#if texLink.length < MAX_WORKSPACE_URL_CHARACTERS}<a
+								class="link-accent"
+								href={href(texLink)}
+							>
+								{t('Edit TeX in playground')}
+							</a>{/if}{/if}
 				</div>
 			</div>
 
 			{#if channel === 'drawing'}
 				<div class="drawing-wrap">
-					{#if ok && svg}
+					{#if busy}<div class="empty-canvas">{t('Converting…')}</div>{:else if ok && svg}
 						<div class="drawing">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiled @schemd/core SVG output -->
 							{@html svg}
@@ -366,34 +378,22 @@
 							</span>
 							<Copy text={source} />
 						</div>
-						<ol class="schemd-lines">
-							{#each source.trimEnd().split('\n') as line, index (index)}
-								{@const lineNo = index + 1}
-								{@const entry = sourceMap.find((m) => m.schemdLine === lineNo)}
-								<li>
-									{#if entry}
-										<button
-											type="button"
-											class:active={selectedLine === lineNo}
-											onpointerenter={() => (selectedLine = lineNo)}
-											onclick={() => {
-												selectedLine = lineNo;
-												focusTexSpan(entry.line, entry.column, entry.endColumn);
-											}}
-										>
-											<span class="ln">{lineNo}</span>
-											<code>{line}</code>
-											<span class="span-tag">L{entry.line}:{entry.column}</span>
-										</button>
-									{:else}
-										<div class="blank-line">
-											<span class="ln">{lineNo}</span>
-											<code>{line || ' '}</code>
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ol>
+						<CodeEditor
+							readonly
+							compact
+							fit
+							ariaLabel="Generated schemd"
+							value={source.trimEnd()}
+							mappedLine={selectedLine === undefined ? undefined : selectedLine - 1}
+							onpick={(index) => {
+								const entry = sourceMap.find((item) => item.schemdLine === index + 1);
+								if (entry) {
+									selectedLine = index + 1;
+									onHighlightLine?.(index);
+									focusTexSpan(entry.line, entry.column, entry.endColumn);
+								}
+							}}
+						/>
 						{#if activeSpan}
 							{@const texLines = tex.split('\n')}
 							{@const srcLine = texLines[activeSpan.line - 1] ?? ''}
@@ -415,11 +415,6 @@
 			{:else if channel === 'connectivity'}
 				<div class="nets-view">
 					{#if ok && connectivity.length > 0}
-						<p class="nets-intro">
-							{t(
-								'Canonical net groups verified by connectivityOf(buildNetlist(document)) before returning ok:'
-							)}
-						</p>
 						<ul class="net-list">
 							{#each connectivity as net, idx (idx)}
 								<li>
@@ -444,7 +439,14 @@
 						<span class="map-hint">TypeScript · @schemd/circuitikz</span>
 						<Copy text={apiSnippet} />
 					</div>
-					<pre class="snippet-pre"><code>{apiSnippet}</code></pre>
+					<CodeEditor
+						readonly
+						compact
+						fit
+						language="plain"
+						ariaLabel="TypeScript"
+						value={apiSnippet}
+					/>
 				</div>
 			{/if}
 		</div>
@@ -469,13 +471,12 @@
 		border-bottom: 1px solid var(--line);
 		background: var(--bg-inset);
 	}
-	.preset-row,
 	.studio-toggles {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.4rem;
 	}
-	.preset-pill,
+	.preset-select,
 	.toggle-chip {
 		border: 1px solid var(--line-strong);
 		border-radius: 6px;
@@ -490,12 +491,11 @@
 		font-family: var(--font-mono);
 		font-size: 0.74rem;
 	}
-	.preset-pill:hover,
+	.preset-select:hover,
 	.toggle-chip:hover {
 		border-color: var(--accent);
 		color: var(--accent);
 	}
-	.preset-pill[aria-pressed='true'],
 	.toggle-chip[aria-pressed='true'] {
 		background: var(--mark);
 		border-color: var(--accent);
@@ -536,7 +536,7 @@
 		font-size: 0.72rem;
 		font-weight: 600;
 		padding: 0.14rem 0.5rem;
-		border-radius: 999px;
+		border-radius: var(--radius-sm);
 		border: 1px solid var(--line-strong);
 		background: var(--bg);
 		color: var(--ink);
@@ -552,22 +552,10 @@
 	.status-pill.busy {
 		color: var(--ink-mute);
 	}
-	.tex-editor {
-		width: 100%;
-		min-height: 230px;
-		flex: 1;
-		border: 0;
-		padding: 0.9rem 1rem;
-		font-family: var(--font-mono);
-		font-size: 0.83rem;
-		line-height: 1.55;
-		background: var(--bg);
-		color: var(--ink);
-		resize: vertical;
-	}
-	.tex-editor:focus {
-		outline: none;
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+	.input-pane :global(.editor) {
+		border: none;
+		border-radius: 0;
+		flex: 1 0 14.5rem;
 	}
 	.diag-tray {
 		border-top: 1px solid var(--line);
@@ -721,50 +709,6 @@
 		font-size: 0.76rem;
 		color: var(--ink-mute);
 	}
-	.schemd-lines {
-		list-style: none;
-		margin: 0;
-		padding: 0.4rem 0;
-		flex: 1;
-		overflow: auto;
-		max-height: 260px;
-	}
-	.schemd-lines li {
-		margin: 0;
-	}
-	.schemd-lines button,
-	.blank-line {
-		width: 100%;
-		display: grid;
-		grid-template-columns: 2rem minmax(0, 1fr) auto;
-		align-items: baseline;
-		gap: 0.5rem;
-		border: 0;
-		background: transparent;
-		padding: 0.22rem 0.9rem;
-		text-align: left;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--ink);
-	}
-	.schemd-lines button {
-		cursor: pointer;
-	}
-	.schemd-lines button:hover,
-	.schemd-lines button.active {
-		background: color-mix(in srgb, var(--accent) 12%, var(--bg));
-	}
-	.ln {
-		color: var(--ink-mute);
-		text-align: right;
-		font-size: 0.7rem;
-	}
-	.span-tag {
-		font-size: 0.7rem;
-		color: var(--accent);
-		font-weight: 600;
-		white-space: nowrap;
-	}
 	.tex-highlight-strip {
 		display: flex;
 		align-items: baseline;
@@ -790,11 +734,7 @@
 		padding: 0.9rem;
 		gap: 0.75rem;
 	}
-	.nets-intro {
-		margin: 0;
-		font-size: 0.84rem;
-		color: var(--ink-mute);
-	}
+
 	.net-list {
 		list-style: none;
 		margin: 0;
@@ -833,15 +773,6 @@
 		border: 1px solid var(--line-strong);
 		color: var(--ink);
 	}
-	.snippet-pre {
-		margin: 0;
-		padding: 0.9rem;
-		overflow: auto;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		line-height: 1.55;
-		flex: 1;
-	}
 	@media (max-width: 860px) {
 		.studio-grid {
 			grid-template-columns: 1fr;
@@ -850,5 +781,77 @@
 			border-right: 0;
 			border-bottom: 1px solid var(--line);
 		}
+	}
+
+	.docked {
+		border: 0;
+		border-radius: 0;
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		flex: 1 0 34rem;
+	}
+	.docked .studio-grid {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.docked .input-pane {
+		border-right: 0;
+		flex: 1;
+		min-height: 12rem;
+	}
+	.docked .input-pane :global(.editor) {
+		flex: 1 0 8rem;
+		--editor-min: 8rem;
+	}
+	.docked .output-pane {
+		max-height: 45%;
+		overflow: auto;
+		min-height: 10rem;
+		border-top: 1px solid var(--line);
+	}
+	.docked .output-pane .pane-bar {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+	}
+	.docked .btn {
+		font-size: 0.8rem;
+		min-height: 2rem;
+		padding: 0.32rem 0.65rem;
+	}
+	.preset-select {
+		max-width: 100%;
+		min-height: 2rem;
+	}
+	.docked .studio-head {
+		padding: 0.6rem 0.8rem;
+	}
+	@media (max-width: 860px) {
+		.docked {
+			flex-basis: 29rem;
+		}
+		.docked .output-pane {
+			min-height: 9rem;
+		}
+		.docked .studio-head {
+			gap: 0.3rem;
+			padding-inline: 0.6rem;
+		}
+		.docked .toggle-chip {
+			padding-inline: 0.4rem;
+		}
+	}
+	.docked .empty-canvas {
+		min-height: 5rem;
+	}
+	.docked .diag-tray {
+		max-height: 8rem;
+		overflow: auto;
+	}
+	.docked .map-view {
+		overflow: visible;
 	}
 </style>

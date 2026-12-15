@@ -2,7 +2,7 @@ import { getEcosystem } from '#lib/server/ecosystem.ts';
 import { packageHref } from '#lib/package-href.ts';
 import { packageSummary } from '../routes/packages/guides.server';
 import { messagesFor } from '#lib/server/message-catalog.ts';
-import { localeOf } from '#lib/i18n/index.ts';
+import { localeOf, unlocalized } from '#lib/i18n/index.ts';
 import type { LayoutServerLoad } from './$types';
 import { getRegistry } from '#lib/server/registry.ts';
 import { DOC_SLUGS_BY_LINE, docSearchIndex } from '#lib/server/docs.ts';
@@ -11,6 +11,24 @@ import {
 	LATEST_DOCUMENTED_VERSION,
 	resolveDocVersion
 } from '#lib/server/versions.ts';
+
+const sections = [
+	[
+		{ href: '/components', title: 'Components' },
+		{ href: '/templates', title: 'Templates' },
+		{ href: '/examples', title: 'Examples' }
+	],
+	[
+		{ href: '/grammar', title: 'Grammar' },
+		{ href: '/coverage', title: 'Coverage' },
+		{ href: '/conformance', title: 'Conformance' }
+	],
+	[
+		{ href: '/changelog', title: 'Changelog' },
+		{ href: '/downloads', title: 'Downloads' },
+		{ href: '/packages/releases', title: 'Compare releases' }
+	]
+];
 
 export const load: LayoutServerLoad = async ({ params, url }) => {
 	const locale = localeOf(url.pathname);
@@ -23,6 +41,11 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 		LATEST_DOCUMENTED_VERSION;
 	return {
 		locale,
+		sectionLinks: sections.find((group) =>
+			group.some(
+				(link) => link.href === unlocalized(url.pathname) && !link.href.startsWith('/packages/')
+			)
+		),
 		messages: messagesFor(url.pathname, locale),
 		versions,
 		latest,
@@ -46,6 +69,12 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Landing', hint: `@schemd/core · v${latest}`, href: '/' },
 			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },
 			{ title: 'Simulation Lab', hint: `route · v${latest}`, href: `/simulations/${latest}` },
+			...sections
+				.slice(0, 2)
+				.flat()
+				.map((link) => ({ ...link, hint: 'route' })),
+			{ title: 'Inspector', hint: 'route', href: `/inspector/${latest}` },
+			{ title: 'Diagram diff', hint: 'route', href: `/diff/${latest}` },
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },
 			{ title: 'Install telemetry', hint: 'route · live npm', href: '/downloads' },
 			{ title: 'Packages', hint: 'npm', href: '/packages' },

@@ -56,6 +56,7 @@ test('catalogue and cyclic environment links navigate without JavaScript timers'
 
 test('the curriculum map links every lab and recommends where to start', async ({ page }) => {
 	await page.goto('/simulations/0.4.0');
+	await page.locator('details.map > summary').click();
 	const links = page.locator('.map-node');
 	await expect(links).toHaveCount(18);
 	await expect(page.locator('.map-node[href="/simulations/0.4.0/rc"]')).toHaveAttribute(

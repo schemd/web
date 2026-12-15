@@ -75,10 +75,22 @@ export interface WorkspaceQueryState {
 	readonly mode: WorkspaceOutputMode;
 }
 
-export const WORKSPACE_QUERY_KEYS = ['code', 'w', 'h', 't', 'm', 'l', 's'] as const;
+export const WORKSPACE_QUERY_KEYS = [
+	'code',
+	'w',
+	'h',
+	't',
+	'm',
+	'l',
+	's',
+	'tex',
+	'json',
+	'strict'
+] as const;
 
 /** Write the complete reproducible workspace state into an existing URL. */
 export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
+	for (const key of ['tex', 'json', 'strict']) url.searchParams.delete(key);
 	url.searchParams.set('code', encodeWorkspaceState(state.source));
 	if (state.autoBounds) {
 		url.searchParams.set('w', 'auto');
@@ -146,15 +158,29 @@ export function playgroundTexHref(
 		readonly strict?: boolean;
 	}
 ): string {
+	return '/playground/' + version + '?' + studioQuery(options);
+}
+
+type StudioInput =
+	{ json: string | undefined } | { tex: string | undefined; title?: string; strict?: boolean };
+function studioQuery(input: StudioInput) {
 	const params = new URLSearchParams();
-	params.set('tex', encodeWorkspaceState(options.tex));
-	if (options.title && options.title.trim() !== '') {
-		params.set('t', options.title.trim());
+	if ('json' in input) params.set('json', encodeWorkspaceState(input.json ?? ''));
+	else {
+		params.set('tex', encodeWorkspaceState(input.tex ?? ''));
+		if (input.title?.trim()) params.set('t', input.title.trim());
+		if (input.strict) params.set('strict', '1');
 	}
-	if (options.strict) {
-		params.set('strict', '1');
-	}
-	return `/playground/${version}?${params.toString()}`;
+	return params;
+}
+
+export function studioUrl(base: URL, input: StudioInput, mode: WorkspaceOutputMode) {
+	const text = 'json' in input ? input.json : input.tex;
+	if (text === undefined || text.length > MAX_WORKSPACE_URL_CHARACTERS) return undefined;
+	const url = new URL(base);
+	url.search = studioQuery(input).toString();
+	if (mode !== 'full') url.searchParams.set('m', mode);
+	return url.href.length <= MAX_WORKSPACE_URL_CHARACTERS ? url.href : undefined;
 }
 
 /**
@@ -203,4 +229,9 @@ export function workspaceStandard(
 	fallback: WorkspaceStandard = 'ieee'
 ): WorkspaceStandard {
 	return WORKSPACE_STANDARDS.find((standard) => standard === raw) ?? fallback;
+}
+
+/** Share the editable input, including invalid drafts, rather than a stale conversion. */
+export function playgroundJsonHref(version: string, text: string): string {
+	return '/playground/' + version + '?' + studioQuery({ json: text });
 }

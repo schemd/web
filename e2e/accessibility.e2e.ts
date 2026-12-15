@@ -73,6 +73,7 @@ const ROUTES = [
 	'/packages/compatibility',
 	'/packages/releases',
 	'/packages/circuitikz',
+	'/packages/json',
 	'/packages/mcp',
 	...CURRENT_DOCS.map((slug) => `/docs/0.4.0/${slug}`),
 	'/docs/0.2.1/component-reference',

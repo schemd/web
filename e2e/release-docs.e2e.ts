@@ -157,7 +157,7 @@ test('the source sheet leaves the complete hero drawing visible at desktop width
 	for (const width of [1440, 1024]) {
 		await page.setViewportSize({ width, height: 1000 });
 		await page.goto('/');
-		const source = await page.locator('ol.source').boundingBox();
+		const source = await page.locator('.source-list textarea').boundingBox();
 		const drawing = await page.locator('[data-hero-drawing] svg').boundingBox();
 		expect(source).not.toBeNull();
 		expect(drawing).not.toBeNull();

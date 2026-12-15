@@ -1,11 +1,17 @@
 <script lang="ts">
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import type { PageProps } from './$types';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import Seo from '#lib/components/Seo.svelte';
-	import { MAX_WORKSPACE_URL_CHARACTERS, playgroundHref } from '#lib/state-uri.ts';
+	import {
+		MAX_WORKSPACE_URL_CHARACTERS,
+		playgroundHref,
+		playgroundJsonHref,
+		playgroundTexHref
+	} from '#lib/state-uri.ts';
 	import { exportSvg } from '#lib/export-svg.ts';
 	import { run, type Stage, type Step, type Format } from './run';
-	import Copy from '../Copy.svelte';
+	import Copy from '#lib/components/Copy.svelte';
 	const { t, href } = useLanguage();
 	let { data }: PageProps = $props();
 	let format = $state<Format>('tex');
@@ -33,7 +39,13 @@
 		return selected.text;
 	});
 	const link = $derived(
-		selected ? playgroundHref(data.coreVersion, { source: selected.source, ...selected.fence }) : ''
+		selected?.id === 'json'
+			? playgroundJsonHref(data.coreVersion, selected.text)
+			: selected?.id === 'circuitikz'
+				? playgroundTexHref(data.coreVersion, { tex: samples.tex, title: selected.fence.title })
+				: selected
+					? playgroundHref(data.coreVersion, { source: selected.source, ...selected.fence })
+					: ''
 	);
 	const pins = $derived(
 		new URLSearchParams({
@@ -218,17 +230,15 @@
 					{t('Reset example')}
 				</button>
 			</div>
-			<textarea
-				aria-label={t('Pipeline source')}
-				spellcheck="false"
-				bind:value={samples[format]}
-				oninput={clear}
-				onkeydown={(e) => {
-					if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-						e.preventDefault();
-						void execute();
-					}
-				}}></textarea>
+			<div class="pipeline-code">
+				<CodeEditor
+					ariaLabel="Pipeline source"
+					language={format}
+					bind:value={samples[format]}
+					onedit={clear}
+					oncompile={() => void execute()}
+				/>
+			</div>
 			<div class="line">
 				<div class="row">
 					<label for="direction">{t('Layout')}</label><select
@@ -280,7 +290,14 @@
 				{#if active === 'svg' && !raw}<div class="art">
 						{#if url}<img src={url} alt={t('Compiled drawing')} />{/if}
 					</div>
-				{:else}<pre>{displayText}</pre>{/if}
+				{:else}<div class="pipeline-code">
+						<CodeEditor
+							readonly
+							language={active === 'svg' ? 'plain' : active === 'json' ? 'json' : 'schemd'}
+							value={displayText}
+							ariaLabel="Pipeline output"
+						/>
+					</div>{/if}
 				<div class="line">
 					<span class="muted mono">
 						{active === 'svg' ? t('Total') + ' ' : ''}{(active === 'svg'
@@ -292,7 +309,11 @@
 							{t('Download SVG')}
 						</a>{/if}
 					{#if link.length <= MAX_WORKSPACE_URL_CHARACTERS}<a href={href(link)}>
-							{t('Open in playground')} ↗
+							{active === 'json'
+								? t('Edit JSON in playground')
+								: active === 'circuitikz'
+									? t('Edit TeX in playground')
+									: t('Open in playground')} ↗
 						</a>{/if}
 				</div>
 			{:else}<div class="art">
@@ -386,8 +407,7 @@
 		min-height: 4.45rem;
 		padding: 0.8rem 1rem;
 	}
-	textarea,
-	pre,
+	.pipeline-code,
 	.art {
 		display: block;
 		width: 100%;
@@ -398,18 +418,9 @@
 		padding: 1.4rem;
 		overflow: auto;
 	}
-	textarea,
-	pre {
-		background: #102e2a;
-		color: #e1fbd1;
-		font: 0.94rem/1.7 var(--font-mono);
-		resize: none;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		border-radius: 0;
-	}
-	textarea:focus-visible {
-		outline-offset: -4px;
+	.pipeline-code {
+		padding: 0;
+		overflow: hidden;
 	}
 	.art {
 		display: grid;
@@ -442,7 +453,7 @@
 		.flow small {
 			display: none;
 		}
-		textarea {
+		.pipeline-code {
 			height: 14rem;
 		}
 	}
@@ -466,9 +477,8 @@
 			width: 1.25rem;
 			height: 1.25rem;
 		}
-		textarea {
+		.pipeline-code {
 			font-size: 0.81rem;
-			padding: 1rem;
 		}
 		.editor .line {
 			padding: 0.65rem;

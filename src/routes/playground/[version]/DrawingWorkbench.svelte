@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import { readCircuitikz } from '#lib/circuitikz.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import type { CompileRequest, DrawingAnalysis, FailureAnalysis } from '#lib/compile-contract.ts';
@@ -21,6 +22,7 @@
 		svg,
 		engine,
 		fence,
+		onOpenJson,
 		onOpenStudio
 	}: {
 		firstDrawing?: {
@@ -40,6 +42,7 @@
 		svg: string;
 		engine: string;
 		fence: string;
+		onOpenJson?: (text: string) => void;
 		onOpenStudio?: (tex: string) => void;
 	} = $props();
 	let kind = $state<'schemd' | 'json' | 'circuitikz'>('schemd');
@@ -110,39 +113,6 @@
 	let direction = $state<'right' | 'down'>('right'),
 		spacing = $state('default'),
 		overlay = $state(false);
-	let liveJson = $state(false);
-	let json = $state('');
-	$effect(() => {
-		const state = workspace;
-		if (!liveJson || !capabilities.json.installed) return;
-		const control = new AbortController();
-		json = '';
-		const timer = setTimeout(async () => {
-			try {
-				const response = await fetch('/api/json', {
-					method: 'POST',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({
-						...state,
-						bounds: state.autoBounds ? 'auto' : undefined,
-						direction: 'to-json'
-					}),
-					signal: control.signal
-				});
-				const data = await response.json();
-				if (!control.signal.aborted)
-					json = data.ok
-						? JSON.stringify(data.document, null, 2)
-						: (data.message ?? 'Conversion failed.');
-			} catch {
-				if (!control.signal.aborted) json = 'JSON service unavailable.';
-			}
-		}, 200);
-		return () => {
-			clearTimeout(timer);
-			control.abort();
-		};
-	});
 	const changes = $derived(
 		baseline && analysis ? diffNetlists(baseline.analysis.netlist, analysis.netlist) : undefined
 	);
@@ -332,9 +302,9 @@
 				</option>
 			</select>
 		</label>
-		{#if capabilities.json.installed}<label>
-				<input type="checkbox" bind:checked={liveJson} />{t('Live JSON IR')}
-			</label>{/if}
+		{#if kind === 'json' && onOpenJson}<button onclick={() => onOpenJson?.(input)}>
+				{t('Open JSON editor')}
+			</button>{/if}
 		{#if kind === 'circuitikz' && capabilities.circuitikz.installed}
 			<label>
 				<input type="checkbox" bind:checked={circuitikzStrict} />{t('Strict mode')}
@@ -346,7 +316,6 @@
 			{/if}
 		{/if}
 	</div>
-	{#if liveJson}<pre>{json}</pre>{/if}
 	{#if kind === 'circuitikz' && !capabilities.circuitikz.installed}<p>
 			{t(
 				'Local import supports numeric coordinates, R, C, L, D, V, ground and short wires. Other syntax stops the import.'
@@ -354,20 +323,22 @@
 		</p>{:else if kind === 'json' && !capabilities.json.installed}<p>
 			{t('JSON conversion requires @schemd/json on this server.')}
 		</p>{/if}
-	<textarea
-		bind:this={imported}
+	<CodeEditor
+		compact
+		language={kind === 'circuitikz' ? 'tex' : kind}
+		bind:field={imported}
 		bind:value={input}
-		aria-label={t('Proposed source')}
-		ondragover={(e) => e.preventDefault()}
+		ariaLabel="Proposed source"
 		ondrop={dropFile}
-		maxlength="131072"
+		maxLength={131072}
 		onpaste={(e) => {
 			const text = e.clipboardData?.getData('text');
 			if (text && !input) {
 				e.preventDefault();
 				detect(text);
 			}
-		}}></textarea>
+		}}
+	/>
 	<div class="tools">
 		<button
 			class="primary"
@@ -415,22 +386,26 @@
 			<div>{@html projectLayerSvg(validProposal.svg, 'candidate')}</div>
 		</div>
 		{#if validProposal.mapping?.length}
-			<div class="spans">
-				<pre>{#each input.split('\n') as line, i}{@const row = validProposal.mapping.find(
-							(m) => m.line === i + 1 && m.schemdLine === chosenRow
-						)}{#if row}{line.slice(0, row.column - 1)}<mark
-								>{line.slice(row.column - 1, row.endColumn - 1)}</mark
-							>{line.slice(row.endColumn - 1)}{:else}{line}{/if}<br />{/each}</pre>
-				<pre>{#each validProposal.patch.source.split('\n') as line, i}{#if chosenRow === i + 1}<mark
-								>{line}</mark
-							>{:else}{line}{/if}<br />{/each}</pre>
-			</div>
+			{@const match = validProposal.mapping.find((m) => m.schemdLine === chosenRow)}
+			{#if match}<div class="spans">
+					<code>
+						TeX L{match.line}
+						<mark>
+							{input.split('\n')[match.line - 1]?.slice(match.column - 1, match.endColumn - 1)}
+						</mark>
+						→ schemd L{match.schemdLine}
+					</code>
+				</div>{/if}
 		{/if}
-		<textarea
-			bind:this={converted}
+		<CodeEditor
+			compact
 			readonly
-			aria-label={t('Converted source')}
-			value={validProposal.patch.source}></textarea>
+			fit
+			bind:field={converted}
+			ariaLabel="Converted source"
+			value={validProposal.patch.source}
+			mappedLine={chosenRow ? chosenRow - 1 : undefined}
+		/>
 		{#each validProposal.mapping ?? [] as row}<button
 				onclick={() => {
 					chosenRow = row.schemdLine;
@@ -474,13 +449,9 @@
 		align-items: center;
 		margin: 0.5rem 0;
 	}
-	textarea,
-	pre {
-		width: 100%;
-		min-height: 5rem;
-		max-height: 18rem;
-		overflow: auto;
-		font: 0.8rem/1.45 var(--mono, monospace);
+	.comparison {
+		--editor-min: 7rem;
+		--editor-max: 18rem;
 	}
 	.pair.overlay {
 		display: grid;
@@ -507,9 +478,7 @@
 		padding-top: 0.5rem;
 	}
 	button,
-	select,
-	textarea,
-	pre {
+	select {
 		color: var(--ink);
 		background: var(--bg);
 		border: 1px solid var(--line);
@@ -527,11 +496,6 @@
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
-	textarea,
-	pre {
-		font-family: var(--font-mono);
-		background: var(--wash);
-	}
 	.tools {
 		gap: 0.4rem;
 	}
@@ -539,13 +503,8 @@
 		margin: 0;
 	}
 	.spans {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.5rem;
-	}
-	.spans pre {
-		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+		margin-block: 0.5rem;
 	}
 	mark {
 		background: var(--mark);

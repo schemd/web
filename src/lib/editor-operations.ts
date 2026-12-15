@@ -1,3 +1,5 @@
+import type { PlotterEvidence } from './plotter-evidence';
+
 /**
  * Pure text operations for the dependency-free playground editor.
  *
@@ -108,16 +110,21 @@ export function outdentSelection(text: string, selection: EditorSelection): Edit
  * Comments are placed after indentation. Blank lines are left alone, and a
  * mixed selection is commented rather than half-toggled.
  */
-export function toggleLineComments(text: string, selection: EditorSelection): EditorEdit {
+export function toggleLineComments(
+	text: string,
+	selection: EditorSelection,
+	marker: '//' | '%' = '//'
+): EditorEdit {
 	const safe = clampSelection(text, selection);
 	const range = selectedLineRange(text, safe);
 	const lines = text.slice(range.start, range.end).split('\n');
 	const nonBlank = lines.filter((line) => line.trim() !== '');
-	const uncomment = nonBlank.length > 0 && nonBlank.every((line) => /^\s*\/\/ ?/.test(line));
+	const uncomment =
+		nonBlank.length > 0 && nonBlank.every((line) => line.trimStart().startsWith(marker));
 	const transformed = lines.map((line) => {
 		if (line.trim() === '') return line;
-		if (uncomment) return line.replace(/^(\s*)\/\/ ?/, '$1');
-		return line.replace(/^(\s*)/, '$1// ');
+		if (uncomment) return line.replace(/^(\s*)(?:\/\/|%) ?/, '$1');
+		return line.replace(/^(\s*)/, '$1' + marker + ' ');
 	});
 	const replacement = transformed.join('\n');
 
@@ -305,4 +312,56 @@ export function positionAtOffset(
 		line: text.slice(0, lineStart).split('\n').length - 1,
 		column: at - lineStart
 	};
+}
+
+/** The library and command palette insert the same declaration. Work back
+ * from the lower-right margin, leaving the existing drawing untouched.
+ * The source check also covers rapid inserts between compiler responses. */
+export function partDeclaration(
+	source: string,
+	{ template, inset }: { template: string; inset: { x: number; y: number } },
+	width: number,
+	height: number,
+	evidence?: PlotterEvidence
+): string {
+	const prefix = template.split(':')[1]!.match(/^[A-Z]+/)![0];
+	let number = 1;
+	while (new RegExp(`\\b${prefix}${number}\\b`).test(source)) number++;
+	const line = template.replace(/:[A-Z]+\d+/, ':' + prefix + number);
+	const { x: dx, y: dy } = inset;
+	// Number fields can be temporarily outside the sheet limits while editing.
+	const edge = (size: number, margin: number) =>
+		Math.floor((Math.min(4096, size) - margin) / 10) * 10;
+	const step = (margin: number) => Math.ceil(margin / 5) * 10;
+	const place = (x: number, y: number) => line.replace('(X, Y)', `(${x}, ${y})`);
+	for (let y = edge(height, dy); y >= dy; y -= step(dy)) {
+		for (let x = edge(width, dx); x >= dx; x -= step(dx)) {
+			if (
+				!evidence?.parts.some(
+					({ keepOut: r }) =>
+						x + dx > r.x && x - dx < r.x + r.width && y + dy > r.y && y - dy < r.y + r.height
+				) &&
+				!source.includes(`at (${x}, ${y})`)
+			)
+				return place(x, y);
+		}
+	}
+	// Let the compiler draft when the fixed grid is full. Its normal
+	// diagnostics can then offer the user a sheet repair.
+	return line.replace(' at (X, Y)', '');
+}
+
+/** Parts are whole statements. Keep any statement under the caret intact. */
+export function insertDeclaration(source: string, offset: number, declaration: string): EditorEdit {
+	const start = offset ? source.lastIndexOf('\n', offset - 1) + 1 : 0;
+	const next = source.indexOf('\n', offset);
+	const end = next < 0 ? source.length : next;
+	const line = source.slice(start, end);
+	const indent = line.match(/^\s*/)![0];
+	const empty = !line.trim();
+	const before = empty || offset <= start + indent.length;
+	const prefix = source.slice(0, before ? start : end) + (before ? '' : '\n');
+	const suffix = (before && !empty ? '\n' : '') + source.slice(empty || !before ? end : start);
+	const cursor = prefix.length + indent.length + declaration.length;
+	return { text: prefix + indent + declaration + suffix, start: cursor, end: cursor };
 }

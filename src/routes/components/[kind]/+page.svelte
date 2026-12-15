@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -181,7 +182,7 @@
 
 	<section aria-labelledby="writing">
 		<h2 id="writing">{t('Writing one')}</h2>
-		<pre class="codeblock"><code>{sheet.specimen.source}</code></pre>
+		<CodeEditor compact fit readonly value={sheet.specimen.source} ariaLabel="schemd" />
 		<div class="actions">
 			<a class="btn btn-solid" href={href(playground)}>{t('Open in playground')}</a>
 		</div>

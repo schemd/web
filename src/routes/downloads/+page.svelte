@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
-	const { t, href, locale } = useLanguage();
+	const { t, locale } = useLanguage();
 
 	/**
 	 * Live install telemetry.
@@ -10,14 +10,10 @@
 	 * movement: npm settles a day's counts hours after the day closes, so the
 	 * numbers step rather than tick, and the header says when it last looked.
 	 */
-	import type { PageProps } from './$types';
-	import SheetFrame from '#lib/components/SheetFrame.svelte';
 	import { liveDownloads } from './downloads.remote';
 	import Seo from '#lib/components/Seo.svelte';
 	import TimeSeries from '#lib/components/charts/TimeSeries.svelte';
 	import BarSeries from '#lib/components/charts/BarSeries.svelte';
-
-	let { data }: PageProps = $props();
 
 	const stream = liveDownloads();
 	const snapshot = $derived(stream.ready ? stream.current : undefined);
@@ -85,45 +81,20 @@
 	)}
 />
 
-<article class="downloads grid-backdrop">
-	<SheetFrame label={t('Install telemetry')}>
-		<header class="downloads-head sheet-head">
-			<p class="microlabel stream" class:live={stream.connected}>
-				<span class="stream-dot" aria-hidden="true"></span>
-				{#if !stream.ready}
-					{t('opening the stream…')}
-				{:else if snapshot?.live}
-					{t('Live, checked')} {t(clock.format(new Date(snapshot.checkedAt)))}
-				{:else}
-					{t('The registry did not answer; this is the last good reading')}
-				{/if}
-			</p>
-			<h1>{t('Install telemetry')}</h1>
-			<p class="lede">
-				{t(
-					'npm publishes counts, not a feed, so this page holds one streaming connection open and the server polls the registry once a minute on behalf of every reader. The counts step rather than tick — npm settles a day hours after it closes — so the header reports when it last looked instead of animating a number that has not moved.'
-				)}
-			</p>
-			<a href={href('/packages/releases')}>{t('All package releases')} →</a>
-			{#if data.ecosystemPackages?.length}
-				<nav class="pkg-scope-bar" aria-label={t('Package download histories')}>
-					{#each data.ecosystemPackages as pkg (pkg.name)}
-						{#if pkg.slug === 'core'}
-							<span class="pkg-scope-pill current" aria-current="page">
-								{pkg.name}
-								<em>v{data.latest}</em>
-							</span>
-						{:else}
-							<a class="pkg-scope-pill" href={href('/packages/releases?pkg=' + pkg.slug)}>
-								{pkg.name}
-								<em>{pkg.latest ? 'v' + pkg.latest : t('Preview')}</em>
-							</a>
-						{/if}
-					{/each}
-				</nav>
+<article class="desk">
+	<header class="desk-title">
+		<h1>{t('Downloads')} <span class="desk-count">@schemd/core</span></h1>
+		<p class="microlabel stream" class:live={stream.connected}>
+			<span class="stream-dot" aria-hidden="true"></span>
+			{#if !stream.ready}
+				{t('opening the stream…')}
+			{:else if snapshot?.live}
+				{t('Live, checked')} {t(clock.format(new Date(snapshot.checkedAt)))}
+			{:else}
+				{t('The registry did not answer; this is the last good reading')}
 			{/if}
-		</header>
-	</SheetFrame>
+		</p>
+	</header>
 
 	{#if stream.error}
 		<p class="notice plate" role="alert">
@@ -136,8 +107,8 @@
 		<dl class="stat-band" aria-label={t('Downloads at a glance')}>
 			{#each stats as stat (stat.label)}
 				<div class="stat">
-					<dd class="readout">{t(stat.value)}</dd>
-					<dt class="microlabel">{t(stat.label)}</dt>
+					<dt>{t(stat.label)}</dt>
+					<dd>{t(stat.value)}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -185,29 +156,6 @@
 </article>
 
 <style>
-	.downloads {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
-	}
-
-	.downloads-head {
-		margin-block-end: var(--space-8);
-
-		& h1 {
-			font-size: var(--text-xl);
-			margin-block: var(--space-2) var(--space-3);
-		}
-	}
-
-	.lede {
-		color: var(--ink-mute);
-		max-inline-size: 68ch;
-		margin: 0;
-	}
-
-	/* A stream indicator that tells the truth: filled while the connection is
-	   open, hollow the moment it is not. */
 	.stream {
 		display: inline-flex;
 		align-items: center;
@@ -249,36 +197,6 @@
 		color: var(--ink-mute);
 	}
 
-	.stat-band {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1px;
-		margin-block: 0 var(--space-6);
-		background: var(--line);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-		box-shadow: var(--shadow-plate);
-	}
-
-	.stat {
-		background-color: var(--bg-panel);
-		background-image: var(--sheen);
-		padding: var(--space-4);
-		display: grid;
-		gap: 2px;
-		align-content: start;
-
-		& .readout {
-			font-size: var(--text-lg);
-			white-space: nowrap;
-		}
-
-		& dt {
-			color: var(--ink-faint);
-		}
-	}
-
 	.trend,
 	.versions {
 		padding: var(--space-5);
@@ -302,51 +220,17 @@
 		}
 	}
 
-	@media (max-width: 720px) {
-		.stat-band {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	@media (min-width: 1000px) {
+		.desk {
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
 		}
-	}
-
-	.pkg-scope-bar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-block-start: var(--space-3);
-	}
-	.pkg-scope-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.28rem 0.65rem;
-		border: 1px solid var(--line-strong);
-		border-radius: 6px;
-		background: var(--bg);
-		color: var(--ink);
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		font-weight: 600;
-
-		& em {
-			font-style: normal;
-			font-size: 0.72rem;
-			color: var(--ink-mute);
+		.desk > :global(*) {
+			grid-column: 1/-1;
 		}
-
-		&:hover {
-			border-color: var(--accent);
-			color: var(--accent);
-			text-decoration: none;
-		}
-
-		&.current {
-			background: var(--mark);
-			color: var(--mark-ink);
-			border-color: var(--accent);
-
-			& em {
-				color: var(--mark-ink);
-			}
+		.desk .trend,
+		.desk .versions {
+			grid-column: auto;
+			min-width: 0;
 		}
 	}
 </style>

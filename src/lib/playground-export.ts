@@ -20,3 +20,30 @@ export function rasterExportScale(width: number, height: number, preferred = 2):
 		Math.sqrt(MAX_RASTER_PIXELS / (width * height))
 	);
 }
+
+/** Decode the self-contained SVG only when the user requests a PNG. */
+export async function rasterize(svg: string, width: number, height: number): Promise<Blob> {
+	const scale = rasterExportScale(width, height);
+	if (!scale) throw new Error('Invalid raster dimensions.');
+	const image = new Image();
+	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+	try {
+		image.src = url;
+		await image.decode();
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(width * scale);
+		canvas.height = Math.round(height * scale);
+		const context = canvas.getContext('2d');
+		if (!context) throw new Error('Canvas unavailable.');
+		context.scale(scale, scale);
+		context.drawImage(image, 0, 0, width, height);
+		return await new Promise<Blob>((resolve, reject) =>
+			canvas.toBlob(
+				(blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed.'))),
+				'image/png'
+			)
+		);
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+}

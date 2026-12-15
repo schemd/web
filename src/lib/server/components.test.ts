@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { COMPONENT_KINDS, compileSchematic } from '@schemd/core';
+import * as core from '@schemd/core';
+import { RC_FILTER_BOUNDS, RC_FILTER_SOURCE } from '../diagrams';
+import { partDeclaration } from '../editor-operations';
+import { plotterEvidence } from '../plotter-evidence';
 import { describeComponentPorts } from '@schemd/core/schema';
 import { componentReference, componentSheet } from './components';
 
@@ -9,11 +12,14 @@ describe('generated component references', () => {
 			expect(componentSheet(kind)).toBeUndefined();
 	});
 	it('opens every default and variant source inside the default playground canvas', () => {
-		for (const kind of COMPONENT_KINDS) {
+		for (const kind of core.COMPONENT_KINDS) {
 			const sheet = componentSheet(kind)!;
 			for (const specimen of [sheet.specimen, ...(sheet.variants?.specimens ?? [])]) {
 				expect(() =>
-					compileSchematic(specimen.source, { bounds: { width: 960, height: 640 }, title: kind })
+					core.compileSchematic(specimen.source, {
+						bounds: { width: 960, height: 640 },
+						title: kind
+					})
 				).not.toThrow();
 			}
 		}
@@ -25,8 +31,31 @@ describe('generated component references', () => {
 				`at (${Math.max(90, entry.inset.x)}, ${Math.max(90, entry.inset.y)})`
 			);
 			expect(() =>
-				compileSchematic(source, { bounds: { width: 960, height: 640 }, title: entry.kind })
+				core.compileSchematic(source, { bounds: { width: 960, height: 640 }, title: entry.kind })
 			).not.toThrow();
+		}
+	});
+	it('finds space for every library part in the starter circuit', () => {
+		const options = { bounds: RC_FILTER_BOUNDS, title: 'Starter' };
+		const evidence = plotterEvidence(
+			core,
+			core.compileSchematic(RC_FILTER_SOURCE, options),
+			options
+		);
+		for (const part of componentReference()) {
+			const source =
+				RC_FILTER_SOURCE +
+				'\n' +
+				partDeclaration(
+					RC_FILTER_SOURCE,
+					part,
+					options.bounds.width,
+					options.bounds.height,
+					evidence
+				);
+			const { document } = core.compileSchematic(source, options);
+			expect(document.components.at(-1)?.kind).toBe(part.kind);
+			expect(document.components).toHaveLength(evidence.parts.length + 1);
 		}
 	});
 	it('reports each variant terminal set from its actual options', () => {

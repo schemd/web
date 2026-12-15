@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { exportSvg } from '#lib/export-svg.ts';
+	import { partDeclaration } from '#lib/editor-operations.ts';
+	import PartsLibrary from './PartsLibrary.svelte';
+	import JsonStudio from '#lib/components/JsonStudio.svelte';
+	import { downloadBlob, exportSvg, formattedSvg, exportSnippet } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -13,11 +16,11 @@
 	import { page } from '$app/state';
 	import WorkspaceShell from '#lib/components/WorkspaceShell.svelte';
 	import SheetFrame from '#lib/components/SheetFrame.svelte';
-	import CodeEditor from '#lib/components/CodeEditor.svelte';
+	import CodeEditor, { type CodeEditorApi } from '#lib/components/CodeEditor.svelte';
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 
 	import type { ClassifiedSchematicDiagnostic } from '@schemd/core/diagnostics';
-	import type CircuitikzStudio from './CircuitikzStudio.svelte';
+	import CircuitikzStudio from '#lib/components/CircuitikzStudio.svelte';
 	import type DrawingWorkbench from './DrawingWorkbench.svelte';
 	import IdeCommandPalette from './IdeCommandPalette.svelte';
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
@@ -27,11 +30,11 @@
 		formatInBrowser,
 		prefetchCompiler
 	} from '#lib/compile-client.ts';
-	import { COMPILE_LIMITS } from '#lib/compile-contract.ts';
+	import { COMPILE_LIMITS, isRecord, parseSourceMap } from '#lib/compile-contract.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
-	import { rasterExportScale } from '#lib/playground-export.ts';
 	import {
 		decodeWorkspaceState,
+		studioUrl,
 		shareableWorkspaceUrl,
 		WORKSPACE_OUTPUT_MODES,
 		WORKSPACE_LABEL_MODES,
@@ -62,6 +65,11 @@
 	const shared = params?.get('code') ?? null;
 	const sharedTex = params?.get('tex') ?? null;
 	const initialSharedTex = sharedTex !== null ? decodeWorkspaceState(sharedTex) : undefined;
+	const initialSharedJson = params.has('json')
+		? decodeWorkspaceState(params.get('json')!)
+		: undefined;
+	const fromShare =
+		shared !== null || initialSharedTex !== undefined || initialSharedJson !== undefined;
 	const initialStudioStrict = params?.get('strict') === '1';
 	const initialStudioTitle = params?.get('t') ?? undefined;
 	function initialSource(): string {
@@ -97,18 +105,10 @@
 		draftWorkspaceId === '' ? undefined : playgroundDraftKey(data.version, draftWorkspaceId)
 	);
 
-	interface EditorApi {
-		focus(): void;
-		focusLine(line: number): void;
-		openFind(withReplace?: boolean): void;
-		toggleComment(): void;
-		indent(): void;
-		outdent(): void;
-	}
 	interface PaletteApi {
 		open(): void;
 	}
-	let editorApi = $state<EditorApi | undefined>();
+	let editorApi = $state<CodeEditorApi | undefined>();
 	let paletteApi = $state<PaletteApi | undefined>();
 
 	function initializeDraftWorkspace(): string | undefined {
@@ -146,7 +146,7 @@
 			return;
 		}
 		/* Shared URLs are explicit and always win over a local crash draft. */
-		if (shared === null && initialSharedTex === undefined) {
+		if (!fromShare) {
 			try {
 				const draft = parsePlaygroundDraft(localStorage.getItem(key));
 				if (draft) {
@@ -212,25 +212,39 @@
 		title,
 		mode
 	});
-	function initialEditorMode(): 'schemd' | 'circuitikz' {
+	type EditorMode = 'schemd' | 'circuitikz' | 'json';
+	const formats: EditorMode[] = ['schemd', 'json', 'circuitikz'];
+	function initialEditorMode(): EditorMode {
+		if (initialSharedJson !== undefined && data.capabilities.json.installed) return 'json';
 		return initialSharedTex !== undefined && data.capabilities.circuitikz.installed
 			? 'circuitikz'
 			: 'schemd';
 	}
-	let editorMode = $state<'schemd' | 'circuitikz'>(initialEditorMode());
-	let studioPreview = $state<{ source: string; title: string } | undefined>(undefined);
-	let StudioPanel = $state<typeof CircuitikzStudio>();
-	let studioRef = $state<CircuitikzStudio>();
-	let pendingStudioTex = $state<string | undefined>(undefined);
+	let editorMode = $state<EditorMode>(initialEditorMode());
+	let jsonDraft = $state(initialSharedJson);
+	let texDraft = $state({
+		tex: initialSharedTex,
+		title: initialStudioTitle,
+		strict: initialStudioStrict
+	});
+	let studioPreview = $state<Partial<typeof workspace> & { source: string }>();
+	const studio = $derived(editorMode !== 'schemd');
+	function changeMode(next: EditorMode) {
+		if (next === editorMode) return;
+		caretLine = -1;
+		activeId = '';
+		studioPreview = undefined;
+		editorMode = next;
+		workbenchOpen = false;
+		view = 'render';
+	}
+	function adopt(patch: Partial<typeof workspace>) {
+		applyEdit(patch);
+		changeMode('schemd');
+		queueMicrotask(() => editorApi?.focus());
+	}
 	const activeWorkspace = $derived(
-		editorMode === 'circuitikz' && studioPreview !== undefined
-			? {
-					...workspace,
-					source: studioPreview.source,
-					autoBounds: true,
-					title: studioPreview.title || workspace.title
-				}
-			: workspace
+		studio ? { ...workspace, source: '', autoBounds: true, ...studioPreview } : workspace
 	);
 	let geometryOverlay = $state(false);
 	let explodedPreview = $state(false);
@@ -286,6 +300,10 @@
 		absorbFence(source);
 	});
 	let leftOpen = $state(true);
+	$effect(() => {
+		if (leftOpen && matchMedia('(max-width: 860px)').matches)
+			document.getElementById('parts-panel')?.scrollIntoView({ block: 'nearest' });
+	});
 	let rightOpen = $state(true);
 
 	interface CompileState {
@@ -313,35 +331,13 @@
 		error?: { message: string; line: number | undefined };
 	}
 
-	function isRecord(value: unknown): value is Record<string, unknown> {
-		return typeof value === 'object' && value !== null;
-	}
-
-	/** Defensively narrow the compiler-supplied source map from the JSON response. */
-	function parseSourceMap(value: unknown): SchematicSourceMap | undefined {
-		if (!isRecord(value)) return undefined;
-		const rawNodes = Array.isArray(value['nodes']) ? value['nodes'] : [];
-		const rawWires = Array.isArray(value['wires']) ? value['wires'] : [];
-		return {
-			nodes: rawNodes.flatMap((node) =>
-				isRecord(node) && typeof node['id'] === 'string' && typeof node['line'] === 'number'
-					? [{ id: node['id'], line: node['line'] }]
-					: []
-			),
-			wires: rawWires.flatMap((wire) =>
-				isRecord(wire) &&
-				typeof wire['source'] === 'string' &&
-				typeof wire['target'] === 'string' &&
-				typeof wire['line'] === 'number'
-					? [{ source: wire['source'], target: wire['target'], line: wire['line'] }]
-					: []
-			)
-		};
-	}
-
 	let result = $state<CompileState>({ svg: '' });
 	let undoEdit = $state<{ before: typeof workspace; after: string }>();
 	function applyEdit(patch: Partial<typeof workspace>) {
+		if ((patch.source?.length ?? 0) > COMPILE_LIMITS.maxSourceCharacters) {
+			showNotice('File exceeds the playground limit.');
+			return;
+		}
 		const before = workspace;
 		if (patch.source !== undefined) source = patch.source;
 		if (patch.width !== undefined) boundsWidth = patch.width;
@@ -392,6 +388,11 @@
 		void compileNonce;
 		const payload = activeWorkspace;
 		const generation = ++compileGeneration;
+		if (studio && !studioPreview) {
+			result = { svg: '' };
+			compiling = false;
+			return;
+		}
 		const manual = compileNonce > handledCompileNonce;
 		handledCompileNonce = compileNonce;
 		const controller = new AbortController();
@@ -539,24 +540,16 @@
 
 	/* ---------- Complete reproducible state in the URI ---------- */
 	$effect(() => {
-		if (!browser || editorMode === 'circuitikz') return;
-		/* Read state synchronously so Svelte can track every dependency. Values
-		 * first read inside the timer callback are deliberately not tracked. */
-		const current = workspace;
+		if (!browser || !draftReady) return;
+		const link = shareUrl;
 		const timer = setTimeout(() => {
+			// Keep unrelated URL fields while dropping stale workspace keys, even
+			// when the draft has outgrown the shareable URL limit.
 			const url = new URL(location.href);
-			const shareable = shareableWorkspaceUrl(url, current);
-			if (shareable) {
-				if (shareable.href === location.href) return;
-				replaceState(shareable, page.state);
-				return;
-			}
-			/* A local document may legitimately exceed practical URL limits.
-			 * Remove stale workspace fields rather than leaving the address bar
-			 * pointing at an older, different program. */
 			for (const key of WORKSPACE_QUERY_KEYS) url.searchParams.delete(key);
-			if (url.href === location.href) return;
-			replaceState(url, page.state);
+			if (link)
+				for (const [key, value] of new URL(link).searchParams) url.searchParams.set(key, value);
+			if (url.href !== location.href) replaceState(url, page.state);
 		}, 300);
 		return () => clearTimeout(timer);
 	});
@@ -572,6 +565,7 @@
 	}
 
 	function saveDraftNow(): void {
+		if (studio) return;
 		const key = draftStorageKey;
 		if (!browser || !draftReady || !key) {
 			draftState = 'unavailable';
@@ -579,7 +573,7 @@
 		}
 		try {
 			localStorage.setItem(key, serializePlaygroundDraft(workspace));
-			if (shared !== null) {
+			if (fromShare) {
 				savedSharedSnapshot = JSON.stringify(workspace);
 			}
 			draftState = 'saved';
@@ -589,10 +583,10 @@
 	}
 
 	$effect(() => {
-		if (!browser || !draftReady) return;
+		if (!browser || !draftReady || studio) return;
 		/* Read the complete snapshot synchronously so every field is tracked. */
 		const snapshot = workspace;
-		if (shared !== null) {
+		if (fromShare) {
 			draftState = JSON.stringify(snapshot) === savedSharedSnapshot ? 'saved' : 'shared';
 			return;
 		}
@@ -771,7 +765,7 @@
 		evidence?: PlotterEvidence;
 	}>();
 	$effect(() => {
-		if (!firstDrawing && current && result.analysis)
+		if (!studio && !firstDrawing && current && result.analysis)
 			firstDrawing = {
 				settings: workspace,
 				analysis: result.analysis,
@@ -779,28 +773,9 @@
 				evidence: result.evidence
 			};
 	});
-	$effect(() => {
-		if (editorMode === 'circuitikz' && !StudioPanel)
-			void import('./CircuitikzStudio.svelte')
-				.then((module) => {
-					StudioPanel = module.default;
-				})
-				.catch(() => {
-					editorMode = 'schemd';
-					showNotice('Could not load CircuiTikZ Studio.');
-				});
-	});
-	$effect(() => {
-		if (studioRef && pendingStudioTex !== undefined) {
-			const next = pendingStudioTex;
-			pendingStudioTex = undefined;
-			studioRef.loadTex(next);
-		}
-	});
-	function openInCircuitikzStudio(tex: string): void {
-		editorMode = 'circuitikz';
-		workbenchOpen = false;
-		pendingStudioTex = tex;
+	function openInCircuitikzStudio(tex: string) {
+		texDraft = { tex, title, strict: false };
+		changeMode('circuitikz');
 	}
 	$effect(() => {
 		if (workbenchOpen && !Panel)
@@ -826,8 +801,7 @@
 	}
 
 	let zoom = $state(1);
-	let partsPanel = $state<HTMLElement>();
-	let sheetPanel = $state<HTMLElement>();
+	let sheetOpen = $state(false);
 	const tools = [
 		{ id: 'move', name: 'Move component', icon: 'M4 3l6 18 3-7 7-3Z' },
 		{
@@ -879,7 +853,12 @@
 			active = false;
 		};
 	});
-	const current = $derived(result.input === JSON.stringify(activeWorkspace));
+	const current = $derived(
+		(!studio || !!studioPreview) && result.input === JSON.stringify(activeWorkspace)
+	);
+	const partKinds = $derived(
+		new Map(result.analysis?.netlist.nodes.map((node) => [node.id, node.kind]))
+	);
 	const selected = $derived(result.analysis?.netlist.nodes.find((node) => node.id === activeId));
 	const selectedSchema = $derived(data.reference.find((entry) => entry.kind === selected?.kind));
 	async function patchOption(key: string, value: string) {
@@ -1146,9 +1125,10 @@
 		snap = undefined;
 	}
 	function onImportPaste(event: ClipboardEvent) {
+		if (studio) return;
 		const text = event.clipboardData?.getData('text') ?? '';
 		if (
-			!(event.target as Element)?.closest('.editor-pane .editor') ||
+			!(event.target as Element)?.closest('.editor-pane > .editor') ||
 			!(/\\begin\s*\{circuitikz\}/.test(text) || /^\s*\{[\s\S]*"components"\s*:/.test(text))
 		)
 			return;
@@ -1157,15 +1137,17 @@
 	}
 
 	function dragImport(event: DragEvent) {
+		if (studio) return;
 		if (
-			(event.target as Element)?.closest('.editor-pane .editor') &&
+			(event.target as Element)?.closest('.editor-pane > .editor') &&
 			event.dataTransfer?.types.includes('Files')
 		)
 			event.preventDefault();
 	}
 	async function dropImport(event: DragEvent) {
+		if (studio) return;
 		const file = event.dataTransfer?.files[0];
-		if (!file || !(event.target as Element)?.closest('.editor-pane .editor')) return;
+		if (!file || !(event.target as Element)?.closest('.editor-pane > .editor')) return;
 		event.preventDefault();
 		if (file.size > 4 * COMPILE_LIMITS.maxSourceCharacters) {
 			showNotice('File exceeds the playground limit.');
@@ -1182,7 +1164,7 @@
 
 	function onPreviewPointerDown(event: PointerEvent): void {
 		if (
-			editorMode === 'circuitikz' ||
+			studio ||
 			drag ||
 			event.button !== 0 ||
 			result.error ||
@@ -1299,58 +1281,60 @@
 	}
 
 	/* ---------- Raw SVG formatting ---------- */
-	const rawSvg = $derived.by(() => {
-		if (view !== 'raw' || result.svg === '') return '';
-		let depth = 0;
-		return result.svg
-			.replace(/></g, '>\n<')
-			.split('\n')
-			.map((tag) => {
-				if (/^<\//.test(tag)) depth = Math.max(0, depth - 1);
-				const indented = '  '.repeat(depth) + tag;
-				if (/^<[^/!?][^>]*[^/]>$/.test(tag) && !/^<(text|title|tspan)/.test(tag)) depth += 1;
-				return indented;
-			})
-			.join('\n');
-	});
-
+	const rawSvg = $derived(view === 'raw' ? formattedSvg(result.svg) : '');
 	const shareUrl = $derived.by(() => {
 		if (!browser) return undefined;
+		if (studio)
+			return studioUrl(
+				new URL(href('/playground/' + data.version), location.origin),
+				editorMode === 'json' ? { json: jsonDraft } : texDraft,
+				mode
+			);
 		return shareableWorkspaceUrl(
 			new URL(href(`/playground/${data.version}`), location.origin),
 			workspace
 		)?.href;
 	});
 
-	let copied = $state(false);
-	async function copyShare(): Promise<void> {
+	type CopyAction = 'copy_share' | 'copy_source' | 'copy_fence' | 'copy_embed' | 'snippet';
+	let copied = $state<CopyAction>();
+	let copyTimer: ReturnType<typeof setTimeout>;
+	async function copyText(text: string, action: CopyAction): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			showNotice('Clipboard access was denied.');
+			return;
+		}
+		if (action === 'copy_source') showNotice('Source copied.');
+		else if (action === 'snippet') showNotice('Export snippet copied.');
+		else trackInteraction(action);
+		copied = action;
+		clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => (copied = undefined), 1600);
+	}
+
+	function copyShare() {
 		if (shareUrl === undefined) {
 			showNotice('Workspace is too large for a reliable URL. Download the source instead.');
 			return;
 		}
-		try {
-			await navigator.clipboard.writeText(shareUrl);
-			trackInteraction('copy_share');
-			copied = true;
-			setTimeout(() => (copied = false), 1600);
-		} catch {
-			/* The fully selectable URL remains in browser history when clipboard access is denied. */
-		}
+		return copyText(shareUrl, 'copy_share');
 	}
 
-	let sourceCopied = $state(false);
-	async function copySource(): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(source);
-			sourceCopied = true;
-			showNotice('Source copied.');
-			setTimeout(() => (sourceCopied = false), 1600);
-		} catch {
-			showNotice('Clipboard access was denied.');
-		}
+	function copySource() {
+		return copyText(
+			editorMode === 'json'
+				? (jsonDraft ?? '')
+				: editorMode === 'circuitikz'
+					? (texDraft.tex ?? '')
+					: source,
+			'copy_source'
+		);
 	}
 
 	async function runFormat(action: 'canonical' | 'materialize'): Promise<void> {
+		if (studio) return;
 		try {
 			const before = workspace;
 			const local = await formatInBrowser(action, before);
@@ -1414,35 +1398,10 @@
 			activeWorkspace.source +
 			'\n```'
 	);
-	let fenceCopied = $state(false);
-	async function copyFence(): Promise<void> {
-		try {
-			await navigator.clipboard.writeText(fenceMarkdown);
-			trackInteraction('copy_fence');
-			fenceCopied = true;
-			setTimeout(() => (fenceCopied = false), 1600);
-		} catch {
-			/* The fence stays visible and selectable. */
-		}
+	function copyFence() {
+		return copyText(fenceMarkdown, 'copy_fence');
 	}
 
-	/* ---------- Parts: the compiler's schema, searchable ---------- */
-	let partQuery = $state('');
-	let familyFilter = $state('');
-	let selectedKind = $state<string | undefined>();
-	const selectedPart = $derived(data.reference.find((entry) => entry.kind === selectedKind));
-	const partGroups = $derived.by(() => {
-		const needle = partQuery.trim().toLowerCase();
-		return data.families
-			.filter((group) => !familyFilter || group.family === familyFilter)
-			.map((group) => ({
-				...group,
-				kinds: data.reference.filter(
-					(entry) => entry.family === group.family && (needle === '' || entry.kind.includes(needle))
-				)
-			}))
-			.filter((group) => group.kinds.length > 0);
-	});
 	/* Option names and enum values per kind, for the editor's completion. */
 	const completionOptions = $derived(
 		Object.fromEntries(
@@ -1456,19 +1415,11 @@
 	let lastPorts = $state<Readonly<Record<string, readonly string[]>>>({});
 
 	/** Insert a part's template on a new line, with a designator no other part uses. */
-	function insertKind(kind: string): void {
-		const entry = data.reference.find((candidate) => candidate.kind === kind);
-		if (entry === undefined) return;
-		const prefix = /^[a-z-]+:([A-Z]+)\d/.exec(entry.template)?.[1] ?? 'U';
-		let number = 1;
-		while (new RegExp(`\\b${prefix}${number}\\b`).test(source)) number += 1;
-		const next = (result.metrics?.components ?? 0) + 1;
-		const x = Math.max(entry.inset.x, 90 + (next % 5) * 130);
-		const y = Math.max(entry.inset.y, 90 + (Math.floor(next / 5) % 4) * 110);
-		const declaration = entry.template
-			.replace(/^([a-z-]+):[A-Z]+\d+/, `$1:${prefix}${number}`)
-			.replace('at (X, Y)', `at (${x}, ${y})`);
-		applyEdit({ source: `${source.trimEnd()}\n${declaration}\n` });
+	function insertKind(entry: PageProps['data']['reference'][number]): void {
+		editorApi?.insertPart(
+			partDeclaration(source, entry, boundsWidth, boundsHeight, result.evidence),
+			applyEdit
+		);
 		if (ui.audio) playSuccess();
 	}
 
@@ -1482,17 +1433,8 @@
 		return exportSvg(result.svg, exportColors, customColors);
 	}
 
-	function triggerDownload(href: string, filename: string): void {
-		const anchor = document.createElement('a');
-		anchor.href = href;
-		anchor.download = filename;
-		document.body.append(anchor);
-		anchor.click();
-		anchor.remove();
-	}
-
 	function safeFilename(): string {
-		const stem = title
+		const stem = activeWorkspace.title
 			.toLocaleLowerCase()
 			.replace(/[^a-z0-9]+/g, '-')
 			.replace(/^-|-$/g, '')
@@ -1501,19 +1443,19 @@
 	}
 
 	function downloadSource(): void {
-		const url = URL.createObjectURL(new Blob([fenceMarkdown + '\n'], { type: 'text/markdown' }));
-		triggerDownload(url, `${safeFilename()}.schemd.md`);
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		downloadBlob(
+			new Blob([fenceMarkdown + '\n'], { type: 'text/markdown' }),
+			`${safeFilename()}.schemd.md`
+		);
+
 		showNotice('Source downloaded.');
 	}
 
 	function downloadSvg(): void {
 		const svg = themedSvg();
 		if (!svg) return;
-		const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-		triggerDownload(url, `${safeFilename()}.svg`);
+		downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${safeFilename()}.svg`);
 		trackInteraction('download_svg');
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
 
 	async function downloadCspSvg(palette: 'light' | 'dark'): Promise<void> {
@@ -1525,64 +1467,32 @@
 			);
 			return;
 		}
-		const url = URL.createObjectURL(new Blob([exported.svg], { type: 'image/svg+xml' }));
-		triggerDownload(url, `${safeFilename()}-csp-${palette}.svg`);
+		downloadBlob(
+			new Blob([exported.svg], { type: 'image/svg+xml' }),
+			`${safeFilename()}-csp-${palette}.svg`
+		);
 		trackInteraction('download_svg');
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+
 		showNotice(`CSP-safe standalone SVG (${palette}) downloaded.`);
 	}
 
-	function downloadPng(): void {
+	async function downloadPng() {
 		const svg = themedSvg();
 		if (!svg || !result.sheet) return;
+		const name = safeFilename();
 		const { width, height } = result.sheet;
-		const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-		const image = new Image();
-		let sourceUrlLive = true;
-		const releaseSource = (): void => {
-			if (!sourceUrlLive) return;
-			sourceUrlLive = false;
-			URL.revokeObjectURL(url);
-		};
-		setTimeout(releaseSource, 30_000);
-		image.onload = () => {
-			try {
-				const scale = rasterExportScale(width, height);
-				if (scale === 0) throw new Error('Invalid raster dimensions.');
-				const canvas = document.createElement('canvas');
-				canvas.width = Math.round(width * scale);
-				canvas.height = Math.round(height * scale);
-				const context = canvas.getContext('2d');
-				if (!context) throw new Error('Canvas unavailable.');
-				context.scale(scale, scale);
-				context.drawImage(image, 0, 0, width, height);
-				releaseSource();
-				canvas.toBlob((blob) => {
-					if (!blob) {
-						showNotice('PNG export is unavailable in this browser.');
-						return;
-					}
-					const pngUrl = URL.createObjectURL(blob);
-					triggerDownload(pngUrl, `${safeFilename()}.png`);
-					trackInteraction('download_png');
-					setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
-				}, 'image/png');
-			} catch {
-				releaseSource();
-				showNotice('PNG export failed safely. Download SVG instead.');
-			}
-		};
-		image.onerror = () => {
-			releaseSource();
-			showNotice('PNG export could not decode the generated SVG.');
-		};
-		image.decoding = 'async';
-		image.src = url;
+		try {
+			const { rasterize } = await import('#lib/playground-export.ts');
+			downloadBlob(await rasterize(svg, width, height), name + '.png');
+			trackInteraction('download_png');
+		} catch {
+			showNotice('PNG export failed safely. Download SVG instead.');
+		}
 	}
 
 	/** Shareable read-only embed URL for the current workspace. */
 	const embedUrl = $derived.by(() => {
-		if (!browser) return undefined;
+		if (!browser || (studio && !studioPreview)) return undefined;
 		return shareableWorkspaceUrl(
 			new URL(`/embed/${data.version}`, location.origin),
 			activeWorkspace
@@ -1590,65 +1500,25 @@
 	});
 	const viewerUrl = $derived(embedUrl?.replace('/embed/', '/viewer/'));
 	async function copyExport(kind: 'picture' | 'typst' | 'latex' | 'viewer') {
-		const name = safeFilename() + '.svg';
-		const escape = (v: string) =>
-			v
-				.replaceAll('&', '&amp;')
-				.replaceAll('"', '&quot;')
-				.replaceAll('<', '&lt;')
-				.replaceAll('>', '&gt;');
-		let snippet =
-			kind === 'typst' ? '#image("' + name + '")' : '\\includesvg{' + safeFilename() + '}';
-		if (kind === 'picture' || kind === 'viewer') {
-			if (!embedUrl || !viewerUrl) return;
-			const dark = new URL(embedUrl),
-				light = new URL(embedUrl);
-			light.searchParams.set('theme', 'light');
-			dark.searchParams.set('theme', 'dark');
-			snippet =
-				kind === 'picture'
-					? '<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="' +
-						escape(dark.href) +
-						'">\n  <img src="' +
-						escape(light.href) +
-						'" alt="' +
-						escape(title) +
-						'">\n</picture>'
-					: '<iframe src="' +
-						escape(viewerUrl) +
-						'" title="' +
-						escape(title) +
-						'" width="' +
-						(result.sheet?.width ?? boundsWidth) +
-						'" height="' +
-						(result.sheet?.height ?? boundsHeight) +
-						'" loading="lazy"></iframe>';
-		}
-		try {
-			await navigator.clipboard.writeText(snippet);
-			showNotice('Export snippet copied.');
-		} catch {
-			showNotice('Clipboard access was denied.');
-		}
+		const snippet = exportSnippet(
+			kind,
+			safeFilename(),
+			embedUrl,
+			activeWorkspace.title,
+			result.sheet ?? activeWorkspace
+		);
+		if (snippet) await copyText(snippet, 'snippet');
 	}
-	let embedCopied = $state(false);
-	async function copyEmbed(): Promise<void> {
+	function copyEmbed() {
 		if (embedUrl === undefined) {
 			showNotice('Workspace is too large for a reliable embed URL. Download the source instead.');
 			return;
 		}
-		try {
-			/* A ready iframe, sized to the drawing, is what a blog or wiki can paste. */
-			const escaped = title.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-			await navigator.clipboard.writeText(
-				`<iframe src="${embedUrl}" title="${escaped}" width="${result.sheet?.width ?? boundsWidth}" height="${result.sheet?.height ?? boundsHeight}" loading="lazy" style="border:0;max-inline-size:100%"></iframe>`
-			);
-			trackInteraction('copy_embed');
-			embedCopied = true;
-			setTimeout(() => (embedCopied = false), 1600);
-		} catch {
-			/* Clipboard policies vary in embedded browsers; do not break the workspace. */
-		}
+		const escaped = activeWorkspace.title.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+		return copyText(
+			`<iframe src="${embedUrl}" title="${escaped}" width="${result.sheet?.width ?? boundsWidth}" height="${result.sheet?.height ?? boundsHeight}" loading="lazy" style="border:0;max-inline-size:100%"></iframe>`,
+			'copy_embed'
+		);
 	}
 
 	const ideCommands = $derived.by(() => {
@@ -1796,7 +1666,7 @@
 				id: `insert-${entry.kind}`,
 				label: `Insert ${entry.kind}`,
 				detail: `${entry.family} · ${entry.pins.join(', ') || 'no pins'}`,
-				run: () => insertKind(entry.kind)
+				run: () => insertKind(entry)
 			})),
 			{
 				id: 'toggle-preview',
@@ -1823,13 +1693,20 @@
 				run: resetWorkspace
 			}
 		];
+		if (data.capabilities.json.installed)
+			commands.unshift({
+				id: 'toggle-json',
+				label: editorMode === 'json' ? 'Switch to schemd editor' : 'Open JSON editor',
+				detail: '@schemd/json',
+				run: () => changeMode(editorMode === 'json' ? 'schemd' : 'json')
+			});
 		if (data.capabilities.circuitikz.installed) {
 			commands.unshift({
 				id: 'toggle-circuitikz-studio',
 				label: editorMode === 'circuitikz' ? 'Switch to schemd editor' : 'Open CircuiTikZ Studio',
 				detail: 'Live LaTeX circuitikz conversion powered by @schemd/circuitikz',
 				run: () => {
-					editorMode = editorMode === 'circuitikz' ? 'schemd' : 'circuitikz';
+					changeMode(editorMode === 'circuitikz' ? 'schemd' : 'circuitikz');
 				}
 			});
 		}
@@ -1842,7 +1719,25 @@
 				run: () => editorApi?.focusLine(result.error!.line! - 1)
 			});
 		}
-		return commands;
+		if (!studio) return commands;
+		return commands.filter(
+			({ id }) =>
+				[
+					'toggle-json',
+					'toggle-circuitikz-studio',
+					'render',
+					'raw',
+					'fence',
+					'toggle-preview',
+					'toggle-reference',
+					'toggle-geometry',
+					'copy-share',
+					'copy-source'
+				].includes(id) ||
+				(current &&
+					!result.error &&
+					['copy-fence', 'download-source', 'download-svg', 'download-png'].includes(id))
+		);
 	});
 
 	function focusDiagnostic() {
@@ -1851,6 +1746,7 @@
 			?.focus();
 	}
 	function onWindowKeydown(event: KeyboardEvent): void {
+		if (studio) return;
 		const target = event.target;
 		if (
 			event.key.toLowerCase() === 'r' &&
@@ -1934,195 +1830,153 @@
 />
 
 <WorkspaceShell
-	leftLabel={t('Reference')}
+	leftLabel={studio ? t('Reference') : t('Parts & sheet')}
 	rightLabel={t('Preview')}
-	leftInitial={222}
+	leftInitial={240}
+	leftMin={200}
 	rightInitial={Math.min(760, browser ? window.innerWidth * 0.446 : 560)}
 	bind:leftOpen
 	bind:rightOpen
 	{titleBlock}
 >
 	{#snippet left()}
-		<aside bind:this={partsPanel} class="ref" aria-label={t('Parts')}>
-			<div class="parts-nav">
-				<strong>{t('Parts')}</strong><button
-					onclick={() => sheetPanel?.scrollIntoView({ block: 'nearest' })}
-				>
-					{t('Sheet')} ↓
-				</button>
-			</div>
-			<div class="ref-search">
-				<select
-					aria-label={t('Component family')}
-					bind:value={familyFilter}
-					onchange={() => (selectedKind = undefined)}
-				>
-					<option value="">{t('All parts')}</option>{#each data.families as family}<option
-							value={family.family}
-						>
-							{t(family.label)}
-						</option>{/each}
-				</select>
-				<label class="visually-hidden" for="part-search">{t('Parts')}</label>
-				<input
-					id="part-search"
-					type="search"
-					placeholder={t('Search {0} kinds', [data.reference.length])}
-					bind:value={partQuery}
-					oninput={() => (selectedKind = undefined)}
-				/>
-			</div>
-
-			{#if selectedPart}
-				<section class="part" aria-labelledby="part-title">
-					<button type="button" class="part-back" onclick={() => (selectedKind = undefined)}>
-						{t('All parts')}
-					</button>
-					<h2 id="part-title"><code>{selectedPart.kind}</code></h2>
-					<div class="part-actions">
-						<button
-							type="button"
-							class="btn btn-solid"
-							onclick={() => insertKind(selectedPart.kind)}
-						>
-							{t('Insert')}
-						</button>
-						<a href={href(`/components/${selectedPart.kind}`)}>{t('Datasheet')}</a>
-					</div>
-					<p class="part-heading">{t('Pins')}</p>
-					{#if selectedPart.pins.length > 0}
-						<p class="pins">
-							{#each selectedPart.pins as pin (pin)}<code>{pin}</code>
+		<aside id="parts-panel" class="ref" class:studio aria-label={t('Parts')}>
+			{#if studio}
+				<div class="format-guide">
+					<strong>{editorMode === 'json' ? 'JSON' : 'CircuiTikZ'}</strong>
+					<p>
+						{t('Edit the source to update the drawing. Adopt it to place parts and connect pins.')}
+					</p>
+					{#if current && result.sourceMap?.nodes.length}
+						<div class="studio-parts">
+							{#each result.sourceMap.nodes as node (node.id)}
+								<button
+									type="button"
+									aria-pressed={node.line === caretLine + 1}
+									onclick={() => {
+										view = 'render';
+										rightOpen = true;
+										caretLine = node.line - 1;
+									}}
+								>
+									<code>{node.id}</code>
+									{partKinds.get(node.id)}
+								</button>
 							{/each}
-						</p>
-					{:else}
-						<p class="part-note">{t('No pins; this part is drawn but not wired.')}</p>
+						</div>
 					{/if}
-					{#if selectedPart.options.length > 0}
-						<p class="part-heading">{t('Options')}</p>
-						<dl class="options">
-							{#each selectedPart.options as option (option.name)}
-								<div>
-									<dt><code>{option.name}</code></dt>
-									<dd>
-										{t(option.accepts)}{#if option.values.length > 1}:{/if}
-										{#if option.values.length > 0}
-											<span class="values">
-												{#each option.values as value, index (value)}<code>{value}</code>{index <
-													option.values.length - 1
-														? t(', ')
-														: t('')}{/each}
-											</span>
-										{/if}
-										{#if option.defaultValue !== undefined}
-											<span class="default">{t('Default')} <code>{option.defaultValue}</code></span>
-										{/if}
-										{#each option.defaultsByType as extra (extra)}
-											<span class="default">{t(extra)}</span>
-										{/each}
-									</dd>
-								</div>
-							{/each}
-						</dl>
-					{/if}
-				</section>
+					<a href={href('/packages/' + editorMode + '#pkg-api')}>{t('API reference')}</a>
+					{#if editorMode === 'circuitikz'}<a href={href('/packages/circuitikz#pkg-subset')}>
+							{t('Supported subset')}
+						</a>{/if}
+					<a href={href('/packages/pipeline?pkg=' + editorMode)}>{t('Try in pipeline')}</a>
+				</div>
 			{:else}
-				{#each partGroups as group (group.family)}
-					<section class="part-group" data-family={group.family} aria-label={t(group.label)}>
-						<h2>{t(group.label)}</h2>
-						<ul>
-							{#each group.kinds as entry (entry.kind)}
-								<li>
-									<button type="button" onclick={() => (selectedKind = entry.kind)}>
-										<svg width="42" height="24" aria-hidden="true">
-											<use href={'/parts.svg?v=' + data.engineVersion + '#' + entry.kind} />
-										</svg><span>{entry.kind}</span>
-									</button>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{:else}
-					<p class="part-note">{t('No kind matches “')}{t(partQuery)}”.</p>
-				{/each}
-			{/if}
-
-			<a class="template-link" href={href('/templates')}>{t('Browse templates')} ↗</a>
-			<section bind:this={sheetPanel} class="sheet-settings" aria-label={t('Sheet')}>
-				<div class="sheet-head-row">
-					<h2>{t('Sheet')}</h2>
-					<button onclick={() => partsPanel?.scrollTo(0, 0)}>↑ {t('Parts')}</button>
+				<div class="ref-switch">
+					<button type="button" aria-pressed={!sheetOpen} onclick={() => (sheetOpen = false)}>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 20 20"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M2.5 2.5h6v6h-6zM12 2.5h5.5v6H12zM2.5 12h6v5.5h-6zM12 12h5.5v5.5H12z" />
+						</svg>
+						{t('Parts')}
+					</button>
+					<button type="button" aria-pressed={sheetOpen} onclick={() => (sheetOpen = true)}>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 20 20"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.6"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<rect x="2" y="3.5" width="16" height="13" rx="1.5" /><path d="M5.5 4v12M6 12.5h12" />
+						</svg>
+						{t('Sheet')}
+					</button>
+				</div>
+				<div class="parts-body" hidden={sheetOpen}>
+					<PartsLibrary {data} insert={insertKind} />
+				</div>
+				<section class="sheet-settings" hidden={!sheetOpen} aria-label={t('Sheet')}>
+					<label>
+						{t('Title')}
+						<input type="text" maxlength="512" bind:value={title} />
+					</label>
 					<button
 						type="button"
 						class="sheet-auto-btn"
-						aria-pressed={autoBounds}
+						role="switch"
+						aria-checked={autoBounds}
 						onclick={() => applyEdit({ autoBounds: !autoBounds })}
 					>
-						{t('Auto sheet')}
+						{t('Auto sheet')}<span aria-hidden="true"></span>
 					</button>
-				</div>
-				<div class="fence-controls">
-					<label>
-						<span>{t('Width')}</span>
-						<input
-							type="number"
-							min="64"
-							max="4096"
-							step="1"
-							inputmode="numeric"
-							disabled={autoBounds}
-							bind:value={boundsWidth}
-						/>
-					</label>
-					<label>
-						<span>{t('Height')}</span>
-						<input
-							type="number"
-							min="64"
-							max="4096"
-							step="1"
-							inputmode="numeric"
-							disabled={autoBounds}
-							bind:value={boundsHeight}
-						/>
-					</label>
 					{#if autoBounds && result.sheet}
-						<p class="part-note sheet-measured tabular">
-							{t('Measured')}: {t(result.sheet.width)}×{t(result.sheet.height)}
+						<p class="measured">
+							{t('Measured')} <strong>{result.sheet.width} × {result.sheet.height}</strong>
 						</p>
 					{/if}
+					<div class="dimensions" hidden={autoBounds}>
+						<label>
+							{t('Width')}<input
+								type="number"
+								min="64"
+								max="4096"
+								step="1"
+								inputmode="numeric"
+								bind:value={boundsWidth}
+							/>
+						</label>
+						<label>
+							{t('Height')}<input
+								type="number"
+								min="64"
+								max="4096"
+								step="1"
+								inputmode="numeric"
+								bind:value={boundsHeight}
+							/>
+						</label>
+					</div>
 					<label>
-						<span>{t('Labels')}</span><select bind:value={labels}>
-							{#each WORKSPACE_LABEL_MODES as label}<option value={label}>{t(label)}</option>{/each}
-						</select>
-					</label>
-					<label>
-						<span>{t('Standard')}</span><select bind:value={standard}>
+						{t('Standard')}<select bind:value={standard}>
 							{#each WORKSPACE_STANDARDS as std}<option value={std}>
 									{std.toUpperCase()}
 								</option>{/each}
 						</select>
 					</label>
-					<label class="fence-title">
-						<span>{t('Title')}</span>
-						<input type="text" maxlength="512" bind:value={title} />
+					<label>
+						{t('Labels')}<select bind:value={labels}>
+							{#each WORKSPACE_LABEL_MODES as label}<option value={label}>{t(label)}</option>{/each}
+						</select>
 					</label>
-				</div>
-				<h2>{t('Colours')}</h2>
-				<p class="colors">
-					{#each data.colors as color (color)}
-						<span class="color-chip">
-							<span class="swatch" style={`background: var(--schematic-color-${color})`}
-							></span><code>#{color}</code>
-						</span>
-					{/each}
-				</p>
-				<p class="part-note">
-					{t('Any hex,')} <code>rgb()</code>
-					{t('or')} <code>hsl()</code>
-					{t('colour works too.')}
-				</p>
-			</section>
+					<h2>{t('Colours')}</h2>
+					<div class="colors">
+						{#each data.colors as color (color)}
+							<span>
+								<i style:background={'var(--schematic-color-' + color + ')'}></i><code>
+									#{color}
+								</code>
+							</span>
+						{/each}
+					</div>
+					<p>
+						{t('Any hex,')} <code>rgb()</code>
+						{t('or')} <code>hsl()</code>
+						{t('colour works too.')}
+					</p>
+				</section>
+			{/if}
 		</aside>
 	{/snippet}
 
@@ -2130,43 +1984,22 @@
 		<div class="editor-pane">
 			<div class="editor-toolbar">
 				<span class="engine-id">
-					<strong class="source-label">
-						<svg
-							aria-hidden="true"
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							stroke="currentColor"
-							stroke-width="2"
-							fill="none"
-						>
-							<path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18" />
-						</svg>{t('Source')}
-					</strong>
-					{#if data.capabilities.circuitikz.installed}
-						<div class="seg mode-seg" role="radiogroup" aria-label={t('Source mode')}>
-							<button
-								type="button"
-								role="radio"
-								aria-checked={editorMode === 'schemd'}
-								onclick={() => (editorMode = 'schemd')}
-							>
-								schemd
-							</button>
-							<button
-								type="button"
-								role="radio"
-								aria-checked={editorMode === 'circuitikz'}
-								onclick={() => (editorMode = 'circuitikz')}
-							>
-								CircuiTikZ <span class="mode-ver">
-									v{data.capabilities.circuitikz.installedVersion}
-								</span>
-							</button>
-						</div>
-					{/if}
-					<span class="microlabel">
-						<span class="visually-hidden">{t('Source, compiled by release')} </span>@schemd/core {data.engineVersion}
+					<div class="seg mode-seg" role="radiogroup" aria-label={t('Source mode')}>
+						{#each formats as format}
+							{#if format === 'schemd' || (format === 'json' ? data.capabilities.json.installed : data.capabilities.circuitikz.installed)}
+								<button
+									type="button"
+									role="radio"
+									aria-checked={editorMode === format}
+									onclick={() => changeMode(format)}
+								>
+									{format === 'json' ? 'JSON' : format === 'circuitikz' ? 'CircuiTikZ' : 'schemd'}
+								</button>
+							{/if}
+						{/each}
+					</div>
+					<span class="visually-hidden">
+						{t('Source, compiled by release')} @schemd/core {data.engineVersion}
 					</span>
 					{#if data.version !== data.engineVersion}
 						<span
@@ -2181,19 +2014,16 @@
 						</span>
 					{/if}
 				</span>
-				<div
-					class="compile-summary"
-					class:success={!result.error && !compiling && !!result.metrics}
-				>
-					<span class="microlabel">
-						{result.error
-							? t('Error{0}', [result.error.line ? ` on line ${result.error.line}` : ''])
-							: compiling
-								? t('Compiling')
-								: result.metrics
-									? t('Compiled')
-									: t('Ready')}
-					</span>
+				<div class="compile-summary">
+					<button
+						type="button"
+						class="mobile-parts"
+						aria-expanded={leftOpen}
+						aria-controls="parts-panel"
+						onclick={() => (leftOpen = !leftOpen)}
+					>
+						{leftOpen ? t('Close') : t('Parts')}
+					</button>
 					<button
 						type="button"
 						class="command-trigger"
@@ -2201,38 +2031,39 @@
 						aria-keyshortcuts="F1 Meta+Shift+P Control+Shift+P"
 						title={t('Playground commands (F1 or Command/Control Shift P)')}
 					>
-						{t('Commands')} <kbd>{t('F1')}</kbd>
+						<span class="command-name">{t('Commands')}</span> <kbd>{t('F1')}</kbd>
 						<span class="visually-hidden">{t(', opens the playground command palette')}</span>
 					</button>
 				</div>
 			</div>
-			{#if editorMode === 'circuitikz' && data.capabilities.circuitikz.installed}
-				{#if StudioPanel}
-					<StudioPanel
-						bind:this={studioRef}
-						version={data.version}
-						packageVersion={data.capabilities.circuitikz.installedVersion ?? '0.1.0'}
-						initialTex={initialSharedTex}
-						initialTitle={initialStudioTitle}
-						initialStrict={initialStudioStrict}
-						onPreview={(preview) => {
-							studioPreview = preview;
-						}}
-						onAdopt={(patch) => {
-							applyEdit({ source: patch.source, title: patch.title, autoBounds: true });
-							editorMode = 'schemd';
-							studioPreview = undefined;
-							showNotice(t('Adopted CircuiTikZ conversion into schemd editor.'));
-							queueMicrotask(() => editorApi?.focus());
-						}}
-						onHighlightLine={(line) => {
-							caretLine = line;
-						}}
-						onNotify={showNotice}
-					/>
-				{:else}
-					<div class="studio-loading" role="status">{t('Loading CircuiTikZ Studio…')}</div>
-				{/if}
+			{#if editorMode === 'json'}
+				<JsonStudio
+					bind:draft={jsonDraft}
+					canAdopt={current && !!result.svg && !result.error}
+					seed={workspace}
+					version={data.capabilities.json.installedVersion ?? ''}
+					onpreview={(patch) => (studioPreview = patch)}
+					onadopt={adopt}
+				/>
+			{:else if editorMode === 'circuitikz' && data.capabilities.circuitikz.installed}
+				<CircuitikzStudio
+					coreVersion={data.version}
+					draft={texDraft}
+					canAdopt={current && !!result.svg && !result.error}
+					onDraft={(draft) => (texDraft = draft)}
+					onPreview={(preview) => {
+						studioPreview = preview
+							? { ...preview, labels: 'both', standard: 'ieee', autoBounds: true }
+							: undefined;
+					}}
+					onAdopt={(patch) => {
+						adopt({ ...patch, autoBounds: true, labels: 'both', standard: 'ieee' });
+						showNotice(t('Adopted CircuiTikZ conversion into schemd editor.'));
+					}}
+					onHighlightLine={(line) => {
+						caretLine = line;
+					}}
+				/>
 			{:else}
 				<CodeEditor
 					bind:value={source}
@@ -2252,7 +2083,7 @@
 					maxLength={COMPILE_LIMITS.maxSourceCharacters}
 				/>
 			{/if}
-			{#if undoEdit && undoEdit.after === JSON.stringify(workspace)}<button
+			{#if !studio && undoEdit && undoEdit.after === JSON.stringify(workspace)}<button
 					type="button"
 					class="undo"
 					onclick={() => {
@@ -2275,57 +2106,50 @@
 								{issue.hint ?? ''}
 							</p>{/each}
 					{:else}<p>{t(result.error.message)}</p>{/if}
-					{#each result.failure?.repairs ?? [] as repair}
-						<button type="button" disabled={!current} onclick={() => applyEdit(repair.patch)}>
-							{t(repair.label)}
-						</button>
-					{/each}
-					{#if result.error.line !== undefined}
-						<button type="button" onclick={() => editorApi?.focusLine(result.error!.line! - 1)}>
-							{t('Go to line')}
-							{t(result.error.line)} <kbd>{t('F8')}</kbd>
-						</button>
+					{#if !studio}{#each result.failure?.repairs ?? [] as repair}
+							<button type="button" disabled={!current} onclick={() => applyEdit(repair.patch)}>
+								{t(repair.label)}
+							</button>
+						{/each}
+						{#if result.error.line !== undefined}
+							<button type="button" onclick={() => editorApi?.focusLine(result.error!.line! - 1)}>
+								{t('Go to line')}
+								{t(result.error.line)} <kbd>{t('F8')}</kbd>
+							</button>
+						{/if}
 					{/if}
 				</section>
 			{/if}
-			<details class="workbench" bind:open={workbenchOpen}>
-				<summary class="workbench-summary">
-					<span>{t('Compare and import')}</span>
-					<span class="workbench-pills" aria-hidden="true">
-						{#if data.capabilities.layout.installed}
-							<span class="wb-chip">layout v{data.capabilities.layout.installedVersion}</span>
-						{/if}
-						{#if data.capabilities.json.installed}
-							<span class="wb-chip">json v{data.capabilities.json.installedVersion}</span>
-						{/if}
-						{#if data.capabilities.circuitikz.installed}
-							<span class="wb-chip">
-								circuitikz v{data.capabilities.circuitikz.installedVersion}
-							</span>
-						{:else}
-							<span class="wb-chip">TeX</span>
-						{/if}
-					</span>
-				</summary>
-				{#if Panel}<Panel
-						{firstDrawing}
-						bind:this={workbench}
-						{workspace}
-						analysis={current ? result.analysis : undefined}
-						evidence={current ? result.evidence : undefined}
-						failure={current ? result.failure : undefined}
-						svg={current ? result.svg : ''}
-						capabilities={data.capabilities}
-						reference={data.reference}
-						apply={applyEdit}
-						notify={showNotice}
-						engine={data.engineVersion}
-						fence={fenceMarkdown}
-						onOpenStudio={data.capabilities.circuitikz.installed
-							? openInCircuitikzStudio
-							: undefined}
-					/>{/if}
-			</details>
+			{#if !studio}<details class="workbench" bind:open={workbenchOpen}>
+					<summary class="workbench-summary">
+						<span>{t('Compare and import')}</span>
+						<span class="engine-caption">@schemd/core {data.engineVersion}</span>
+					</summary>
+					{#if Panel}<Panel
+							{firstDrawing}
+							bind:this={workbench}
+							{workspace}
+							analysis={current ? result.analysis : undefined}
+							evidence={current ? result.evidence : undefined}
+							failure={current ? result.failure : undefined}
+							svg={current ? result.svg : ''}
+							capabilities={data.capabilities}
+							reference={data.reference}
+							apply={applyEdit}
+							notify={showNotice}
+							engine={data.engineVersion}
+							fence={fenceMarkdown}
+							onOpenJson={data.capabilities.json.installed
+								? (next) => {
+										jsonDraft = next || undefined;
+										changeMode('json');
+									}
+								: undefined}
+							onOpenStudio={data.capabilities.circuitikz.installed
+								? openInCircuitikzStudio
+								: undefined}
+						/>{/if}
+				</details>{/if}
 		</div>
 	{/snippet}
 
@@ -2372,45 +2196,50 @@
 				</div>
 			</div>
 
-			{#if view === 'render'}
+			{#if studio && !studioPreview}
+				<div class="sheet-host">
+					<p class="blank">{t('The drawing appears when the source is valid.')}</p>
+				</div>
+			{:else if view === 'render'}
 				<div class="canvas-tools">
-					<div class="toolstrip" role="group" aria-label={t('Drawing controls')}>
-						{#each tools as tool}
-							<button
-								title={t(tool.name)}
-								aria-label={t(tool.name)}
-								aria-pressed={canvasTool === tool.id}
-								onclick={() => {
-									canvasTool = tool.id;
-									explodedPreview = false;
-								}}
-							>
-								<svg
-									width="18"
-									height="18"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.8"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
+					{#if !studio}<div class="toolstrip" role="group" aria-label={t('Drawing controls')}>
+							{#each tools as tool}
+								<button
+									title={t(tool.name)}
+									aria-label={t(tool.name)}
+									aria-pressed={canvasTool === tool.id}
+									onclick={() => {
+										canvasTool = tool.id;
+										explodedPreview = false;
+									}}
 								>
-									<path d={tool.icon} />
-								</svg>
-							</button>
-						{/each}
-					</div>
-					<label>
-						<span class="visually-hidden">{t('Canvas tool')}</span>
-						<select bind:value={canvasTool} onchange={() => (explodedPreview = false)}>
-							<option value="move">{t('Move component')}</option><option value="wire">
-								{t('Connect pins')}
-							</option><option value="probe">{t('Probe net')}</option><option value="resize">
-								{t('Resize sheet')}
-							</option>
-						</select>
-					</label>
+									<svg
+										width="18"
+										height="18"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.8"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<path d={tool.icon} />
+									</svg>
+								</button>
+							{/each}
+						</div>
+						<label>
+							<span class="visually-hidden">{t('Canvas tool')}</span>
+							<select bind:value={canvasTool} onchange={() => (explodedPreview = false)}>
+								<option value="move">{t('Move component')}</option><option value="wire">
+									{t('Connect pins')}
+								</option><option value="probe">{t('Probe net')}</option><option value="resize">
+									{t('Resize sheet')}
+								</option>
+							</select>
+						</label>
+					{/if}
 					<div class="plotter-actions" role="group" aria-label={t('Plotter controls')}>
 						<button
 							type="button"
@@ -2583,8 +2412,9 @@
 				</div>
 				{#if !explodedPreview && result.sheet}
 					<div class="canvas-foot">
-						<span {title}>{title}</span><code>
-							{autoBounds ? 'Auto · ' : ''}{result.sheet.width} × {result.sheet.height}
+						<span title={activeWorkspace.title}>{activeWorkspace.title}</span><code>
+							{activeWorkspace.autoBounds ? 'Auto · ' : ''}{result.sheet.width} × {result.sheet
+								.height}
 						</code>
 						<div class="zoom">
 							<button
@@ -2603,7 +2433,7 @@
 						</div>
 					</div>
 				{/if}
-				{#if (result.placements?.length ?? 0) > 0}
+				{#if !studio && (result.placements?.length ?? 0) > 0}
 					<div class="pin-bar" aria-label={t('Drafted and relative placements')}>
 						<span class="microlabel">
 							{t('{0} derived positions', [result.placements!.length])}
@@ -2629,28 +2459,21 @@
 					<p class="drag-note" aria-live="polite">{t(dragNote)}</p>
 				{/if}
 			{:else if view === 'raw'}
-				<!-- Keyboard focus exposes overflowing source to Safari users. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<pre
-					class="codeblock raw-view"
-					tabindex="0"
-					role="region"
-					aria-label={t('Scrollable raw SVG')}><code>{rawSvg}</code></pre>
+				<div class="raw-view">
+					<CodeEditor readonly language="plain" value={rawSvg} ariaLabel="Scrollable raw SVG" />
+				</div>
 			{:else}
 				<div class="fence-view">
 					<div class="fence-bar">
 						<span class="microlabel">{t('Paste this into any Markdown pipeline')}</span>
 						<button type="button" class="fence-copy" onclick={copyFence}>
-							{fenceCopied ? t('Copied') : t('Copy fence')}
+							{copied === 'copy_fence' ? t('Copied') : t('Copy fence')}
 						</button>
 					</div>
-					<!-- Keyboard focus exposes overflowing source to Safari users. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<pre
-						class="codeblock fence-block"
-						tabindex="0"
-						role="region"
-						aria-label={t('Scrollable Markdown fence')}><code>{fenceMarkdown}</code></pre>
+
+					<div class="fence-block">
+						<CodeEditor readonly value={fenceMarkdown} ariaLabel="Scrollable Markdown fence" />
+					</div>
 				</div>
 			{/if}
 		</div>
@@ -2658,33 +2481,40 @@
 
 	{#snippet statusExtra()}
 		<span class="draft-status" data-state={draftState}>
-			{draftState === 'dirty'
-				? t('Unsaved changes')
-				: draftState === 'unavailable'
-					? t('Local saving unavailable')
-					: draftState === 'shared'
-						? t('Shared document; save it yourself')
-						: draftState === 'recovered'
-							? t('Recovered draft')
-							: t('Saved in this browser')}
+			{studio
+				? t('Preview only')
+				: draftState === 'dirty'
+					? t('Unsaved changes')
+					: draftState === 'unavailable'
+						? t('Local saving unavailable')
+						: draftState === 'shared'
+							? t('Shared document; save it yourself')
+							: draftState === 'recovered'
+								? t('Recovered draft')
+								: t('Saved in this browser')}
 		</span>
 		<!-- Exports open as a small sheet above the strip; the native popover
 		     gives Escape, outside-click dismissal and focus return for free. -->
-		<button type="button" class="status-action export-btn" popovertarget="export-menu">
+		<button
+			type="button"
+			class="status-action export-btn"
+			disabled={studio && (!current || !!result.error)}
+			popovertarget="export-menu"
+		>
 			{t('Export')}
 		</button>
 		<div id="export-menu" class="export-menu" popover>
-			<button type="button" onclick={() => void runFormat('canonical')}>
+			<button type="button" disabled={studio} onclick={() => void runFormat('canonical')}>
 				{t('Format source')}
 			</button>
-			<button type="button" onclick={() => void runFormat('materialize')}>
+			<button type="button" disabled={studio} onclick={() => void runFormat('materialize')}>
 				{t('Freeze coordinates')}
 			</button>
 			<button type="button" onclick={copySource}>
-				{sourceCopied ? t('Source copied') : t('Copy source')}
+				{copied === 'copy_source' ? t('Source copied') : t('Copy source')}
 			</button>
 			<button type="button" onclick={copyFence}>
-				{fenceCopied ? t('Fence copied') : t('Copy fence')}
+				{copied === 'copy_fence' ? t('Fence copied') : t('Copy fence')}
 			</button>
 			<details class="export-colors">
 				<summary>{t('SVG and PNG colours')}</summary>
@@ -2740,7 +2570,7 @@
 					? t('This document is too large for a reliable embed address')
 					: t('Copies an iframe you can paste into a page')}
 			>
-				{embedCopied ? t('Embed code copied') : t('Copy embed code')}
+				{copied === 'copy_embed' ? t('Embed code copied') : t('Copy embed code')}
 			</button>
 		</div>
 		<button
@@ -2753,7 +2583,7 @@
 				? t('This document is too large for a reliable share link')
 				: t('Copies a link that opens this document')}
 		>
-			{copied ? t('Link copied') : t('Copy link')}
+			{copied === 'copy_share' ? t('Link copied') : t('Copy link')}
 		</button>
 	{/snippet}
 </WorkspaceShell>
@@ -2780,188 +2610,167 @@
 	.canvas-tools button {
 		font: inherit;
 	}
-	.template-link {
-		display: block;
-		padding: var(--space-3);
-		border-block-end: 1px solid var(--line);
+
+	.mobile-parts {
+		display: none;
 	}
-	/* ---------- Parts panel ---------- */
 	.ref {
+		scroll-margin-top: calc(var(--header-h) + 12px);
 		display: grid;
-		gap: var(--space-4);
-		align-content: start;
-		padding: var(--space-4);
+		grid-template-rows: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		font-size: var(--text-sm);
-		overflow-y: auto;
-		block-size: 100%;
-
-		& h2 {
-			font-size: var(--text-sm);
-			margin-block: 0 var(--space-1);
-		}
+		min-height: 0;
 	}
-
-	.ref-search {
-		display: grid;
-		gap: var(--space-1);
-
-		& label {
-			font-weight: 700;
-			font-size: var(--text-base);
-		}
-
-		& input {
-			padding: var(--space-1) var(--space-2);
-			border: 1px solid var(--line-strong);
-			border-radius: var(--radius-sm);
-			background: var(--bg);
-			color: var(--ink);
-		}
+	.ref.studio {
+		display: block;
+		overflow: auto;
 	}
-
-	.part-group ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	.ref-switch {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--space-3);
+		border-bottom: 1px solid var(--line);
+		padding-inline: 10px;
+		gap: 8px;
 	}
-
-	.part {
-		display: grid;
-		gap: var(--space-2);
-
-		& h2 {
-			font-size: var(--text-lg);
-
-			& code {
-				font-family: var(--font-sans);
-				font-size: inherit;
-			}
-		}
-	}
-
-	.part-back {
-		justify-self: start;
+	.ref-switch button {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 54px;
+		gap: 7px;
+		color: var(--ink-mute);
+		border-bottom: 3px solid transparent;
+		padding-block-start: 3px;
+		font-size: 0.87rem;
 		font-weight: 600;
+	}
+	.ref-switch button[aria-pressed='true'],
+	.ref-switch button:hover {
 		color: var(--accent);
 	}
-
-	.part-actions {
+	.ref-switch button[aria-pressed='true'] {
+		border-bottom-color: currentColor;
+	}
+	.parts-body {
+		min-height: 0;
+	}
+	.sheet-settings {
+		overflow: auto;
+		scrollbar-width: thin;
+		padding: 15px 14px;
+		overscroll-behavior: contain;
+	}
+	.sheet-settings label {
+		display: grid;
+		gap: 5px;
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--ink-mute);
+		margin-bottom: 14px;
+		min-width: 0;
+	}
+	.sheet-settings input,
+	.sheet-settings select {
+		font-size: 0.875rem;
+		font-weight: 400;
+		display: block;
+		min-width: 0;
+		width: 100%;
+		border: 1px solid var(--line-strong);
+		color: var(--ink);
+		padding: 7px 8px;
+		border-radius: 6px;
+		background: var(--bg);
+		min-height: 36px;
+	}
+	.sheet-settings input:disabled {
+		color: var(--ink-mute);
+		background: var(--wash);
+		border-color: var(--line);
+	}
+	.dimensions:not([hidden]) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.dimensions input {
+		font-family: var(--font-mono);
+	}
+	.sheet-auto-btn,
+	.measured {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		width: 100%;
+		font-size: 0.85rem;
+		margin-bottom: 10px;
+		gap: 6px;
+	}
+	.sheet-auto-btn {
+		color: var(--ink);
+		font-weight: 600;
+		min-height: 32px;
+	}
+	.sheet-auto-btn span {
+		flex: none;
+		width: 34px;
+		height: 20px;
+		padding: 3px;
+		background: var(--ink-mute);
+		border-radius: 10px;
+	}
+	.sheet-auto-btn span:after {
+		content: '';
+		display: block;
+		width: 14px;
+		height: 14px;
+		background: var(--bg);
+		border-radius: 50%;
+	}
+	.sheet-auto-btn[aria-checked='true'] span {
+		background: var(--accent);
+	}
+	.sheet-auto-btn[aria-checked='true'] span:after {
+		margin-inline-start: auto;
+		background: var(--accent-ink);
+	}
+	.sheet-settings h2 {
+		padding-top: 14px;
+		margin: 18px 0 10px;
+		border-top: 1px solid var(--line);
+		font-size: 0.9rem;
+	}
+	.colors {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+		gap: 10px 4px;
+	}
+	.colors span {
 		display: flex;
 		align-items: center;
-		gap: var(--space-4);
+		gap: 6px;
+		font-size: 0.8rem;
 	}
-
-	.part-heading {
-		margin: var(--space-2) 0 0;
-		font-weight: 700;
-		border-block-end: 1px solid var(--line);
-		padding-block-end: 2px;
+	.colors i {
+		width: 14px;
+		height: 14px;
+		border-radius: 3px;
 	}
-
-	.pins {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-2);
-
-		& code {
-			font-size: 0.8125rem;
-		}
+	.measured {
+		padding: 0.75rem;
+		background: var(--wash);
+		border: 1px solid var(--line);
+		border-radius: 6px;
 	}
-
-	.options {
-		margin: 0;
-
-		& div {
-			padding-block: var(--space-2);
-			border-block-end: 1px solid var(--line);
-		}
-
-		& dt code {
-			font-weight: 700;
-			font-size: 0.8125rem;
-		}
-
-		& dd {
-			margin: var(--space-1) 0 0;
-			color: var(--ink-mute);
-		}
-
-		& .values,
-		& .default {
-			display: block;
-			color: var(--ink);
-		}
-
-		& .values code,
-		& .default code {
-			font-size: 0.8125rem;
-		}
-	}
-
-	.part-note {
-		margin: 0;
+	.sheet-settings p {
+		font-size: 0.79rem;
 		color: var(--ink-mute);
 	}
-
-	.sheet-settings {
-		display: grid;
-		gap: var(--space-2);
-		padding-block-start: var(--space-3);
-		border-block-start: 1px solid var(--line);
+	.measured strong {
+		font-variant-numeric: tabular-nums;
+		color: var(--accent);
 	}
-
-	.fence-controls {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-2);
-
-		& label {
-			display: grid;
-			gap: 2px;
-			color: var(--ink-mute);
-		}
-
-		& input {
-			inline-size: 100%;
-			padding: var(--space-1) var(--space-2);
-			border: 1px solid var(--line-strong);
-			border-radius: var(--radius-sm);
-			background: var(--bg);
-			color: var(--ink);
-			font-variant-numeric: tabular-nums;
-		}
-
-		& .fence-title {
-			grid-column: 1 / -1;
-		}
-	}
-
-	.colors {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-3);
-	}
-
-	.color-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-
-		& code {
-			font-size: 0.8125rem;
-		}
-	}
-
-	.swatch {
-		inline-size: 10px;
-		block-size: 10px;
-	}
-
 	.fence-view {
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
@@ -3042,6 +2851,9 @@
 		flex: none;
 	}
 
+	.editor-toolbar {
+		flex-shrink: 0;
+	}
 	.editor-toolbar,
 	.preview-toolbar {
 		display: flex;
@@ -3060,19 +2872,6 @@
 		align-items: center;
 		gap: var(--space-2);
 		flex-wrap: wrap;
-	}
-
-	.mode-seg .mode-ver {
-		font-family: var(--font-mono);
-		font-size: 0.68rem;
-	}
-
-	.studio-loading {
-		flex: 1 0 12rem;
-		display: grid;
-		place-items: center;
-		color: var(--ink-mute);
-		font-size: var(--text-xs);
 	}
 
 	.compile-summary {
@@ -3266,14 +3065,6 @@
 		}
 	}
 
-	.sheet-head-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
-
-	.sheet-auto-btn,
 	.layer-toggle {
 		padding: 0.2rem 0.55rem;
 		border: 1px solid var(--line);
@@ -3288,11 +3079,6 @@
 			color: var(--mark-ink);
 			border-color: var(--mark);
 		}
-	}
-
-	.sheet-measured {
-		grid-column: 1 / -1;
-		margin: 0;
 	}
 
 	.plotter-actions {
@@ -3400,132 +3186,12 @@
 		}
 	}
 
-	.ref {
-		display: block;
-		padding: 0 12px 18px;
-		scrollbar-width: thin;
-	}
-	.ref-search {
-		margin: 12px 0 16px;
-	}
-	.ref-search select {
-		width: 100%;
-		color: var(--ink);
-		border: 1px solid var(--line);
-		background: var(--bg);
-		padding: 6px;
-		border-radius: 7px;
-		font: inherit;
-	}
-	.ref-search input {
-		width: 100%;
-		min-width: 0;
-		padding: 7px 10px;
-		background: var(--wash);
-		border-color: var(--line);
-	}
-	.parts-nav,
 	.canvas-foot,
 	.overflow-note {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		font-size: var(--text-xs);
-	}
-	.parts-nav {
-		height: 50px;
-		justify-content: space-between;
-		position: sticky;
-		top: 0;
-		background: var(--bg);
-		z-index: 1;
-		border-bottom: 1px solid var(--line);
-	}
-	.parts-nav strong,
-	.source-label {
-		font-size: 1rem;
-	}
-	.parts-nav button,
-	.sheet-head-row button,
-	.undo {
-		font-weight: 600;
-		color: var(--accent);
-	}
-	.part-group {
-		margin-bottom: 18px;
-		--symbol: var(--accent);
-	}
-	.part-group[data-family='digital'] {
-		--symbol: var(--schematic-color-purple);
-	}
-	.part-group[data-family='quantum'] {
-		--symbol: var(--schematic-color-blue);
-	}
-	.part-group h2 {
-		color: var(--ink-mute);
-		margin-bottom: 6px;
-	}
-	.part-group ul {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(86px, 100%), 1fr));
-		gap: 5px;
-	}
-	.part-group button {
-		width: 100%;
-		display: grid;
-		justify-items: center;
-		gap: 3px;
-		overflow-wrap: anywhere;
-		padding: 8px 2px 6px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		font: 500 0.8rem var(--font-sans);
-		background: var(--bg);
-	}
-	.part-group button:hover {
-		background: var(--wash);
-		border-color: var(--symbol);
-	}
-	.part-group svg {
-		color: var(--symbol);
-	}
-	.part-group span {
-		max-width: 100%;
-	}
-	.sheet-settings {
-		scroll-margin-top: 50px;
-	}
-	.editor-pane :global(.editor) {
-		--bg-inset: var(--bg);
-		font-size: 13px;
-		line-height: 1.7;
-	}
-	.editor-toolbar,
-	.preview-toolbar {
-		min-height: 50px;
-		gap: 6px;
-		flex: none;
-	}
-	.engine-id {
-		gap: 0.65rem;
-	}
-	.source-label {
-		display: flex;
-		gap: 7px;
-		align-items: center;
-	}
-	.source-label svg,
-	.success .microlabel {
-		color: var(--accent);
-	}
-	.success .microlabel:before {
-		content: '';
-		display: inline-block;
-		background: var(--ok);
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		margin-right: 6px;
 	}
 	.command-trigger,
 	.undo,
@@ -3614,8 +3280,7 @@
 		opacity: 0.5;
 	}
 	.canvas-tools select,
-	.canvas-tools > button,
-	.fence-controls select {
+	.canvas-tools > button {
 		background: var(--bg);
 		color: var(--ink);
 		border: 1px solid var(--line);
@@ -3727,7 +3392,7 @@
 	}
 	@media (max-width: 860px) {
 		.ref {
-			max-height: 55dvh;
+			height: clamp(320px, 55dvh, 520px);
 		}
 		.editor-pane {
 			height: clamp(370px, 52dvh, 540px);
@@ -3742,8 +3407,30 @@
 			flex-basis: auto;
 			min-height: 200px;
 		}
-		.engine-id .microlabel {
+		.engine-id .engine-note {
 			font-size: 0.72rem;
+		}
+		.editor-toolbar {
+			padding-inline: 7px;
+			gap: 5px;
+		}
+		.editor-toolbar .mode-seg button {
+			padding-inline: 7px;
+		}
+		.editor-toolbar .compile-summary {
+			gap: 4px;
+		}
+		.mobile-parts {
+			display: block;
+			min-height: 34px;
+			padding-inline: 6px;
+			font-weight: 600;
+			color: var(--accent);
+			font-size: 0.82rem;
+		}
+		.editor-toolbar .command-name {
+			position: absolute;
+			clip-path: inset(100%);
 		}
 		.editor-toolbar .compile-summary {
 			width: auto;
@@ -3760,19 +3447,69 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
-	.workbench-pills {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-	.wb-chip {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		font-weight: 600;
-		padding: 0.08rem 0.4rem;
-		border-radius: 4px;
-		background: var(--bg);
-		border: 1px solid var(--line);
+	.engine-caption {
+		font: 400 0.76rem var(--font-mono);
 		color: var(--ink-mute);
+	}
+	.format-guide {
+		display: grid;
+		gap: 1rem;
+		padding: 1rem;
+		font-size: var(--text-sm);
+	}
+	.studio-parts {
+		display: grid;
+		gap: 0.2rem;
+		padding-block: 0.6rem;
+		border-block: 1px solid var(--line);
+	}
+	.studio-parts button {
+		display: grid;
+		grid-template-columns: minmax(5ch, auto) 1fr;
+		gap: 0.6rem;
+		text-align: left;
+		background: none;
+		border: 0;
+		color: var(--ink-mute);
+		border-radius: 4px;
+		padding: 0.4rem;
+		overflow-wrap: anywhere;
+	}
+	.studio-parts button:hover {
+		background: var(--wash);
+	}
+	.studio-parts button[aria-pressed='true'] {
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
+	.studio-parts code {
+		min-width: 3ch;
+		font-weight: 600;
+	}
+	.format-guide strong {
+		font-size: 1.15rem;
+	}
+	.format-guide p {
+		margin: 0;
+		color: var(--ink-mute);
+	}
+	.mode-seg button {
+		min-height: 2rem;
+		font-weight: 600;
+	}
+	.mode-seg button[aria-checked='true'] {
+		color: var(--accent-ink);
+		background: var(--accent);
+	}
+	.editor-pane :global(.editor.compact) {
+		line-height: 1.55;
+	}
+
+	@media (max-width: 860px) {
+		.editor-pane:has(:global(.json-studio)),
+		.editor-pane:has(:global(.ctkz-studio)) {
+			height: auto;
+			max-height: none;
+		}
 	}
 </style>

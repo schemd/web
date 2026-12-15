@@ -21,7 +21,7 @@ import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts'
 import { highlightSourceHtml } from '#lib/tokenizer.ts';
 import mathExtension from './math-extension';
 import { schemdFencePattern } from '#lib/schemd-fence.ts';
-import { highlightCodeHtml } from './code-highlight';
+import { fenceLanguage, highlightCodeHtml } from './code-highlight';
 import { describedDiagram } from './schemd-figure';
 
 /** One `h2` navigation section extracted while rendering. */
@@ -101,6 +101,25 @@ function safeLinkHref(raw: string | null | undefined): { href: string; external:
 	return null;
 }
 
+function renderCodeBlock({ text, lang }: { text: string; lang?: string }): string {
+	const language = fenceLanguage(lang);
+	const attr = language ? ' data-lang="' + escapeHtml(language) + '"' : '';
+	const label = language ? 'Scrollable ' + escapeHtml(language) + ' code' : 'Scrollable code block';
+	const body =
+		language === 'schemd'
+			? highlightSourceHtml(text)
+			: (highlightCodeHtml(text, language) ?? escapeHtml(text));
+	return (
+		'<pre class="codeblock" tabindex="0" role="region" aria-label="' +
+		label +
+		'"' +
+		attr +
+		'><code>' +
+		body +
+		'</code></pre>\n'
+	);
+}
+
 function createReleaseNotesMarked(minHeadingDepth: number): Marked {
 	const instance = new Marked({ gfm: true });
 	instance.use({
@@ -123,18 +142,7 @@ function createReleaseNotesMarked(minHeadingDepth: number): Marked {
 			image({ text }) {
 				return escapeHtml(text);
 			},
-			code({ text, lang }) {
-				const language = lang?.trim().split(/\s+/)[0];
-				const attr = language ? ` data-lang="${escapeHtml(language)}"` : '';
-				const label = language
-					? `Scrollable ${escapeHtml(language)} code`
-					: 'Scrollable code block';
-				const body =
-					language === 'schemd'
-						? highlightSourceHtml(text)
-						: (highlightCodeHtml(text, language) ?? escapeHtml(text));
-				return `<pre class="codeblock" tabindex="0" role="region" aria-label="${label}"${attr}><code>${body}</code></pre>\n`;
-			},
+			code: renderCodeBlock,
 			table(token) {
 				const headCells = token.header
 					.map((cell, index) => {
@@ -247,29 +255,11 @@ export function stripReleaseMarkdown(source: string): string {
 		.trim();
 }
 
-/**
- * Marked instance: GFM + KaTeX, with non-schemd code blocks highlighted.
- *
- * `schemd` fences never reach this renderer — they are lifted out upstream and
- * highlighted by the site's own tokenizer, which is the one grammar the
- * playground also needs. Everything else is tokenized by Shiki, and anything it
- * has no grammar for falls back to the escaped text this always emitted.
- */
+// The docs renderer extracts schemd diagrams first. All other examples use
+// the same code block renderer as release notes.
 const marked = new Marked({ gfm: true });
 marked.use(mathExtension());
-marked.use({
-	renderer: {
-		code({ text, lang }) {
-			const attr = lang ? ` data-lang="${escapeHtml(lang)}"` : '';
-			const label = lang ? `Scrollable ${escapeHtml(lang)} code` : 'Scrollable code block';
-			/* Highlighted or escaped, the wrapper is identical — `pre.codeblock`
-			   carries the scroll region, the accent rule, and the a11y contract,
-			   and none of that should depend on whether a grammar existed. */
-			const body = highlightCodeHtml(text, lang) ?? escapeHtml(text);
-			return `<pre class="codeblock" tabindex="0" role="region" aria-label="${label}"${attr}><code>${body}</code></pre>`;
-		}
-	}
-});
+marked.use({ renderer: { code: renderCodeBlock } });
 
 const DOC_META = /<!--\s*schemd-doc:\s*([\s\S]*?)-->/;
 const SECTION = /<!--\s*schemd-section:\s*([\s\S]*?)-->([\s\S]*?)<!--\s*\/schemd-section\s*-->/g;

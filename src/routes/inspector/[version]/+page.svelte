@@ -1,18 +1,19 @@
 <script lang="ts">
+	import Copy from '#lib/components/Copy.svelte';
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
 
 	/**
-	 * Seven stages of one compilation, scrubbable.
+	 * Eight stages of one compilation, scrubbable.
 	 *
 	 * Every panel renders data the server produced from a single `compileSchematic`
 	 * call, so no stage can disagree with another about what happened. The stages a
 	 * document reaches depend on how far it got: a rejected document still has a
 	 * token stream and a diagnostic, which is exactly when this page is most useful.
 	 */
-	import SheetFrame from '#lib/components/SheetFrame.svelte';
+
 	import Seo from '#lib/components/Seo.svelte';
-	import CodeEditor from '#lib/components/CodeEditor.svelte';
+	import CodeEditor, { type CodeEditorApi } from '#lib/components/CodeEditor.svelte';
 	import DiagramTour from '#lib/components/DiagramTour.svelte';
 	import { encodeWorkspaceState } from '#lib/state-uri.ts';
 	import { goto } from '$app/navigation';
@@ -35,7 +36,10 @@
 	let stage = $state<(typeof STAGES)[number]['id']>('lex');
 	let draft = $derived(untrack(() => data.source));
 	let selectedLine = $state<number | undefined>();
-	let copied = $state('');
+	let editor: CodeEditorApi | undefined;
+	function pick(line: number) {
+		if (!dirty) editor?.focusLine(line - 1);
+	}
 
 	/* The draft follows whatever document the server compiled, so a shared link
 	   never shows one source and reports on another. Reading `data.source` inside
@@ -57,11 +61,6 @@
 		applySource(draft);
 	}
 
-	async function copyText(key: string, text: string) {
-		await navigator.clipboard?.writeText(text);
-		copied = key;
-	}
-
 	/** The element the guided tour lights nets inside. */
 	let tourHost = $state<HTMLElement | undefined>();
 
@@ -78,20 +77,24 @@
 	)}
 />
 
-<div class="inspector">
-	<SheetFrame label={t('Compiler inspector')}>
-		<header class="masthead sheet-head">
-			<p class="microlabel">{t('Compiler release')} {t(data.engineVersion)}</p>
-			<h1>{t('Watch it compile')}</h1>
-			<p class="lede">
-				{t('Every stage below is the real thing: one')} <code>compileSchematic</code>
-				{t(
-					'call on the server, taken apart. Edit the document and run it again — the URL carries the source, so an inspector link is a citable bug report.'
-				)}
-			</p>
-		</header>
-	</SheetFrame>
-
+<div class="desk">
+	<header class="desk-title">
+		<h1>{t('Compiler inspector')}</h1>
+		<span class="desk-count">@schemd/core {data.engineVersion}</span>
+	</header>
+	<nav class="stage-rail" aria-label={t('Compilation stages')}>
+		{#each STAGES as entry, index (entry.id)}
+			<button
+				type="button"
+				class="stage-tab"
+				aria-pressed={stage === entry.id}
+				onclick={() => (stage = entry.id)}
+			>
+				<span class="stage-index">{t(index + 1)}</span>
+				<span class="stage-label">{t(entry.label)}</span>
+			</button>
+		{/each}
+	</nav>
 	<div class="workbench">
 		<section class="editor" aria-label={t('Document')}>
 			<div class="panel-head">
@@ -100,7 +103,14 @@
 					{dirty ? t('Run') : t('Compiled')}
 				</button>
 			</div>
-			<CodeEditor bind:value={draft} errorLine={data.ok ? undefined : data.failure.line} />
+			<CodeEditor
+				bind:value={draft}
+				onready={(api) => (editor = api)}
+				oncaretline={(line) => (selectedLine = dirty ? undefined : line + 1)}
+				mappedLine={selectedLine ? selectedLine - 1 : undefined}
+				oncompile={run}
+				errorLine={data.ok ? undefined : data.failure.line}
+			/>
 			{#if !data.ok}
 				{#if data.structuredDiagnostics.length > 0}
 					<ul class="diag-list" role="alert">
@@ -135,28 +145,15 @@
 		</section>
 
 		<section class="stages" aria-label={t('Compilation stages')}>
-			<nav class="stage-rail">
-				{#each STAGES as entry, index (entry.id)}
-					<button
-						type="button"
-						class="stage-tab"
-						class:is-active={stage === entry.id}
-						onclick={() => (stage = entry.id)}
-					>
-						<span class="stage-index">{t(index + 1)}</span>
-						<span class="stage-label">{t(entry.label)}</span>
-					</button>
-				{/each}
-			</nav>
-
 			<div class="stage-body">
+				{#if dirty}<p class="stale">{t('Run to refresh the results.')}</p>{/if}
 				<p class="stage-blurb">{t(STAGES.find((entry) => entry.id === stage)!.blurb)}</p>
 
 				{#if stage === 'lex'}
 					<ol class="lex">
 						{#each data.lex as line, index (index)}
 							<li class:is-selected={selectedLine === index + 1}>
-								<button type="button" onclick={() => (selectedLine = index + 1)}>
+								<button type="button" disabled={dirty} onclick={() => pick(index + 1)}>
 									<span class="gutter">{t(index + 1)}</span>
 									<span class="tokens">
 										{#each line.tokens as token, tokenIndex (tokenIndex)}
@@ -164,7 +161,7 @@
 												class="tok {token.cls ? `tok-${token.cls}` : ''}"
 												title={t(token.cls ?? 'text')}
 											>
-												{t(token.text)}
+												{token.text}
 											</span>
 										{/each}
 									</span>
@@ -183,7 +180,7 @@
 					<ul class="ast">
 						{#each data.ast as node (node.line)}
 							<li class:is-selected={selectedLine === node.line}>
-								<button type="button" onclick={() => (selectedLine = node.line)}>
+								<button type="button" disabled={dirty} onclick={() => pick(node.line)}>
 									<span class="gutter">{t(node.line)}</span>
 									<span class="ast-id">{t(node.id)}</span>
 									<span class="ast-kind">{t(node.summary)}</span>
@@ -219,7 +216,11 @@
 							<tbody>
 								{#each data.placements as placement (placement.id)}
 									<tr class:is-selected={selectedLine === placement.line}>
-										<td class="num">{t(placement.line)}</td>
+										<td class="num">
+											<button class="jump" disabled={dirty} onclick={() => pick(placement.line)}>
+												{placement.line}
+											</button>
+										</td>
 										<td class="mono">{t(placement.id)}</td>
 										<td>
 											{#each placement.relations as relation, index (index)}
@@ -428,12 +429,20 @@
 						<tbody>
 							{#each data.sourceMap.nodes as node (node.id)}
 								<tr class:is-selected={selectedLine === node.line}>
-									<td class="num">{t(node.line)}</td><td class="mono">{t(node.id)}</td>
+									<td class="num">
+										<button class="jump" disabled={dirty} onclick={() => pick(node.line)}>
+											{node.line}
+										</button>
+									</td><td class="mono">{t(node.id)}</td>
 								</tr>
 							{/each}
 							{#each data.sourceMap.wires as wire, index (index)}
 								<tr class:is-selected={selectedLine === wire.line}>
-									<td class="num">{t(wire.line)}</td>
+									<td class="num">
+										<button class="jump" disabled={dirty} onclick={() => pick(wire.line)}>
+											{wire.line}
+										</button>
+									</td>
 									<td class="mono">{t(wire.source)} → {t(wire.target)}</td>
 								</tr>
 							{/each}
@@ -453,74 +462,33 @@
 					</div>
 					<DiagramTour tour={data.tour} host={tourHost} />
 				{:else if stage === 'format'}
-					<div class="fmt-block">
-						<div class="fmt-head">
-							<h3>{t('Canonical DSL')}</h3>
-							<div class="fmt-actions">
-								<button
-									type="button"
-									class="mini-btn"
-									onclick={() => copyText('canonical', data.formatted.canonical)}
-								>
-									{copied === 'canonical' ? t('Copied') : t('Copy')}
-								</button>
-								<button
-									type="button"
-									class="mini-btn"
-									onclick={() => applySource(data.formatted.canonical)}
-								>
-									{t('Load in editor')}
-								</button>
-							</div>
-						</div>
-						<pre class="fmt-code"><code>{data.formatted.canonical}</code></pre>
-					</div>
-					{#if data.placements.length > 0}
+					{@const { canonical, materializedAll, materializedDraft } = data.formatted}
+					{#snippet formatted(label: string, value: string)}
 						<div class="fmt-block">
 							<div class="fmt-head">
-								<h3>{t('Materialized coordinates')}</h3>
+								<h3>{label}</h3>
 								<div class="fmt-actions">
+									<Copy text={value} />
 									<button
 										type="button"
 										class="mini-btn"
-										onclick={() => copyText('all', data.formatted.materializedAll)}
-									>
-										{copied === 'all' ? t('Copied') : t('Copy')}
-									</button>
-									<button
-										type="button"
-										class="mini-btn"
-										onclick={() => applySource(data.formatted.materializedAll)}
+										disabled={dirty || value === data.source}
+										onclick={() => applySource(value)}
 									>
 										{t('Load in editor')}
 									</button>
 								</div>
 							</div>
-							<pre class="fmt-code"><code>{data.formatted.materializedAll}</code></pre>
+							<CodeEditor compact fit readonly {value} ariaLabel={label} />
 						</div>
-						{#if data.formatted.materializedDraft !== data.source && data.formatted.materializedDraft !== data.formatted.materializedAll}
-							<div class="fmt-block">
-								<div class="fmt-head">
-									<h3>{t('Drafted only')}</h3>
-									<div class="fmt-actions">
-										<button
-											type="button"
-											class="mini-btn"
-											onclick={() => copyText('draft', data.formatted.materializedDraft)}
-										>
-											{copied === 'draft' ? t('Copied') : t('Copy')}
-										</button>
-										<button
-											type="button"
-											class="mini-btn"
-											onclick={() => applySource(data.formatted.materializedDraft)}
-										>
-											{t('Load in editor')}
-										</button>
-									</div>
-								</div>
-								<pre class="fmt-code"><code>{data.formatted.materializedDraft}</code></pre>
-							</div>
+					{/snippet}
+					{@render formatted(t('Canonical DSL'), canonical)}
+					{#if data.placements.length > 0}
+						{#if materializedAll !== canonical}
+							{@render formatted(t('Materialized coordinates'), materializedAll)}
+						{/if}
+						{#if ![data.source, materializedAll, canonical].includes(materializedDraft)}
+							{@render formatted(t('Drafted only'), materializedDraft)}
 						{/if}
 					{/if}
 				{/if}
@@ -530,31 +498,25 @@
 </div>
 
 <style>
-	.inspector {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
+	.jump {
+		color: var(--accent);
+		font: inherit;
+		text-decoration: underline;
+		min-width: 28px;
 	}
-	.inspector > :global(.sheet) {
-		margin-bottom: var(--space-6);
+	.stale {
+		background: var(--wash);
+		padding: 12px;
+		font-size: 0.88rem;
 	}
-	h1 {
-		font-size: var(--text-xl);
-		margin: 0 0 var(--space-3);
-	}
-	.lede {
-		margin: 0;
-		max-width: 68ch;
-		color: var(--ink-mute);
-	}
-	.lede code {
-		font-family: var(--font-mono);
-		font-size: var(--text-sm);
-		color: var(--ink);
+	.editor {
+		display: grid;
+		grid-template-rows: auto minmax(300px, 58dvh) auto;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.workbench {
 		display: grid;
-		grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		gap: var(--space-5);
 		align-items: start;
 	}
@@ -575,14 +537,14 @@
 	}
 	.panel-head h2 {
 		margin: 0;
-		font-size: 0.625rem;
-		font-family: var(--font-label);
+		font-size: 0.84rem;
+		font-family: var(--font-sans);
 		color: var(--ink-faint);
 		font-weight: 500;
 	}
 	.run {
-		font-family: var(--font-label);
-		font-size: 0.625rem;
+		font-family: var(--font-sans);
+		font-size: 0.84rem;
 		min-block-size: 36px;
 		padding: 0 var(--space-4);
 		border-radius: var(--radius-md);
@@ -658,63 +620,57 @@
 	.mini-btn:hover {
 		border-color: var(--accent);
 	}
-	.fmt-code {
-		margin: 0;
-		padding: var(--space-3);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		background: var(--bg-inset);
-		font-family: var(--font-mono);
-		font-size: var(--text-2xs);
-		overflow-x: auto;
-	}
+
 	.stage-rail {
-		display: flex;
-		overflow-x: auto;
-		border-bottom: 1px solid var(--line-strong);
-		background: var(--bg-panel);
+		display: grid;
+		grid-template-columns: repeat(8, 1fr);
+		padding: 5px;
+		border-radius: 10px;
+		background: var(--wash);
+		border: 1px solid var(--line);
+		gap: 4px;
 	}
 	.stage-tab {
 		display: flex;
+		justify-content: center;
 		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		background: none;
-		border: 0;
-		border-bottom: 2px solid transparent;
-		color: var(--ink-mute);
-		cursor: pointer;
-		white-space: nowrap;
-		font-family: var(--font-label);
-		font-size: 0.6875rem;
-		min-block-size: 48px;
+		gap: 7px;
+		border-radius: 6px;
+		min-height: 42px;
+		font-size: 0.86rem;
+		font-weight: 600;
+	}
+	.stage-tab[aria-pressed='true'] {
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.stage-tab:hover {
-		color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--accent);
 	}
-	.stage-tab.is-active {
-		color: var(--ink);
-		border-bottom-color: var(--accent);
-	}
-	/* Each stage is a zone on the sheet, numbered left to right. */
 	.stage-index {
-		display: inline-grid;
-		place-items: center;
-		min-width: 22px;
-		height: 20px;
-		padding: 0 4px;
-		border-radius: var(--radius-sm);
-		border: 1px solid var(--line-strong);
-		font-size: 0.625rem;
-		color: var(--ink-mute);
+		font: 0.76rem var(--font-mono);
 	}
-	.stage-tab.is-active .stage-index {
-		border-color: var(--accent);
-		color: var(--accent);
+	@media (max-width: 970px) {
+		.stage-rail {
+			grid-template-columns: repeat(4, 1fr);
+		}
+		.editor {
+			grid-template-rows: auto 32dvh auto;
+		}
+	}
+	@media (max-width: 580px) {
+		.stage-index {
+			display: none;
+		}
+		.stage-tab {
+			font-size: 0.73rem;
+			overflow-wrap: anywhere;
+			min-width: 0;
+		}
 	}
 	.stage-body {
 		padding: var(--space-5);
-		max-height: 78vh;
+		max-height: calc(58dvh + 62px);
 		overflow: auto;
 	}
 	.stage-blurb {
@@ -723,8 +679,8 @@
 		font-size: var(--text-sm);
 	}
 	h3 {
-		font-family: var(--font-label);
-		font-size: 0.625rem;
+		font-family: var(--font-sans);
+		font-size: 0.84rem;
 		color: var(--ink-faint);
 		margin: var(--space-6) 0 var(--space-3);
 		font-weight: 500;

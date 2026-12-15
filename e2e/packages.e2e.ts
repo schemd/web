@@ -100,6 +100,11 @@ test('inspect a pipeline, round-trip JSON and invalidate results after edits', a
 	await stages.getByRole('button', { name: /JSON IR/ }).click();
 	const json = JSON.parse(await page.locator('.result pre').innerText());
 	expect(json.components).toHaveLength(4);
+	const jsonLink = page.getByRole('link', { name: 'Edit JSON in playground' });
+	const encoded = new URL((await jsonLink.getAttribute('href'))!, page.url()).searchParams.get(
+		'json'
+	)!;
+	expect(JSON.parse(Buffer.from(encoded, 'base64url').toString())).toEqual(json);
 	await stages.getByRole('button', { name: /Layout/ }).click();
 	await expect(page.locator('.result pre')).toContainText('resistor:');
 	await page.getByLabel('Input format').selectOption('json');
@@ -247,24 +252,24 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await expect(page.locator('.drawing svg')).toBeVisible();
 
 	// Switch to Zener regulator preset and inspect canonical nets & source map
-	const presets = page.getByRole('group', { name: 'CircuiTikZ presets' });
-	await presets.getByRole('button', { name: 'Zener regulator' }).click();
+	const presets = page.getByRole('combobox', { name: 'CircuiTikZ presets' });
+	await presets.selectOption({ label: 'Zener regulator' });
 	await expect(page.getByLabel('CircuiTikZ LaTeX input')).toHaveValue(/zD/);
 	await expect(page.locator('#pkg-sandbox')).toContainText('6 components and 7 connections');
 	const outTabs = page.getByRole('tablist', { name: 'Converter output view' });
 	await outTabs.getByRole('tab', { name: /Nets/ }).click();
 	await expect(page.locator('#pkg-sandbox .net-list li')).toHaveCount(3);
 	await outTabs.getByRole('tab', { name: /schemd/ }).click();
-	await page.locator('#pkg-sandbox .schemd-lines button').first().click();
+	await page.getByLabel('Generated schemd').click({ position: { x: 30, y: 14 } });
 	await expect(page.locator('#pkg-sandbox')).toContainText('← TeX L');
 
 	// Strict warnings preset escalates warnings into blocking errors when strict mode is enabled
 	await outTabs.getByRole('tab', { name: 'Drawing' }).click();
-	await presets.getByRole('button', { name: 'Strict warnings' }).click();
+	await presets.selectOption({ label: 'Strict warnings' });
 	await expect(page.locator('#pkg-sandbox')).toContainText('unsupported');
-	await page.getByRole('button', { name: /strict:/ }).click();
+	await page.getByRole('button', { name: 'Strict', exact: true }).click();
 	await expect(page.locator('#pkg-sandbox')).toContainText('No partial output');
-	await page.getByRole('button', { name: /strict:/ }).click();
+	await page.getByRole('button', { name: 'Strict', exact: true }).click();
 
 	// Supported subset explorer tab switch & filter
 	const subsetTabs = page.getByRole('tablist', { name: 'Supported subset sections' });
@@ -273,7 +278,7 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await expect(page.locator('#pkg-subset tbody tr')).not.toHaveCount(0);
 
 	// Deep-link straight into Playground CircuiTikZ Studio via ?tex=
-	await presets.getByRole('button', { name: 'Series battery' }).click();
+	await presets.selectOption({ label: 'Series battery' });
 	const editTexLink = page.getByRole('link', { name: /Edit TeX in playground/ });
 	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
 	await editTexLink.click();
@@ -283,9 +288,8 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 
 	// Switch preset inside Playground CircuiTikZ Studio and adopt into schemd editor
 	await page
-		.getByRole('group', { name: 'CircuiTikZ presets' })
-		.getByRole('button', { name: 'Zener regulator' })
-		.click();
+		.getByRole('combobox', { name: 'CircuiTikZ presets' })
+		.selectOption({ label: 'Zener regulator' });
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 	await page.getByRole('button', { name: /Adopt into schemd editor/ }).click();
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });

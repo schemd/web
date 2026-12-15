@@ -1,48 +1,41 @@
-/**
- * Syntax highlighting for the non-`schemd` fences in the documentation.
- *
- * The site has always highlighted `schemd` source — `tokenizer.ts` does that,
- * and the playground needs it in a live editor — while every other fence shipped
- * as escaped text with no token markup at all. That asymmetry was a dependency
- * gap rather than a decision: there was no general-purpose highlighter here.
- *
- * Three constraints shaped this module:
- *
- * - **Synchronous.** `renderMarkdownDoc` is sync and is called from a sync
- *   loader, so the async highlighter would have forced that whole path to
- *   become async for a cosmetic feature. `createHighlighterCoreSync` with the
- *   JavaScript regex engine avoids the WASM load that makes Shiki async.
- * - **Server only.** This module lives under `#lib/server`, so SvelteKit
- *   refuses to bundle it into the client, and the build budget already asserts
- *   no server module reaches a visitor. Grammars are megabytes; none of it
- *   ships.
- * - **Only the languages the corpus uses.** Loading Shiki's full bundle would
- *   pull hundreds of grammars to serve four. The set below is derived from the
- *   corpus and asserted by a test, so a doc that introduces a fifth language
- *   fails loudly instead of silently rendering flat.
- */
+// Shared by Markdown, release notes and package guides. Script examples use
+// our own scanner. Only shell, CSS and Python need the server's Shiki grammars.
+import { highlightScript } from './script-highlight';
 import { createHighlighterCoreSync, type HighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
 import css from 'shiki/langs/css.mjs';
 import bash from 'shiki/langs/bash.mjs';
 import python from 'shiki/langs/python.mjs';
-import typescript from 'shiki/langs/typescript.mjs';
 
 import vitesseDark from 'shiki/themes/vitesse-dark.mjs';
 import vitesseLight from 'shiki/themes/vitesse-light.mjs';
 
 /**
- * Fence language → Shiki grammar.
+ * Supported script aliases and remaining server grammars.
  *
  * `text` is deliberately absent. A plain-text fence has nothing to tokenize,
  * and running it through a highlighter would wrap every line in spans that
  * carry no meaning.
  */
+const scriptAliases = new Map([
+	['ts', 'ts'],
+	['typescript', 'ts'],
+	['mts', 'ts'],
+	['cts', 'ts'],
+	['js', 'js'],
+	['javascript', 'js'],
+	['mjs', 'js'],
+	['cjs', 'js']
+]);
+
+export function fenceLanguage(lang?: string): string {
+	const key = lang?.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? '';
+	if (key === 'latex' || key === 'circuitikz') return 'tex';
+	return scriptAliases.get(key) ?? key;
+}
+
 const GRAMMARS: Readonly<Record<string, string>> = {
-	ts: 'typescript',
-	typescript: 'typescript',
-	js: 'typescript',
 	sh: 'bash',
 	bash: 'bash',
 	shell: 'bash',
@@ -65,7 +58,10 @@ const GRAMMARS: Readonly<Record<string, string>> = {
 const THEMES = { paper: 'vitesse-light', negative: 'vitesse-dark' } as const;
 
 /** Languages a fence may use and expect to be highlighted. */
-export const HIGHLIGHTED_LANGUAGES: readonly string[] = Object.freeze(Object.keys(GRAMMARS));
+export const HIGHLIGHTED_LANGUAGES: readonly string[] = Object.freeze([
+	...scriptAliases.keys(),
+	...Object.keys(GRAMMARS)
+]);
 
 let highlighter: HighlighterCore | undefined;
 
@@ -73,7 +69,7 @@ let highlighter: HighlighterCore | undefined;
 function get(): HighlighterCore {
 	highlighter ??= createHighlighterCoreSync({
 		themes: [vitesseDark, vitesseLight],
-		langs: [typescript, bash, css, python],
+		langs: [bash, css, python],
 		engine: createJavaScriptRegexEngine()
 	});
 	return highlighter;
@@ -90,7 +86,9 @@ const INNER = /<code[^>]*>([\s\S]*)<\/code>/;
  * what every fence rendered before this module existed.
  */
 export function highlightCodeHtml(text: string, lang: string | undefined): string | undefined {
-	const grammar = lang === undefined ? undefined : GRAMMARS[lang.toLowerCase()];
+	const key = fenceLanguage(lang);
+	if (key === 'js' || key === 'ts') return highlightScript(text);
+	const grammar = Object.hasOwn(GRAMMARS, key) && GRAMMARS[key];
 	if (!grammar) return undefined;
 
 	try {

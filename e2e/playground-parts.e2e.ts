@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test';
+import { failOnClientErrors } from './support';
+
+test.beforeEach(({ page }) => failOnClientErrors(page));
+
+test('inspect pins independently of inserting consecutive parts', async ({ page }) => {
+	await page.goto('/playground/latest');
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+	const panel = page.locator('#parts-panel');
+	const inspect = panel.getByRole('button', { name: 'resistor', exact: true });
+	const before = await inspect.boundingBox();
+	await inspect.click();
+	await expect(inspect).toHaveAttribute('aria-expanded', 'true');
+	await expect(panel.getByRole('link', { name: /Datasheet/ })).toHaveAttribute(
+		'href',
+		'/components/resistor'
+	);
+	await expect(panel.locator('.pins')).toBeVisible();
+	expect((await inspect.boundingBox())?.y).toBe(before?.y);
+	await inspect.click();
+	for (const id of ['R2', 'R3']) {
+		await panel.getByRole('button', { name: 'Insert resistor', exact: true }).click();
+		await expect(page.locator('.preview-stage [data-node-id="' + id + '"]').first()).toBeVisible();
+		await expect(page.locator('#compiler-diagnostic')).toHaveCount(0);
+	}
+});
+
+test('part filters survive sheet edits and can be cleared from an empty result', async ({
+	page
+}) => {
+	await page.goto('/playground/latest');
+	const panel = page.locator('#parts-panel');
+	const search = panel.getByRole('searchbox');
+	const family = panel.getByRole('combobox', { name: 'Component family' });
+	await family.selectOption('electrical');
+	await search.fill('positive');
+	await expect(panel.getByRole('button', { name: 'source', exact: true })).toBeVisible();
+	await panel.getByRole('button', { name: 'Sheet', exact: true }).click();
+	const width = panel.getByLabel('Width', { exact: true });
+	await width.fill('900');
+	const auto = panel.getByRole('switch', { name: 'Auto sheet' });
+	await auto.click();
+	await expect(width).toBeHidden();
+	await expect(panel.locator('.measured')).toBeVisible();
+	await auto.click();
+	await expect(width).toHaveValue('900');
+	await panel.getByRole('button', { name: 'Parts', exact: true }).click();
+	await expect(search).toHaveValue('positive');
+	await expect(family).toHaveValue('electrical');
+	await search.fill('not-a-part');
+	await panel.getByRole('button', { name: 'Reset filters' }).click();
+	await expect(search).toHaveValue('');
+	await expect(family).toHaveValue('');
+});
+
+test('parts and sheet settings are reachable on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/playground/latest');
+	const toggle = page.locator('.mobile-parts');
+	await toggle.click();
+	const panel = page.locator('#parts-panel');
+	await expect(panel.getByRole('searchbox')).toBeInViewport();
+	await panel.getByRole('button', { name: 'Sheet', exact: true }).click();
+	await expect(panel.getByLabel('Title', { exact: true })).toBeInViewport();
+	await toggle.click();
+	await expect(panel).toBeHidden();
+});
+
+test('the plus button inserts consecutive parts at the last caret and preserves the wires', async ({
+	page
+}) => {
+	await page.goto('/playground/latest');
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+	const field = page.getByRole('textbox', { name: 'schemd source editor' });
+	const before = await field.inputValue();
+	const offset = before.indexOf('\n\n') + 1;
+	expect(offset).toBeGreaterThan(0);
+	await field.focus();
+	await field.evaluate((el: HTMLTextAreaElement, i) => el.setSelectionRange(i, i), offset);
+	const panel = page.locator('#parts-panel');
+	await panel.getByRole('searchbox').fill('resistor');
+	const add = panel.getByRole('button', { name: 'Insert resistor', exact: true });
+	await add.click();
+	await expect(field).toBeFocused();
+	const once = await field.inputValue();
+	expect(once.slice(0, offset)).toBe(before.slice(0, offset));
+	expect(once.slice(offset)).toMatch(/^resistor:R2 [^\n]+\nVIN\.positive/);
+	expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(
+		once.indexOf('\n', offset)
+	);
+	await add.click();
+	const twice = await field.inputValue();
+	expect(twice.slice(offset)).toMatch(/^resistor:R2 [^\n]+\nresistor:R3 [^\n]+\nVIN\.positive/);
+	expect(twice.endsWith(before.slice(offset))).toBe(true);
+	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await expect(field).toHaveValue(once);
+});

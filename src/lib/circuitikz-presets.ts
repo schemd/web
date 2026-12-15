@@ -71,3 +71,26 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 \end{circuitikz}`
 	}
 ];
+
+// Only change the environment options. Other keys and the circuit body
+// must survive toggling the battery convention.
+const environment = /\\begin\s*\{circuitikz\}(?:\s*\[([^\]]*)\])?/;
+const voltage = /^voltage dir\s*=\s*(RP|EF|old|noold)$/;
+export function voltageRP(tex: string) {
+	return (
+		environment
+			.exec(tex)?.[1]
+			?.split(',')
+			.map((k) => k.trim())
+			.filter((k) => voltage.test(k))
+			.at(-1)
+			?.match(voltage)?.[1] === 'RP'
+	);
+}
+export function toggleVoltageRP(tex: string) {
+	return tex.replace(environment, (header: string, options?: string) => {
+		const keys = options?.split(',').filter((key) => !voltage.test(key.trim())) ?? [];
+		if (!voltageRP(header)) keys.push('voltage dir=RP');
+		return header.split('[')[0]!.trimEnd() + (keys.length ? '[' + keys.join(',') + ']' : '');
+	});
+}

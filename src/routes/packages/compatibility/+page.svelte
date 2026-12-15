@@ -1,9 +1,10 @@
 <script lang="ts">
+	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import type { PageProps } from './$types';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import Seo from '#lib/components/Seo.svelte';
-	import Copy from '../Copy.svelte';
+	import Copy from '#lib/components/Copy.svelte';
 	import Manager, { commands } from '../Manager.svelte';
 	import { resolve, type Pins } from './resolve';
 	let { data }: PageProps = $props();
@@ -146,11 +147,13 @@
 			<details class="import-box">
 				<summary>{t('Import from package.json')}</summary>
 				<div class="stack">
-					<textarea
-						rows="4"
-						aria-label={t('Paste package.json dependencies')}
-						placeholder={'{"dependencies": {"@schemd/core": "1.7.1", "@schemd/layout": "0.1.1"}}'}
-						bind:value={importText}></textarea>
+					<CodeEditor
+						language="json"
+						compact
+						ariaLabel="Paste package.json dependencies"
+						placeholder={'{"dependencies": {"@schemd/core": "1.7.1"}}'}
+						bind:value={importText}
+					/>
 					<div class="row">
 						<button type="button" class="btn" onclick={importPackageJson}>
 							{t('Apply pins')}
@@ -302,16 +305,8 @@
 		font-weight: 600;
 		color: var(--accent);
 	}
-	.import-box textarea {
-		margin-top: 0.75rem;
-		width: 100%;
-		padding: 0.65rem;
-		border: 1px solid var(--line-strong);
-		border-radius: 7px;
-		background: var(--bg-inset);
-		color: var(--ink);
-		font: 0.82rem/1.5 var(--font-mono);
-		resize: vertical;
+	.import-box {
+		--editor-min: 7rem;
 	}
 	.matrix-box summary {
 		list-style: none;
