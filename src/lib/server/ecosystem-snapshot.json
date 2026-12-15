@@ -103,12 +103,32 @@
 		},
 		{
 			"name": "@schemd/circuitikz",
-			"slug": "circuitikz",
+			"latest": "0.1.0",
+			"publishedAt": "2026-12-15T00:26:34.978Z",
+			"description": "Convert a strict subset of CircuiTikZ into schemd source, preserving circuit topology.",
+			"unpackedSize": 110472,
+			"fileCount": 38,
+			"peerCoreRange": "^1.5.0",
 			"repo": "schemd/circuitikz",
+			"releaseCount": 1,
+			"history": [
+				{
+					"version": "0.1.0",
+					"publishedAt": "2026-12-15T00:26:34.978Z",
+					"unpackedSize": 110472,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.5.0",
+							"optional": false
+						}
+					]
+				}
+			],
+			"slug": "circuitikz",
 			"capability": "circuitikz",
 			"autoAdopt": true,
-			"published": false,
-			"description": "Strict, topology-preserving CircuiTikZ LaTeX to schemd converter."
+			"published": true
 		},
 		{
 			"name": "@schemd/mcp",

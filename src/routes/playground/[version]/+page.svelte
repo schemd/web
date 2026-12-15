@@ -17,6 +17,7 @@
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 
 	import type { ClassifiedSchematicDiagnostic } from '@schemd/core/diagnostics';
+	import type CircuitikzStudio from './CircuitikzStudio.svelte';
 	import type DrawingWorkbench from './DrawingWorkbench.svelte';
 	import IdeCommandPalette from './IdeCommandPalette.svelte';
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
@@ -59,6 +60,10 @@
 	if (browser) prefetchCompiler();
 	const MODES = WORKSPACE_OUTPUT_MODES;
 	const shared = params?.get('code') ?? null;
+	const sharedTex = params?.get('tex') ?? null;
+	const initialSharedTex = sharedTex !== null ? decodeWorkspaceState(sharedTex) : undefined;
+	const initialStudioStrict = params?.get('strict') === '1';
+	const initialStudioTitle = params?.get('t') ?? undefined;
 	function initialSource(): string {
 		return (shared !== null ? decodeWorkspaceState(shared) : undefined) ?? data.sample;
 	}
@@ -141,7 +146,7 @@
 			return;
 		}
 		/* Shared URLs are explicit and always win over a local crash draft. */
-		if (shared === null) {
+		if (shared === null && initialSharedTex === undefined) {
 			try {
 				const draft = parsePlaygroundDraft(localStorage.getItem(key));
 				if (draft) {
@@ -207,6 +212,26 @@
 		title,
 		mode
 	});
+	function initialEditorMode(): 'schemd' | 'circuitikz' {
+		return initialSharedTex !== undefined && data.capabilities.circuitikz.installed
+			? 'circuitikz'
+			: 'schemd';
+	}
+	let editorMode = $state<'schemd' | 'circuitikz'>(initialEditorMode());
+	let studioPreview = $state<{ source: string; title: string } | undefined>(undefined);
+	let StudioPanel = $state<typeof CircuitikzStudio>();
+	let studioRef = $state<CircuitikzStudio>();
+	let pendingStudioTex = $state<string | undefined>(undefined);
+	const activeWorkspace = $derived(
+		editorMode === 'circuitikz' && studioPreview !== undefined
+			? {
+					...workspace,
+					source: studioPreview.source,
+					autoBounds: true,
+					title: studioPreview.title || workspace.title
+				}
+			: workspace
+	);
 	let geometryOverlay = $state(false);
 	let explodedPreview = $state(false);
 	let playgroundPlotter = $state<PlotterBed | undefined>();
@@ -365,13 +390,19 @@
 	$effect(() => {
 		if (browser && !draftReady) return;
 		void compileNonce;
-		const payload = workspace;
+		const payload = activeWorkspace;
 		const generation = ++compileGeneration;
 		const manual = compileNonce > handledCompileNonce;
 		handledCompileNonce = compileNonce;
 		const controller = new AbortController();
 		compiling = true;
-		const debounceMs = manual ? 0 : source.length > 50_000 ? 220 : source.length > 10_000 ? 90 : 24;
+		const debounceMs = manual
+			? 0
+			: payload.source.length > 50_000
+				? 220
+				: payload.source.length > 10_000
+					? 90
+					: 24;
 		const timer = setTimeout(async () => {
 			try {
 				const local = await compileInBrowser(payload, controller.signal);
@@ -508,7 +539,7 @@
 
 	/* ---------- Complete reproducible state in the URI ---------- */
 	$effect(() => {
-		if (!browser) return;
+		if (!browser || editorMode === 'circuitikz') return;
 		/* Read state synchronously so Svelte can track every dependency. Values
 		 * first read inside the timer callback are deliberately not tracked. */
 		const current = workspace;
@@ -749,6 +780,29 @@
 			};
 	});
 	$effect(() => {
+		if (editorMode === 'circuitikz' && !StudioPanel)
+			void import('./CircuitikzStudio.svelte')
+				.then((module) => {
+					StudioPanel = module.default;
+				})
+				.catch(() => {
+					editorMode = 'schemd';
+					showNotice('Could not load CircuiTikZ Studio.');
+				});
+	});
+	$effect(() => {
+		if (studioRef && pendingStudioTex !== undefined) {
+			const next = pendingStudioTex;
+			pendingStudioTex = undefined;
+			studioRef.loadTex(next);
+		}
+	});
+	function openInCircuitikzStudio(tex: string): void {
+		editorMode = 'circuitikz';
+		workbenchOpen = false;
+		pendingStudioTex = tex;
+	}
+	$effect(() => {
 		if (workbenchOpen && !Panel)
 			void import('./DrawingWorkbench.svelte')
 				.then((module) => {
@@ -825,7 +879,7 @@
 			active = false;
 		};
 	});
-	const current = $derived(result.input === JSON.stringify(workspace));
+	const current = $derived(result.input === JSON.stringify(activeWorkspace));
 	const selected = $derived(result.analysis?.netlist.nodes.find((node) => node.id === activeId));
 	const selectedSchema = $derived(data.reference.find((entry) => entry.kind === selected?.kind));
 	async function patchOption(key: string, value: string) {
@@ -1127,7 +1181,13 @@
 	}
 
 	function onPreviewPointerDown(event: PointerEvent): void {
-		if (drag || event.button !== 0 || result.error || result.input !== JSON.stringify(workspace))
+		if (
+			editorMode === 'circuitikz' ||
+			drag ||
+			event.button !== 0 ||
+			result.error ||
+			result.input !== JSON.stringify(activeWorkspace)
+		)
 			return;
 		if (startCanvasTool(event)) return;
 		const group = nodeAt(event);
@@ -1342,14 +1402,16 @@
 	/* Fence titles cannot escape quotes, so strip them exactly like the compile endpoint. */
 	const fenceMarkdown = $derived(
 		'```schemd' +
-			(autoBounds ? ' bounds="auto"' : ' bounds="' + boundsWidth + 'x' + boundsHeight + '"') +
+			(activeWorkspace.autoBounds
+				? ' bounds="auto"'
+				: ' bounds="' + activeWorkspace.width + 'x' + activeWorkspace.height + '"') +
 			' title="' +
-			(title.replace(/["\r\n]/g, '').trim() || 'Playground schematic') +
+			(activeWorkspace.title.replace(/["\r\n]/g, '').trim() || 'Playground schematic') +
 			'"' +
-			(labels === 'both' ? '' : ' labels="' + labels + '"') +
-			(standard === 'ieee' ? '' : ' standard="' + standard + '"') +
+			(activeWorkspace.labels === 'both' ? '' : ' labels="' + activeWorkspace.labels + '"') +
+			(activeWorkspace.standard === 'ieee' ? '' : ' standard="' + activeWorkspace.standard + '"') +
 			'\n' +
-			source +
+			activeWorkspace.source +
 			'\n```'
 	);
 	let fenceCopied = $state(false);
@@ -1456,7 +1518,7 @@
 
 	async function downloadCspSvg(palette: 'light' | 'dark'): Promise<void> {
 		if (!browser || !current || result.svg === '') return;
-		const exported = await exportCspSvgInBrowser(workspace, { palette });
+		const exported = await exportCspSvgInBrowser(activeWorkspace, { palette });
 		if (!exported?.ok) {
 			showNotice(
 				exported && !exported.ok ? exported.message : 'CSP export requires the local compiler.'
@@ -1521,8 +1583,10 @@
 	/** Shareable read-only embed URL for the current workspace. */
 	const embedUrl = $derived.by(() => {
 		if (!browser) return undefined;
-		return shareableWorkspaceUrl(new URL(`/embed/${data.version}`, location.origin), workspace)
-			?.href;
+		return shareableWorkspaceUrl(
+			new URL(`/embed/${data.version}`, location.origin),
+			activeWorkspace
+		)?.href;
 	});
 	const viewerUrl = $derived(embedUrl?.replace('/embed/', '/viewer/'));
 	async function copyExport(kind: 'picture' | 'typst' | 'latex' | 'viewer') {
@@ -1759,6 +1823,16 @@
 				run: resetWorkspace
 			}
 		];
+		if (data.capabilities.circuitikz.installed) {
+			commands.unshift({
+				id: 'toggle-circuitikz-studio',
+				label: editorMode === 'circuitikz' ? 'Switch to schemd editor' : 'Open CircuiTikZ Studio',
+				detail: 'Live LaTeX circuitikz conversion powered by @schemd/circuitikz',
+				run: () => {
+					editorMode = editorMode === 'circuitikz' ? 'schemd' : 'circuitikz';
+				}
+			});
+		}
 		if (result.error?.line !== undefined) {
 			commands.unshift({
 				id: 'diagnostic',
@@ -2069,6 +2143,28 @@
 							<path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18" />
 						</svg>{t('Source')}
 					</strong>
+					{#if data.capabilities.circuitikz.installed}
+						<div class="seg mode-seg" role="radiogroup" aria-label={t('Source mode')}>
+							<button
+								type="button"
+								role="radio"
+								aria-checked={editorMode === 'schemd'}
+								onclick={() => (editorMode = 'schemd')}
+							>
+								schemd
+							</button>
+							<button
+								type="button"
+								role="radio"
+								aria-checked={editorMode === 'circuitikz'}
+								onclick={() => (editorMode = 'circuitikz')}
+							>
+								CircuiTikZ <span class="mode-ver">
+									v{data.capabilities.circuitikz.installedVersion}
+								</span>
+							</button>
+						</div>
+					{/if}
 					<span class="microlabel">
 						<span class="visually-hidden">{t('Source, compiled by release')} </span>@schemd/core {data.engineVersion}
 					</span>
@@ -2110,23 +2206,52 @@
 					</button>
 				</div>
 			</div>
-			<CodeEditor
-				bind:value={source}
-				onquickfix={focusDiagnostic}
-				onready={(api) => (editorApi = api)}
-				vocabulary={{
-					kinds: data.kindGroups.flatMap((group) => group.kinds),
-					colors: data.colors,
-					orientations: data.orientations,
-					options: completionOptions,
-					ports: lastPorts
-				}}
-				{mappedLine}
-				errorLine={result.error?.line !== undefined ? result.error.line - 1 : undefined}
-				oncaretline={(line) => (caretLine = line)}
-				oncompile={requestCompile}
-				maxLength={COMPILE_LIMITS.maxSourceCharacters}
-			/>
+			{#if editorMode === 'circuitikz' && data.capabilities.circuitikz.installed}
+				{#if StudioPanel}
+					<StudioPanel
+						bind:this={studioRef}
+						version={data.version}
+						packageVersion={data.capabilities.circuitikz.installedVersion ?? '0.1.0'}
+						initialTex={initialSharedTex}
+						initialTitle={initialStudioTitle}
+						initialStrict={initialStudioStrict}
+						onPreview={(preview) => {
+							studioPreview = preview;
+						}}
+						onAdopt={(patch) => {
+							applyEdit({ source: patch.source, title: patch.title, autoBounds: true });
+							editorMode = 'schemd';
+							studioPreview = undefined;
+							showNotice(t('Adopted CircuiTikZ conversion into schemd editor.'));
+							queueMicrotask(() => editorApi?.focus());
+						}}
+						onHighlightLine={(line) => {
+							caretLine = line;
+						}}
+						onNotify={showNotice}
+					/>
+				{:else}
+					<div class="studio-loading" role="status">{t('Loading CircuiTikZ Studio…')}</div>
+				{/if}
+			{:else}
+				<CodeEditor
+					bind:value={source}
+					onquickfix={focusDiagnostic}
+					onready={(api) => (editorApi = api)}
+					vocabulary={{
+						kinds: data.kindGroups.flatMap((group) => group.kinds),
+						colors: data.colors,
+						orientations: data.orientations,
+						options: completionOptions,
+						ports: lastPorts
+					}}
+					{mappedLine}
+					errorLine={result.error?.line !== undefined ? result.error.line - 1 : undefined}
+					oncaretline={(line) => (caretLine = line)}
+					oncompile={requestCompile}
+					maxLength={COMPILE_LIMITS.maxSourceCharacters}
+				/>
+			{/if}
 			{#if undoEdit && undoEdit.after === JSON.stringify(workspace)}<button
 					type="button"
 					class="undo"
@@ -2173,7 +2298,13 @@
 						{#if data.capabilities.json.installed}
 							<span class="wb-chip">json v{data.capabilities.json.installedVersion}</span>
 						{/if}
-						<span class="wb-chip">TeX</span>
+						{#if data.capabilities.circuitikz.installed}
+							<span class="wb-chip">
+								circuitikz v{data.capabilities.circuitikz.installedVersion}
+							</span>
+						{:else}
+							<span class="wb-chip">TeX</span>
+						{/if}
 					</span>
 				</summary>
 				{#if Panel}<Panel
@@ -2190,6 +2321,9 @@
 						notify={showNotice}
 						engine={data.engineVersion}
 						fence={fenceMarkdown}
+						onOpenStudio={data.capabilities.circuitikz.installed
+							? openInCircuitikzStudio
+							: undefined}
 					/>{/if}
 			</details>
 		</div>
@@ -2926,6 +3060,19 @@
 		align-items: center;
 		gap: var(--space-2);
 		flex-wrap: wrap;
+	}
+
+	.mode-seg .mode-ver {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+	}
+
+	.studio-loading {
+		flex: 1 0 12rem;
+		display: grid;
+		place-items: center;
+		color: var(--ink-mute);
+		font-size: var(--text-xs);
 	}
 
 	.compile-summary {

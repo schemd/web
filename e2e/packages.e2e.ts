@@ -71,9 +71,9 @@ test('each drawing deep-links to its worked source and MCP provides a usable cli
 		}
 	}
 	await page.goto('/packages/mcp');
-	expect(JSON.parse((await page.locator('pre').textContent())!).mcpServers.schemd.args).toContain(
-		'@schemd/mcp'
-	);
+	expect(
+		JSON.parse((await page.locator('.demo pre').textContent())!).mcpServers.schemd.args
+	).toContain('@schemd/mcp');
 });
 
 test('package guides stay localized and within a narrow screen', async ({ page }) => {
@@ -234,4 +234,61 @@ test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities a
 	expect(cspSvg).not.toContain('<style');
 	expect(cspSvg).toContain('symbol-resistor-iec');
 	expect(cspSvg).toContain('<desc id="embed-description">IEC resistor</desc>');
+});
+
+test('circuitikz package studio, API docs, subset explorer and playground CircuiTikZ Studio work end-to-end', async ({
+	page
+}) => {
+	await page.goto('/packages/circuitikz');
+	await expect(
+		page.getByRole('heading', { name: '@schemd/circuitikz', exact: true })
+	).toBeVisible();
+	await expect(page.locator('#pkg-api .api-card')).toHaveCount(5);
+	await expect(page.locator('.drawing svg')).toBeVisible();
+
+	// Switch to Zener regulator preset and inspect canonical nets & source map
+	const presets = page.getByRole('group', { name: 'CircuiTikZ presets' });
+	await presets.getByRole('button', { name: 'Zener regulator' }).click();
+	await expect(page.getByLabel('CircuiTikZ LaTeX input')).toHaveValue(/zD/);
+	await expect(page.locator('#pkg-sandbox')).toContainText('6 components and 7 connections');
+	const outTabs = page.getByRole('tablist', { name: 'Converter output view' });
+	await outTabs.getByRole('tab', { name: /Nets/ }).click();
+	await expect(page.locator('#pkg-sandbox .net-list li')).toHaveCount(3);
+	await outTabs.getByRole('tab', { name: /schemd/ }).click();
+	await page.locator('#pkg-sandbox .schemd-lines button').first().click();
+	await expect(page.locator('#pkg-sandbox')).toContainText('← TeX L');
+
+	// Strict warnings preset escalates warnings into blocking errors when strict mode is enabled
+	await outTabs.getByRole('tab', { name: 'Drawing' }).click();
+	await presets.getByRole('button', { name: 'Strict warnings' }).click();
+	await expect(page.locator('#pkg-sandbox')).toContainText('unsupported');
+	await page.getByRole('button', { name: /strict:/ }).click();
+	await expect(page.locator('#pkg-sandbox')).toContainText('No partial output');
+	await page.getByRole('button', { name: /strict:/ }).click();
+
+	// Supported subset explorer tab switch & filter
+	const subsetTabs = page.getByRole('tablist', { name: 'Supported subset sections' });
+	await subsetTabs.getByRole('tab', { name: 'Labels & Math' }).click();
+	await page.getByLabel('Filter subset table').fill('ensuremath');
+	await expect(page.locator('#pkg-subset tbody tr')).not.toHaveCount(0);
+
+	// Deep-link straight into Playground CircuiTikZ Studio via ?tex=
+	await presets.getByRole('button', { name: 'Series battery' }).click();
+	const editTexLink = page.getByRole('link', { name: /Edit TeX in playground/ });
+	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
+	await editTexLink.click();
+
+	await expect(page.getByRole('region', { name: 'CircuiTikZ Studio' })).toBeVisible();
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+
+	// Switch preset inside Playground CircuiTikZ Studio and adopt into schemd editor
+	await page
+		.getByRole('group', { name: 'CircuiTikZ presets' })
+		.getByRole('button', { name: 'Zener regulator' })
+		.click();
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+	await page.getByRole('button', { name: /Adopt into schemd editor/ }).click();
+	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
+	await expect(editor).toHaveValue(/diode:D1/);
+	await expect(editor).toHaveValue(/type=zener/);
 });

@@ -50,6 +50,7 @@ export interface CompanionJob {
 	readonly fence?: import('@schemd/core').SchematicFence;
 	readonly spacing?: 'compact' | 'spacious';
 	readonly direction?: 'right' | 'down';
+	readonly strict?: boolean;
 }
 interface CompanionOutcome {
 	readonly ok: boolean;
@@ -122,13 +123,27 @@ parentPort.on('message', async ({ operation, request, limits }) => {
         // drawing. Internal routing reports and the original netlist are stale.
         if(outcome.ok)outcome={ok:true,source:outcome.source,placements:outcome.placements,sheet:outcome.sheet,fence:request.fence};
       } else if (request.action === 'circuitikz') {
-        outcome = await pkg.convertCircuitikz(request.source);
+        const opts = {};
+        if (request.fence && typeof request.fence.title === 'string' && request.fence.title.trim()) {
+          opts.title = request.fence.title.trim().slice(0, 120);
+        }
+        if (typeof request.strict === 'boolean') opts.strict = request.strict;
+        outcome = await pkg.convertCircuitikz(request.source, Object.keys(opts).length ? opts : undefined);
         if (outcome && typeof outcome.fence === 'string') {
           try {
             const parsedFence = api.parseSchematicFence(outcome.fence);
             if (parsedFence) outcome = { ...outcome, fence: parsedFence };
           } catch {
             /* Keep raw string fence when the converter emits a non-standard header. */
+          }
+        }
+        if (outcome && outcome.ok && typeof outcome.source === 'string' && outcome.fence && typeof pkg.connectivityOf === 'function') {
+          try {
+            const compiled = api.compileSchematic(outcome.source, { ...outcome.fence, limits });
+            const connectivity = pkg.connectivityOf(api.buildNetlist(compiled.document));
+            outcome = { ...outcome, connectivity };
+          } catch {
+            /* Keep conversion outcome intact if auxiliary connectivity projection fails. */
           }
         }
       } else if (request.action === 'to-json') outcome = {ok:true, document:pkg.schemdToJson(request.source,fence)};

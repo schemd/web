@@ -6,6 +6,7 @@
 	import { packageHref } from '#lib/package-href.ts';
 	import Manager, { commands } from '../Manager.svelte';
 	import Copy from '../Copy.svelte';
+	import CircuitikzInteractive from './CircuitikzInteractive.svelte';
 
 	const { t, href } = useLanguage();
 	let { data }: PageProps = $props();
@@ -20,8 +21,9 @@
 		{ id: 'core', label: 'Compiler only', slugs: ['core'] },
 		{ id: 'layout', label: 'Auto-layout', slugs: ['core', 'layout'] },
 		{ id: 'json', label: 'LLM & JSON IR', slugs: ['core', 'json', 'layout'] },
+		{ id: 'circuitikz', label: 'CircuiTikZ LaTeX', slugs: ['core', 'circuitikz'] },
 		{ id: 'mcp', label: 'AI Agent (MCP)', slugs: ['mcp'] },
-		{ id: 'all', label: 'Full suite', slugs: ['core', 'layout', 'json', 'mcp'] }
+		{ id: 'all', label: 'Full suite', slugs: ['core', 'layout', 'json', 'circuitikz', 'mcp'] }
 	] as const;
 
 	let selectedSlugs = $state<string[]>(['core', 'layout', 'json']);
@@ -144,6 +146,25 @@
 	const activeMcpGroup = $derived(
 		guide?.capabilityGroups?.find((g) => g.id === mcpTabState) ?? guide?.capabilityGroups?.[0]
 	);
+
+	let subsetTab = $state<string>('components');
+	let subsetQuery = $state('');
+	const activeSubset = $derived(
+		guide?.subsetSections?.find((s) => s.id === subsetTab) ?? guide?.subsetSections?.[0]
+	);
+	const filteredSubsetRows = $derived.by(() => {
+		if (!activeSubset) return [];
+		const q = subsetQuery.trim().toLowerCase();
+		if (!q) return activeSubset.rows;
+		return activeSubset.rows.filter((row) => row.some((cell) => cell.toLowerCase().includes(q)));
+	});
+
+	let sandboxPresetRequest = $state<{ readonly id: string; readonly nonce: number } | undefined>();
+	let sandboxNonce = 0;
+	function loadInSandbox(presetId: string): void {
+		sandboxPresetRequest = { id: presetId, nonce: ++sandboxNonce };
+		document.getElementById('pkg-sandbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
 
 	let mcpClient = $state<'standard' | 'claude' | 'cursor' | 'vscode'>('standard');
 	const mcpClients = [
@@ -423,7 +444,7 @@
 				</a>
 			{/each}
 		</nav>
-		<header class="detail">
+		<header class="detail pkg-masthead">
 			<div class="heading">
 				{@render icon(active)}
 				<h1>{active.name}</h1>
@@ -433,6 +454,13 @@
 				{/if}
 			</div>
 			<p>{intro}</p>
+			{#if guide?.highlights?.length}
+				<ul class="highlight-strip" aria-label={t('Key capabilities')}>
+					{#each guide.highlights as point (point)}
+						<li>{t(point)}</li>
+					{/each}
+				</ul>
+			{/if}
 			<div class="facts">
 				<a href={active.repoUrl}>GitHub ↗</a>
 				{#if active.published}<a href={active.npmUrl}>npm ↗</a>{/if}
@@ -467,85 +495,104 @@
 			{/if}
 			<a href={href('/packages/compatibility?pkg=' + active.slug)}>{t('Check versions')} →</a>
 			<a href={href('/packages/releases?pkg=' + active.slug)}>{t('Compare releases')} →</a>
+			{#if guide?.apiDocs?.length}
+				<a class="jump-link" href="#pkg-api">{t('API reference')} ↓</a>
+			{/if}
+			{#if guide?.subsetSections?.length}
+				<a class="jump-link" href="#pkg-subset">{t('Supported subset')} ↓</a>
+			{/if}
+			{#if guide?.diagnosticDocs?.length}
+				<a class="jump-link" href="#pkg-diagnostics">{t('Diagnostics')} ↓</a>
+			{/if}
 		</div>
 		{#if guide}
-			<section class="demo">
-				<div class="code">
-					<div class="bar">
-						<strong>
-							{active.slug === 'mcp'
-								? t('MCP client configuration') + ' · ' + mcpPath
-								: guide.language}
-						</strong>
-						<div class="row">
-							{#if active.slug === 'mcp'}
-								<div class="seg" role="group" aria-label={t('MCP client')}>
-									{#each mcpClients as [key, label] (key)}
-										<button
-											type="button"
-											aria-pressed={mcpClient === key}
-											onclick={() => (mcpClient = key)}
-										>
-											{label}
-										</button>
-									{/each}
-								</div>
-							{:else if guide.variants}
-								<div class="seg" role="group" aria-label={t('Example variant')}>
-									{#each guide.variants as variant (variant.id)}
-										<button
-											type="button"
-											aria-pressed={activeVariantId === variant.id}
-											onclick={() => (variantState = { slug: active.slug, id: variant.id })}
-										>
-											{t(variant.label)}
-										</button>
-									{/each}
-								</div>
-							{/if}
-							<Copy text={shownCode} />
-						</div>
-					</div>
-					<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
-					<pre tabindex="0"><code
-							>{#if shownHighlighted}{@html shownHighlighted}{:else}{shownCode}{/if}</code
-						></pre>
-					<!-- eslint-enable svelte/no-at-html-tags -->
+			{#if active.slug === 'circuitikz' && guide.circuitikzPreview}
+				<div id="pkg-sandbox">
+					<CircuitikzInteractive
+						initial={guide.circuitikzPreview}
+						coreVersion={data.latest}
+						activePresetRequest={sandboxPresetRequest}
+					/>
 				</div>
-				{#if shownDrawing}
-					<div class="canvas">
+			{:else}
+				<section class="demo" id="pkg-sandbox">
+					<div class="code">
 						<div class="bar">
-							<strong>{t('Compiled drawing')}</strong><a href={href(shownDrawing.link)}>
-								{t('Open in playground')} ↗
+							<strong>
+								{active.slug === 'mcp'
+									? t('MCP client configuration') + ' · ' + mcpPath
+									: guide.language}
+							</strong>
+							<div class="row">
+								{#if active.slug === 'mcp'}
+									<div class="seg" role="group" aria-label={t('MCP client')}>
+										{#each mcpClients as [key, label] (key)}
+											<button
+												type="button"
+												aria-pressed={mcpClient === key}
+												onclick={() => (mcpClient = key)}
+											>
+												{label}
+											</button>
+										{/each}
+									</div>
+								{:else if guide.variants}
+									<div class="seg" role="group" aria-label={t('Example variant')}>
+										{#each guide.variants as variant (variant.id)}
+											<button
+												type="button"
+												aria-pressed={activeVariantId === variant.id}
+												onclick={() => (variantState = { slug: active.slug, id: variant.id })}
+											>
+												{t(variant.label)}
+											</button>
+										{/each}
+									</div>
+								{/if}
+								<Copy text={shownCode} />
+							</div>
+						</div>
+						<!-- eslint-disable svelte/no-at-html-tags -- reviewed examples rendered on the server -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard scrolling for wide examples.) -->
+						<pre tabindex="0"><code
+								>{#if shownHighlighted}{@html shownHighlighted}{:else}{shownCode}{/if}</code
+							></pre>
+						<!-- eslint-enable svelte/no-at-html-tags -->
+					</div>
+					{#if shownDrawing}
+						<div class="canvas">
+							<div class="bar">
+								<strong>{t('Compiled drawing')}</strong><a href={href(shownDrawing.link)}>
+									{t('Open in playground')} ↗
+								</a>
+							</div>
+							<div class="drawing">
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -- server compiler output for a fixed source -->
+								{@html shownDrawing.html}
+							</div>
+						</div>
+					{:else}
+						<div class="instructions">
+							<h2>{t('Connect your client')}</h2>
+							<ol>
+								<li>{t('Install Node.js 24 or newer.')}</li>
+								<li>
+									{t(
+										'Merge the schemd entry into your client’s mcpServers configuration and restart the client.'
+									)}
+								</li>
+								<li>{t('Check for schemd_compile in the tools list, then ask for a drawing.')}</li>
+							</ol>
+							<a href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/machine-interfaces')}>
+								{t('Machine interfaces')} →
 							</a>
 						</div>
-						<div class="drawing">
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- server compiler output for a fixed source -->
-							{@html shownDrawing.html}
-						</div>
-					</div>
-				{:else}
-					<div class="instructions">
-						<h2>{t('Connect your client')}</h2>
-						<ol>
-							<li>{t('Install Node.js 24 or newer.')}</li>
-							<li>
-								{t(
-									'Merge the schemd entry into your client’s mcpServers configuration and restart the client.'
-								)}
-							</li>
-							<li>{t('Check for schemd_compile in the tools list, then ask for a drawing.')}</li>
-						</ol>
-						<a href={href('/docs/' + (data.docLines[0] ?? data.latest) + '/machine-interfaces')}>
-							{t('Machine interfaces')} →
-						</a>
-					</div>
-				{/if}
-			</section>
+					{/if}
+				</section>
+			{/if}
 
 			{#if guide.capabilityGroups}
-				<section class="reference capabilities">
+				<section class="reference capabilities" id="pkg-capabilities">
 					<div class="bar">
 						<h2>{t('Server capabilities')}</h2>
 						<div class="cap-tabs" role="tablist" aria-label={t('MCP capabilities')}>
@@ -574,17 +621,179 @@
 				</section>
 			{/if}
 
-			<section class="reference">
-				<h2>{t('Quick reference')}</h2>
-				<dl>
-					{#each guide.topics as [name, detail] (name)}
-						<div>
-							<dt>{name}</dt>
-							<dd>{t(detail)}</dd>
+			{#if guide.apiDocs?.length}
+				<section class="reference api-section" id="pkg-api" aria-label={t('API reference')}>
+					<div class="bar section-head">
+						<h2>{t('API reference')}</h2>
+						<span class="dir-hint">{active.name} · {t('{0} exports', [guide.apiDocs.length])}</span>
+					</div>
+					<div class="api-cards">
+						{#each guide.apiDocs as doc (doc.id)}
+							<article class="api-card" id={'api-' + doc.id}>
+								<header class="api-card-head">
+									<div class="api-title-group">
+										<span class={'api-kind ' + doc.kind}>{doc.kind}</span>
+										<h3><code>{doc.name}</code></h3>
+										<span class="api-from">{doc.importFrom}</span>
+									</div>
+									<div class="api-card-actions">
+										{#if doc.presetId && active.slug === 'circuitikz'}
+											<button
+												type="button"
+												class="try-btn"
+												onclick={() => loadInSandbox(doc.presetId!)}
+											>
+												{t('Try in sandbox')} ↑
+											</button>
+										{/if}
+										<Copy text={doc.example} />
+									</div>
+								</header>
+								<p class="api-summary">{t(doc.summary)}</p>
+								<!-- eslint-disable svelte/no-at-html-tags -- server Shiki HTML -->
+								<pre class="api-sig"><code
+										>{#if doc.signatureHtml}{@html doc.signatureHtml}{:else}{doc.signature}{/if}</code
+									></pre>
+								<!-- eslint-enable svelte/no-at-html-tags -->
+								{#if doc.fields?.length}
+									<div class="table-scroll">
+										<table class="spec-table">
+											<thead>
+												<tr>
+													<th>{t('Field')}</th>
+													<th>{t('Type')}</th>
+													<th>{t('Default')}</th>
+													<th>{t('Description')}</th>
+												</tr>
+											</thead>
+											<tbody>
+												{#each doc.fields as field (field.name)}
+													<tr>
+														<td><code>{field.name}</code></td>
+														<td><code>{field.type}</code></td>
+														<td>
+															{#if field.defaultValue}<code>{field.defaultValue}</code>{:else}—{/if}
+														</td>
+														<td>{t(field.description)}</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									</div>
+								{/if}
+								<div class="api-example">
+									<div class="api-example-bar">
+										<span>{t('Example')}</span>
+									</div>
+									<!-- eslint-disable svelte/no-at-html-tags -- server Shiki HTML -->
+									<pre class="api-code"><code
+											>{#if doc.exampleHtml}{@html doc.exampleHtml}{:else}{doc.example}{/if}</code
+										></pre>
+									<!-- eslint-enable svelte/no-at-html-tags -->
+								</div>
+							</article>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
+			{#if guide.subsetSections?.length}
+				<section
+					class="reference subset-section"
+					id="pkg-subset"
+					aria-label={t('Supported subset')}
+				>
+					<div class="bar section-head">
+						<h2>{t('Supported subset')}</h2>
+						<div class="cap-tabs" role="tablist" aria-label={t('Supported subset sections')}>
+							{#each guide.subsetSections as section (section.id)}
+								<button
+									type="button"
+									role="tab"
+									aria-selected={activeSubset?.id === section.id}
+									onclick={() => {
+										subsetTab = section.id;
+										subsetQuery = '';
+									}}
+								>
+									{t(section.label)}
+								</button>
+							{/each}
 						</div>
-					{/each}
-				</dl>
-			</section>
+					</div>
+					{#if activeSubset}
+						<div class="subset-bar">
+							<p class="subset-intro">{t(activeSubset.intro)}</p>
+							<input
+								type="search"
+								class="subset-filter"
+								aria-label={t('Filter subset table')}
+								placeholder={t('Filter aliases or rules…')}
+								bind:value={subsetQuery}
+							/>
+						</div>
+						<div class="table-scroll">
+							<table class="spec-table">
+								<thead>
+									<tr>
+										{#each activeSubset.columns as col (col)}
+											<th>{t(col)}</th>
+										{/each}
+									</tr>
+								</thead>
+								<tbody>
+									{#each filteredSubsetRows as row, idx (idx)}
+										<tr>
+											{#each row as cell, cIdx (cIdx)}
+												<td>
+													{#if cIdx === 0}<code>{cell}</code>{:else}{cell}{/if}
+												</td>
+											{/each}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+				</section>
+			{/if}
+
+			{#if guide.diagnosticDocs?.length}
+				<section class="reference diag-section" id="pkg-diagnostics" aria-label={t('Diagnostics')}>
+					<div class="bar section-head">
+						<h2>{t('Diagnostics')}</h2>
+						<span class="dir-hint">
+							{t('Sorted by (line, column) · zero partial output on errors')}
+						</span>
+					</div>
+					<div class="diag-grid">
+						{#each guide.diagnosticDocs as diag (diag.code)}
+							<div class="diag-card">
+								<div class="diag-card-head">
+									<code>{diag.code}</code>
+									<span class="diag-sev">{diag.severity}</span>
+								</div>
+								<p class="diag-card-summary">{t(diag.summary)}</p>
+								<p class="diag-card-remedy">{t(diag.remedy)}</p>
+							</div>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
+			{#if !guide.apiDocs?.length}
+				<section class="reference">
+					<h2>{t('Quick reference')}</h2>
+					<dl>
+						{#each guide.topics as [name, detail] (name)}
+							<div>
+								<dt>{name}</dt>
+								<dd>{t(detail)}</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
+			{/if}
 
 			{#if guide.subpaths}
 				<section class="reference">
@@ -1346,6 +1555,234 @@
 		dl div {
 			grid-template-columns: 1fr;
 			gap: 0.4rem;
+		}
+	}
+
+	/* ---------- Redesigned Package Datasheet Sections ---------- */
+	.highlight-strip {
+		list-style: none;
+		margin: 0.9rem 0 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+	.highlight-strip li {
+		display: inline-flex;
+		padding: 0.24rem 0.62rem;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		background: var(--bg-inset);
+		color: var(--ink);
+		font-size: 0.78rem;
+		font-weight: 600;
+	}
+	.jump-link {
+		color: var(--ink-mute) !important;
+		font-weight: 500;
+	}
+	.jump-link:hover {
+		color: var(--accent) !important;
+	}
+	.section-head {
+		margin-bottom: 1rem;
+	}
+	.api-cards {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.api-card {
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-lg);
+		background: var(--bg);
+		padding: 1.15rem 1.25rem;
+		display: grid;
+		gap: 0.8rem;
+	}
+	.api-card-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.65rem;
+	}
+	.api-title-group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.api-title-group h3 {
+		margin: 0;
+		font-size: 1.05rem;
+	}
+	.api-kind {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		padding: 0.14rem 0.45rem;
+		border-radius: 4px;
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
+	.api-from {
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		color: var(--ink-mute);
+	}
+	.api-card-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.try-btn {
+		border: 1px solid var(--line-strong);
+		border-radius: 5px;
+		background: var(--bg-inset);
+		color: var(--accent);
+		font-size: 0.78rem;
+		font-weight: 600;
+		padding: 0.28rem 0.6rem;
+		cursor: pointer;
+	}
+	.try-btn:hover {
+		border-color: var(--accent);
+		background: var(--bg);
+	}
+	.api-summary {
+		margin: 0;
+		font-size: 0.92rem;
+		line-height: 1.55;
+		color: var(--ink-mute);
+	}
+	.api-sig,
+	.api-code {
+		margin: 0;
+		padding: 0.75rem 0.9rem;
+		border-radius: 6px;
+		border: 1px solid var(--line);
+		background: var(--bg-inset);
+		overflow-x: auto;
+		font-size: 0.82rem;
+		line-height: 1.5;
+	}
+	.api-example {
+		display: grid;
+		gap: 0.35rem;
+	}
+	.api-example-bar {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--ink-mute);
+	}
+	.table-scroll {
+		overflow-x: auto;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+	}
+	.spec-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.84rem;
+		text-align: left;
+	}
+	.spec-table th,
+	.spec-table td {
+		padding: 0.58rem 0.75rem;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+	.spec-table thead th {
+		background: var(--bg-inset);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--ink-mute);
+	}
+	.spec-table tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	.spec-table td code {
+		font-size: 0.78rem;
+		overflow-wrap: anywhere;
+	}
+	.subset-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.85rem;
+	}
+	.subset-intro {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--ink-mute);
+		max-width: 62ch;
+	}
+	.subset-filter {
+		padding: 0.38rem 0.7rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: var(--bg);
+		color: var(--ink);
+		font-size: 0.84rem;
+		min-width: 210px;
+	}
+	.diag-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.85rem;
+	}
+	.diag-card {
+		border: 1px solid var(--line-strong);
+		border-radius: 8px;
+		background: var(--bg-inset);
+		padding: 0.9rem 1rem;
+		display: grid;
+		gap: 0.45rem;
+	}
+	.diag-card-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.diag-card-head code {
+		font-weight: 700;
+		font-size: 0.92rem;
+		color: var(--ink);
+	}
+	.diag-sev {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		padding: 0.1rem 0.4rem;
+		border-radius: 4px;
+		border: 1px solid var(--line-strong);
+		background: var(--bg);
+		color: var(--ink-mute);
+	}
+	.diag-card-summary,
+	.diag-card-remedy {
+		margin: 0;
+		font-size: 0.84rem;
+		line-height: 1.48;
+	}
+	.diag-card-remedy {
+		color: var(--ink-mute);
+	}
+	@media (max-width: 720px) {
+		.diag-grid {
+			grid-template-columns: 1fr;
+		}
+		.subset-filter {
+			width: 100%;
+			min-width: 0;
 		}
 	}
 </style>

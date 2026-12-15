@@ -5,6 +5,7 @@ import {
 	MAX_WORKSPACE_STATE_CHARACTERS,
 	MAX_WORKSPACE_URL_CHARACTERS,
 	playgroundHref,
+	playgroundTexHref,
 	shareableWorkspaceUrl,
 	workspaceLabelMode,
 	workspaceOutputMode,
@@ -159,5 +160,23 @@ describe('workspace URI state', () => {
 		});
 		const parsed = new URL(href, 'https://schemd.test');
 		expect(parsed.searchParams.get('s')).toBe('iec');
+	});
+
+	test('encodes CircuiTikZ Studio deep links via playgroundTexHref', () => {
+		const tex = String.raw`\begin{circuitikz}\draw (0,0) to[R=100] (2,0);\end{circuitikz}`;
+		const href = playgroundTexHref('1.7.1', {
+			tex,
+			title: 'Resistor test',
+			strict: true
+		});
+		const parsed = new URL(href, 'https://schemd.test');
+		expect(parsed.pathname).toBe('/playground/1.7.1');
+		expect(decodeWorkspaceState(parsed.searchParams.get('tex')!)).toBe(tex);
+		expect(parsed.searchParams.get('t')).toBe('Resistor test');
+		expect(parsed.searchParams.get('strict')).toBe('1');
+
+		const minimal = new URL(playgroundTexHref('1.7.1', { tex }), 'https://schemd.test');
+		expect(minimal.searchParams.get('strict')).toBeNull();
+		expect(minimal.searchParams.get('t')).toBeNull();
 	});
 });
