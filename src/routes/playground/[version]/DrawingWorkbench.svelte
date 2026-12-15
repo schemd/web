@@ -20,7 +20,8 @@
 		notify,
 		svg,
 		engine,
-		fence
+		fence,
+		onOpenStudio
 	}: {
 		firstDrawing?: {
 			settings: CompileRequest;
@@ -39,8 +40,10 @@
 		svg: string;
 		engine: string;
 		fence: string;
+		onOpenStudio?: (tex: string) => void;
 	} = $props();
 	let kind = $state<'schemd' | 'json' | 'circuitikz'>('schemd');
+	let circuitikzStrict = $state(false);
 	let input = $state('');
 	let message = $state('');
 	let busy = $state(false);
@@ -174,7 +177,7 @@
 						}
 					: format === 'json'
 						? { direction: 'to-schemd', document: JSON.parse(original) }
-						: { tex: original };
+						: { tex: original, title: starting.title, strict: circuitikzStrict };
 				const result =
 					endpoint === 'circuitikz' && !capabilities.circuitikz.installed
 						? readCircuitikz(original)
@@ -332,6 +335,16 @@
 		{#if capabilities.json.installed}<label>
 				<input type="checkbox" bind:checked={liveJson} />{t('Live JSON IR')}
 			</label>{/if}
+		{#if kind === 'circuitikz' && capabilities.circuitikz.installed}
+			<label>
+				<input type="checkbox" bind:checked={circuitikzStrict} />{t('Strict mode')}
+			</label>
+			{#if onOpenStudio}
+				<button type="button" onclick={() => onOpenStudio?.(input)}>
+					{t('Open in CircuiTikZ Studio')}
+				</button>
+			{/if}
+		{/if}
 	</div>
 	{#if liveJson}<pre>{json}</pre>{/if}
 	{#if kind === 'circuitikz' && !capabilities.circuitikz.installed}<p>

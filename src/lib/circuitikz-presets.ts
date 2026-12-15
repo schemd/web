@@ -1,0 +1,73 @@
+export interface CircuitikzPreset {
+	readonly id: string;
+	readonly label: string;
+	readonly summary: string;
+	readonly title: string;
+	readonly strict?: boolean;
+	readonly tex: string;
+}
+
+/** Curated, topology-verified CircuiTikZ examples shared between /packages/circuitikz and the Playground. */
+export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
+	{
+		id: 'series',
+		label: 'Series battery',
+		summary: 'Two series resistors driven by battery1 — the canonical README example.',
+		title: 'Series battery loop',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[battery1] (0,2)
+  to[R=100] (2,2)
+  to[R=200] (4,2)
+  -- (4,0) -- (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'zener',
+		label: 'Zener regulator',
+		summary: 'Inverted battery and reverse-biased Zener diode feeding a load across two junctions.',
+		title: 'Zener regulator',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[battery1, invert] (0,3)
+  to[R=470] (3,3)
+  to[R=1k] (5,3) -- (5,0) -- (3,0) -- (0,0);
+\draw (3,3) to[zD, invert] (3,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'rc-ground',
+		label: 'Switch & ground',
+		summary: 'Open switch charging an RC network terminated with earth grounds via node[ground]{}.',
+		title: 'Switched RC stage',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) node[ground]{} to[battery1, invert] (0,2)
+  to[ospst] (2,2)
+  to[R={$1\,\mathrm{k}\Omega$}] (4,2)
+  to[C={$10\,\mu\mathrm{F}$}] (4,0) node[ground]{};
+\end{circuitikz}`
+	},
+	{
+		id: 'exelearning',
+		label: 'Math & voltage dir',
+		summary:
+			'Uses [voltage dir=RP] with battery2 and eXeLearning normalized math labels (°, τ, √, Ω).',
+		title: 'Phase & temperature stage',
+		tex: String.raw`\begin{circuitikz}[voltage dir=RP]
+\draw (0,0) to[battery2, l={$5\,\mathrm{V}$}] (0,2)
+  to[R, l=Phase 45\ensuremath{^\circ} at 25 \ensuremath{^\circ}C] (4,2)
+  to[L, l={$\tau \approx \surd 2\,\mathrm{ms}$}] (4,0)
+  -- (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'diagnostics',
+		label: 'Strict warnings',
+		summary:
+			'Includes presentation keys (thick, color=blue) — emits warnings, or errors in strict mode.',
+		title: 'Presentation key warnings',
+		tex: String.raw`\begin{circuitikz}[thick]
+\draw (0,0) to[battery, l=9 V] (0,2)
+  to[R, l=330, color=blue] (2,2)
+  to[leD] (2,0) -- (0,0);
+\end{circuitikz}`
+	}
+];

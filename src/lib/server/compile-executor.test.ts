@@ -121,4 +121,48 @@ describe('isolated compile executor', () => {
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});
+
+	it('forwards strict mode and projects verified connectivity nets from @schemd/circuitikz', async () => {
+		const executor = new CompileExecutor({ concurrency: 1, deadlineMs: 2_000, maxQueue: 1 });
+		const tex = String.raw`\begin{circuitikz}[thick]
+\draw (0,0) to[battery1] (0,2) to[R=100] (2,2) -- (2,0) -- (0,0);
+\end{circuitikz}`;
+		const nonStrict = await executor.companion(
+			{
+				action: 'circuitikz',
+				moduleUrl: import.meta.resolve('@schemd/circuitikz'),
+				source: tex,
+				fence: { title: 'Strict check' },
+				strict: false
+			},
+			HOST_COMPILER_LIMITS
+		);
+		expect(nonStrict.kind).toBe('complete');
+		if (nonStrict.kind !== 'complete') return;
+		expect(nonStrict.outcome).toMatchObject({
+			ok: true,
+			diagnostics: [expect.objectContaining({ severity: 'warning', code: 'unsupported' })]
+		});
+		if (nonStrict.outcome.ok) {
+			expect(Array.isArray(nonStrict.outcome.connectivity)).toBe(true);
+			expect((nonStrict.outcome.connectivity as unknown[]).length).toBeGreaterThan(0);
+		}
+
+		const strictRes = await executor.companion(
+			{
+				action: 'circuitikz',
+				moduleUrl: import.meta.resolve('@schemd/circuitikz'),
+				source: tex,
+				fence: { title: 'Strict check' },
+				strict: true
+			},
+			HOST_COMPILER_LIMITS
+		);
+		expect(strictRes.kind).toBe('complete');
+		if (strictRes.kind !== 'complete') return;
+		expect(strictRes.outcome).toMatchObject({
+			ok: false,
+			diagnostics: [expect.objectContaining({ severity: 'error', code: 'unsupported' })]
+		});
+	});
 });

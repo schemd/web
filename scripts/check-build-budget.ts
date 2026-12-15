@@ -209,7 +209,12 @@ const MAX_COMPILER_JS_GZIP = 66 * 1024;
 // and the unified multi-package UI (global PackageSwitcher, interactive Stack Builder + topology,
 // datasheet variant tabs, MCP capabilities tabs, and Home/Docs/Changelog/Downloads ecosystem bridges),
 // measured 291.6 KiB gzip across all routes combined.
-const MAX_DOCUMENT_JS_GZIP = 294 * 1024;
+// Raised to 306 KiB for the `@schemd/circuitikz` 0.1.0 web experience: the interactive
+// `/packages/circuitikz` studio, structured API reference cards, filterable supported-subset
+// explorer, diagnostics reference, and lazy-loaded Playground CircuiTikZ Studio, measured
+// 303.3 KiB gzip across all routes combined. `@schemd/circuitikz` itself stays strictly on
+// the server (`POST /api/circuitikz`), leaving the compiler worker untouched under 66 KiB.
+const MAX_DOCUMENT_JS_GZIP = 306 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -322,7 +327,10 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Raised to 1,692 KiB for `@schemd/core` 1.7.0 and the unified multi-package UI + scoped styles
 // (PackageSwitcher, Stack Builder, wired topology, datasheet variants/MCP tabs, and cross-route
 // ecosystem bridges), measured 1,678.7 KiB raw client output.
-const MAX_CLIENT_OUTPUT = 1_692 * 1024;
+// Raised to 1,745 KiB for the `@schemd/circuitikz` 0.1.0 package studio, structured API/subset
+// datasheet sections, and lazy-loaded Playground CircuiTikZ Studio (JS + scoped CSS), measured
+// 1,733.3 KiB raw client output.
+const MAX_CLIENT_OUTPUT = 1_745 * 1024;
 /*
  * Eleven laboratories, each downloaded only when it is opened. Two of them are
  * manifests rather than components, so the shell's lazy registry spans both

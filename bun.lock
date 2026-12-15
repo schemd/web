@@ -5,6 +5,7 @@
     "": {
       "name": "schemd-web",
       "dependencies": {
+        "@schemd/circuitikz": "0.1.0",
         "@schemd/core": "1.7.1",
         "@schemd/json": "0.1.1",
         "@schemd/layout": "0.1.1",
@@ -126,6 +127,8 @@
     "@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.4.0", "", { "os": "win32", "cpu": "x64" }, "sha512-5o9rlhYacTJjg6lmW/FxDNzVUhXja0OIsEZ0eexT5aauCaFlWu4bv5zCt2ZcXq3Wq2C6RWSEHjBemldmwIOj4A=="],
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
+
+    "@schemd/circuitikz": ["@schemd/circuitikz@0.1.0", "", { "peerDependencies": { "@schemd/core": "^1.5.0" } }, "sha512-tJnX+aikd3y3IhTcvN487OwPas5S/iGO2VmM2KmucwNSBOp57rryUmwBxNpSOx5CHLCe7dV4UQe6MoEsUU2kFw=="],
 
     "@schemd/core": ["@schemd/core@1.7.1", "", {}, "sha512-FMjziqyhDY9oNF3Gd/S+5k7V8tf5vymBHQJrsdyrlAq5dRVlwfPamxm08bXLnqiw5RWIyDJmRWtwy74BeVuNhw=="],
 

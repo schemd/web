@@ -106,14 +106,14 @@ test('dragging between terminals edits the source and resizing one sheet edge pr
 	await expect(page.getByLabel('Height', { exact: true })).toHaveValue('440');
 });
 
-test('the local CircuiTikZ reader maps TeX spans and previews a loop before applying', async ({
+test('the installed CircuiTikZ converter maps TeX spans and previews a loop before applying', async ({
 	page
 }) => {
 	await page.goto('/playground/latest');
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	const original = await editor.inputValue();
 	const tex = String.raw`\begin{circuitikz}
-\draw (0,0) to[V=5V] (0,2) to[R=10k] (3,2) to[C=1nF] (3,0) -- (0,0);
+\draw (0,0) to[battery1=5V] (0,2) to[R=10k] (3,2) to[C=1nF] (3,0) -- (0,0);
 \end{circuitikz}`;
 	await editor.evaluate((el, text) => {
 		const data = new DataTransfer();
@@ -143,7 +143,7 @@ test('viewer allows HTTPS embedding while the editor remains same-origin', async
 	}
 });
 
-test('installed JSON and layout companions perform real conversions in production', async ({
+test('installed JSON, layout and circuitikz companions perform real conversions in production', async ({
 	request
 }) => {
 	const catalog = await (await request.get('/api/ecosystem')).json();
@@ -152,7 +152,7 @@ test('installed JSON and layout companions perform real conversions in productio
 		const capability = catalog.capabilities[endpoint];
 		// A missing production dependency must fail here, even if the catalog
 		// and route both agree that the capability is unavailable.
-		if (endpoint !== 'circuitikz') expect(capability.installed, endpoint).toBe(true);
+		expect(capability.installed, endpoint).toBe(true);
 		const data =
 			endpoint === 'json'
 				? { source, direction: 'to-json' }

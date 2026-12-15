@@ -137,6 +137,26 @@ export function playgroundHref(
 	return `/playground/${version}?${params.toString()}`;
 }
 
+/** Build a `/playground/<version>?tex=...` href that opens directly in CircuiTikZ Studio mode. */
+export function playgroundTexHref(
+	version: string,
+	options: {
+		readonly tex: string;
+		readonly title?: string;
+		readonly strict?: boolean;
+	}
+): string {
+	const params = new URLSearchParams();
+	params.set('tex', encodeWorkspaceState(options.tex));
+	if (options.title && options.title.trim() !== '') {
+		params.set('t', options.title.trim());
+	}
+	if (options.strict) {
+		params.set('strict', '1');
+	}
+	return `/playground/${version}?${params.toString()}`;
+}
+
 /**
  * Build a complete workspace URL only when the entire encoded URL is within
  * the practical transport budget. The input URL is never mutated.

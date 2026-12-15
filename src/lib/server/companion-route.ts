@@ -149,13 +149,17 @@ export async function handleCompanionRequest(
 			direction !== 'down'
 		)
 			return malformed('Unknown layout direction.');
+		const strict = input.strict;
+		if (capability === 'circuitikz' && strict !== undefined && typeof strict !== 'boolean')
+			return malformed('Invalid strict option.');
 		job = {
 			direction: direction === 'down' ? 'down' : 'right',
 			action: capability === 'json' ? 'to-json' : capability,
 			moduleUrl,
 			source,
 			fence,
-			spacing
+			spacing,
+			...(capability === 'circuitikz' && typeof strict === 'boolean' ? { strict } : {})
 		};
 	}
 	const result = await compileExecutor.companion(job, HOST_COMPILER_LIMITS);
@@ -165,7 +169,10 @@ export async function handleCompanionRequest(
 			{ status: result.kind === 'timeout' ? 422 : 503, headers: NO_STORE }
 		);
 	}
-	return json(result.outcome, { status: result.outcome.ok ? 200 : 422, headers: NO_STORE });
+	return json(result.outcome, {
+		status: result.outcome.ok || capability === 'circuitikz' ? 200 : 422,
+		headers: NO_STORE
+	});
 }
 
 export function readSource(body: Record<string, unknown>, field = 'source'): string | undefined {
