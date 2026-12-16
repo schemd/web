@@ -137,6 +137,7 @@ const iecDocumentIR = {
 };
 
 const tex = CIRCUITIKZ_PRESETS[0]!.tex;
+const labelExample = CIRCUITIKZ_PRESETS.find((preset) => preset.id === 'label-sides')!;
 
 const CORE_SUMMARY = 'Compile a text schematic into SVG and inspect its connections.';
 
@@ -333,7 +334,7 @@ if (compiled.ok) console.log(compiled.svg);`
 					name: 'convertCircuitikz',
 					kind: 'function',
 					importFrom: '@schemd/circuitikz',
-					presetId: 'series',
+					presetId: labelExample.id,
 					signature: `function convertCircuitikz(
   source: string,
   options?: ConvertCircuitikzOptions
@@ -346,6 +347,13 @@ if (compiled.ok) console.log(compiled.svg);`
 							type: 'string (1..120)',
 							defaultValue: "'Converted CircuiTikZ circuit'",
 							description: 'Accessible title written onto the emitted fence.'
+						},
+						{
+							name: 'options.labels',
+							type: "'both' | 'value' | 'id' | 'none'",
+							defaultValue: "'both'",
+							description:
+								'Choose which labels to draw. The fence records non-default modes. The source keeps every value.'
 						},
 						{
 							name: 'options.strict',
@@ -377,8 +385,8 @@ if (compiled.ok) console.log(compiled.svg);`
 					example: `import { convertCircuitikz } from '@schemd/circuitikz';
 import { compileSchematic } from '@schemd/core';
 
-const tex = String.raw\`${tex}\`;
-const result = convertCircuitikz(tex, { title: 'Series circuit', strict: true });
+const tex = String.raw\`${labelExample.tex}\`;
+const result = convertCircuitikz(tex, { title: '${labelExample.title}', labels: 'value', strict: true });
 if (result.ok && result.source !== undefined && result.fence !== undefined) {
   const { svg, sheet } = compileSchematic(result.source, result.fence);
   console.log(sheet, result.sourceMap);
@@ -402,7 +410,7 @@ import { buildNetlist, compileSchematic } from '@schemd/core';
 
 const result = convertCircuitikz(String.raw\`${tex}\`);
 if (!result.source || !result.fence) throw new Error('Conversion failed');
-const { document } = compileSchematic(result.source, result.fence);
+const { document } = compileSchematic(result.source, { ...result.fence, render: false });
 const nets = connectivityOf(buildNetlist(document));
 // [['B1.negative', 'R1.in'], ['B1.positive', 'R2.out'], ['R1.out', 'R2.in']]`
 				},
@@ -482,6 +490,17 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'switch [type=spst] (#emerald)',
 							'in → out'
 						],
+						['ncs, normal closed switch', 'switch [type=spst-closed] (#emerald)', 'in → out'],
+						[
+							'push button, nopb, normally open push button',
+							'switch [type=pushbutton] (#emerald)',
+							'in → out'
+						],
+						[
+							'ncpb, normally closed push button',
+							'switch [type=pushbutton-nc] (#emerald)',
+							'in → out'
+						],
 						['short', 'orthogonal wire', '—'],
 						[
 							'node[ground]{} (right after a point)',
@@ -554,9 +573,19 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							"Letters, digits, .,-+/():' and °×÷±∓·≤≥≠≈∞√∝∠→←↔⇒"
 						],
 						[
+							'l^=, a^=',
+							'Left of the path as drawn',
+							'Above a rightward path, right of a downward path'
+						],
+						[
+							'l_=, a=, a_=',
+							'Right of the path as drawn',
+							'Below a rightward path, left of a downward path'
+						],
+						[
 							'Label keys',
 							'Extracted verbatim (no auto-units)',
-							'NAME=text, l=text (clean); l_=, l^=, a=, a_=, a^= (warning)'
+							'NAME=text, l=text (default placement)'
 						]
 					]
 				},
@@ -572,11 +601,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'mirror, thick, thin, dashed, -*, *-, *-*, -o, o-, o-o',
 							'Ignored with warning (error when strict: true)'
 						],
-						[
-							'Presentation values',
-							'color=..., line width=..., l_=, l^=, a=, a_=, a^=',
-							'Ignored with warning; positioned labels keep text'
-						],
+						['Presentation values', 'color=..., line width=...', 'Ignored with warning'],
 						['Source length', '100,000 chars default (max 1,000,000)', 'limit error before lexing'],
 						[
 							'Statements / path elements',
@@ -609,7 +634,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					code: 'unsupported',
 					severity: 'error / warning',
 					summary:
-						'Valid CircuiTikZ outside the 0.1.0 subset (such as ncs, V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).',
+						'Valid CircuiTikZ outside the supported subset (such as V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).',
 					remedy:
 						'Use a supported equivalent from the subset table or pass strict: false to keep presentation keys as non-fatal warnings.'
 				},
@@ -651,8 +676,8 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
 				],
 				[
-					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ground · short',
-					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, open switches, node[ground]{}, core 1.5 math labels and wires.'
+					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ncs · nopb · ncpb · ground · short',
+					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, switches, node[ground]{}, core 1.5 math labels and wires.'
 				],
 				[
 					'connectivityOf',

@@ -116,7 +116,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
           const {patchSchematicSource}=await import(workerData.formatUrl);
           const edits=outcome.placements.map(p=>({op:'move-component',id:p.id,x:p.y,y:p.x}));
           const source=patchSchematicSource(outcome.source,edits);
-          const compiled=api.compileSchematic(source,fence);
+          const compiled=api.compileSchematic(source,{...fence,render:false});
           outcome={...outcome,source,placements:outcome.placements.map(p=>({...p,x:p.y,y:p.x})),sheet:compiled.sheet};
         }
         // The public layout response must describe the final, possibly transposed
@@ -128,6 +128,8 @@ parentPort.on('message', async ({ operation, request, limits }) => {
           opts.title = request.fence.title.trim().slice(0, 120);
         }
         if (typeof request.strict === 'boolean') opts.strict = request.strict;
+        const labels = request.fence?.labels;
+        if (labels) opts.labels = labels;
         outcome = await pkg.convertCircuitikz(request.source, Object.keys(opts).length ? opts : undefined);
         if (outcome && typeof outcome.fence === 'string') {
           try {
@@ -139,7 +141,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
         }
         if (outcome && outcome.ok && typeof outcome.source === 'string' && outcome.fence && typeof pkg.connectivityOf === 'function') {
           try {
-            const compiled = api.compileSchematic(outcome.source, { ...outcome.fence, limits });
+            const compiled = api.compileSchematic(outcome.source, { ...outcome.fence, limits, render: false });
             const connectivity = pkg.connectivityOf(api.buildNetlist(compiled.document));
             outcome = { ...outcome, connectivity };
           } catch {

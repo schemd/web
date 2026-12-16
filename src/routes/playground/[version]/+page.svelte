@@ -225,7 +225,8 @@
 	let texDraft = $state({
 		tex: initialSharedTex,
 		title: initialStudioTitle,
-		strict: initialStudioStrict
+		strict: initialStudioStrict,
+		labels: workspaceLabelMode(params.get('l'))
 	});
 	let studioPreview = $state<Partial<typeof workspace> & { source: string }>();
 	const studio = $derived(editorMode !== 'schemd');
@@ -774,7 +775,7 @@
 			};
 	});
 	function openInCircuitikzStudio(tex: string) {
-		texDraft = { tex, title, strict: false };
+		texDraft = { tex, title, strict: false, labels };
 		changeMode('circuitikz');
 	}
 	$effect(() => {
@@ -2053,11 +2054,11 @@
 					onDraft={(draft) => (texDraft = draft)}
 					onPreview={(preview) => {
 						studioPreview = preview
-							? { ...preview, labels: 'both', standard: 'ieee', autoBounds: true }
+							? { ...preview, standard: 'ieee', autoBounds: true }
 							: undefined;
 					}}
 					onAdopt={(patch) => {
-						adopt({ ...patch, autoBounds: true, labels: 'both', standard: 'ieee' });
+						adopt({ ...patch, autoBounds: true, standard: 'ieee' });
 						showNotice(t('Adopted CircuiTikZ conversion into schemd editor.'));
 					}}
 					onHighlightLine={(line) => {

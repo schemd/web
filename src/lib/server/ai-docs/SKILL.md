@@ -1,11 +1,11 @@
 ---
 name: schemd
-description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.7.1).
+description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.8.0).
 ---
 
 # schemd Authoring & Verification Skill
 
-Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.7.1`, docs v1.7).
+Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.8.0`, docs v1.8).
 
 ## Authoring rules
 
@@ -67,5 +67,5 @@ CX.out2 -> M1.in #cyan [line quantum]
 - Compact index: https://schemd.johnowolabiidogun.dev/llms.txt
 - Complete 114-kind table, math symbols & sub-codes: https://schemd.johnowolabiidogun.dev/llms-full.txt
 - Live EBNF / GBNF / JSON Schema: https://schemd.johnowolabiidogun.dev/grammar (`GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor`)
-- Machine interfaces guide: https://schemd.johnowolabiidogun.dev/docs/1.7/machine-interfaces
-- Docs: https://schemd.johnowolabiidogun.dev/docs/1.7/overview
+- Machine interfaces guide: https://schemd.johnowolabiidogun.dev/docs/1.8/machine-interfaces
+- Docs: https://schemd.johnowolabiidogun.dev/docs/1.8/overview

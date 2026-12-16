@@ -82,7 +82,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 	}
 	if (count > 1) {
 		try {
-			core.compileSchematic(corrected, options);
+			core.compileSchematic(corrected, { ...options, render: false });
 			repairs.unshift({ label: 'Apply ' + count + ' safe fixes', patch: { source: corrected } });
 		} catch {
 			/* Other errors still need individual decisions. */
@@ -131,6 +131,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 				try {
 					core.compileSchematic(request.source, {
 						...options,
+						render: false,
 						bounds: { width: right, height: bottom }
 					});
 					repairs.push({
@@ -157,7 +158,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 				);
 				const source = lines.join('\n');
 				if (source !== request.source) {
-					core.compileSchematic(source, options);
+					core.compileSchematic(source, { ...options, render: false });
 					repairs.push({
 						label: 'Move ' + part.id + ' to (' + px + ', ' + py + ')',
 						patch: { source }
@@ -178,13 +179,13 @@ export function formatDrawing(
 	edit?: SchematicSourceEdit
 ) {
 	if (action === 'patch' && !edit) throw new Error('Missing edit.');
-	const compiled = core.compileSchematic(request.source, options);
+	const compiled = core.compileSchematic(request.source, { ...options, render: false });
 	const source =
 		action === 'patch' && edit
 			? patchSchematicSource(request.source, [edit])
 			: action === 'canonical'
 				? formatSchematicDocument(compiled.document)
 				: materializePlacements(request.source, compiled.placements, { includeRelative: true });
-	core.compileSchematic(source, { ...options, limits: HOST_COMPILER_LIMITS });
+	core.compileSchematic(source, { ...options, limits: HOST_COMPILER_LIMITS, render: false });
 	return { ok: true as const, source, changed: source !== request.source };
 }

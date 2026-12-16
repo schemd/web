@@ -313,6 +313,8 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		'}',
 		'```',
 		'',
+		'For validation, routing, source maps or netlists without SVG, use `compileSchematic(source, { ...fence, render: false })` (core 1.8+). The result has `svg === ""` and `metrics.svgBytes === 0`. Call `renderSchematic(result.document, options)` to draw it later. Omit `render` from those renderer options.',
+		'',
 		'### Hosted HTTP endpoints',
 		'',
 		`- \`GET ${SITE}/api/grammar?format=ebnf|gbnf|json-schema|descriptor\` (add \`&download=1\` for attachment headers)`,

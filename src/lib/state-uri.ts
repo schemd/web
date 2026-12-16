@@ -156,13 +156,15 @@ export function playgroundTexHref(
 		readonly tex: string;
 		readonly title?: string;
 		readonly strict?: boolean;
+		readonly labels?: WorkspaceLabelMode;
 	}
 ): string {
 	return '/playground/' + version + '?' + studioQuery(options);
 }
 
 type StudioInput =
-	{ json: string | undefined } | { tex: string | undefined; title?: string; strict?: boolean };
+	| { json: string | undefined }
+	| { tex: string | undefined; title?: string; strict?: boolean; labels?: WorkspaceLabelMode };
 function studioQuery(input: StudioInput) {
 	const params = new URLSearchParams();
 	if ('json' in input) params.set('json', encodeWorkspaceState(input.json ?? ''));
@@ -170,6 +172,7 @@ function studioQuery(input: StudioInput) {
 		params.set('tex', encodeWorkspaceState(input.tex ?? ''));
 		if (input.title?.trim()) params.set('t', input.title.trim());
 		if (input.strict) params.set('strict', '1');
+		if (input.labels && input.labels !== 'both') params.set('l', input.labels);
 	}
 	return params;
 }

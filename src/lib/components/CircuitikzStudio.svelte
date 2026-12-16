@@ -3,7 +3,12 @@
 	import { CIRCUITIKZ_PRESETS, voltageRP, toggleVoltageRP } from '#lib/circuitikz-presets.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { playgroundHref, playgroundTexHref } from '#lib/state-uri.ts';
+	import {
+		playgroundHref,
+		playgroundTexHref,
+		WORKSPACE_LABEL_MODES,
+		type WorkspaceLabelMode
+	} from '#lib/state-uri.ts';
 	import type { CircuitikzConversion, CircuitConnectivity } from '@schemd/circuitikz';
 	import { MAX_WORKSPACE_URL_CHARACTERS } from '#lib/state-uri.ts';
 
@@ -11,8 +16,8 @@
 
 	const { t, href } = useLanguage();
 
-	type Draft = { tex?: string; title?: string; strict: boolean };
-	type Preview = { source: string; title: string };
+	type Draft = { tex?: string; title?: string; strict: boolean; labels: WorkspaceLabelMode };
+	type Preview = { source: string; title: string; labels?: WorkspaceLabelMode };
 	let {
 		initial,
 		coreVersion,
@@ -41,6 +46,7 @@
 	const sample = CIRCUITIKZ_PRESETS[0]!;
 	let tex = $state(first?.tex ?? start?.tex ?? sample.tex);
 	let title = $state(first?.title ?? start?.title ?? (start?.tex ? 'CircuiTikZ' : sample.title));
+	let labels = $state<WorkspaceLabelMode>(start?.labels ?? 'both');
 	let strict = $state(start?.strict ?? false);
 	let channel = $state<'drawing' | 'schemd' | 'connectivity' | 'snippet'>(
 		first ? 'drawing' : 'schemd'
@@ -66,11 +72,12 @@
 	});
 
 	const hasVoltageDirRP = $derived(voltageRP(tex));
-	const playgroundLink = $derived(playgroundHref(coreVersion, { source, title }));
-	const texLink = $derived(playgroundTexHref(coreVersion, { tex, title, strict }));
+	const playgroundLink = $derived(playgroundHref(coreVersion, { source, title, labels }));
+	const texLink = $derived(playgroundTexHref(coreVersion, { tex, title, strict, labels }));
 
+	const labelOption = $derived(labels === 'both' ? '' : `, labels: '${labels}'`);
 	const apiSnippet = $derived(
-		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = ${JSON.stringify(tex)};\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''} });\nif (result.ok && result.source !== undefined && result.fence !== undefined) {\n  const { svg, sheet } = compileSchematic(result.source, result.fence);\n}`
+		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = ${JSON.stringify(tex)};\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''}${labelOption} });\nif (result.ok && result.source !== undefined && result.fence !== undefined) {\n  const { svg, sheet } = compileSchematic(result.source, result.fence);\n}`
 	);
 
 	const activeSpan = $derived(
@@ -84,8 +91,8 @@
 	const errorCount = $derived(diagnostics.filter((d) => d.severity === 'error').length);
 
 	$effect(() => {
-		const current = { tex, title, strict };
-		if (first && first.tex === tex && first.title === title && !strict) {
+		const current = { tex, title, strict, labels };
+		if (first && first.tex === tex && first.title === title && !strict && labels === 'both') {
 			source = first.source;
 			svg = first.svg;
 			connectivity = first.connectivity;
@@ -136,7 +143,11 @@
 
 				if (onPreview) {
 					ok = true;
-					onPreview({ source: data.source, title: data.fence?.title ?? current.title });
+					onPreview({
+						source: data.source,
+						title: data.fence?.title ?? current.title,
+						labels: current.labels
+					});
 					return;
 				}
 				const compiled = await compileInBrowser(
@@ -147,7 +158,7 @@
 						autoBounds: true,
 						title: data.fence?.title ?? title,
 						mode: 'full',
-						labels: 'both',
+						labels: current.labels,
 						standard: 'ieee'
 					},
 					control.signal
@@ -209,6 +220,12 @@
 			{/each}
 		</select>
 		<div class="studio-toggles">
+			<label class="visibility">
+				{t('Labels')}
+				<select bind:value={labels} class="preset-select">
+					{#each WORKSPACE_LABEL_MODES as mode}<option value={mode}>{t(mode)}</option>{/each}
+				</select>
+			</label>
 			<button
 				type="button"
 				class="toggle-chip"
@@ -322,7 +339,7 @@
 						<button
 							class="btn btn-solid"
 							disabled={!canAdopt || !ok || busy}
-							onclick={() => onAdopt?.({ source, title })}
+							onclick={() => onAdopt?.({ source, title, labels })}
 						>
 							{t('Adopt into schemd editor')}
 						</button>
@@ -470,6 +487,12 @@
 		padding: 0.7rem 1rem;
 		border-bottom: 1px solid var(--line);
 		background: var(--bg-inset);
+	}
+	.visibility {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.8rem;
 	}
 	.studio-toggles {
 		display: flex;
