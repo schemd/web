@@ -51,7 +51,6 @@ export interface CompanionJob {
 	readonly spacing?: 'compact' | 'spacious';
 	readonly direction?: 'right' | 'down';
 	readonly strict?: boolean;
-	readonly nativeLabels?: boolean;
 }
 interface CompanionOutcome {
 	readonly ok: boolean;
@@ -130,7 +129,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
         }
         if (typeof request.strict === 'boolean') opts.strict = request.strict;
         const labels = request.fence?.labels;
-        if (labels && request.nativeLabels) opts.labels = labels;
+        if (labels) opts.labels = labels;
         outcome = await pkg.convertCircuitikz(request.source, Object.keys(opts).length ? opts : undefined);
         if (outcome && typeof outcome.fence === 'string') {
           try {
@@ -139,10 +138,6 @@ parentPort.on('message', async ({ operation, request, limits }) => {
           } catch {
             /* Keep raw string fence when the converter emits a non-standard header. */
           }
-        }
-        // Older converters support visibility through core's output fence only.
-        if (labels && !request.nativeLabels && outcome?.ok && outcome.fence) {
-          outcome = { ...outcome, fence: { ...outcome.fence, labels } };
         }
         if (outcome && outcome.ok && typeof outcome.source === 'string' && outcome.fence && typeof pkg.connectivityOf === 'function') {
           try {

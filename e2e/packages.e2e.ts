@@ -263,6 +263,26 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await page.getByLabel('Generated schemd').click({ position: { x: 30, y: 14 } });
 	await expect(page.locator('#pkg-sandbox')).toContainText('← TeX L');
 
+	// Test the published converter through the same path visitors use.
+	await presets.selectOption('label-sides');
+	await expect(page.getByRole('button', { name: 'Strict', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByLabel('Generated schemd')).toHaveValue(
+		/label-pos=top[\s\S]*label-pos=bottom/
+	);
+	await page.locator('#pkg-sandbox .visibility select').selectOption('value');
+	await outTabs.getByRole('tab', { name: 'TS', exact: true }).click();
+	await expect(page.locator('.snippet-view textarea')).toHaveValue(
+		/convertCircuitikz\(tex, .*labels: 'value'/
+	);
+	await presets.selectOption('buttons');
+	await outTabs.getByRole('tab', { name: /schemd/ }).click();
+	await expect(page.getByLabel('Generated schemd')).toHaveValue(
+		/type=spst-closed[\s\S]*type=pushbutton\][\s\S]*type=pushbutton-nc/
+	);
+
 	// Strict warnings preset escalates warnings into blocking errors when strict mode is enabled
 	await outTabs.getByRole('tab', { name: 'Drawing' }).click();
 	await presets.selectOption({ label: 'Strict warnings' });
@@ -279,7 +299,6 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 
 	// Deep-link straight into Playground CircuiTikZ Studio via ?tex=
 	await presets.selectOption({ label: 'Series battery' });
-	await page.locator('#pkg-sandbox .visibility select').selectOption('value');
 	const editTexLink = page.getByRole('link', { name: /Edit TeX in playground/ });
 	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
 	await expect(editTexLink).toHaveAttribute('href', /[&?]l=value/);

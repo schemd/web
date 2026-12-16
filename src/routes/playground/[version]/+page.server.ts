@@ -1,4 +1,3 @@
-import { circuitikzFeatures } from '#lib/server/circuitikz-features.ts';
 import { getEcosystem } from '#lib/server/ecosystem.ts';
 import { localized, localeOf } from '#lib/i18n/index.ts';
 import { error, redirect } from '@sveltejs/kit';
@@ -38,7 +37,6 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		 * truth when the visitor is *viewing* an older version.
 		 */
 		engineVersion: WEBSITE_CORE_VERSION,
-		circuitikzFeatures,
 		capabilities: (await getEcosystem()).capabilities,
 		sample: _PLAYGROUND_SAMPLE,
 		kindGroups: serializableKindGroups(),

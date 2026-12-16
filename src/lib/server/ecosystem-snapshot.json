@@ -103,15 +103,28 @@
 		},
 		{
 			"name": "@schemd/circuitikz",
-			"latest": "0.1.0",
-			"publishedAt": "2026-12-15T00:26:34.978Z",
+			"latest": "0.2.0",
+			"publishedAt": "2026-12-16T05:52:10.535Z",
 			"description": "Convert a strict subset of CircuiTikZ into schemd source, preserving circuit topology.",
-			"unpackedSize": 110472,
+			"unpackedSize": 116509,
 			"fileCount": 38,
-			"peerCoreRange": "^1.5.0",
+			"peerCoreRange": "^1.7.0",
 			"repo": "schemd/circuitikz",
-			"releaseCount": 1,
+			"releaseCount": 2,
 			"history": [
+				{
+					"version": "0.2.0",
+					"publishedAt": "2026-12-16T05:52:10.535Z",
+					"unpackedSize": 116509,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.7.0",
+							"optional": false
+						}
+					],
+					"notes": "Adds sheet-level label visibility (`labels`), standard CircuiTikZ per-component label placement\n(`l^=`, `l_=`, `a=`, `a^=`, `a_=` → `label-pos`), non-SVG verification fast-path on `@schemd/core`\n`1.8.0+`, closed switches and push buttons. Requires `@schemd/core` `^1.7.0`.\n\n### Fixed\n\n- Translating a circuit near the safe integer limit preserves half-unit midpoint rounding on both\n  axes. A genuine overlap there now gives a `geometry` diagnostic even at the half-unit boundary.\n\n### Added\n\n- Closed switches and push buttons (#42): `ncs` and `normal closed switch` become\n  `switch [type=spst-closed]`, `push button`, `nopb` and `normally open push button` become\n  `switch [type=pushbutton]`, and `ncpb` and `normally closed push button` become\n  `switch [type=pushbutton-nc]`, all from `in` to `out` along the path, turned round by `invert`.\n  The pressed buttons `nopbc` and `ncpbo` stay unsupported. Two conformance cases pin them: one ring\n  with each type in a different direction, and one with all seven names inverted.\n- **Sheet-level label visibility (`labels` option on `ConvertCircuitikzOptions`).** Accepts\n  `'both' | 'value' | 'id' | 'none'` (default `'both'`, throwing `TypeError` on invalid values) and\n  emits `fence.labels` whenever the mode differs from `'both'`.\n- **Per-component label placement (`label-pos`) via standard CircuiTikZ syntax (R-4.4.2, R-5.3.2).**\n  `l^=` and `a^=` map to `label-pos` on the counter-clockwise side of the `\\draw` segment's travel\n  direction (`top`/`right`/`bottom`/`left` for right/down/left/up), and `l_=`, `a=`, `a_=` map to\n  the clockwise side (`bottom`/`left`/`top`/`right`), independent of `invert` or `voltage dir`.\n  These five keys no longer emit presentation warnings and are accepted in `strict: true` mode.\n\n### Performance\n\n- **Non-SVG verification (R-6.3).** With `@schemd/core` 1.8.0 or later, verification uses\n  `render: false` to skip SVG serialization. Parsing, placement, geometry validation, sheet\n  measurement and routing still run. Earlier versions in the `^1.7.0` peer range ignore the\n  option and render normally. See [the core benchmark](https://github.com/schemd/core/pull/34)\n  for the comparison across 30 conformance fixtures.\n- **Faster, smaller converter core.** Replaced `Parser` and `Nets` classes with local closures,\n  added a 128-byte lexer character-class table, lazy `Int32Array` brace-recovery tables, O(1)\n  component-alias lookup, numeric vertex/direction keys in `graph.ts`, ASCII fast-path in\n  `labels.ts`, and an O(N) canonical equality fast-path before `connectivityDifference`. Even with\n  the new `labels` and `label-pos` features, the minified bundle shrinks by 1,594 B (27,205 B →\n  25,611 B) while staying under the unchanged `10.5 KiB` gzip / `9.5 KiB` brotli-11 budgets\n  (10,697 B gzip / 9,690 B brotli-11).\n\n### Changed\n\n- The peer range of `@schemd/core` is `^1.7.0`, up from `^1.5.0`: 1.7.0 is the first release that draws\n  a closed switch and the push buttons. A host on core 1.5.x or 1.6.x has to upgrade it.\n\n### Verified\n\n- One more conformance case, `invert-other-names`: a ring that inverts every name no other case\n  inverts, checked against CircuiTikZ. They are the two-cell `battery`, `diode`, `empty diode`,\n  `full diode`, `normal open switch`, `closing switch`, `switch` and `spst`. The property tests\n  already swapped their terminals (R-8.4.4); now each one also has an inverted example in the\n  byte-for-byte corpus. The conformance suite fails if a battery, diode or switch name has none, so\n  a name added later comes with its inverted case (R-4.4.2)."
+				},
 				{
 					"version": "0.1.0",
 					"publishedAt": "2026-12-15T00:26:34.978Z",

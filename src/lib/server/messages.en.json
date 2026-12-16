@@ -28,8 +28,6 @@
 	". Then correct and read the fidelity.": ["simulations"],
 	". You may continue; this is guidance, not a lock.": ["global"],
 	"·": ["simulations"],
-	"· ground · short": ["packages"],
-	"· ncs · nopb · ncpb": ["packages"],
 	"· schemd": ["global"],
 	"'both' | 'value' | 'id' | 'none'": ["packages"],
 	"'Converted CircuiTikZ circuit'": ["packages"],
@@ -77,7 +75,6 @@
 	"[left=\"rx\" right=\"tx\"]": ["global"],
 	"[left=\"trig\" right=\"q\"]": ["global"],
 	"[role=\"switch\"], input[type=\"checkbox\"]": ["global"],
-	"{ ...result.fence{0} }": ["global"],
 	"{ \"mcpServers\": { \"schemd\": { \"command\": \"npx\", \"args\": [\"-y\", \"@schemd/mcp\"] } } }": [
 		"packages"
 	],
@@ -1039,7 +1036,6 @@
 	"collect two independent 64-shot samples": ["simulations"],
 	"CollectionPage": ["examples"],
 	"color=..., line width=...": ["packages"],
-	"color=..., line width=..., l_=, l^=, a=, a_=, a^=": ["packages"],
 	"Colour": ["playground"],
 	"colour works too.": ["playground"],
 	"Colours": ["playground"],
@@ -1952,7 +1948,6 @@
 	"If placement fails, inspect the diagnostics before compiling the result.": ["packages"],
 	"Ignored with warning": ["packages"],
 	"Ignored with warning (error when strict: true)": ["packages"],
-	"Ignored with warning; positioned labels keep text": ["packages"],
 	"image/svg+xml; charset=utf-8": ["badge", "embed"],
 	"Impedance cannot be negative.": ["global"],
 	"import { canonical } from '@schemd/circuitikz'; const normalized = canonical([['R2.in', 'R1.out', 'R1.out'], ['B1.positive', 'R2.out']]);": [
@@ -1967,10 +1962,10 @@
 	"import { connectivityOf, convertCircuitikz } from '@schemd/circuitikz'; import { buildNetlist, compileSchematic } from '@schemd/core'; const result = convertCircuitikz(String.raw`{0}`); if (!result.source || !result.fence) throw new Error('Conversion failed'); const { document } = compileSchematic(result.source, { ...result.fence, render: false }); const nets = connectivityOf(buildNetlist(document)); // [['B1.negative', 'R1.in'], ['B1.positive', 'R2.out'], ['R1.out', 'R2.in']]": [
 		"packages"
 	],
-	"import { convertCircuitikz } from '@schemd/circuitikz'; import { compileSchematic } from '@schemd/core'; const tex = {0}; const result = convertCircuitikz(tex, { title: {1}{2}{3} }); if (result.ok && result.source !== undefined && result.fence !== undefined) { const { svg, sheet } = compileSchematic(result.source, {4}); }": [
+	"import { convertCircuitikz } from '@schemd/circuitikz'; import { compileSchematic } from '@schemd/core'; const tex = {0}; const result = convertCircuitikz(tex, { title: {1}{2}{3} }); if (result.ok && result.source !== undefined && result.fence !== undefined) { const { svg, sheet } = compileSchematic(result.source, result.fence); }": [
 		"global"
 	],
-	"import { convertCircuitikz } from '@schemd/circuitikz'; import { compileSchematic } from '@schemd/core'; const tex = String.raw`{0}`; const result = convertCircuitikz(tex, { title: 'Series circuit', strict: true }); if (result.ok && result.source !== undefined && result.fence !== undefined) { const { svg, sheet } = compileSchematic(result.source, result.fence); console.log(sheet, result.sourceMap); } else { for (const d of result.diagnostics) { console.error(`${d.line}:${d.column} [${d.code}] ${d.message}`); } }": [
+	"import { convertCircuitikz } from '@schemd/circuitikz'; import { compileSchematic } from '@schemd/core'; const tex = String.raw`{0}`; const result = convertCircuitikz(tex, { title: '{1}', labels: 'value', strict: true }); if (result.ok && result.source !== undefined && result.fence !== undefined) { const { svg, sheet } = compileSchematic(result.source, result.fence); console.log(sheet, result.sourceMap); } else { for (const d of result.diagnostics) { console.error(`${d.line}:${d.column} [${d.code}] ${d.message}`); } }": [
 		"packages"
 	],
 	"import { jsonToSchemd } from '@schemd/json'; const res = jsonToSchemd({ fence: { title: 'RC filter', bounds: 'auto', standard: 'iec' }, components: [ { kind: 'resistor', id: 'R1', label: '1 k\\\\Omega', color: '#amber' }, { kind: 'capacitor', id: 'C1', label: '100 nF', color: '#cyan' } ], connections: [{ from: 'R1.out', to: 'C1.in', color: '#cyan', curve: 'ortho' }] });": [
@@ -2583,7 +2578,6 @@
 	"Name the suspected mechanism and the evidence that led you there. This text is not saved.": [
 		"global"
 	],
-	"NAME=text, l=text (clean); l_=, l^=, a=, a_=, a^= (warning)": ["packages"],
 	"NAME=text, l=text (default placement)": ["packages"],
 	"Named coordinate": ["packages"],
 	"Named coordinate (A) used before definition, never defined, or defined twice.": ["packages"],
@@ -3153,7 +3147,9 @@
 	"Query component schemas, options, variants and valid ports.": ["packages"],
 	"Quick reference": ["packages"],
 	"Quickstart": ["global"],
-	"R · C · L · battery · D · zD · leD · nos · ospst · cspst": ["packages"],
+	"R · C · L · battery · D · zD · leD · nos · ospst · cspst · ncs · nopb · ncpb · ground · short": [
+		"packages"
+	],
 	"R 100 Ω – 1 MΩ": ["simulations"],
 	"R A": ["simulations"],
 	"R and C must be positive and frequency cannot be negative.": ["simulations"],

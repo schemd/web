@@ -2050,7 +2050,6 @@
 				<CircuitikzStudio
 					coreVersion={data.version}
 					draft={texDraft}
-					features={data.circuitikzFeatures}
 					canAdopt={current && !!result.svg && !result.error}
 					onDraft={(draft) => (texDraft = draft)}
 					onPreview={(preview) => {

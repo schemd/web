@@ -1,4 +1,3 @@
-import { circuitikzFeatures } from '#lib/server/circuitikz-features.ts';
 /**
  * Shared plumbing for endpoints backed by optional `@schemd/*` companions.
  *
@@ -160,7 +159,6 @@ export async function handleCompanionRequest(
 			source,
 			fence,
 			spacing,
-			...(capability === 'circuitikz' && { nativeLabels: circuitikzFeatures.labels }),
 			...(capability === 'circuitikz' && typeof strict === 'boolean' ? { strict } : {})
 		};
 	}

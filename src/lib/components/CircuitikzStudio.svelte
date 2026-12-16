@@ -20,7 +20,6 @@
 	type Preview = { source: string; title: string; labels?: WorkspaceLabelMode };
 	let {
 		initial,
-		features,
 		coreVersion,
 		activePresetRequest,
 		draft,
@@ -30,7 +29,6 @@
 		canAdopt = true,
 		onHighlightLine
 	}: {
-		features: { labels: boolean; switches: boolean };
 		initial?: Pick<CircuitikzConversion, 'sourceMap' | 'diagnostics'> &
 			Preview & { presetId: string; svg: string; connectivity: CircuitConnectivity; tex: string };
 		coreVersion: string;
@@ -48,7 +46,6 @@
 	const sample = CIRCUITIKZ_PRESETS[0]!;
 	let tex = $state(first?.tex ?? start?.tex ?? sample.tex);
 	let title = $state(first?.title ?? start?.title ?? (start?.tex ? 'CircuiTikZ' : sample.title));
-	const presets = $derived(CIRCUITIKZ_PRESETS.filter((p) => !p.requires || features[p.requires]));
 	let labels = $state<WorkspaceLabelMode>(start?.labels ?? 'both');
 	let strict = $state(start?.strict ?? false);
 	let channel = $state<'drawing' | 'schemd' | 'connectivity' | 'snippet'>(
@@ -64,12 +61,12 @@
 	let busy = $state(!first);
 	let selectedLine = $state<number | undefined>();
 	let editorEl = $state<HTMLTextAreaElement>();
-	const presetId = $derived(presets.find((p) => p.tex === tex)?.id);
+	const presetId = $derived(CIRCUITIKZ_PRESETS.find((p) => p.tex === tex)?.id);
 	let lastNonce = 0;
 	$effect(() => {
 		if (activePresetRequest && activePresetRequest.nonce !== lastNonce) {
 			lastNonce = activePresetRequest.nonce;
-			const target = presets.find((p) => p.id === activePresetRequest.id);
+			const target = CIRCUITIKZ_PRESETS.find((p) => p.id === activePresetRequest.id);
 			if (target) loadPreset(target.id);
 		}
 	});
@@ -80,7 +77,7 @@
 
 	const labelOption = $derived(labels === 'both' ? '' : `, labels: '${labels}'`);
 	const apiSnippet = $derived(
-		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = ${JSON.stringify(tex)};\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''}${features.labels ? labelOption : ''} });\nif (result.ok && result.source !== undefined && result.fence !== undefined) {\n  const { svg, sheet } = compileSchematic(result.source, ${!features.labels && labelOption ? `{ ...result.fence${labelOption} }` : 'result.fence'});\n}`
+		`import { convertCircuitikz } from '@schemd/circuitikz';\nimport { compileSchematic } from '@schemd/core';\n\nconst tex = ${JSON.stringify(tex)};\nconst result = convertCircuitikz(tex, { title: ${JSON.stringify(title)}${strict ? ', strict: true' : ''}${labelOption} });\nif (result.ok && result.source !== undefined && result.fence !== undefined) {\n  const { svg, sheet } = compileSchematic(result.source, result.fence);\n}`
 	);
 
 	const activeSpan = $derived(
@@ -187,7 +184,7 @@
 		};
 	});
 	function loadPreset(id: string): void {
-		const found = presets.find((p) => p.id === id);
+		const found = CIRCUITIKZ_PRESETS.find((p) => p.id === id);
 		if (!found) return;
 		tex = found.tex;
 		title = found.title;
@@ -218,7 +215,7 @@
 			onchange={(event) => loadPreset(event.currentTarget.value)}
 		>
 			<option disabled value="">{t('Custom')}</option>
-			{#each presets as preset (preset.id)}
+			{#each CIRCUITIKZ_PRESETS as preset (preset.id)}
 				<option value={preset.id}>{t(preset.label)}</option>
 			{/each}
 		</select>

@@ -4,7 +4,6 @@ export interface CircuitikzPreset {
 	readonly summary: string;
 	readonly title: string;
 	readonly strict?: boolean;
-	readonly requires?: 'labels' | 'switches';
 	readonly tex: string;
 }
 
@@ -61,7 +60,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	},
 	{
 		id: 'label-sides',
-		requires: 'labels',
 		label: 'Label placement',
 		title: 'Series RC labels',
 		summary: 'Place the resistor value above the path and the capacitor value below.',
@@ -75,7 +73,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	},
 	{
 		id: 'buttons',
-		requires: 'switches',
 		label: 'Switches & buttons',
 		title: 'Switch contacts',
 		summary: 'Compare the resting contacts of a closed switch and two push buttons.',

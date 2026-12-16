@@ -1,32 +1,38 @@
 import { expect, it } from 'vitest';
 import { convertCircuitikz } from '@schemd/circuitikz';
 import { CIRCUITIKZ_PRESETS } from '../circuitikz-presets';
-import { circuitikzFeatures, detectCircuitikzFeatures } from './circuitikz-features';
 import { guides } from '../../routes/packages/guides.server';
 
-it('keeps switch support when the converter rejects the label visibility option', () => {
-	const features = detectCircuitikzFeatures((source, options) => {
-		if (options && 'labels' in options) throw new TypeError('Unknown option');
-		return convertCircuitikz(source.replace(/ncs|ncpb|nopb/g, 'nos'), options);
-	});
-	expect(features).toEqual({ labels: false, switches: true });
+const guide = guides.get('circuitikz')!;
+
+it('converts the documented label example in strict mode and preserves values when hidden', () => {
+	const entry = guide.apiDocs.find((doc) => doc.id === 'convertCircuitikz')!;
+	expect(entry.fields?.some((field) => field.name === 'options.labels')).toBe(true);
+	const preset = CIRCUITIKZ_PRESETS.find((p) => p.id === entry.presetId)!;
+	expect(entry.example).toContain(preset.tex);
+	const visible = convertCircuitikz(preset.tex, { strict: true, labels: 'value' });
+	expect(visible.diagnostics).toEqual([]);
+	expect(visible.fence?.labels).toBe('value');
+	expect(visible.source).toMatch(/resistor:R1 .*label-pos=top/);
+	expect(visible.source).toMatch(/capacitor:C1 .*label-pos=bottom/);
+	const hidden = convertCircuitikz(preset.tex, { strict: true, labels: 'none' });
+	expect(hidden.fence?.labels).toBe('none');
+	expect(hidden.source).toEqual(visible.source);
+	expect(hidden.sourceMap).toEqual(visible.sourceMap);
 });
 
-it('only documents controls the installed converter can demonstrate', () => {
-	const guide = guides.get('circuitikz')!;
-	const fields = guide.apiDocs.find((doc) => doc.id === 'convertCircuitikz')!.fields!;
-	expect(fields.some((field) => field.name === 'options.labels')).toBe(circuitikzFeatures.labels);
+it('keeps the switch table and the converted resting contacts in sync', () => {
 	const rows = guide.subsetSections!.flatMap((section) => section.rows);
-	expect(rows.some((row) => row[0]?.includes('ncs,'))).toBe(circuitikzFeatures.switches);
-	for (const preset of CIRCUITIKZ_PRESETS) {
-		if (!preset.requires) continue;
-		const result = convertCircuitikz(preset.tex, { strict: true });
-		expect(result.ok, preset.id).toBe(circuitikzFeatures[preset.requires]);
-		if (!result.ok) continue;
-		const tokens =
-			preset.requires === 'labels'
-				? ['label-pos=top', 'label-pos=bottom']
-				: ['type=spst-closed', 'type=pushbutton]', 'type=pushbutton-nc'];
-		for (const token of tokens) expect(result.source).toContain(token);
+	const preset = CIRCUITIKZ_PRESETS.find((p) => p.id === 'buttons')!;
+	const result = convertCircuitikz(preset.tex, { strict: true });
+	expect(result.ok).toBe(true);
+	for (const [key, type] of [
+		['ncs', 'spst-closed'],
+		['nopb', 'pushbutton'],
+		['ncpb', 'pushbutton-nc']
+	] as const) {
+		const row = rows.find(([names]) => names.split(', ').includes(key));
+		expect(row?.[1]).toContain(`[type=${type}]`);
+		expect(result.source).toMatch(new RegExp(`type=${type}(?: |\\])`));
 	}
 });

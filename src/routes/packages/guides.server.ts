@@ -1,4 +1,3 @@
-import { circuitikzFeatures } from '#lib/server/circuitikz-features.ts';
 import { buildNetlist, compileSchematic } from '@schemd/core';
 import { connectivityOf, convertCircuitikz, type CircuitikzConversion } from '@schemd/circuitikz';
 import { jsonToSchemd } from '@schemd/json';
@@ -138,6 +137,7 @@ const iecDocumentIR = {
 };
 
 const tex = CIRCUITIKZ_PRESETS[0]!.tex;
+const labelExample = CIRCUITIKZ_PRESETS.find((preset) => preset.id === 'label-sides')!;
 
 const CORE_SUMMARY = 'Compile a text schematic into SVG and inspect its connections.';
 
@@ -334,7 +334,7 @@ if (compiled.ok) console.log(compiled.svg);`
 					name: 'convertCircuitikz',
 					kind: 'function',
 					importFrom: '@schemd/circuitikz',
-					presetId: 'series',
+					presetId: labelExample.id,
 					signature: `function convertCircuitikz(
   source: string,
   options?: ConvertCircuitikzOptions
@@ -348,17 +348,13 @@ if (compiled.ok) console.log(compiled.svg);`
 							defaultValue: "'Converted CircuiTikZ circuit'",
 							description: 'Accessible title written onto the emitted fence.'
 						},
-						...(circuitikzFeatures.labels
-							? [
-									{
-										name: 'options.labels',
-										type: "'both' | 'value' | 'id' | 'none'",
-										defaultValue: "'both'",
-										description:
-											'Choose which labels to draw. The fence records non-default modes. The source keeps every value.'
-									}
-								]
-							: []),
+						{
+							name: 'options.labels',
+							type: "'both' | 'value' | 'id' | 'none'",
+							defaultValue: "'both'",
+							description:
+								'Choose which labels to draw. The fence records non-default modes. The source keeps every value.'
+						},
 						{
 							name: 'options.strict',
 							type: 'boolean',
@@ -389,8 +385,8 @@ if (compiled.ok) console.log(compiled.svg);`
 					example: `import { convertCircuitikz } from '@schemd/circuitikz';
 import { compileSchematic } from '@schemd/core';
 
-const tex = String.raw\`${tex}\`;
-const result = convertCircuitikz(tex, { title: 'Series circuit', strict: true });
+const tex = String.raw\`${labelExample.tex}\`;
+const result = convertCircuitikz(tex, { title: '${labelExample.title}', labels: 'value', strict: true });
 if (result.ok && result.source !== undefined && result.fence !== undefined) {
   const { svg, sheet } = compileSchematic(result.source, result.fence);
   console.log(sheet, result.sourceMap);
@@ -494,21 +490,17 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'switch [type=spst] (#emerald)',
 							'in → out'
 						],
-						...(circuitikzFeatures.switches
-							? ([
-									['ncs, normal closed switch', 'switch [type=spst-closed] (#emerald)', 'in → out'],
-									[
-										'push button, nopb, normally open push button',
-										'switch [type=pushbutton] (#emerald)',
-										'in → out'
-									],
-									[
-										'ncpb, normally closed push button',
-										'switch [type=pushbutton-nc] (#emerald)',
-										'in → out'
-									]
-								] as const)
-							: []),
+						['ncs, normal closed switch', 'switch [type=spst-closed] (#emerald)', 'in → out'],
+						[
+							'push button, nopb, normally open push button',
+							'switch [type=pushbutton] (#emerald)',
+							'in → out'
+						],
+						[
+							'ncpb, normally closed push button',
+							'switch [type=pushbutton-nc] (#emerald)',
+							'in → out'
+						],
 						['short', 'orthogonal wire', '—'],
 						[
 							'node[ground]{} (right after a point)',
@@ -580,26 +572,20 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'Accepted directly in text/math',
 							"Letters, digits, .,-+/():' and °×÷±∓·≤≥≠≈∞√∝∠→←↔⇒"
 						],
-						...(circuitikzFeatures.labels
-							? ([
-									[
-										'l^=, a^=',
-										'Left of the path as drawn',
-										'Above a rightward path, right of a downward path'
-									],
-									[
-										'l_=, a=, a_=',
-										'Right of the path as drawn',
-										'Below a rightward path, left of a downward path'
-									]
-								] as const)
-							: []),
+						[
+							'l^=, a^=',
+							'Left of the path as drawn',
+							'Above a rightward path, right of a downward path'
+						],
+						[
+							'l_=, a=, a_=',
+							'Right of the path as drawn',
+							'Below a rightward path, left of a downward path'
+						],
 						[
 							'Label keys',
 							'Extracted verbatim (no auto-units)',
-							circuitikzFeatures.labels
-								? 'NAME=text, l=text (default placement)'
-								: 'NAME=text, l=text (clean); l_=, l^=, a=, a_=, a^= (warning)'
+							'NAME=text, l=text (default placement)'
 						]
 					]
 				},
@@ -615,15 +601,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'mirror, thick, thin, dashed, -*, *-, *-*, -o, o-, o-o',
 							'Ignored with warning (error when strict: true)'
 						],
-						[
-							'Presentation values',
-							circuitikzFeatures.labels
-								? 'color=..., line width=...'
-								: 'color=..., line width=..., l_=, l^=, a=, a_=, a^=',
-							circuitikzFeatures.labels
-								? 'Ignored with warning'
-								: 'Ignored with warning; positioned labels keep text'
-						],
+						['Presentation values', 'color=..., line width=...', 'Ignored with warning'],
 						['Source length', '100,000 chars default (max 1,000,000)', 'limit error before lexing'],
 						[
 							'Statements / path elements',
@@ -698,9 +676,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
 				],
 				[
-					'R · C · L · battery · D · zD · leD · nos · ospst · cspst' +
-						(circuitikzFeatures.switches ? ' · ncs · nopb · ncpb' : '') +
-						' · ground · short',
+					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ncs · nopb · ncpb · ground · short',
 					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, switches, node[ground]{}, core 1.5 math labels and wires.'
 				],
 				[
@@ -937,7 +913,6 @@ export function example(slug: string, version: string) {
 		diagnosticDocs: guide.diagnosticDocs,
 		capabilityGroups: guide.capabilityGroups,
 		subpaths: guide.subpaths,
-		circuitikzFeatures,
 		circuitikzPreview: slug === 'circuitikz' ? buildCircuitikzPreview() : undefined
 	};
 }

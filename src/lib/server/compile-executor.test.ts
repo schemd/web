@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HOST_COMPILER_LIMITS, type CompileRequest } from '#lib/compile-contract.ts';
-import { circuitikzFeatures } from './circuitikz-features';
 import { CompileExecutor } from './compile-executor';
 
 const request = (source: string): CompileRequest => ({
@@ -106,7 +105,6 @@ describe('isolated compile executor', () => {
 					action: 'circuitikz',
 					moduleUrl: pathToFileURL(mod).href,
 					fence: { title: 'Converted circuit', labels: 'value' },
-					nativeLabels: true,
 					source: '\\begin{circuitikz}\\draw (0,0) to[R] (2,0);\\end{circuitikz}'
 				},
 				HOST_COMPILER_LIMITS
@@ -137,7 +135,6 @@ describe('isolated compile executor', () => {
 				moduleUrl: import.meta.resolve('@schemd/circuitikz'),
 				source: tex,
 				fence: { title: 'Strict check', labels: 'value' },
-				nativeLabels: circuitikzFeatures.labels,
 				strict: false
 			},
 			HOST_COMPILER_LIMITS
