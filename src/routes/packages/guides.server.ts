@@ -1,3 +1,4 @@
+import { circuitikzFeatures } from '#lib/server/circuitikz-features.ts';
 import { buildNetlist, compileSchematic } from '@schemd/core';
 import { connectivityOf, convertCircuitikz, type CircuitikzConversion } from '@schemd/circuitikz';
 import { jsonToSchemd } from '@schemd/json';
@@ -347,6 +348,17 @@ if (compiled.ok) console.log(compiled.svg);`
 							defaultValue: "'Converted CircuiTikZ circuit'",
 							description: 'Accessible title written onto the emitted fence.'
 						},
+						...(circuitikzFeatures.labels
+							? [
+									{
+										name: 'options.labels',
+										type: "'both' | 'value' | 'id' | 'none'",
+										defaultValue: "'both'",
+										description:
+											'Choose which labels to draw. The fence records non-default modes. The source keeps every value.'
+									}
+								]
+							: []),
 						{
 							name: 'options.strict',
 							type: 'boolean',
@@ -402,7 +414,7 @@ import { buildNetlist, compileSchematic } from '@schemd/core';
 
 const result = convertCircuitikz(String.raw\`${tex}\`);
 if (!result.source || !result.fence) throw new Error('Conversion failed');
-const { document } = compileSchematic(result.source, result.fence);
+const { document } = compileSchematic(result.source, { ...result.fence, render: false });
 const nets = connectivityOf(buildNetlist(document));
 // [['B1.negative', 'R1.in'], ['B1.positive', 'R2.out'], ['R1.out', 'R2.in']]`
 				},
@@ -482,6 +494,21 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'switch [type=spst] (#emerald)',
 							'in → out'
 						],
+						...(circuitikzFeatures.switches
+							? ([
+									['ncs, normal closed switch', 'switch [type=spst-closed] (#emerald)', 'in → out'],
+									[
+										'push button, nopb, normally open push button',
+										'switch [type=pushbutton] (#emerald)',
+										'in → out'
+									],
+									[
+										'ncpb, normally closed push button',
+										'switch [type=pushbutton-nc] (#emerald)',
+										'in → out'
+									]
+								] as const)
+							: []),
 						['short', 'orthogonal wire', '—'],
 						[
 							'node[ground]{} (right after a point)',
@@ -553,10 +580,26 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'Accepted directly in text/math',
 							"Letters, digits, .,-+/():' and °×÷±∓·≤≥≠≈∞√∝∠→←↔⇒"
 						],
+						...(circuitikzFeatures.labels
+							? ([
+									[
+										'l^=, a^=',
+										'Left of the path as drawn',
+										'Above a rightward path, right of a downward path'
+									],
+									[
+										'l_=, a=, a_=',
+										'Right of the path as drawn',
+										'Below a rightward path, left of a downward path'
+									]
+								] as const)
+							: []),
 						[
 							'Label keys',
 							'Extracted verbatim (no auto-units)',
-							'NAME=text, l=text (clean); l_=, l^=, a=, a_=, a^= (warning)'
+							circuitikzFeatures.labels
+								? 'NAME=text, l=text (default placement)'
+								: 'NAME=text, l=text (clean); l_=, l^=, a=, a_=, a^= (warning)'
 						]
 					]
 				},
@@ -574,8 +617,12 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						],
 						[
 							'Presentation values',
-							'color=..., line width=..., l_=, l^=, a=, a_=, a^=',
-							'Ignored with warning; positioned labels keep text'
+							circuitikzFeatures.labels
+								? 'color=..., line width=...'
+								: 'color=..., line width=..., l_=, l^=, a=, a_=, a^=',
+							circuitikzFeatures.labels
+								? 'Ignored with warning'
+								: 'Ignored with warning; positioned labels keep text'
 						],
 						['Source length', '100,000 chars default (max 1,000,000)', 'limit error before lexing'],
 						[
@@ -609,7 +656,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					code: 'unsupported',
 					severity: 'error / warning',
 					summary:
-						'Valid CircuiTikZ outside the 0.1.0 subset (such as ncs, V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).',
+						'Valid CircuiTikZ outside the supported subset (such as V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).',
 					remedy:
 						'Use a supported equivalent from the subset table or pass strict: false to keep presentation keys as non-fatal warnings.'
 				},
@@ -651,8 +698,10 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
 				],
 				[
-					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ground · short',
-					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, open switches, node[ground]{}, core 1.5 math labels and wires.'
+					'R · C · L · battery · D · zD · leD · nos · ospst · cspst' +
+						(circuitikzFeatures.switches ? ' · ncs · nopb · ncpb' : '') +
+						' · ground · short',
+					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, switches, node[ground]{}, core 1.5 math labels and wires.'
 				],
 				[
 					'connectivityOf',
@@ -888,6 +937,7 @@ export function example(slug: string, version: string) {
 		diagnosticDocs: guide.diagnosticDocs,
 		capabilityGroups: guide.capabilityGroups,
 		subpaths: guide.subpaths,
+		circuitikzFeatures,
 		circuitikzPreview: slug === 'circuitikz' ? buildCircuitikzPreview() : undefined
 	};
 }

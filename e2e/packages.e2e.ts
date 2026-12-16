@@ -279,9 +279,12 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 
 	// Deep-link straight into Playground CircuiTikZ Studio via ?tex=
 	await presets.selectOption({ label: 'Series battery' });
+	await page.locator('#pkg-sandbox .visibility select').selectOption('value');
 	const editTexLink = page.getByRole('link', { name: /Edit TeX in playground/ });
 	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
+	await expect(editTexLink).toHaveAttribute('href', /[&?]l=value/);
 	await editTexLink.click();
+	await expect(page.locator('.ctkz-studio .visibility select')).toHaveValue('value');
 
 	await expect(page.getByRole('region', { name: 'CircuiTikZ Studio' })).toBeVisible();
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
@@ -295,4 +298,8 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	await expect(editor).toHaveValue(/diode:D1/);
 	await expect(editor).toHaveValue(/type=zener/);
+	await page.getByRole('button', { name: 'Sheet', exact: true }).click();
+	await expect(
+		page.locator('.sheet-settings').getByRole('combobox', { name: 'Labels' })
+	).toHaveValue('value');
 });

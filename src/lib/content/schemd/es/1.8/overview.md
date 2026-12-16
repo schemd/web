@@ -1,0 +1,291 @@
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
+
+`schemd` se pronuncia «skemd» (`/skɛmd/`). Con core 1.8.0 puedes comprobar las conexiones y medir la hoja antes de decidir si quieres dibujarla. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
+
+<!-- schemd-section: id=install; eyebrow=01 / Instalación; title=Compile en el servidor; example-title=Microphone preamplifier; example-summary=Un condensador de acoplamiento, una resistencia de polarización y un amplificador no inversor con una ganancia aproximada de 46. -->
+
+El compilador se instala desde npm y recibe una cadena. No necesita DOM ni archivos de fuentes, por lo que se ejecuta durante una compilación o dentro de un controlador de solicitudes. También puede llamarse desde un worker del navegador o una prueba.
+
+```sh
+npm i @schemd/core
+```
+
+```ts
+import { compileSchematic, parseSchematicFence } from '@schemd/core';
+
+const fence = parseSchematicFence('schemd bounds="1000x640" title="Microphone preamplifier"')!;
+const { svg, document, metrics, sourceMap, routing } = compileSchematic(source, fence);
+```
+
+Una pasada devuelve varios resultados. `svg` es el dibujo y `document` es el modelo validado que lo sustenta. `metrics` registra el coste de la compilación, `sourceMap` vincula cada componente y cable con la línea que lo declaró y `routing` informa del trabajo que requirió el trazador. El modelo nunca se reconstruye analizando de nuevo el SVG.
+
+Esta figura representa un preamplificador de micrófono. Un condensador bloquea el nivel de continua del micrófono, una resistencia de 100 kΩ mantiene la entrada del amplificador a tierra y el amplificador eleva la señal al nivel de línea. Como el circuito se declara mediante su topología, es posible razonar sobre él. Una etapa no inversora tiene una ganancia de
+
+$$
+A_v = 1 + \frac{R_F}{R_G}
+$$
+
+y con $R_F = 100\,\text{k}\Omega$ y $R_G = 2.2\,\text{k}\Omega$ es aproximadamente 46, o 33 dB. Esto resulta adecuado para un micrófono dinámico, cuya salida es de unos pocos milivoltios.
+
+```schemd bounds="1000x640" title="Microphone preamplifier"
+source:MIC "mic" at (90, 250) #slate [type=voltage-ac orientation=up]
+capacitor:CIN "2.2 \mu F" at (240, 110) #cyan
+junction:NB at (380, 110) #cyan
+resistor:RB "100 k\Omega" at (380, 280) #amber [orientation=down]
+amplifier:PRE "preamp" at (560, 130) #purple [type=opamp]
+resistor:RF "100 k\Omega" at (560, 320) #amber
+junction:NF at (440, 320) #purple
+resistor:RG "2.2 k\Omega" at (440, 440) #amber [orientation=down]
+port:OUT "line out" at (900, 130) #emerald
+ground:AG at (240, 560) #slate
+
+MIC.positive -> CIN.in #cyan [ortho]
+CIN.out -> NB.node #cyan [ortho]
+NB.node -> PRE.positive #cyan [ortho]
+NB.node -> RB.in #cyan [ortho]
+PRE.out -> RF.out #purple [ortho]
+RF.in -> NF.node #amber [ortho]
+NF.node -> PRE.negative #purple [ortho]
+NF.node -> RG.in #purple [ortho]
+PRE.out -> OUT.in #emerald [ortho marker-end=arrow]
+RB.out -> AG.in #slate [ortho]
+RG.out -> AG.in #slate [ortho]
+MIC.negative -> AG.in #slate [ortho]
+```
+
+Las dos uniones, `NB` y `NF`, no llevan etiquetas, por lo que cada una muestra solo su nombre. Todos los cables que llegan a ellas entran directamente en el punto, porque un componente de unión es el lugar que su autor eligió para conectarlos.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=migrate; eyebrow=02 / Migración; title=Pase al esquema de 1.3; example-title=Two-pole RC ladder; example-summary=Dos secciones RC en serie; las uniones y la tierra no llevan etiqueta. -->
+
+1.3.0 no añadió sintaxis ni cambió ningún dibujo. El parche 1.3.1 descrito más abajo corrige los símbolos de polaridad de las fuentes. En 1.3.0, todos los documentos de 1.2 se compilaban con los mismos bytes: el corpus de 270 documentos del compilador era idéntico byte por byte al de 1.2.0 y la ruta de compilación conservaba su tamaño.
+
+Lo que añade 1.3 es una descripción del lenguaje para las herramientas. `@schemd/core/schema` enumera todos los tipos de componentes con sus opciones, y para cada opción indica su tipo, los valores o el intervalo que acepta y su valor predeterminado:
+
+```ts
+import { SCHEMATIC_COMPONENT_SCHEMAS, describeComponentPorts } from '@schemd/core/schema';
+
+SCHEMATIC_COMPONENT_SCHEMAS.mux.options.find((option) => option.name === 'inputs');
+// { name: 'inputs', type: 'integer', min: 1, max: 32, default: 2, defaultsByType: { demux: 1 } }
+
+describeComponentPorts('mux', { type: 'demux' });
+// ['in1', 'out1', 'out2', 'select', 'enable']
+```
+
+Un editor puede enumerar lo que acepta un tipo sin copiar una tabla a mano, y la lista no puede desactualizarse, porque una prueba del compilador la verifica frente al analizador para cada tipo y opción. Los puertos dependen de las opciones, por lo que `describeComponentPorts` consulta al propio analizador. El esquema es una entrada independiente, de modo que una aplicación que solo compila nunca lo carga. La [referencia de componentes](/docs/1.8/component-reference#schema) amplía esta información.
+
+Si se migra desde 1.1, siguen siendo aplicables las [notas de 1.2](/docs/1.2/overview#migrate): un componente puede declararse sin etiqueta y, en ese caso, muestra solo su designador.
+
+```schemd bounds="980x480" title="Two-pole RC ladder"
+port:VIN "V_{in}" at (90, 120) #slate
+resistor:R1 "1 k\Omega" at (250, 120) #amber
+junction:N1 at (400, 120) #cyan
+capacitor:C1 "47 nF" at (400, 260) #cyan [orientation=down]
+resistor:R2 "10 k\Omega" at (560, 120) #amber
+junction:N2 at (710, 120) #cyan
+capacitor:C2 "10 nF" at (710, 260) #cyan [orientation=down]
+port:VOUT "V_{out}" at (880, 120) #emerald
+ground:G1 at (560, 400) #slate
+
+VIN.out -> R1.in #cyan [ortho]
+R1.out -> N1.node #amber [ortho]
+N1.node -> C1.in #cyan [ortho]
+N1.node -> R2.in #cyan [ortho]
+R2.out -> N2.node #amber [ortho]
+N2.node -> C2.in #cyan [ortho]
+N2.node -> VOUT.in #emerald [ortho marker-end=arrow]
+C1.out -> G1.in #slate [ortho]
+C2.out -> G1.in #slate [ortho]
+```
+
+Ambas uniones y la tierra se declaran sin etiquetas. Los valores que importan, las dos resistencias y las dos capacitancias, son las únicas etiquetas de la hoja.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=draft-and-auto; title=1.4: hojas medidas y colocación inicial; example-title=Drafted RC low-pass filter; example-summary=No se escriben ni los límites del lienzo ni las coordenadas; el compilador coloca cada componente a partir de sus cables y mide la hoja alrededor. -->
+
+La versión 1.4.0 elimina dos tipos de repetición al esbozar un circuito. El primero es el lienzo. Cuando se omite `bounds` en un bloque (`schemd title="..."`) o en las opciones, o se escribe `bounds="auto"`, los cables se trazan sobre un lienzo abierto y `compileSchematic` devuelve `sheet: { x, y, width, height }`, medida con un margen de 24 unidades alrededor de cada componente, etiqueta, traza y etiqueta de cable.
+
+El segundo es la posición de cada componente: una declaración puede omitir `at (x, y)`, por ejemplo `resistor:R1 "10 k\Omega" #amber`, y una pasada determinista en anchura coloca entonces cada uno de esos componentes a partir de sus cables, en orden de aparición. Los componentes situados por el autor se quedan donde están. Cada coordenada derivada se informa en `placements`.
+
+```schemd title="Drafted RC low-pass filter"
+source:VS "5 V" #cyan [type=voltage-dc]
+resistor:RS "10 k\Omega" #amber
+capacitor:CS "220 nF" #cyan [orientation=down]
+ground:GS #blue
+
+VS.positive -> RS.in #blue [ortho]
+RS.out -> CS.in #cyan [ortho]
+CS.out -> GS.in #slate [ortho]
+VS.negative -> GS.in #slate [ortho]
+```
+
+Un documento que declara `bounds` y coordenadas explícitos se compila a los mismos bytes que con 1.3.1. Las cifras de velocidad y tamaño de 1.5.0 están en la página de [Rendimiento](/docs/1.8/performance).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=labels-and-math; title=1.5: etiquetas declarativas y matemática ampliada; example-title=Divided reference with selective labels; example-summary=labels="value" en el bloque oculta los designadores predeterminados en toda la hoja; cada componente puede anular la visibilidad y el lado junto con la notación matemática ampliada. -->
+
+La versión 1.5.0 permite elegir qué textos dibuja un componente no UML y en qué lado se sitúan. Definir `labels="value"` en un bloque `schemd` (o `labels: 'value'` en las opciones del compilador) se aplica a toda la hoja, entre `both`, `value`, `id` y `none`. Cada componente no UML puede anular ese valor predeterminado con `[labels=...]` y mover su texto visible con `[label-pos=auto|top|bottom|left|right]`. Los tipos UML rechazan ambas opciones, y `@schemd/core/schema` las incluye en todos los esquemas no UML. Las etiquetas ocultas omiten la medición de texto, no reservan espacio de obstáculo para el trazador, ajustan más las hojas con `bounds="auto"` y no emiten elementos `<text>`.
+
+Las etiquetas matemáticas integradas también crecen de 23 a 96 órdenes sin entorno TeX externo: las 49 órdenes griegas, 35 símbolos adicionales de ingeniería, física y cuántica, envoltorios de texto recto (`\text{...}`, `\mathrm{...}`, `\rm{...}`) en línea o justo después de `_` y `^`, y escapes de espaciado (`\,`, `\;`, `\:`, `\ `). La página de [Etiquetas matemáticas](/docs/1.8/math-labels) detalla el conjunto completo.
+
+```schemd title="Divided reference with selective labels" labels="value"
+source:VIN "V_\text{in}" at (90, 190) #cyan [type=voltage-dc label-pos=left]
+resistor:R1 "12\,\text{k}\ohm" at (290, 120) #amber [labels=both]
+junction:MID at (480, 120) #cyan [labels=none]
+resistor:R2 "12\,\text{k}\ohm" at (480, 260) #amber [orientation=down label-pos=right]
+port:VOUT "V_{\mathrm{out}}" at (680, 120) #emerald [label-pos=right]
+ground:GND "0\,V" at (290, 380) #blue [labels=none]
+
+VIN.positive -> R1.in #blue [ortho]
+R1.out -> MID.node #amber [ortho]
+MID.node -> R2.in #cyan [ortho]
+MID.node -> VOUT.in #emerald [ortho marker-end=arrow]
+R2.out -> GND.in #slate [ortho]
+VIN.negative -> GND.in #slate [ortho]
+```
+
+Aquí `R1` vuelve a activar `labels=both`, la unión y la tierra ocultan todo el texto con `labels=none`, `R2` desplaza su valor de resistencia a la derecha, y `V_\text{in}` y `V_{\mathrm{out}}` componen subíndices rectos con espaciado y `\ohm`.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-5-1; title=1.5.1: trazado más rápido y paquete npm un tercio más pequeño -->
+
+La versión **1.5.1** es un parche de rendimiento, salida de compilación y empaquetado sobre 1.5.0. La gramática, las API públicas, los bytes SVG emitidos, los informes de trazado, los mapas de origen y los esquemas no cambian, por lo que todo documento de 1.5.0 se compila igual y este parche comparte la documentación de 1.5.
+
+- **Trazado y disposición más rápidos:** La compilación en caliente es entre 1.15× y 1.57× más rápida frente a 1.5.0 (por ejemplo, una malla de 10,000 componentes baja de 115.12 ms a 73.38 ms y el trazado denso 16×16 de 2.23 ms a 1.64 ms) mediante una retícula empaquetada `Uint16Array`, una ruta rápida para redes de un solo cable en `routeUnit`, inicialización diferida de ejes, reutilización de búferes de consulta espacial, unificación de cubetas de obstáculos, filtrado vertical dentro de `sweep` y cachés de una ranura en el renderizador.
+- **Directorio `dist/` más compacto:** Los esquemas y códigos de reglas derivados de los registros y las anotaciones explícitas de retorno eliminan otros 5 archivos `.d.ts` internos, reduciendo `dist/` de 202,278 a 192,448 bytes (de 37 a 32 archivos, −4.9%).
+- **Instalación de npm un tercio menor:** `CHANGELOG.md` (94,795 bytes) permanece en la raíz del repositorio para las publicaciones de GitHub y este sitio, y deja de incluirse en el archivo de npm. El tamaño publicado baja de 309,870 a 205,303 bytes descomprimidos (−33.7%, de 41 a 35 archivos) y de 109.9 kB a 73,691 bytes comprimidos (−33.0%).
+
+Las cifras completas de paquetes y medianas en caliente figuran en la página de [Rendimiento](/docs/1.8/performance).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=machine-subpaths; title=1.6: gramática opcional, diagnósticos estructurados y formateo canónico; example-title=Audited Sallen-Key low-pass stage; example-summary=Un filtro activo cuya ubicación de etiquetas y formato canónico se auditan sin añadir un solo byte al paquete del compilador. -->
+
+La versión **1.6.0** mantiene los paquetes minificados del compilador raíz, del paquete completo y del esquema en **+0 B** (junto con una corrección en tiempo lineal de la expresión regular de cabecera `subcircuit` en `src/parser.ts` que conserva intactos la sintaxis y los SVG del corpus), y exporta tres subrutas independientes para herramientas y flujos automatizados:
+
+- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11): exporta `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (las 96 órdenes verificadas frente a `parseMathLabel`), esquemas de cabecera, colocación y conexión, `buildSchemdEbnf()`, `buildSchemdGbnf()` (para decodificación restringida) y `buildSchemdJsonSchema()` (JSON IR Draft 2020-12). Puede explorar o descargar los cuatro artefactos en [`/grammar`](/grammar).
+- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11): exporta `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 subcódigos tipados), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, `checkLabelOverlaps()` en geometría pura (`label-label`, `label-component` y `label-wire` con `suggestedLabelPos`) y `auditSchematic()`.
+- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11): exporta `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (fija posiciones iniciales o relativas en coordenadas `at (x, y)` explícitas) y `patchSchematicSource()` (ediciones semánticas puntuales sin expresiones regulares frágiles).
+
+```schemd title="Audited Sallen-Key low-pass stage" labels="value"
+port:VIN "V_\text{in}" at (80, 160) #blue [label-pos=left]
+resistor:R1 "10\,\text{k}\ohm" at (240, 160) #amber [labels=both]
+junction:JA at (380, 160) #cyan [labels=none]
+resistor:R2 "10\,\text{k}\ohm" at (520, 160) #amber [labels=both]
+junction:JB at (660, 160) #cyan [labels=none]
+capacitor:C2 "10\,\text{nF}" at (660, 310) #cyan [orientation=down label-pos=right]
+amplifier:U1 "gain 1" at (820, 180) #purple [type=opamp labels=id]
+capacitor:C1 "22\,\text{nF}" at (520, 60) #teal [label-pos=top]
+port:VOUT "V_\text{out}" at (990, 180) #emerald [label-pos=right]
+ground:GND at (660, 440) #blue [labels=none]
+
+VIN.out -> R1.in #blue [ortho]
+R1.out -> JA.node #amber [ortho]
+JA.node -> R2.in #cyan [ortho]
+R2.out -> JB.node #amber [ortho]
+JB.node -> U1.positive #cyan [ortho]
+JB.node -> C2.in #cyan [ortho]
+C2.out -> GND.in #slate [ortho]
+JA.node -> C1.in #teal [ortho]
+U1.out -> C1.out #teal [ortho]
+U1.out -> U1.negative #purple [ortho]
+U1.out -> VOUT.in #emerald [ortho marker-end=arrow]
+```
+
+Consulte [Interfaces de máquina](/docs/1.8/machine-interfaces) para ver el uso completo de las API, los endpoints HTTP (`/api/grammar`, `/api/verify`, `/api/format`) y los documentos de descubrimiento para agentes (`/llms.txt`, `/llms-full.txt`, `/SKILL.md`).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-6-1; title=1.6.1: indexación espacial, trazado en L y paquetes más pequeños -->
+
+La versión **1.6.1** es un parche de rendimiento, deduplicación de registros y consolidación de fragmentos sobre 1.6.0. La gramática, las API públicas, los bytes SVG emitidos, los informes de trazado, los mapas de origen y los esquemas no cambian, por lo que todo documento de 1.6.0 se compila igual (`270/270` documentos del corpus y `380/380` hashes de paridad ampliada coinciden byte por byte) y este parche comparte la documentación de 1.6.
+
+- **Pasadas cuadráticas eliminadas:** La indexación espacial 2D `Buckets` sustituye las comprobaciones `O(F²)` de cuerdas y `sweep()` en `src/layout.ts`, los recorridos lineales en `src/draft.ts` y las comparaciones por pares en `checkLabelOverlaps`, mientras que `fitComponents` preindexa conexiones por extremo y `auditSchematic` ejecuta una sola pasada de análisis cuando el documento es válido (`bezier200` 37.5×, `labelOverlaps1000` 33.4×, `line1000` 17.2×, `fit100` 4.06×, `draft300` 2.98×, `audit-dense16` 2.24×).
+- **Trazado ortogonal más rápido:** `src/route.ts` añade un disparo exacto en L de un giro (`end === 3 - dir`) unificado con la ruta recta mediante `shoot()` y avance incremental sobre la retícula (`dense-16x16-routing` 1.32×, `simple-rc` 1.22×, `maximum-512-components` 1.15× en `benchmark.mjs`; en caliente `bus12` 1.57×, `bus32` 1.32×, `grid10k` 1.25×).
+- **Paquetes, subrutas y archivo npm más compactos:** Todas las métricas de los paquetes raíz, del esquema y de las subrutas opcionales bajan respecto a 1.6.0 en minificado, gzip-9 y brotli-11 (`grammar` −21.3%, `format` −14.9%, `diagnostics` −9.1%, `schema` −5.2% minificado), `@schemd/core/netlist` deja de importar el fragmento de disposición y la consolidación jerárquica en Rolldown agrupa los módulos internos del compilador en `_core.js` (`dist/`: `225,231 B` / 39 archivos, −3.0%; paquete npm: `84,726 B` comprimidos / `239,237 B` descomprimidos / 42 archivos).
+
+Las cifras completas de paquetes y medianas en caliente figuran en la página de [Rendimiento](/docs/1.8/performance).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=iec-and-csp; title=1.7: estándares IEC 60617, glifos de interruptores y SVG autónomo para CSP; example-title=IEC interlock with push-button and closed switch; example-summary=Un esquema IEC 60617 a nivel de hoja que combina resistencias rectangulares, un pulsador normalmente cerrado, un interruptor SPST cerrado y una anulación IEEE explícita. -->
+
+La versión **1.7.0** incorpora convenciones internacionales de dibujo y exportaciones autónomas compatibles con CSP estrictas manteniendo cero dependencias en ejecución:
+
+- **Estándares de dibujo a nivel de hoja y por componente (`standard="ieee|iec"`):** Establezca `standard="iec"` en la cabecera Markdown (los atributos se aceptan en cualquier orden y se rechazan duplicados) o pase `{ standard: 'iec' }` a `compileSchematic` / `parseSchematic`. Cada `resistor` se dibuja con un cuerpo rectangular IEC de 52×20 en sus seis variantes (`fixed`, `variable`, `rheostat`, `potentiometer`, `thermistor`, `ldr`) y cada puerta lógica clásica adopta notación IEC 60617 conservando las anulaciones explícitas `standard=ieee` a través de `@schemd/core/format` y fronteras de Web Worker (`structuredClone`).
+- **Glifos diferenciados para interruptores y pulsadores:** `switch` incorpora `type=spst-closed` (palanca cerrada contra tope) y `type=pushbutton-nc` (émbolo horizontal normalmente cerrado bajo los contactos), y actualiza `type=pushbutton` a un émbolo en T normalmente abierto sobre los contactos sin mover ninguna coordenada de terminal.
+- **Salida `<svg>` desnuda, `<desc>` personalizado y `palette` para CSP:** Pase `standalone: true` para omitir `<figure>`/`<figcaption>`, `description` (hasta 2.048 unidades UTF-16 antes del escape XML) para sustituir `<desc>`, y `palette: 'light' | 'dark' | Record<string, string>` (`SCHEMATIC_PALETTES`) para emitir atributos de presentación `color="#..."` y `text-anchor` nativos sin etiquetas `<style>` ni atributos `style=` bajo `style-src 'none'`.
+- **Correcciones de fiabilidad y rendimiento:** Elimina autocruces ortogonales (`#30`) con validación espacial `Buckets` en rutas serpentinas largas, sustituye claves de texto por mapas enteros para acelerar un 30% la rejilla de cruces en JavaScriptCore (`#31`), alinea las alturas verticales de pasivos y diodos, corrige la clasificación `component-out-of-bounds` en `@schemd/core/diagnostics` y decodifica `&#39;` en una sola pasada en `@schemd/core/decompile`.
+
+```schemd bounds="auto" title="IEC interlock with push-button and closed switch" standard="iec"
+source:VS "24 V" at (80, 170) #blue [type=voltage-dc]
+switch:ESTOP "Stop" at (240, 100) #rose [type=pushbutton-nc]
+switch:RUN "Start" at (420, 100) #emerald [type=pushbutton]
+switch:LOCK "Door" at (600, 100) #amber [type=spst-closed]
+resistor:RL "4.7 k\Omega" at (780, 100) #amber
+resistor:RIEEE "10 k\Omega" at (780, 260) #cyan [standard=ieee]
+ground:GND at (780, 390) #slate [label-pos=bottom]
+
+VS.positive -> ESTOP.in #blue [ortho]
+ESTOP.out -> RUN.in #rose [ortho]
+RUN.out -> LOCK.in #emerald [ortho]
+LOCK.out -> RL.in #amber [ortho]
+RL.out -> RIEEE.in #amber [ortho]
+RIEEE.out -> GND.in #cyan [ortho]
+VS.negative -> GND.in #slate [ortho]
+```
+
+Consulte [Modos de salida](/docs/1.8/output-modes#standalone-csp) para `standalone`, `palette` y `description`, o explore toda la familia de paquetes (`@schemd/layout`, `@schemd/json`, `@schemd/mcp`, `@schemd/circuitikz`) en [Paquetes](/packages).
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-7-1; title=1.7.1: trazado A* más ligero y paquete de compilador más pequeño -->
+
+La versión **1.7.1** es un parche puro de rendimiento y tamaño sobre 1.7.0. La gramática, las API públicas, los bytes SVG emitidos y las declaraciones TypeScript no cambian (`270/270` documentos del corpus y `30,000/30,000` disposiciones aleatorias coinciden byte por byte con 1.7.0), por lo que comparte la documentación de la línea 1.7.
+
+- **Trazador A\* optimizado:** El descenso de Floyd con comparaciones perezosas por `f` reduce las comparaciones en la cola de prioridad, un atajo `hotSt` ampliado evita operaciones de cola cuando un sucesor ya es la siguiente opción y se elimina un reintento de búsqueda redundante.
+- **Mejor tree-shaking y compilador más pequeño:** Las anotaciones `/* @__PURE__ */` en `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` y `SCHEMATIC_LIMITS` permiten que las aplicaciones que solo importan `compileSchematic` omitan registros sin usar. Frente a 1.7.0, el paquete del compilador se reduce en 534 bytes minificados (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B bajo el presupuesto) y 79 bytes brotli-11 (`42,888 B`).
+- **Renderizador y analizador más ligeros:** El renderizador omite la recopilación de marcadores en diagramas sin cables y el analizador evita una segunda búsqueda en el mapa al leer opciones de componentes.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=limitations; eyebrow=03 / Límites; title=Lea esto antes de confiar en una compilación sin errores; example-title=Enable across an address bus; example-summary=Una línea de habilitación cruza tres líneas de dirección mediante puentes; un enlace de la red de direcciones las une con puntos. -->
+
+Un documento que se compila es un dibujo que el compilador ha podido colocar y trazar. Esto no afirma que el circuito funcione. Una herramienta de este tipo puede fallar al dibujar con seguridad algo incorrecto, por lo que esta sección especifica hasta dónde llega esa seguridad.
+
+- `verifyNetlist` solo realiza comprobaciones estructurales. Aplica reglas fijas a un modelo plano de las conexiones y no demuestra nada sobre el comportamiento analógico, la temporización, la impedancia ni la validez cuántica. Un resultado sin avisos significa que no se activó ninguna regla.
+- El trazado es heurístico y acotado. Cada red se traza una vez sobre una retícula de canales, en un orden determinado por la geometría y nunca por el orden de declaración. Los conflictos restantes se negocian después durante un número limitado de rondas. Por ello, en los casos habituales los cables quedan donde los situaría un delineante, aunque no se demuestra que sea la solución óptima. Se rechaza un documento demasiado denso para la retícula y el error identifica el cable que no pudo colocarse.
+- Una etiqueta ocupa el anclaje fijo de su componente y no tiene en cuenta a sus vecinos. En una hoja densa puede solaparse con otro componente o un cable, por lo que los componentes deben separarse al menos el ancho de una etiqueta; `@schemd/core/diagnostics` exporta `checkLabelOverlaps` para detectar esas colisiones en geometría pura y sugerir un `label-pos` libre.
+- Varios cables con flecha que convergen en un pin pueden llegar desde los cuatro lados. Una punta de flecha nunca termina en una unión, por lo que cada conexión con flecha conserva su propio recorrido hasta el pin.
+- Dos cables de una misma red pueden compartir ocasionalmente un tramo. Una búsqueda aleatoria amplia encontró este caso dos veces en 8,000 disposiciones y el dibujo seguía conectando lo que debía.
+- Un componente `fit=wires` se coloca antes de ajustarse. La colocación relativa lo mide a partir de su forma sin ajustar, por lo que sus vecinos necesitan espacio para que crezca.
+- El modelo subyacente es plano. Los subcircuitos se expanden en componentes ordinarios antes de que cualquier otra operación lea el documento, y la lista de conexiones, el SVG y el descompilador ven ese dibujo aplanado. No hay subhojas ni puertos entre páginas. Tampoco se ofrece simulación.
+- `describeSchematic` informa sobre la conectividad y no asigna ningún arquetipo. Indica lo que demuestra la lista de conexiones, no la función del circuito.
+- Las cifras de rendimiento publicadas son medianas en caliente obtenidas en una máquina. `bun run benchmark` proporciona las cifras para otro hardware.
+
+```schemd bounds="860x500" title="Enable across an address bus"
+port:A0 "A_0" at (100, 150) #blue
+port:A0O "A_0'" at (740, 150) #emerald
+port:A1 "A_1" at (100, 240) #emerald
+port:A1O "A_1'" at (740, 240) #emerald
+port:A2 "A_2" at (100, 330) #emerald
+port:A2O "A_2'" at (740, 330) #emerald
+port:LINK "bus" at (300, 75) #emerald [orientation=down]
+port:LINKO "bus'" at (300, 420) #emerald [orientation=up]
+port:EN "EN" at (530, 75) #rose [orientation=down]
+port:ENO "EN'" at (530, 420) #rose [orientation=up]
+
+A0.out -> A0O.in #emerald [ortho net=ADDR]
+A1.out -> A1O.in #emerald [ortho net=ADDR]
+A2.out -> A2O.in #emerald [ortho net=ADDR]
+LINK.out -> LINKO.out #emerald [ortho net=ADDR]
+EN.out -> ENO.out #rose [ortho net=ENABLE]
+```
+
+La línea de habilitación pertenece a otra red, por lo que cruza cada línea de dirección mediante un puente. El enlace, en cambio, pertenece a la propia red de direcciones. Sus cruces son un conductor que se encuentra consigo mismo, y cada uno se marca con un punto.
+
+<!-- /schemd-section -->

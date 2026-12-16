@@ -114,6 +114,24 @@ for (const locale of ['en', 'es']) {
 }
 
 for (const locale of ['en', 'es', 'de', 'fr'] as const) {
+	test(`1.8.0 ${locale} docs explain deferred rendering and retain the section link`, async ({
+		page
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		await page.goto(`${prefix}/docs/1.8.0/overview`);
+		await expect(page.locator('h1')).toContainText('1.8.0');
+		await page
+			.locator('a[href="' + prefix + '/docs/1.8/output-modes#without-svg"]')
+			.first()
+			.click();
+		await expect(page).toHaveURL(/output-modes#without-svg$/);
+		await expect(page.locator('#without-svg + p')).toContainText('render: false');
+		await expect(
+			page.locator('#without-svg ~ p').filter({ hasText: 'metrics.svgBytes' })
+		).toBeVisible();
+	});
+
 	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({
 		page,
 		request

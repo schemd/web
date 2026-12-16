@@ -538,6 +538,7 @@
 			{#if active.slug === 'circuitikz' && guide.circuitikzPreview}
 				<div id="pkg-sandbox">
 					<CircuitikzStudio
+						features={guide.circuitikzFeatures}
 						initial={guide.circuitikzPreview}
 						coreVersion={data.latest}
 						activePresetRequest={sandboxPresetRequest}

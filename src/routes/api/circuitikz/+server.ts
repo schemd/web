@@ -2,7 +2,7 @@
  * `POST /api/circuitikz` — convert a CircuiTikZ environment to schemd through
  * `@schemd/circuitikz`, preserving topology.
  *
- * Body: `{ tex }`. Answers `501 unavailable` until `@schemd/circuitikz` is
+ * Body: `{ tex, title?, strict?, labels? }`. Label visibility is preserved in the returned fence. Answers `501 unavailable` until `@schemd/circuitikz` is
  * published and installed.
  */
 import type { RequestHandler } from './$types';

@@ -1,4 +1,4 @@
-# schemd — Complete Machine Reference (`@schemd/core@1.7.1`, docs v1.7)
+# schemd — Complete Machine Reference (`@schemd/core@1.8.0`, docs v1.8)
 
 Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 1), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
@@ -30,6 +30,8 @@ if (audit.ok) {
   // audit.diagnostics carries { code, subcode, line, column, endColumn, data, hint }
 }
 ```
+
+For validation, routing, source maps or netlists without SVG, use `compileSchematic(source, { ...fence, render: false })` (core 1.8+). The result has `svg === ""` and `metrics.svgBytes === 0`. Call `renderSchematic(result.document, options)` to draw it later. Omit `render` from those renderer options.
 
 ### Hosted HTTP endpoints
 

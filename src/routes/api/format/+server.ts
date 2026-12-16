@@ -301,7 +301,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 		if (parsed.action === 'patch') {
 			formatted = patchSchematicSource(parsed.source, parsed.edits);
 		} else {
-			const compiled = compileSchematic(parsed.source, compileOptions);
+			const compiled = compileSchematic(parsed.source, { ...compileOptions, render: false });
 			formatted =
 				parsed.action === 'canonical'
 					? formatSchematicDocument(compiled.document)

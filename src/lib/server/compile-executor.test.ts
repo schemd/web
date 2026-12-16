@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HOST_COMPILER_LIMITS, type CompileRequest } from '#lib/compile-contract.ts';
+import { circuitikzFeatures } from './circuitikz-features';
 import { CompileExecutor } from './compile-executor';
 
 const request = (source: string): CompileRequest => ({
@@ -88,7 +89,8 @@ describe('isolated compile executor', () => {
 		const mod = join(dir, 'index.mjs');
 		writeFileSync(
 			mod,
-			`export function convertCircuitikz() {
+			`export function convertCircuitikz(tex, options) {
+				if (options.labels !== 'value') throw new Error('Missing labels');
 				return {
 					ok: true,
 					source: 'resistor:R1 "10k" at (120, 120) #amber',
@@ -103,6 +105,8 @@ describe('isolated compile executor', () => {
 				{
 					action: 'circuitikz',
 					moduleUrl: pathToFileURL(mod).href,
+					fence: { title: 'Converted circuit', labels: 'value' },
+					nativeLabels: true,
 					source: '\\begin{circuitikz}\\draw (0,0) to[R] (2,0);\\end{circuitikz}'
 				},
 				HOST_COMPILER_LIMITS
@@ -132,7 +136,8 @@ describe('isolated compile executor', () => {
 				action: 'circuitikz',
 				moduleUrl: import.meta.resolve('@schemd/circuitikz'),
 				source: tex,
-				fence: { title: 'Strict check' },
+				fence: { title: 'Strict check', labels: 'value' },
+				nativeLabels: circuitikzFeatures.labels,
 				strict: false
 			},
 			HOST_COMPILER_LIMITS
@@ -140,6 +145,7 @@ describe('isolated compile executor', () => {
 		expect(nonStrict.kind).toBe('complete');
 		if (nonStrict.kind !== 'complete') return;
 		expect(nonStrict.outcome).toMatchObject({
+			fence: { labels: 'value', bounds: 'auto' },
 			ok: true,
 			diagnostics: [expect.objectContaining({ severity: 'warning', code: 'unsupported' })]
 		});

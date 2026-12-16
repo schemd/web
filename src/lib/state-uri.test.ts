@@ -169,16 +169,19 @@ describe('workspace URI state', () => {
 		const href = playgroundTexHref('1.7.1', {
 			tex,
 			title: 'Resistor test',
+			labels: 'value',
 			strict: true
 		});
 		const parsed = new URL(href, 'https://schemd.test');
 		expect(parsed.pathname).toBe('/playground/1.7.1');
 		expect(decodeWorkspaceState(parsed.searchParams.get('tex')!)).toBe(tex);
 		expect(parsed.searchParams.get('t')).toBe('Resistor test');
+		expect(parsed.searchParams.get('l')).toBe('value');
 		expect(parsed.searchParams.get('strict')).toBe('1');
 
 		const minimal = new URL(playgroundTexHref('1.7.1', { tex }), 'https://schemd.test');
 		expect(minimal.searchParams.get('strict')).toBeNull();
+		expect(minimal.searchParams.has('l')).toBe(false);
 		expect(minimal.searchParams.get('t')).toBeNull();
 	});
 });

@@ -4,6 +4,7 @@ export interface CircuitikzPreset {
 	readonly summary: string;
 	readonly title: string;
 	readonly strict?: boolean;
+	readonly requires?: 'labels' | 'switches';
 	readonly tex: string;
 }
 
@@ -56,6 +57,31 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
   to[R, l=Phase 45\ensuremath{^\circ} at 25 \ensuremath{^\circ}C] (4,2)
   to[L, l={$\tau \approx \surd 2\,\mathrm{ms}$}] (4,0)
   -- (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'label-sides',
+		requires: 'labels',
+		label: 'Label placement',
+		title: 'Series RC labels',
+		summary: 'Place the resistor value above the path and the capacitor value below.',
+		strict: true,
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[battery1] (0,2)
+  to[R, l^={$1\,\mathrm{k}\Omega$}] (2,2)
+  to[C, a_={$10\,\mu\mathrm{F}$}] (4,2)
+  -- (4,0) -- (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'buttons',
+		requires: 'switches',
+		label: 'Switches & buttons',
+		title: 'Switch contacts',
+		summary: 'Compare the resting contacts of a closed switch and two push buttons.',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[ncs] (0,2) to[nopb] (2,2)
+  to[ncpb] (2,0) to[R] (0,0);
 \end{circuitikz}`
 	},
 	{
