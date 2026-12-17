@@ -549,3 +549,32 @@ test('every public page shell fits the mobile viewport without horizontal scroll
 		).toEqual([]);
 	}
 });
+
+for (const [width, height, theme] of [
+	[1440, 960, 'paper'],
+	[390, 850, 'negative'],
+	[320, 900, 'paper']
+] as const) {
+	test(`the plotter readout and view controls fit at ${width}px in ${theme} mode`, async ({
+		page
+	}, info) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.setViewportSize({ width, height });
+		await page.addInitScript((mode) => localStorage.setItem('schemd:blueprint', mode), theme);
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-blueprint', theme);
+		await page.evaluate(() => document.fonts.ready);
+		const hud = page.locator('.plotter-hud');
+		await expect(hud).toBeVisible();
+		expect(await hud.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+		const tabs = page.getByRole('tablist', { name: 'Compiler views' }).getByRole('tab');
+		const rows = await tabs.evaluateAll(
+			(items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size
+		);
+		expect(rows).toBe(1);
+		await info.attach('home-' + theme + '-' + width + '.png', {
+			body: await page.screenshot(),
+			contentType: 'image/png'
+		});
+	});
+}
