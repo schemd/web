@@ -43,6 +43,10 @@ test('converted pages remain readable and accessible in Negative mode', async ({
 	for (const path of pages) {
 		await page.goto(path);
 		await expect(page.locator('html')).toHaveAttribute('data-blueprint', 'negative');
+		// The pipeline selects each stage as it completes. Audit the final output.
+		if (path === '/packages/pipeline') {
+			await expect(page.getByRole('img', { name: 'Compiled drawing' })).toBeVisible();
+		}
 		const visible = await page.locator('#main').innerText();
 		expect(
 			(visible.match(/@[a-z0-9]+/g) ?? []).filter((value) => messageKeys.has(value)),
