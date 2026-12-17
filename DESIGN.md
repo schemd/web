@@ -19,6 +19,12 @@ Use an underline, shape or label to distinguish states without relying on hue. C
 
 Use Atkinson Hyperlegible Next for reading and controls. Reserve the mono face for code, identifiers and measurements. Long labels in translated views can wrap. On phones the home page shows the drawing before the source, so readers can see the result without scrolling past a full listing.
 
+## Navigation and examples
+
+Give the most common destinations a direct link in the header. Keep secondary tools together and preserve every destination in search when moving links. The footer groups reading, tools, packages and release information. Keep its registry status visible even when npm is offline.
+
+The home page pairs the selected example with a large drawing and its source. Examples and Templates share a gallery. Clicking a drawing opens the playground. The expand button opens a preview, where the arrow keys follow the current filters and Escape returns to the button. Leave the arrow keys to the editor when its source has focus.
+
 ## Playground
 
 The playground separates the parts library, editable source and drawing with resizable panes. The same compiler declarations supply the parts icons and insertions. A dotted background surrounds the sheet, while a solid surface shows the drawing at its actual aspect ratio. Zoom changes the view only. A dashed red rectangle identifies an invalid fixed sheet, and the author chooses a repair before the source or dimensions change.

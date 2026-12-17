@@ -3,7 +3,7 @@
  *
  * The hero is one real circuit shown three ways — source, drawing and
  * netlist — linked line to wire through the compiler's own source map. The
- * family strip and the routing figures are compiled the same way, so a
+ * family examples and routing figures are compiled the same way, so a
  * routing change in the compiler shows up here without anyone redrawing a
  * picture. Only the 0.8 comparison is a recording, because the site runs one
  * compiler.
@@ -53,16 +53,20 @@ VIN.negative -> G.in #slate [ortho]`
 };
 
 /** One drawing per family; the hero is the electrical one. */
-export const FAMILY_SPECS: readonly (Spec & { readonly family: string; readonly line: string })[] =
-	[
-		{
-			id: 'logic',
-			family: 'Digital',
-			title: 'Registered inverter',
-			width: 660,
-			height: 300,
-			line: 'flipflop:FF "D-FF" at (260, 140) #purple [type=d]',
-			source: `port:D "D" at (70, 110) #blue
+interface ExampleSpec extends Spec {
+	readonly family: string;
+	/** One-based line to show before the reader expands the source. */
+	readonly sampleLine: number;
+}
+export const FAMILY_SPECS: readonly ExampleSpec[] = [
+	{
+		id: 'logic',
+		family: 'Digital',
+		title: 'Registered inverter',
+		width: 660,
+		height: 300,
+		sampleLine: 3,
+		source: `port:D "D" at (70, 110) #blue
 clock:CLK "CLK" at (70, 220) #amber
 flipflop:FF "D-FF" at (260, 140) #purple [type=d]
 not:INV "NOT" at (430, 110) #cyan
@@ -71,15 +75,15 @@ D.out -> FF.d #blue [digital ortho]
 CLK.out -> FF.clock #amber [digital ortho]
 FF.q -> INV.in #purple [digital ortho]
 INV.out -> Q.in #emerald [digital ortho]`
-		},
-		{
-			id: 'quantum',
-			family: 'Quantum',
-			title: 'Bell pair',
-			width: 660,
-			height: 300,
-			line: 'prepare:Q0 "|0\\rangle" at (70, 90) #blue',
-			source: `prepare:Q0 "|0\\rangle" at (70, 90) #blue
+	},
+	{
+		id: 'quantum',
+		family: 'Quantum',
+		title: 'Bell pair',
+		width: 660,
+		height: 300,
+		sampleLine: 1,
+		source: `prepare:Q0 "|0\\rangle" at (70, 90) #blue
 prepare:Q1 "|0\\rangle" at (70, 210) #blue
 hadamard:H "H" at (220, 90) #cyan
 cnot:CX "CX" at (380, 150) #purple [fit=wires]
@@ -90,24 +94,26 @@ H.out -> CX.in1 #cyan [quantum]
 Q1.out -> CX.in2 #blue [quantum]
 CX.out1 -> M0.in #purple [quantum]
 CX.out2 -> M1.in #purple [quantum]`
-		},
-		{
-			id: 'uml',
-			family: 'UML',
-			title: 'Compiler and netlist',
-			width: 680,
-			height: 300,
-			line: 'API.right -> NET.left #slate [ortho association label="builds"]',
-			source: `class:API "Compiler" at (170, 150) #blue [stereotype="entry" attributes="- limits: Limits" operations="+ compile(src): Svg;+ diagnose(src): List"]
+	},
+	{
+		id: 'uml',
+		family: 'UML',
+		title: 'Compiler and netlist',
+		width: 680,
+		height: 300,
+		sampleLine: 3,
+		source: `class:API "Compiler" at (170, 150) #blue [stereotype="entry" attributes="- limits: Limits" operations="+ compile(src): Svg;+ diagnose(src): List"]
 class:NET "Netlist" at (500, 150) #emerald [attributes="- nets: Net[];- nodes: Node[]" operations="+ verify(): Report"]
 API.right -> NET.left #slate [ortho association label="builds"]`
-		}
-	];
+	}
+];
 
 /** The routing explainers: three wires meeting at a junction, and a net crossing itself. */
-export const FIGURE_SPECS: readonly Spec[] = [
+export const FIGURE_SPECS: readonly ExampleSpec[] = [
 	{
 		id: 'junction',
+		family: 'Electrical',
+		sampleLine: 2,
 		title: 'Wires meet at the junction',
 		width: 700,
 		height: 360,
@@ -121,6 +127,8 @@ N1.node -> C1.in #amber [ortho]`
 	},
 	{
 		id: 'crossing',
+		family: 'Electrical',
+		sampleLine: 9,
 		title: 'Bridges and dots',
 		width: 720,
 		height: 460,
@@ -167,15 +175,16 @@ export interface LandingFigures {
 		readonly ms: number;
 		readonly svgHead: string;
 	};
-	readonly families: readonly {
-		readonly id: string;
-		readonly family: string;
-		readonly title: string;
-		readonly line: string;
-		readonly source: string;
-		readonly svg: string;
-	}[];
-	readonly figures: Readonly<Record<string, string>>;
+	readonly families: readonly LandingExample[];
+	readonly figures: Readonly<Record<string, LandingExample>>;
+}
+
+interface LandingExample extends ExampleSpec {
+	readonly svg: string;
+}
+
+function example(spec: ExampleSpec): LandingExample {
+	return { ...spec, svg: compile(spec, 'default').svg };
 }
 
 function fence(spec: Spec) {
@@ -236,15 +245,8 @@ export function landingFigures(): LandingFigures {
 			ms: Math.round(timings[Math.floor(timings.length / 2)]! * 100) / 100,
 			svgHead: svgHead(compile(HERO_SPEC, 'default').svg)
 		},
-		families: FAMILY_SPECS.map((spec) => ({
-			id: spec.id,
-			family: spec.family,
-			title: spec.title,
-			line: spec.line,
-			source: spec.source,
-			svg: compile(spec, 'default').svg
-		})),
-		figures: Object.fromEntries(FIGURE_SPECS.map((spec) => [spec.id, compile(spec, 'default').svg]))
+		families: FAMILY_SPECS.map(example),
+		figures: Object.fromEntries(FIGURE_SPECS.map((spec) => [spec.id, example(spec)]))
 	};
 	return cache;
 }

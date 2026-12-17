@@ -12,17 +12,13 @@ import {
 	resolveDocVersion
 } from '#lib/server/versions.ts';
 
+const references = [
+	{ href: '/grammar', title: 'Grammar' },
+	{ href: '/coverage', title: 'Coverage' },
+	{ href: '/conformance', title: 'Conformance' }
+];
 const sections = [
-	[
-		{ href: '/components', title: 'Components' },
-		{ href: '/templates', title: 'Templates' },
-		{ href: '/examples', title: 'Examples' }
-	],
-	[
-		{ href: '/grammar', title: 'Grammar' },
-		{ href: '/coverage', title: 'Coverage' },
-		{ href: '/conformance', title: 'Conformance' }
-	],
+	references,
 	[
 		{ href: '/changelog', title: 'Changelog' },
 		{ href: '/downloads', title: 'Downloads' },
@@ -69,10 +65,10 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Landing', hint: `@schemd/core · v${latest}`, href: '/' },
 			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },
 			{ title: 'Simulation Lab', hint: `route · v${latest}`, href: `/simulations/${latest}` },
-			...sections
-				.slice(0, 2)
-				.flat()
-				.map((link) => ({ ...link, hint: 'route' })),
+			{ title: 'Components', hint: 'route', href: '/components' },
+			{ title: 'Templates', hint: 'route', href: '/templates' },
+			{ title: 'Examples', hint: 'route', href: '/examples' },
+			...references.map((link) => ({ ...link, hint: 'route' })),
 			{ title: 'Inspector', hint: 'route', href: `/inspector/${latest}` },
 			{ title: 'Diagram diff', hint: 'route', href: `/diff/${latest}` },
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },

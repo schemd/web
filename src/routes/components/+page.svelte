@@ -57,7 +57,7 @@
 	<header class="desk-title">
 		<h1>
 			{t('Components')}
-			<span class="desk-count">
+			<span class="desk-count" aria-live="polite">
 				{visibleFamilies.reduce((count, group) => count + group.kinds.length, 0)}
 			</span>
 		</h1>
@@ -90,12 +90,30 @@
 				</button>
 			{/each}
 		</div>
-		<div class="selector-tabs" role="group" aria-label={t('Display mode')}>
+		<div class="seg" role="group" aria-label={t('Display mode')}>
 			<button type="button" aria-pressed={mode === 'atlas'} onclick={() => (mode = 'atlas')}>
-				{t('Atlas')}
+				<svg
+					width="14"
+					height="14"
+					viewBox="0 0 14 14"
+					fill="none"
+					stroke="currentColor"
+					aria-hidden="true"
+				>
+					<path d="M1 1h5v5H1zM8 1h5v5H8zM1 8h5v5H1zM8 8h5v5H8z" />
+				</svg>{t('Atlas')}
 			</button>
 			<button type="button" aria-pressed={mode === 'table'} onclick={() => (mode = 'table')}>
-				{t('Table')}
+				<svg
+					width="14"
+					height="14"
+					viewBox="0 0 14 14"
+					fill="none"
+					stroke="currentColor"
+					aria-hidden="true"
+				>
+					<path d="M1 1h12v12H1zM1 5h12M1 9h12M5 1v12" />
+				</svg>{t('Table')}
 			</button>
 		</div>
 	</div>
@@ -152,15 +170,19 @@
 				</table>
 			{/if}
 		</section>
-	{:else}<button
-			class="btn"
-			onclick={() => {
-				query = '';
-				familyFilter = 'all';
-			}}
-		>
-			{t('Reset filters')}
-		</button>
+	{:else}
+		<div class="empty">
+			<p>{t('No matches')}</p>
+			<button
+				class="btn"
+				onclick={() => {
+					query = '';
+					familyFilter = 'all';
+				}}
+			>
+				{t('Reset filters')}
+			</button>
+		</div>
 	{/each}
 
 	{#if mode === 'atlas' && selected}
@@ -193,30 +215,78 @@
 	.desk-bar {
 		position: sticky;
 		top: var(--header-h);
-		background: var(--bg);
 		z-index: 4;
+		background: var(--vellum);
+		border-color: var(--line-strong);
+		padding-block: 0.45rem;
+	}
+	.selector-tabs button {
+		border-radius: 0;
+	}
+	.selector-tabs button[aria-selected='true'] {
+		background: transparent;
+		color: var(--accent);
+		box-shadow: inset 0 -2px var(--accent);
+	}
+	.selector-tabs button:hover {
+		background: var(--wash);
+		box-shadow: inset 0 -2px var(--accent);
+	}
+	.seg button {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.empty {
+		text-align: center;
+		padding: 2rem 0;
 	}
 	.stencil-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-		gap: 10px;
+		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+		border-top: 1px solid var(--line);
+		border-inline-start: 1px solid var(--line);
+		background: var(--vellum);
 	}
 	.stencil-cell {
-		border: 1px solid var(--line);
-		border-radius: 9px;
+		border-inline-end: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+		position: relative;
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
-		overflow: hidden;
+		background: var(--bg);
 	}
-	.stencil-cell:hover,
-	.stencil-cell.selected {
-		border-color: var(--accent);
+	.stencil-cell:is(:hover, :focus-within, .selected) {
+		outline: 1px solid var(--accent);
+		z-index: 1;
 	}
 	.stencil-glyph {
 		display: grid;
 		place-items: center;
 		width: 100%;
-		height: 100px;
+		height: 108px;
 		padding: 8px;
+		background-color: transparent;
+		background-image: none;
+		--schematic-surface: transparent;
+	}
+	.stencil-cell:is(:hover, :focus-within, .selected) .stencil-glyph {
+		background: var(--canvas-dots), var(--bg-inset);
+	}
+	.stencil-cell.selected .stencil-foot {
+		background: var(--mark);
+	}
+	.stencil-cell.selected .stencil-foot a,
+	.stencil-cell.selected .stencil-meta {
+		color: var(--mark-ink);
+	}
+	.stencil-foot a {
+		font-weight: 600;
+		color: var(--ink);
+	}
+	.stencil-foot a:hover {
+		color: var(--accent);
 	}
 	.stencil-glyph :global(svg) {
 		stroke-width: 1.85;
@@ -229,8 +299,8 @@
 		justify-content: space-between;
 		padding: 10px;
 		gap: 6px;
-		border-top: 1px solid var(--line);
-		font-size: 0.85rem;
+		margin-top: auto;
+		font-size: 0.9rem;
 		overflow-wrap: anywhere;
 	}
 	.stencil-meta {
@@ -247,6 +317,7 @@
 			position: static;
 		}
 		.stencil-grid {
+			border: 0;
 			grid-template-columns: 1fr;
 			gap: 0;
 		}
@@ -267,7 +338,7 @@
 			height: 54px;
 		}
 		.stencil-foot {
-			border: 0;
+			margin-top: 0;
 		}
 		.stencil-foot a {
 			padding-block: 10px;
@@ -290,9 +361,7 @@
 		display: grid;
 		gap: var(--space-3);
 		padding: var(--space-4);
-		background: color-mix(in srgb, var(--vellum) 96%, transparent);
-		-webkit-backdrop-filter: blur(8px);
-		backdrop-filter: blur(8px);
+		background: var(--bg);
 		border: 1px solid var(--edge);
 		border-radius: var(--radius-lg);
 		box-shadow: var(--shadow-overlay);

@@ -13,12 +13,11 @@ export const load: PageServerLoad = async () => {
 		...landingFigures(),
 		junction08,
 		latest: registry.latest,
-		/* Figures the evidence pages compute, so the proof band never drifts from them. */
+		/* Use the same counts as Components and Conformance. */
 		evidence: {
 			kinds: coverage.total,
 			diagrams: conformance.diagrams,
-			clean: conformance.clean,
-			releases: registry.releases.length
+			clean: conformance.clean
 		}
 	};
 };

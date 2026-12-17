@@ -31,7 +31,9 @@
 	});
 	let clientReady = $state(false);
 	let viewportWidth = $state(0);
-	const compactNav = $derived(clientReady && viewportWidth > 0 && viewportWidth <= 760);
+	const compactNav = $derived(
+		clientReady && viewportWidth > 0 && viewportWidth <= (locale() === 'es' ? 1330 : 1100)
+	);
 	onMount(() => {
 		hydrateUiPreferences();
 		clientReady = true;
@@ -51,6 +53,7 @@
 	const TABLE_ONLY = ['/playground', '/embed'];
 	const onSheet = $derived(!TABLE_ONLY.some((prefix) => pathname.startsWith(prefix)));
 
+	const templates = { href: '/templates', label: 'Templates', match: '/templates' };
 	const nav = $derived([
 		{ href: `/docs/${version}/overview`, label: 'Docs', match: '/docs' },
 		{
@@ -59,11 +62,30 @@
 			match: '/playground'
 		},
 		{ href: '/components', label: 'Components', match: '/components' },
-		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' },
-		{ href: `/inspector/${version}`, label: 'Inspector', match: '/inspector' },
-		{ href: `/diff/${version}`, label: 'Diff', match: '/diff' },
-		{ href: '/changelog', label: 'Changelog', match: '/changelog' }
+		{ href: '/examples', label: 'Examples', match: '/examples' },
+		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' }
 	]);
+	const tools = $derived([
+		{ href: `/inspector/${version}`, label: 'Inspector', match: '/inspector' },
+		{ href: `/diff/${version}`, label: 'Compare releases', match: '/diff' },
+		{ href: '/changelog', label: 'Changelog', match: '/changelog' },
+		{ href: '/grammar', label: 'Machine grammar', match: '/grammar' },
+		{ href: '/coverage', label: 'Language coverage', match: '/coverage' },
+		{ href: '/conformance', label: 'Conformance', match: '/conformance' },
+		{ href: '/downloads', label: 'Install telemetry', match: '/downloads' }
+	]);
+
+	let toolsMenu = $state<HTMLDetailsElement>();
+	function closeTools(event: Event) {
+		if (toolsMenu?.open && event.target instanceof Node && !toolsMenu.contains(event.target))
+			toolsMenu.open = false;
+	}
+	function escapeTools(event: KeyboardEvent) {
+		if (event.key === 'Escape' && toolsMenu?.open) {
+			toolsMenu.open = false;
+			toolsMenu.querySelector('summary')?.focus();
+		}
+	}
 
 	function cycleBlueprint(): void {
 		const index = BLUEPRINT_MODES.indexOf(ui.blueprint);
@@ -72,7 +94,25 @@
 	}
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
+<svelte:window
+	bind:innerWidth={viewportWidth}
+	onclick={closeTools}
+	onfocusin={closeTools}
+	onkeydown={escapeTools}
+/>
+
+{#snippet navLink(item: { href: string; label: string; match: string })}
+	<a
+		href={href(item.href)}
+		onclick={(event) => {
+			if (compactNav) event.currentTarget.closest('nav')?.hidePopover();
+			if (toolsMenu) toolsMenu.open = false;
+		}}
+		aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
+	>
+		{t(item.label)}
+	</a>
+{/snippet}
 
 {#if pathname.startsWith('/viewer/')}
 	{@render children()}
@@ -112,17 +152,36 @@
 				popover={compactNav ? 'auto' : undefined}
 				aria-label={t('Primary')}
 			>
-				{#each nav as item (item.href)}
-					<a
-						href={href(item.href)}
-						onclick={(event) => {
-							if (compactNav) event.currentTarget.closest('nav')?.hidePopover();
-						}}
-						aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
-					>
-						{t(item.label)}
-					</a>
-				{/each}
+				{#each nav as item (item.href)}{@render navLink(item)}{/each}
+				{#if compactNav}
+					{@render navLink(templates)}
+					<strong>{t('Tools')}</strong>
+					{#each tools as item (item.href)}{@render navLink(item)}{/each}
+				{:else}
+					<details class="tools-menu" bind:this={toolsMenu}>
+						<summary
+							class:current={pathname === templates.href ||
+								tools.some((item) => pathname.startsWith(item.match))}
+						>
+							{t('Tools')}
+							<svg
+								aria-hidden="true"
+								width="12"
+								height="12"
+								viewBox="0 0 12 12"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+							>
+								<path d="m2 4 4 4 4-4" />
+							</svg>
+						</summary>
+						<div>
+							{@render navLink(templates)}
+							{#each tools as item (item.href)}{@render navLink(item)}{/each}
+						</div>
+					</details>
+				{/if}
 			</nav>
 
 			<div class="nav-tools">
@@ -205,13 +264,13 @@
 					target="_blank"
 					aria-label={t('schemd on GitHub (opens in a new tab)')}
 				>
-					{t('GitHub')}
+					{t('GitHub')} <span aria-hidden="true">↗</span>
 				</a>
 			</div>
 		</div>
 	</header>
 
-	<main id="main" class:has-footer={showFooter} class:on-table={!onSheet}>
+	<main id="main" tabindex="-1" class:has-footer={showFooter} class:on-table={!onSheet}>
 		{#if onSheet}
 			<div class="sheet-stack">
 				<div class="vellum page-sheet">
@@ -275,7 +334,7 @@
 	.ruler-inner {
 		display: flex;
 		align-items: center;
-		gap: 1rem;
+		gap: clamp(0.55rem, 1vw, 1rem);
 		inline-size: min(100% - 2rem, var(--sheet-max));
 		min-block-size: var(--header-h);
 		margin: auto;
@@ -298,34 +357,73 @@
 	.nav-links {
 		display: flex;
 		align-items: center;
-		gap: 0.12rem;
+		gap: 0.15rem;
 		min-inline-size: 0;
-		overflow-x: auto;
-		scrollbar-width: none;
-
-		& a {
-			padding: 0.36rem 0.6rem;
-			border-radius: var(--radius-sm);
-			font-size: 0.875rem;
-			font-weight: 500;
-			color: var(--ink);
-			white-space: nowrap;
-
-			&:hover {
-				text-decoration: none;
-				background: var(--wash);
-			}
-
-			&[aria-current='page'] {
-				color: var(--accent);
-				text-decoration: underline;
-				text-decoration-thickness: 2px;
-				text-underline-offset: 0.4em;
-				font-weight: 600;
-			}
-		}
 	}
-
+	.nav-links a,
+	.tools-menu summary {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.55rem clamp(0.4rem, 0.68vw, 0.75rem);
+		font-size: var(--text-sm);
+		font-weight: 550;
+		white-space: nowrap;
+		color: var(--ink);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+	.nav-links a:hover,
+	.tools-menu summary:hover,
+	.tools-menu[open] summary {
+		background: var(--wash);
+		text-decoration: none;
+	}
+	.nav-links a[aria-current],
+	.tools-menu .current {
+		color: var(--accent);
+		font-weight: 650;
+	}
+	.nav-links:not([popover]) > a[aria-current],
+	.tools-menu .current {
+		text-decoration: underline;
+		text-underline-offset: 0.45em;
+		text-decoration-thickness: 2px;
+	}
+	.tools-menu {
+		position: relative;
+	}
+	.tools-menu summary {
+		list-style: none;
+	}
+	.tools-menu summary::-webkit-details-marker {
+		display: none;
+	}
+	.tools-menu[open] svg {
+		transform: rotate(180deg);
+	}
+	.tools-menu div {
+		position: absolute;
+		top: calc(100% + 0.55rem);
+		right: 0;
+		width: max-content;
+		min-width: 14rem;
+		max-width: 90vw;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-overlay);
+		padding: 0.45rem;
+	}
+	.tools-menu div a {
+		padding: 0.6rem 0.8rem;
+		white-space: normal;
+	}
+	.tools-menu a[aria-current],
+	.nav-links[popover] a[aria-current] {
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
 	.nav-tools {
 		display: flex;
 		align-items: center;
@@ -381,90 +479,28 @@
 		padding-block: var(--space-2);
 	}
 
-	/* The mode button keeps its disc and its spoken name when the visible
-	   word goes. */
-	@media (max-width: 1520px) {
-		.nav-tools .tool-text {
-			display: none;
-		}
+	.nav-tools .tool-text {
+		display: none;
 	}
-
-	@media (max-width: 1360px) {
-		.nav-tools .external {
-			display: none;
-		}
-	}
-
-	@media (max-width: 1390px) {
-		.nav-tools kbd {
-			display: none;
-		}
-	}
-
-	/* Before hydration the links remain available as a scrollable row. */
-	@media (max-width: 1020px) {
-		.ruler-inner {
-			display: grid;
-			grid-template-columns: auto auto minmax(0, 1fr);
-			grid-template-rows: 46px 46px;
-			column-gap: var(--space-2);
-			row-gap: 0;
-			min-block-size: 0;
-		}
-
-		.nav-tools {
-			grid-column: 1 / -1;
-			margin-inline-start: 0;
-			overflow-x: auto;
-			scrollbar-width: none;
-			border-block-start: 1px solid var(--line);
-		}
-
-		/* Both rows scroll sideways with no scrollbar; a faded trailing edge
-		   says so, where a hard cut would read as a clipped word. */
-		.nav-links,
-		.nav-tools {
-			mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-			padding-inline-end: 2rem;
-		}
-
-		.nav-tools kbd {
-			display: none;
-		}
-
-		.tool {
-			min-block-size: 40px;
-		}
-	}
-
-	.ruler-bar .nav-tools :global(select) {
-		background-color: var(--bg);
+	.nav-tools :global(select) {
+		background-color: transparent;
+		border-color: transparent;
 		color: var(--ink);
+		font-weight: 550;
+	}
+	.nav-tools :global(select:hover),
+	.nav-tools :global(select:focus-visible) {
+		background-color: var(--bg);
 		border-color: var(--line);
 	}
-	@media (max-width: 1020px) {
-		.nav-tools {
-			gap: 2px;
-			padding-inline-end: 0;
-			mask-image: none;
-		}
-		.nav-tools .tool {
-			flex: none;
-			padding-inline: 6px;
-			gap: 4px;
-		}
-		.nav-tools .search span:first-of-type {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-		.nav-tools :global(select) {
-			font-size: 0.8rem;
-		}
-		.nav-links {
-			padding-inline-end: 1.5rem;
-		}
+	.nav-tools :global(.language-select) {
+		border-inline-start: 1px solid var(--line);
+		margin-inline-start: 0.25rem;
+		padding-inline-start: 0.25rem;
 	}
-
+	.nav-tools .external {
+		gap: 0.3rem;
+	}
 	.menu-toggle {
 		display: inline-flex;
 		align-items: center;
@@ -474,10 +510,154 @@
 		min-inline-size: 40px;
 		justify-content: center;
 		color: var(--ink);
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
-	@media (max-width: 380px) {
+	.nav-links[popover] {
+		display: none;
+		position: fixed;
+		inset: calc(var(--header-h) - 0.2rem) 1rem auto auto;
+		margin: 0;
+		width: min(27rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - var(--header-h) - 1rem);
+		overflow: auto;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		padding: 0.75rem;
+		box-shadow: var(--shadow-overlay);
+	}
+	.nav-links:popover-open {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.nav-links[popover] strong {
+		grid-column: 1/-1;
+		font-size: var(--text-xs);
+		color: var(--ink-mute);
+		border-top: 1px solid var(--line);
+		padding: 0.8rem 0.6rem 0.25rem;
+		margin-top: 0.45rem;
+	}
+	.nav-links[popover] a {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		padding: 0.7rem 0.6rem;
+		line-height: 1.3;
+		min-height: 44px;
+	}
+	/* Longer translated navigation labels get room before the tools collapse. */
+	:global(html[lang='es']) .nav-tools :is(.external, kbd) {
+		display: none;
+	}
+	:global(html[lang='es']) .nav-links:not([popover]) :is(a, summary) {
+		padding-inline: 0.45rem;
+	}
+	.ruler-inner:has(.menu-toggle) {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+		gap: 0.6rem;
+	}
+	@media (max-width: 1410px) {
+		.nav-tools .external {
+			display: none;
+		}
+	}
+	@media (max-width: 1320px) {
+		.nav-tools kbd {
+			display: none;
+		}
+		.ruler-inner {
+			gap: 0.45rem;
+		}
+	}
+	@media (max-width: 1230px) {
+		.nav-tools .search span:first-of-type {
+			position: absolute;
+			clip-path: inset(50%);
+		}
+		.nav-tools .tool {
+			padding-inline: 6px;
+		}
+	}
+	@media (max-width: 1100px) {
+		.ruler-inner {
+			display: grid;
+			grid-template-columns: auto auto minmax(0, 1fr) auto;
+			gap: 0.6rem;
+		}
+		.nav-links:not([popover]) {
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.nav-links:not([popover]) .tools-menu div {
+			position: fixed;
+			top: var(--header-h);
+			right: 1rem;
+		}
+		.nav-tools {
+			gap: 2px;
+		}
+		.nav-tools :global(select) {
+			font-size: 0.8rem;
+		}
+		.nav-tools .tool {
+			flex: none;
+			min-height: 40px;
+		}
+	}
+	@media (max-width: 760px) {
+		.ruler-inner,
+		.ruler-inner:has(.menu-toggle) {
+			grid-template-columns: auto auto minmax(0, 1fr);
+			grid-template-rows: 46px 46px;
+			row-gap: 0;
+		}
+		.nav-tools {
+			grid-column: 1/-1;
+			margin-inline-start: 0;
+			overflow-x: auto;
+			scrollbar-width: none;
+			border-block-start: 1px solid var(--line);
+		}
+		.nav-tools .search {
+			margin-inline-end: auto;
+			border-color: transparent;
+			background: none;
+		}
+		.nav-tools .search span:first-of-type {
+			position: static;
+			clip-path: none;
+		}
+		.nav-tools :global(.language-select) {
+			padding: 0;
+			margin: 0;
+			border: 0;
+		}
+		.nav-links[popover] {
+			inset-block-start: 46px;
+		}
+	}
+	@media (max-width: 420px) {
+		.nav-links[popover] {
+			width: calc(100vw - 1rem);
+			inset-inline-end: 0.5rem;
+			padding: 0.45rem;
+		}
+		.nav-links[popover] a {
+			padding-inline: 0.4rem;
+			hyphens: auto;
+		}
+		.nav-links[popover] a:last-child {
+			grid-column: 1/-1;
+		}
+		.nav-tools :global(select) {
+			max-width: 38vw;
+		}
+		.nav-tools :global(.language-select select) {
+			max-width: 25vw;
+		}
+
 		.ruler-inner {
 			inline-size: calc(100% - 2 * var(--space-2));
 		}
@@ -486,28 +666,12 @@
 			min-inline-size: 24px;
 			justify-content: center;
 		}
+		.nav-tools .search span:first-of-type {
+			position: absolute;
+			clip-path: inset(50%);
+		}
 		.menu-toggle span {
 			display: none;
 		}
-	}
-	.nav-links[popover] {
-		display: none;
-		position: fixed;
-		inset: 46px 1rem auto auto;
-		margin: 0;
-		inline-size: min(19rem, calc(100vw - 2rem));
-		max-block-size: calc(100dvh - 60px);
-		background: var(--vellum);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		padding: 0.5rem;
-		box-shadow: var(--shadow-overlay);
-		mask-image: none;
-	}
-	.nav-links:popover-open {
-		display: grid;
-	}
-	.nav-links[popover] a {
-		padding: 0.65rem 0.9rem;
 	}
 </style>

@@ -221,6 +221,10 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
+main#main {
+	scroll-margin-block-start: var(--header-h);
+}
+
 main,
 article,
 section,
@@ -1058,7 +1062,7 @@ pre.codeblock span[style*='--shiki-'] {
 
 @media (max-width: 760px) {
 	:root {
-		--header-h: 120px;
+		--header-h: 93px;
 		--under-offset: 0px;
 	}
 }

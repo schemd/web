@@ -44,7 +44,7 @@
 		{
 			heading: 'Tools',
 			links: [
-				{ label: 'Packages', href: '/packages' },
+				{ label: 'Templates', href: '/templates' },
 				{ label: 'Playground', href: `/playground/${latest}` },
 				{ label: 'Inspector', href: `/inspector/${latest}` },
 				{ label: 'Machine grammar', href: '/grammar' },
@@ -56,21 +56,12 @@
 		},
 		{
 			heading: 'Ecosystem',
-			links:
-				packages.length > 0
-					? [
-							...packages.map((pkg) => ({
-								label: pkg.name,
-								href: packageHref(pkg.slug)
-							})),
-							{ label: 'Interactive pipeline', href: '/packages/pipeline' },
-							{ label: 'Compatibility matrix', href: '/packages/compatibility' }
-						]
-					: [
-							{ label: 'All packages', href: '/packages' },
-							{ label: 'Interactive pipeline', href: '/packages/pipeline' },
-							{ label: 'Compatibility matrix', href: '/packages/compatibility' }
-						]
+			links: [
+				{ label: 'All packages', href: '/packages' },
+				...packages.map((pkg) => ({ label: pkg.name, href: packageHref(pkg.slug) })),
+				{ label: 'Interactive pipeline', href: '/packages/pipeline' },
+				{ label: 'Compatibility matrix', href: '/packages/compatibility' }
+			]
 		},
 		{
 			heading: 'Evidence',
@@ -94,124 +85,208 @@
 	const year = new Date().getFullYear();
 </script>
 
-<footer class="end page">
-	<div class="columns">
-		<div class="about">
-			<p class="name"><Mark size={26} />{t('schemd')}</p>
-			<p>
-				{t(
-					'A zero-dependency text-to-schematic compiler and composable package suite. Every drawing on this site is compiled by the release it documents.'
-				)}
-			</p>
-			<ul class="elsewhere">
-				{#each elsewhere as link (link.href)}
-					<li>
-						<a href={href(link.href)} rel="noopener" target="_blank">{t(link.label)}</a>
-					</li>
-				{/each}
-			</ul>
-		</div>
-
-		{#each columns as column (column.heading)}
-			<nav aria-label={t(column.heading)}>
-				<h2>{t(column.heading)}</h2>
-				<ul>
-					{#each column.links as link (link.href)}
-						<li><a href={href(link.href)}>{t(link.label)}</a></li>
+<footer class="end">
+	<div class="page">
+		<div class="columns">
+			<div class="about">
+				<a class="name" href={href('/')} aria-label={t('schemd home')}>
+					<Mark size={38} />{t('schemd')}
+				</a>
+				<p>
+					{t('Write a circuit in plain text. Compile it to SVG in a browser, a script or a build.')}
+				</p>
+				<ul class="elsewhere">
+					{#each elsewhere as link (link.href)}
+						<li>
+							<a href={link.href} rel="noopener" target="_blank">
+								{t(link.label)} <span aria-hidden="true">↗</span>
+							</a>
+						</li>
 					{/each}
 				</ul>
-			</nav>
-		{/each}
+			</div>
+			{#each columns as column (column.heading)}
+				<nav aria-label={t(column.heading)}>
+					<h2>{t(column.heading)}</h2>
+					<ul>
+						{#each column.links as link (link.href)}<li>
+								<a href={href(link.href)}>{t(link.label)}</a>
+							</li>{/each}
+					</ul>
+				</nav>
+			{/each}
+		</div>
+		<div class="trace">
+			<svg
+				width="196"
+				height="36"
+				viewBox="0 0 196 36"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.6"
+				aria-hidden="true"
+			>
+				<circle cx="4" cy="18" r="3" />
+				<path d="M7 18H30l4-7 8 14 8-14 8 14 4-7H196M100 18v5m-10 0h20m-20 4h20m-10 0v4h57" />
+				<circle cx="100" cy="18" r="2.5" fill="currentColor" />
+				<circle cx="160" cy="31" r="3" />
+			</svg>
+			<a href="#main">{t('Back to top')} <span aria-hidden="true">↑</span></a>
+		</div>
+		<div class="imprint">
+			<span>{t('MIT licence, ©')} {year} {t('John Owolabi Idogun.')}</span>
+			<div class="registry">
+				<a href={href('/changelog')}>v{latest}</a> <span>{t('Docs')} {docLine}</span>
+				<span>{releases} {t('releases recorded.')}</span>
+				<span>
+					{registryLive
+						? t('Release figures are read from npm.')
+						: t('npm could not be reached, so release figures may be out of date.')}
+				</span>
+			</div>
+		</div>
 	</div>
-
-	<p class="imprint">
-		{t('Revision')} <span class="tabular">{t(latest)}</span>{t(', documentation line')}
-		<span class="tabular">{t(docLine)}</span>, {t(releases)}
-		{t('releases recorded.')}
-		{registryLive
-			? t('Release figures are read from npm.')
-			: t('npm could not be reached, so release figures may be out of date.')}
-		{t('MIT licence, ©')}
-		{t(year)}
-		{t('John Owolabi Idogun.')}
-	</p>
 </footer>
 
 <style>
-	/* The footer is a ruled draftsman's end title block at the foot of the table. */
 	.end {
-		inline-size: min(100% - 2 * var(--space-4), var(--sheet-max));
-		margin: var(--space-6) auto var(--space-12);
-		padding: var(--space-6) var(--sheet-pad);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-md);
-		background: color-mix(in srgb, var(--vellum) 92%, transparent);
+		--muted: color-mix(in srgb, var(--terminal-ink) 76%, var(--terminal));
+		--rule: color-mix(in srgb, var(--terminal-ink) 23%, var(--terminal));
+		background: var(--terminal);
+		color: var(--terminal-ink);
+		border-top: 1px solid var(--line);
+		padding: clamp(2.5rem, 5vw, 4.75rem) var(--space-4) 1.75rem;
 		font-size: var(--text-sm);
 	}
-
 	.columns {
 		display: grid;
-		grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 1fr));
-		gap: var(--space-6);
+		grid-template-columns: minmax(0, 1.65fr) repeat(4, minmax(0, 1fr));
+		gap: clamp(1.25rem, 3vw, 3rem);
 	}
-
 	.name {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		margin: 0 0 var(--space-2);
-		font-weight: 800;
-		font-size: var(--text-md);
-		letter-spacing: -0.035em;
+		gap: 0.6rem;
+		letter-spacing: -0.045em;
+		font-size: 1.9rem;
+		font-weight: 780;
+		line-height: 1;
 	}
-
+	.name :global(.mark) {
+		--accent: var(--terminal-accent);
+		--accent-ink: var(--terminal);
+	}
 	.about p {
-		max-inline-size: 40ch;
+		margin: 1rem 0;
+		max-width: 30ch;
+		color: var(--muted);
+		font-size: 1rem;
+		line-height: 1.5;
 	}
-
-	h2 {
-		font-size: var(--text-sm);
-		margin-block-end: var(--space-2);
-		color: var(--ink-mute);
-	}
-
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-
-		& li {
-			margin-block: var(--space-1);
-		}
-	}
-
-	a {
-		color: var(--ink);
-
-		&:hover {
-			color: var(--accent);
-		}
-	}
-
 	.elsewhere {
 		display: flex;
-		gap: var(--space-4);
+		flex-wrap: wrap;
+		gap: 0.25rem 1.1rem;
 	}
-
+	.elsewhere span,
+	.trace span {
+		color: var(--terminal-accent);
+	}
+	ul {
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	h2 {
+		font-size: var(--text-sm);
+		color: var(--terminal-accent);
+		margin: 0 0 0.65rem;
+	}
+	a {
+		color: var(--terminal-ink);
+		display: inline-block;
+		padding-block: 0.23rem;
+		overflow-wrap: anywhere;
+	}
+	a:is(:hover, :focus-visible) {
+		color: var(--terminal-accent);
+		outline-color: var(--terminal-accent);
+	}
+	.trace {
+		display: flex;
+		align-items: center;
+		margin: 2.2rem 0 1rem;
+		color: var(--terminal-accent);
+	}
+	.trace svg {
+		width: clamp(110px, 25vw, 196px);
+		height: auto;
+		flex: none;
+	}
+	.trace:before {
+		content: '';
+		order: 1;
+		flex: 1;
+		height: 1px;
+		background: var(--rule);
+		margin-inline-end: 1.25rem;
+	}
+	.trace a {
+		order: 2;
+		font-weight: 550;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.trace span {
+		font-size: 1.25rem;
+	}
+	.imprint,
+	.registry {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		align-items: center;
+		color: var(--muted);
+		font-size: var(--text-xs);
+	}
 	.imprint {
-		margin: var(--space-8) 0 0;
-		padding-block-start: var(--space-3);
-		border-block-start: 1px solid var(--edge);
-		color: var(--ink-mute);
+		justify-content: space-between;
 	}
-
-	@media (max-width: 760px) {
+	.registry a {
+		font-family: var(--font-mono);
+	}
+	@media (max-width: 1020px) {
 		.columns {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
-
 		.about {
-			grid-column: 1 / -1;
+			grid-column: 1/-1;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.7rem 1.5rem;
+			border-bottom: 1px solid var(--rule);
+			padding-bottom: 1.5rem;
+		}
+		.about p {
+			margin: 0;
+			max-width: 38ch;
+		}
+		.trace {
+			margin-top: 1rem;
+		}
+	}
+	@media (max-width: 740px) {
+		.columns {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			row-gap: 1.75rem;
+		}
+		.registry {
+			gap: 0.45rem 1rem;
+		}
+		nav a {
+			padding-block: 0.35rem;
 		}
 	}
 </style>

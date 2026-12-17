@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ url }) => {
 				href,
 				svg,
 				group: FAMILY_LABEL[family],
-				search: source + ' ' + description
+				source
 			})
 		),
 		latest: registry.latest

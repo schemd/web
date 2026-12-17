@@ -9,7 +9,6 @@
 	", active": ["simulations"],
 	", as release": ["components"],
 	", Col": ["global"],
-	", documentation line": ["global"],
 	", labels: '{0}'": ["global"],
 	", opens the command palette": ["global"],
 	", opens the playground command palette": ["playground"],
@@ -611,9 +610,6 @@
 		"simulations"
 	],
 	"A wire names a pin as": ["components"],
-	"A zero-dependency text-to-schematic compiler and composable package suite. Every drawing on this site is compiled by the release it documents.": [
-		"global"
-	],
 	"A_{{0}}\\oplus B_{{1}}": ["simulations"],
 	"a_ilongrightarrow2langle a angle-a_i": ["simulations"],
 	"a_ilongrightarrow2langle a angle-a_iquad P(lvert{0} angle)={1}%": ["simulations"],
@@ -727,7 +723,6 @@
 	"Any text": ["components", "playground"],
 	"Any text, or empty": ["components", "playground"],
 	"API reference": ["packages", "playground"],
-	"API.right -> NET.left #slate [ortho association label=\"builds\"]": ["global"],
 	"application/json; charset=utf-8": ["api"],
 	"application/schema+json; charset=utf-8": ["api"],
 	"Applied": ["simulations"],
@@ -804,6 +799,7 @@
 	"B{0}.out -> N1_{1}.in2 #blue [ortho]": ["simulations"],
 	"B{0}.out -> X1_{1}.in2 #blue [ortho]": ["simulations"],
 	"Back": ["global"],
+	"Back to top": ["global"],
 	"Backspace": ["global"],
 	"Barkhausen classifier": ["simulations"],
 	"battery, battery1, battery2": ["packages"],
@@ -1012,7 +1008,7 @@
 	],
 	"clocked shift register over GF(2)": ["simulations"],
 	"close": ["playground"],
-	"Close": ["components", "playground"],
+	"Close": ["components", "global", "playground"],
 	"Close command palette": ["global"],
 	"Close find": ["global"],
 	"Close playground commands": ["playground"],
@@ -1032,6 +1028,7 @@
 	],
 	"Código desplazable: $1": ["global"],
 	"coherent coupling, nominal": ["simulations"],
+	"Collapse source": ["home"],
 	"collect another sample and inspect the CHSH witness": ["simulations"],
 	"collect two independent 64-shot samples": ["simulations"],
 	"CollectionPage": ["examples"],
@@ -1056,7 +1053,7 @@
 	"Compare and import": ["playground"],
 	"Compare audio with the carrier": ["simulations"],
 	"Compare in diff": ["changelog"],
-	"Compare releases": ["global"],
+	"Compare releases": ["global", "home"],
 	"Compare releases, review changes and plan an upgrade.": ["packages"],
 	"Compare terminal groups independently of routing. Junctions are omitted and open terminals form individual groups.": [
 		"packages"
@@ -1345,7 +1342,7 @@
 	"Description": ["packages"],
 	"Descriptor": ["grammar"],
 	"Descriptor JSON": ["grammar"],
-	"Design rules": ["home", "inspector"],
+	"Design rules": ["inspector"],
 	"Design rules and label-overlap geometry.": ["inspector"],
 	"detector {0} volts": ["simulations"],
 	"deterministic $\\delta$": ["simulations"],
@@ -1389,8 +1386,9 @@
 	],
 	"Diagram diff": ["diff", "global"],
 	"Diagrams": ["conformance"],
+	"Diagrams with a clean report": ["home"],
 	"Dial an arbitrary $|\\psi\\rangle$ on the Bloch sphere.": ["simulations"],
-	"Diff": ["changelog", "global"],
+	"Diff": ["changelog"],
 	"DIFF": ["simulations"],
 	"Diffuser": ["simulations"],
 	"diffusion $2|s\\rangle\\langle s|-I$": ["simulations"],
@@ -1451,7 +1449,6 @@
 	"Document could not be compiled.": ["api"],
 	"Document is too large for a reliable URL": ["playground"],
 	"Documentation": ["docs", "global"],
-	"documentation diagrams pass": ["home"],
 	"Documentation index": ["docs"],
 	"Documentation version": ["global"],
 	"Documented usages of each component family, across the docs corpus and the canonical catalog.": [
@@ -1567,7 +1564,7 @@
 		"simulations"
 	],
 	"electrical": ["global"],
-	"Electrical": ["components", "playground"],
+	"Electrical": ["components", "global", "playground"],
 	"Electrical net": ["playground", "viewer"],
 	"Embed code copied": ["playground"],
 	"Embedded schematic": ["embed"],
@@ -1644,7 +1641,7 @@
 	"example": ["global"],
 	"Example": ["packages"],
 	"Example controls": ["docs"],
-	"Example gallery": ["examples"],
+	"Example gallery": ["examples", "home"],
 	"Example gallery · schemd": ["examples"],
 	"Example variant": ["packages"],
 	"examples": ["coverage"],
@@ -1768,7 +1765,6 @@
 	"Flip direction with by {0}": ["global"],
 	"flip qubit {0}": ["simulations"],
 	"flip qubit {0} back": ["simulations"],
-	"flipflop:FF \"D-FF\" at (260, 140) #purple [type=d]": ["global"],
 	"Focus source editor": ["playground"],
 	"Follow a drawing from source to SVG and inspect each step.": ["packages"],
 	"follows the previous observation": ["global"],
@@ -1804,6 +1800,7 @@
 	"Frontier": ["simulations"],
 	"Full compiler changelog": ["packages"],
 	"Full notes & compiled specimen": ["changelog"],
+	"Full source": ["home"],
 	"Full suite": ["packages"],
 	"function canonical(nets: readonly (readonly string[])[]): CircuitConnectivity": ["packages"],
 	"function compileSchemdJson( input: unknown, options?: JsonToSchemdOptions & Pick<CompileSchematicOptions, 'idPrefix' | 'mode' | 'semanticHooks' | 'limits'> ): SchemdJsonCompilation": [
@@ -2599,7 +2596,7 @@
 	"nets": ["home"],
 	"Nets": ["global", "home", "inspector"],
 	"Nets of the drawing, from": ["home"],
-	"Next": ["changelog", "components", "docs", "global", "simulations"],
+	"Next": ["changelog", "components", "docs", "global", "home", "simulations"],
 	"Next lab:": ["simulations"],
 	"Next match": ["global"],
 	"Next step": ["simulations"],
@@ -2627,7 +2624,7 @@
 	"No kind matches “": ["playground"],
 	"No lab manifest registered for {0}.": ["simulations"],
 	"No label overlaps detected.": ["inspector"],
-	"No matches": ["global"],
+	"No matches": ["components", "global"],
 	"No matches. Try “ports”.": ["global"],
 	"No matching command.": ["playground"],
 	"No output": ["packages"],
@@ -2693,7 +2690,7 @@
 	"observed": ["global"],
 	"Occupancy per": ["inspector"],
 	"Occupied cells": ["inspector"],
-	"of": ["global", "home", "simulations"],
+	"of": ["global", "simulations"],
 	"of the compiler states them.": ["components"],
 	"off": ["simulations"],
 	"OFF": ["simulations"],
@@ -2716,7 +2713,6 @@
 	"One clock edge samples the prepared feedback and all four D inputs simultaneously.": [
 		"simulations"
 	],
-	"One compiler, composable packages": ["home"],
 	"one diagnosis": ["global"],
 	"One logical qubit enters the encoder.": ["simulations"],
 	"One of {0} values": ["components", "playground"],
@@ -2824,7 +2820,7 @@
 	"P(1) = sin²(φ/2) for an eigenstate target; anything else entangles the qubits and washes out the fringe.": [
 		"simulations"
 	],
-	"Package": ["home", "packages"],
+	"Package": ["packages"],
 	"Package availability": ["playground"],
 	"Package connections": ["packages"],
 	"Package details": ["packages"],
@@ -3023,7 +3019,6 @@
 	"prepare:P0 \"|+\\rangle\" at (80, 120) #blue prepare:P1 \"|1\\rangle\" at (80, 280) #blue cphase:CP7 \"CP\" at (400, 200) #purple [fit=wires] measure:MX7 \"M_x\" at (680, 120) #cyan classical-bit:CB7 \"c_0\" at (880, 120) #emerald P0.out -> CP7.in1 #blue [quantum ortho] P1.out -> CP7.in2 #blue [quantum ortho] CP7.out1 -> MX7.in #purple [quantum ortho] MX7.classical -> CB7.in #cyan [classical line marker-end=arrow]": [
 		"templates"
 	],
-	"prepare:Q0 \"|0\\rangle\" at (70, 90) #blue": ["global"],
 	"prepare:Q0 \"|0\\rangle\" at (70, 90) #blue prepare:Q1 \"|0\\rangle\" at (70, 210) #blue hadamard:H \"H\" at (220, 90) #cyan cnot:CX \"CX\" at (380, 150) #purple [fit=wires] measure:M0 \"M\" at (560, 90) #emerald measure:M1 \"M\" at (560, 210) #emerald Q0.out -> H.in #blue [quantum] H.out -> CX.in1 #cyan [quantum] Q1.out -> CX.in2 #blue [quantum] CX.out1 -> M0.in #purple [quantum] CX.out2 -> M1.in #purple [quantum]": [
 		"global"
 	],
@@ -3040,13 +3035,13 @@
 	],
 	"Prev minor": ["packages"],
 	"Preview": ["docs", "global", "home", "packages", "playground"],
-	"Preview {0}": ["components"],
+	"Preview {0}": ["components", "global"],
 	"Preview auto-layout": ["playground"],
 	"Preview changes": ["playground"],
 	"Preview channel": ["playground"],
 	"Preview only": ["playground"],
 	"Preview width": ["docs"],
-	"Previous": ["changelog", "components", "docs", "simulations"],
+	"Previous": ["changelog", "components", "docs", "global", "home", "simulations"],
 	"Previous lab:": ["simulations"],
 	"Previous match": ["global"],
 	"Previous step": ["simulations"],
@@ -3312,7 +3307,7 @@
 	"Return the caret to Schemd source": ["playground"],
 	"Review a diagram change · schemd v{0}": ["diff"],
 	"Review the completed curriculum": ["global"],
-	"Revision": ["changelog", "global"],
+	"Revision": ["changelog"],
 	"Revision pages": ["changelog"],
 	"revisions": ["diff"],
 	"Revisions": ["diff"],
@@ -3466,7 +3461,6 @@
 	"sent": ["simulations"],
 	"sent {0}, hex {1}": ["simulations"],
 	"separable": ["simulations"],
-	"Separate nets bridge where they cross.": ["home"],
 	"Separate two hypotheses with evidence: a third round rotates past the correct target, while a disturbed oracle makes a different bar grow after the optimal two rounds.": [
 		"simulations"
 	],
@@ -4008,9 +4002,6 @@
 		"simulations"
 	],
 	"The router connects the terminals and marks junctions and crossings.": ["home"],
-	"The same language draws four kinds of diagram. Each figure shows one line of its source.": [
-		"home"
-	],
 	"The same rules run as a service, so a project can gate its own build without installing the compiler. Nothing is stored and no source leaves the request.": [
 		"conformance"
 	],
@@ -4121,7 +4112,6 @@
 	"Three Hadamards spread one unit of probability evenly across all eight basis states.": [
 		"simulations"
 	],
-	"Three wires to one junction, then and now.": ["home"],
 	"THRES shorted to ground": ["simulations"],
 	"threshold $\\tfrac{2}{3}$ · trigger $\\tfrac{1}{3}$": ["simulations"],
 	"threshold ⅔ · trigger ⅓": ["simulations"],
@@ -4273,9 +4263,6 @@
 	"USD": ["home"],
 	"Use": ["global"],
 	"Use {0}": ["packages"],
-	"Use @schemd/core alone, or wire in auto-layout, strict JSON IR, CircuiTikZ import and MCP tools from the same release line.": [
-		"home"
-	],
 	"Use a supported equivalent from the subset table or pass strict: false to keep presentation keys as non-fatal warnings.": [
 		"packages"
 	],
@@ -4344,7 +4331,7 @@
 	"Version conflict": ["packages"],
 	"Vertical spacing between sibling components in the same rank.": ["packages"],
 	"View as table": ["global"],
-	"View source": ["packages"],
+	"View source": ["global", "packages"],
 	"View SVG": ["packages"],
 	"View the layers from": ["global"],
 	"viewBox=\"{0} {1} {2} {3}\"": ["global"],
@@ -4429,6 +4416,7 @@
 	"Workspace is too large for a reliable URL. Download the source instead.": ["playground"],
 	"Workspace schematic": ["playground"],
 	"Wrappers": ["grammar"],
+	"Write a circuit in plain text. Compile it to SVG in a browser, a script or a build.": ["global"],
 	"Write one part or one wire per line. schemd places the parts, routes the wires and draws the SVG.": [
 		"home"
 	],

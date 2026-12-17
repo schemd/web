@@ -205,6 +205,12 @@ test('command palette traps focus and keyboard-navigates the versioned search in
 	await expect(search).toBeFocused();
 	await page.keyboard.press('Shift+Tab');
 	await expect(close).toBeFocused();
+	for (const title of ['Components', 'Templates', 'Examples', 'Changelog']) {
+		await search.fill(title);
+		await expect(dialog.getByRole('option', { name: title + ' route', exact: true })).toHaveCount(
+			1
+		);
+	}
 	await search.fill('Component API');
 	await search.press('Enter');
 	await expect(page).toHaveURL(/\/docs\/0\.4\/component-reference$/);

@@ -17,6 +17,7 @@
 	const { t, href } = useLanguage();
 
 	let open = $state(false);
+	let trigger = $state<HTMLButtonElement>();
 	let root = $state<HTMLElement | undefined>();
 
 	const pathname = $derived(unlocalized(page.url.pathname));
@@ -35,24 +36,27 @@
 		open = false;
 	}
 
-	function onWindowClick(event: MouseEvent): void {
+	function onWindowClick(event: Event): void {
 		if (!open || !root) return;
 		if (event.target instanceof Node && !root.contains(event.target)) close();
 	}
 
 	function onWindowKeydown(event: KeyboardEvent): void {
-		if (open && event.key === 'Escape') close();
+		if (open && event.key === 'Escape') {
+			close();
+			trigger?.focus();
+		}
 	}
 </script>
 
-<svelte:window onclick={onWindowClick} onkeydown={onWindowKeydown} />
+<svelte:window onclick={onWindowClick} onfocusin={onWindowClick} onkeydown={onWindowKeydown} />
 
 <div class="pkg-switcher" bind:this={root}>
 	<button
 		type="button"
 		class="scope-trigger"
 		aria-expanded={open}
-		aria-haspopup="true"
+		bind:this={trigger}
 		aria-controls="ecosystem-scope-menu"
 		aria-label={`${activeSlug} — ${t('Switch @schemd package')}`}
 		onclick={() => (open = !open)}
@@ -132,9 +136,9 @@
 		gap: 0.3rem;
 		min-block-size: 30px;
 		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--line);
+		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
-		background: var(--wash);
+		background: transparent;
 		color: var(--ink);
 		font-family: var(--font-mono);
 		font-size: 0.78rem;

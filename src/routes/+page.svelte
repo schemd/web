@@ -65,6 +65,13 @@
 		stage = index * 100;
 	}
 
+	const specimens = $derived([...data.families, ...Object.values(data.figures)]);
+	let specimenIndex = $state(0);
+	const specimen = $derived(specimens[specimenIndex]!);
+	let fullSource = $state(false);
+	let archived = $state(false);
+	const companions = $derived(data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core'));
+
 	/* ---------- Live drafting presets ---------- */
 	const DRAFTED_RC = `source:VS "5 V" #slate [type=voltage-dc]
 resistor:RS "10 k\\Omega" #amber
@@ -699,147 +706,180 @@ VS.negative -> GS.in #slate [ortho]`;
 		</div>
 	</section>
 
-	<section aria-labelledby="draws">
-		<h2 id="draws">{t('What it draws')}</h2>
-		<p class="section-lede">
-			{t(
-				'The same language draws four kinds of diagram. Each figure shows one line of its source.'
-			)}
-		</p>
-		<div class="triple">
-			{#each data.families as family (family.id)}
-				<figure class="figure specimen-plate">
-					<div class="figure-body">
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-						{@html family.svg}
-					</div>
-					<figcaption>
-						<b>{t(family.title)}</b>
-						<CodeEditor readonly fit compact value={family.line} ariaLabel={t(family.title)} />
-					</figcaption>
-				</figure>
-			{/each}
-		</div>
-		<div class="pair">
-			<figure class="figure specimen-plate">
-				<div class="figure-body compare">
-					<div>
-						<p class="tag">0.8</p>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- archived compiler output -->
-						{@html data.junction08}
-					</div>
-					<div>
-						<p class="tag">{t(data.latest)}</p>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-						{@html data.figures['junction']}
-					</div>
-				</div>
-				<figcaption>{t('Three wires to one junction, then and now.')}</figcaption>
-			</figure>
-			<figure class="figure specimen-plate">
-				<div class="figure-body">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-					{@html data.figures['crossing']}
-				</div>
-				<figcaption>{t('Separate nets bridge where they cross.')}</figcaption>
-			</figure>
-		</div>
-	</section>
-
-	{#if data.ecosystemPackages?.length}
-		<section class="ecosystem-band" aria-labelledby="ecosystem-heading">
-			<div class="eco-head">
-				<div>
-					<h2 id="ecosystem-heading">{t('One compiler, composable packages')}</h2>
-					<p class="section-lede">
-						{t(
-							'Use @schemd/core alone, or wire in auto-layout, strict JSON IR, CircuiTikZ import and MCP tools from the same release line.'
-						)}
-					</p>
-				</div>
-				<div class="eco-actions">
-					<a class="btn btn-solid" href={href('/packages')}>{t('Explore packages')} →</a>
-					<a class="btn" href={href('/packages/pipeline')}>{t('Run pipeline')}</a>
-				</div>
-			</div>
-			<div class="eco-strip">
-				{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg (pkg.name)}
-					<a class="eco-card" href={href('/packages/' + pkg.slug)}>
-						<div class="eco-top">
-							<strong>{pkg.name}</strong>
-							<span class="eco-badge" class:live={!!pkg.installedVersion && pkg.slug !== 'mcp'}>
-								{pkg.latest ? 'v' + pkg.latest : t('Preview')}
-							</span>
-						</div>
-						<p>{t(pkg.summary)}</p>
-					</a>
+	<section class="showcase" aria-labelledby="draws">
+		<header class="section-title">
+			<h2 id="draws">{t('What it draws')}</h2>
+			<a href={href('/examples')}>{t('Example gallery')} <span aria-hidden="true">→</span></a>
+		</header>
+		<div class="examples">
+			<div class="compact-choices">
+				<select
+					aria-labelledby="draws"
+					bind:value={specimenIndex}
+					onchange={() => (archived = false)}
+				>
+					{#each specimens as item, index (item.id)}
+						<option value={index}>{t(item.family)} · {t(item.title)}</option>
+					{/each}
+				</select>
+				{#each [-1, 1] as step}
+					<button
+						type="button"
+						aria-label={step === 1 ? t('Next') : t('Previous')}
+						onclick={() => {
+							specimenIndex = (specimenIndex + step + specimens.length) % specimens.length;
+							archived = false;
+						}}
+					>
+						{step === 1 ? '→' : '←'}
+					</button>
 				{/each}
 			</div>
-		</section>
-	{/if}
-
-	<section aria-labelledby="glance">
-		<h2 id="glance">{t('At a glance')}</h2>
-		<table class="spec glance">
-			<tbody>
-				<tr>
-					<th scope="row">{t('Package')}</th>
-					<td>
-						<a href={href(`/docs/${data.docLines[0] ?? data.latest}/overview`)}>
-							<code>@schemd/core</code>
+			<div class="choices" role="group" aria-labelledby="draws">
+				{#each specimens as item, index (item.id)}
+					<button
+						type="button"
+						aria-pressed={index === specimenIndex}
+						onclick={() => {
+							specimenIndex = index;
+							archived = false;
+						}}
+					>
+						<span class="index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+						<span><small>{t(item.family)}</small>{t(item.title)}</span>
+						<span aria-hidden="true" class="pick">→</span>
+					</button>
+				{/each}
+			</div>
+			<figure class="specimen-plate">
+				<div class="sheet-view" class:compare={specimen.id === 'junction'}>
+					{#if specimen.id === 'junction'}
+						<div class="seg" role="group" aria-label={t('Compare releases')}>
+							<button type="button" aria-pressed={archived} onclick={() => (archived = true)}>
+								0.8
+							</button>
+							<button type="button" aria-pressed={!archived} onclick={() => (archived = false)}>
+								{data.latest}
+							</button>
+						</div>
+					{/if}
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- built-in examples and the archived reference drawing -->
+					{@html archived ? data.junction08 : specimen.svg}
+				</div>
+				<figcaption>
+					<div class="example-actions">
+						<button
+							type="button"
+							aria-expanded={fullSource}
+							aria-controls="specimen-source"
+							onclick={() => (fullSource = !fullSource)}
+						>
+							<span aria-hidden="true">{fullSource ? '−' : '+'}</span>
+							{fullSource ? t('Collapse source') : t('Full source')}
+						</button>
+						<a
+							href={href(
+								playgroundHref(data.latest, {
+									source: specimen.source,
+									title: specimen.title,
+									bounds: { width: specimen.width, height: specimen.height }
+								})
+							)}
+						>
+							{t('Open in playground')} <span aria-hidden="true">↗</span>
 						</a>
-						{t(data.latest)}
-					</td>
-				</tr>
-				{#if data.ecosystemPackages?.length}
-					<tr>
-						<th scope="row">{t('Companions')}</th>
-						<td>
-							{#each data.ecosystemPackages.filter((pkg) => pkg.slug !== 'core') as pkg, idx (pkg.name)}
-								{#if idx > 0}
-									·
-								{/if}
-								<a href={href('/packages/' + pkg.slug)}><code>{pkg.name}</code></a>
-								{#if pkg.latest}
-									<span class="tabular">{pkg.latest}</span>{/if}
-							{/each}
-						</td>
-					</tr>
-				{/if}
-				<tr>
-					<th scope="row">{t('Component kinds')}</th>
-					<td><a href={href('/components')}>{t(data.evidence.kinds)}</a></td>
-				</tr>
-				<tr>
-					<th scope="row">{t('Runs on')}</th>
-					<td>{t('Node.js 24 or newer, browsers, web workers')}</td>
-				</tr>
-				<tr>
-					<th scope="row">{t('Dependencies')}</th>
-					<td>{t('None')}</td>
-				</tr>
-				<tr>
-					<th scope="row">{t('Output')}</th>
-					<td>{t('The same SVG bytes on every engine')}</td>
-				</tr>
-				<tr>
-					<th scope="row">{t('Design rules')}</th>
-					<td>
-						<a href={href('/conformance')}>
-							{t(data.evidence.clean)}
-							{t('of')}
-							{t(data.evidence.diagrams)}
-						</a>
-						{t('documentation diagrams pass')}
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{t('Licence')}</th>
-					<td>{t('MIT')}</td>
-				</tr>
-			</tbody>
-		</table>
+					</div>
+					<div id="specimen-source">
+						{#key specimen.id}
+							<CodeEditor
+								readonly
+								fit
+								compact
+								firstLineNumber={fullSource ? 1 : specimen.sampleLine}
+								value={fullSource
+									? specimen.source
+									: specimen.source.split('\n')[specimen.sampleLine - 1]!}
+								ariaLabel={t(specimen.title)}
+							/>
+						{/key}
+					</div>
+				</figcaption>
+			</figure>
+		</div>
 	</section>
+
+	<div class="reference">
+		<section aria-labelledby="glance">
+			<h2 id="glance">{t('At a glance')}</h2>
+			<a class="core-link" href={href(`/docs/${data.docLines[0] ?? data.latest}/overview`)}>
+				<code>@schemd/core</code> <span>v{data.latest} ↗</span>
+			</a>
+			<dl>
+				<div>
+					<dt>{t('Runs on')}</dt>
+					<dd>{t('Node.js 24 or newer, browsers, web workers')}</dd>
+				</div>
+				<div>
+					<dt>{t('Dependencies')}</dt>
+					<dd>{t('None')}</dd>
+				</div>
+				<div>
+					<dt>{t('Output')}</dt>
+					<dd>{t('The same SVG bytes on every engine')}</dd>
+				</div>
+				<div>
+					<dt>{t('Licence')}</dt>
+					<dd>{t('MIT')}</dd>
+				</div>
+			</dl>
+			<div class="counts">
+				<a href={href('/components')}>
+					<strong>{data.evidence.kinds}</strong>{t('Component kinds')}
+				</a>
+				<a href={href('/conformance')}>
+					<strong>{data.evidence.clean}<span> / {data.evidence.diagrams}</span></strong>{t(
+						'Diagrams with a clean report'
+					)}
+				</a>
+			</div>
+		</section>
+		{#if companions.length}
+			<section aria-labelledby="ecosystem-heading">
+				<div class="section-title">
+					<h2 id="ecosystem-heading">{t('Companions')}</h2>
+					<a href={href('/packages')}>{t('Explore packages')} <span aria-hidden="true">→</span></a>
+				</div>
+				<ul class="packages">
+					{#each companions as pkg (pkg.slug)}
+						<li>
+							<a href={href('/packages/' + pkg.slug)}>
+								<strong>{pkg.name}</strong><span class="version">
+									{pkg.latest ? 'v' + pkg.latest : t('Preview')}
+								</span>
+								<span class="description">{t(pkg.summary)}</span>
+								<span class="pick" aria-hidden="true">↗</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				<a class="pipeline" href={href('/packages/pipeline')}>
+					<svg
+						width="30"
+						height="16"
+						viewBox="0 0 30 16"
+						stroke="currentColor"
+						fill="none"
+						stroke-width="1.5"
+						aria-hidden="true"
+					>
+						<rect x="1" y="1" width="6" height="6" /><rect x="23" y="9" width="6" height="6" /><path
+							d="M7 4H15V12H23"
+						/>
+					</svg>{t('Run pipeline')} <span aria-hidden="true">→</span>
+				</a>
+			</section>
+		{/if}
+	</div>
 </article>
 
 <style>
@@ -1265,97 +1305,297 @@ VS.negative -> GS.in #slate [ortho]`;
 		font-family: var(--font-mono);
 	}
 
-	/* ---------- Specimen plates below the fold ---------- */
-	section + section {
-		margin-block-start: var(--space-12);
+	/* Browse one drawing at a scale that keeps its labels readable. */
+	.showcase,
+	.reference {
+		margin-block-start: clamp(2.5rem, 5vw, 4.5rem);
 	}
-
+	.section-title,
+	.example-actions,
+	.core-link,
+	.pipeline {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.65rem;
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
 	h2 {
-		font-size: var(--text-lg);
-		margin-block-end: var(--space-2);
+		font-size: clamp(1.65rem, 3vw, 2.3rem);
+		line-height: 1.12;
+		letter-spacing: -0.04em;
 	}
-
-	.section-lede {
-		margin: 0 0 var(--space-6);
-		max-inline-size: var(--measure);
+	.examples {
+		display: grid;
+		grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.15fr);
+		gap: clamp(1.4rem, 4vw, 4rem);
+		align-items: start;
+		margin-top: 1.6rem;
+	}
+	.choices {
+		display: grid;
+		border-top: 1px solid var(--line-strong);
+	}
+	.choices button {
+		text-align: left;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		gap: 1rem;
+		align-items: center;
+		min-height: 5.5rem;
+		padding: 0.85rem 0.5rem;
+		border-bottom: 1px solid var(--line);
+		font-weight: 600;
+		font-size: 1.12rem;
+		line-height: 1.25;
+	}
+	.index,
+	.choices small,
+	.version,
+	.core-link span {
+		font: 500 var(--text-xs) var(--font-mono);
 		color: var(--ink-mute);
 	}
-
-	.triple {
+	.choices small {
+		display: block;
+		margin-bottom: 0.35rem;
+	}
+	.choices button:is(:hover, [aria-pressed='true']) {
+		background: var(--bg-inset);
+	}
+	.choices button[aria-pressed='true'] {
+		box-shadow: inset 3px 0 var(--accent);
+	}
+	.choices button[aria-pressed='true'] .index,
+	.choices button[aria-pressed='true'] small {
+		color: var(--accent);
+	}
+	.index {
+		padding-inline-start: 0.55rem;
+	}
+	.pick {
+		font-size: 1.35rem;
+		color: var(--accent);
+	}
+	.choices .pick {
+		visibility: hidden;
+	}
+	.choices button:is(:hover, [aria-pressed='true']) .pick {
+		visibility: visible;
+	}
+	.specimen-plate {
+		margin: 0;
+		min-width: 0;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		background: var(--bg);
+	}
+	.sheet-view {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--space-5);
-
-		& .figure {
-			margin: 0;
-		}
-
-		& figcaption b {
-			display: block;
-			margin-block-end: var(--space-2);
-		}
+		position: relative;
+		place-items: center;
+		background: var(--canvas-dots), var(--bg);
+		--schematic-surface: transparent;
+		padding: 1rem;
 	}
-
-	.pair {
-		display: grid;
-		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-		gap: var(--space-5);
-		margin-block-start: var(--space-5);
-
-		& .figure {
-			margin: 0;
-		}
-	}
-
-	.specimen-plate > .figure-body {
-		border-color: var(--line-strong);
-	}
-
-	.compare {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-4);
-
-		& .tag {
-			display: inline-block;
-			margin: 0 0 var(--space-1);
-			padding: 0 0.4em;
-			border: 1px solid var(--line);
-			border-radius: var(--radius-tag);
-			background: var(--bg);
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			font-weight: 700;
-		}
-	}
-
-	.figure-body :global(figure) {
+	.sheet-view :global(figure) {
+		width: 100%;
+		min-width: 0;
 		margin: 0;
 	}
-
-	.figure-body :global(figure > figcaption) {
+	.sheet-view :global(figcaption) {
 		display: none;
 	}
-
-	.figure-body :global(svg) {
+	.sheet-view :global(svg) {
 		display: block;
-		inline-size: 100%;
-		block-size: auto;
+		width: 100%;
+		height: clamp(15rem, 24vw, 20rem);
 	}
-
-	.glance {
-		max-inline-size: 760px;
-
-		& th {
-			inline-size: 12rem;
+	.sheet-view.compare {
+		padding-block-start: 2.6rem;
+	}
+	.sheet-view .seg {
+		position: absolute;
+		top: 0.6rem;
+		left: 0.6rem;
+	}
+	.example-actions {
+		border-block: 1px solid var(--line);
+		padding: 0.6rem 1rem;
+	}
+	.example-actions button {
+		min-height: 1.75rem;
+		font-weight: 600;
+	}
+	.example-actions button:hover {
+		color: var(--accent);
+	}
+	#specimen-source {
+		--editor-max: 18rem;
+	}
+	#specimen-source :global(.editor) {
+		border: none;
+		border-radius: 0;
+	}
+	.reference {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+		gap: clamp(2rem, 6vw, 6rem);
+		padding-block: clamp(2rem, 4vw, 3.5rem) 0;
+		border-top: 1px solid var(--line-strong);
+	}
+	.reference h2 {
+		font-size: clamp(1.55rem, 2.4vw, 1.95rem);
+	}
+	.core-link,
+	.packages {
+		margin-top: 1.4rem;
+		border-top: 1px solid var(--line-strong);
+	}
+	.core-link {
+		padding-block: 1.2rem 0.85rem;
+		color: var(--ink);
+	}
+	.core-link code,
+	.packages strong {
+		font: 650 1rem var(--font-mono);
+	}
+	dl {
+		margin: 0;
+		font-size: 0.93rem;
+	}
+	dl div {
+		display: grid;
+		grid-template-columns: minmax(6rem, 0.8fr) minmax(0, 2fr);
+		gap: 0.8rem;
+		padding-block: 0.55rem;
+		border-top: 1px solid var(--line);
+	}
+	dt,
+	.description {
+		color: var(--ink-mute);
+	}
+	.counts {
+		display: flex;
+		gap: clamp(1rem, 4vw, 3rem);
+		font-size: var(--text-sm);
+		border-top: 1px solid var(--line-strong);
+		margin-top: 1rem;
+		padding-top: 1rem;
+	}
+	.counts a {
+		color: var(--ink-mute);
+	}
+	.counts strong {
+		font-size: 2.1rem;
+		letter-spacing: -0.04em;
+		display: block;
+		color: var(--ink);
+		line-height: 1.25;
+		font-variant-numeric: tabular-nums;
+	}
+	.counts strong span {
+		color: var(--ink-mute);
+		font-weight: 450;
+		font-size: 1.5rem;
+	}
+	.counts a:hover,
+	.packages a:hover,
+	.core-link:hover {
+		text-decoration: none;
+	}
+	.counts a:hover strong,
+	.packages a:hover strong,
+	.core-link:hover code {
+		color: var(--accent);
+	}
+	.packages {
+		padding: 0;
+		margin-bottom: 0;
+		list-style: none;
+	}
+	.packages a {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 0.35rem 0.85rem;
+		padding-block: 0.95rem;
+		border-bottom: 1px solid var(--line);
+		color: var(--ink);
+	}
+	.packages .pick {
+		grid-row: 1/3;
+		grid-column: 3;
+		color: var(--ink-mute);
+	}
+	.packages a:hover .pick {
+		color: var(--accent);
+	}
+	.description {
+		grid-column: 1/3;
+		font-size: 0.92rem;
+		line-height: 1.45;
+	}
+	.pipeline {
+		justify-content: flex-start;
+		margin-top: 1.25rem;
+		width: fit-content;
+	}
+	.compact-choices {
+		display: none;
+	}
+	@media (max-width: 800px) {
+		.examples,
+		.reference {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.examples {
+			gap: 0.7rem;
+		}
+		.choices {
+			display: none;
+		}
+		.compact-choices {
+			display: flex;
+			gap: 0.25rem;
+		}
+		.compact-choices button,
+		.compact-choices select {
+			color: var(--ink);
+			background: var(--bg);
+			border: 1px solid var(--line-strong);
+			border-radius: var(--radius-sm);
+			min-height: 44px;
+		}
+		.compact-choices select {
+			flex: 1;
+			min-width: 0;
+			padding-inline: 0.45rem;
+			font-size: var(--text-sm);
+		}
+		.compact-choices button {
+			width: 44px;
+		}
+		.compact-choices button:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+		.sheet-view {
+			padding: 0.75rem 0.2rem;
+		}
+		.sheet-view :global(svg) {
+			height: clamp(11rem, 49vw, 19rem);
+		}
+		.example-actions {
+			padding: 0.4rem 0.6rem;
 		}
 	}
-
 	@media (max-width: 960px) {
 		.plotter-hero,
-		.instrument-strip,
-		.triple,
-		.pair {
+		.instrument-strip {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.margin-col {
@@ -1431,86 +1671,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		/* Keep the drawing and tabs usable with a classic scrollbar gutter. */
 		.bed-col {
 			margin-inline: calc(-1 * var(--space-2));
-		}
-	}
-	/* ---------- Ecosystem band ---------- */
-	.ecosystem-band {
-		margin-block: var(--space-12) 0;
-		padding-block-start: var(--space-8);
-		border-block-start: 1px solid var(--line);
-	}
-	.eco-head {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: var(--space-4);
-		margin-block-end: var(--space-5);
-	}
-	.eco-head .section-lede {
-		margin-block-end: 0;
-	}
-	.eco-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-	.eco-strip {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-		gap: var(--space-3);
-	}
-	.eco-card {
-		display: grid;
-		align-content: start;
-		gap: 0.45rem;
-		padding: var(--space-4);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-md);
-		background: var(--bg-inset);
-		color: var(--ink);
-		text-decoration: none;
-
-		&:hover {
-			border-color: var(--accent);
-			text-decoration: none;
-		}
-
-		&:hover strong {
-			color: var(--accent);
-		}
-
-		& p {
-			margin: 0;
-			font-size: var(--text-sm);
-			line-height: 1.45;
-			color: var(--ink-mute);
-		}
-	}
-	.eco-top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-
-		& strong {
-			font-family: var(--font-mono);
-			font-size: 0.92rem;
-		}
-	}
-	.eco-badge {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		font-weight: 600;
-		padding: 0.1rem 0.42rem;
-		border-radius: 4px;
-		background: var(--bg);
-		border: 1px solid var(--line);
-		color: var(--ink-mute);
-		white-space: nowrap;
-
-		&.live {
-			color: var(--ok);
 		}
 	}
 </style>
