@@ -145,6 +145,15 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.8/overview#patch-1-8-1$`));
 		await expect(page.locator('h1')).toContainText('1.8.1');
 		await expect(page.locator('#patch-1-8-1')).toContainText('1.8.1');
+		const contract = 'https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json';
+		const intro = page.locator('#patch-1-8-1 + p');
+		await expect(intro.locator('a')).toHaveCount(2);
+		await expect(intro.locator('a').first()).toHaveAttribute('href', contract);
+		await expect(intro.locator('a').last()).toHaveAttribute('href', contract + '.sha256');
+		await expect(intro).toContainText(/277.*220/);
+		const limits = page.locator('#patch-1-8-1 + p + ul li');
+		await expect(limits.filter({ hasText: 'SCHEMATIC_FENCE_SCHEMA' })).toContainText('512');
+		await expect(limits.filter({ hasText: 'buildSchemdJsonSchema()' })).toContainText('256');
 	});
 
 	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({

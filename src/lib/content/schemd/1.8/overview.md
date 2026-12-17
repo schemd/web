@@ -255,11 +255,12 @@ Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Gramma
 
 <!-- schemd-section: id=patch-1-8-1; title=1.8.1: portable release contracts, grammar parity and smaller package -->
 
-Version **1.8.1** adds downloadable verification assets to GitHub Releases, aligns the Markdown grammar's title limit with the parser, and trims allocations and package size without altering emitted drawings or public APIs:
+To check another implementation against **1.8.1**, download [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) and its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). The contract covers 114 component kinds, 277 terminal examples (220 with aliases) and 14 test cases covering connectivity and all eight diagnostic categories.
 
-- **Portable contract assets on GitHub Releases:** Each GitHub release (`v1.8.1` onward) ships `schemd-contract.json` and `schemd-contract.json.sha256` alongside the release notes (outside the npm package) covering `114` component kinds, `277` terminal alias examples, and `14` conformance cases across connectivity and all eight diagnostic categories.
-- **Grammar title limit alignment:** `@schemd/core/grammar` (JSON Schema and language descriptor) now reports the `512`-character Markdown fence `title` limit already enforced by the parser, while the separate JSON IR title limit remains `256` characters.
-- **Leaner net assignment & smaller tarball:** Reusing connection data when assigning nets, skipping empty expansion maps, and bypassing unnecessary XML entity passes on Unicode labels lowers allocation overhead. Shared public export bindings and compacted declarations trim `dist/` from `232,330 B` (`40` files) in 1.8.0 to `224,236 B` (`42` files) and shrink the unpacked npm package from `248,177 B` to `240,524 B` (`45` files, `86,182 B` packed) while keeping all `16` public entries intact (`126,502 B` min / `42,869 B` br-11 / `48,906 B` gz compiler bundle).
+- For Markdown, `SCHEMATIC_FENCE_SCHEMA` now reports the parser’s limit of 512 characters for `title`.
+- For JSON IR, `buildSchemdJsonSchema()` still limits `title` to 256 characters.
+
+The unpacked npm package shrank from 248,177 to 240,524 bytes. All 16 public entry points remain available.
 
 <!-- /schemd-section -->
 

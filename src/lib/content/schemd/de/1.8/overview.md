@@ -255,11 +255,12 @@ Version **1.7.1** ist ein reines Leistungs- und Bundle-Größen-Patch auf Basis 
 
 <!-- schemd-section: id=patch-1-8-1; title=1.8.1: portabler Freigabevertrag, Grammatikparität und kleineres Paket -->
 
-Version **1.8.1** ergänzt GitHub-Releases um herunterladbare Verifizierungsartefakte, gleicht das Titellimit der Markdown-Grammatik an den Parser an und reduziert Speicherallokationen sowie die Paketgröße bei unveränderten Zeichnungen und öffentlichen APIs:
+Um eine andere Implementierung mit **1.8.1** zu vergleichen, lade [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) und die [SHA-256-Prüfsumme](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256) herunter. Der Vertrag umfasst 114 Bauteiltypen, 277 Anschlussbeispiele (davon 220 mit Aliasnamen) und 14 Testfälle für die Konnektivität und alle acht Diagnosekategorien.
 
-- **Portabler Vertrag auf GitHub Releases:** Jedes GitHub-Release liefert ab `v1.8.1` die Dateien `schemd-contract.json` und `schemd-contract.json.sha256` außerhalb des npm-Pakets — für `114` Bauteiltypen, `277` Anschluss-Aliasbeispiele sowie `14` Konformitätsfälle über Konnektivität und alle acht Diagnosekategorien.
-- **Abgeglichenes Titellimit in der Grammatik:** `@schemd/core/grammar` (JSON Schema und Sprachdeskriptor) meldet nun das vom Parser bereits durchgesetzte Limit von `512` Zeichen für Markdown-Codeblocktitel, während das separate JSON-IR-Titellimit bei `256` Zeichen bleibt.
-- **Sparsamere Netzzuweisung und kompakteres Archiv:** Die Wiederverwendung von Verbindungsdaten beim Zuweisen von Netzen, das Überspringen leerer Expansions-Maps sowie das Umgehen unnötiger XML-Entity-Läufe bei Unicode-Beschriftungen senken den Speicherbedarf. Gemeinsame öffentliche Export-Bindungen und komprimierte Deklarationen verkleinern `dist/` gegenüber 1.8.0 von `232.330 B` (`40` Dateien) auf `224.236 B` (`42` Dateien) und senken die entpackte npm-Paketgröße von `248.177 B` auf `240.524 B` (`45` Dateien, `86.182 B` gepackt) bei weiterhin `16` öffentlichen Einstiegspunkten (`126.502 B` min / `42.869 B` br-11 / `48.906 B` gz im Compiler-Bundle).
+- Für Markdown gibt `SCHEMATIC_FENCE_SCHEMA` nun die vom Parser vorgegebene Grenze von 512 Zeichen für `title` an.
+- Für JSON IR begrenzt `buildSchemdJsonSchema()` das Feld `title` weiterhin auf 256 Zeichen.
+
+Das entpackte npm-Paket ist von 248.177 auf 240.524 Byte geschrumpft. Alle 16 öffentlichen Einstiegspunkte bleiben erhalten.
 
 <!-- /schemd-section -->
 

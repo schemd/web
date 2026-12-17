@@ -255,11 +255,12 @@ La version **1.7.1** est un correctif dédié aux performances et à la taille d
 
 <!-- schemd-section: id=patch-1-8-1; title=1.8.1 : contrat de version portable, parité grammaticale et paquet allégé -->
 
-La version **1.8.1** ajoute des fichiers de vérification téléchargeables aux releases GitHub, aligne la limite de titre de la grammaire Markdown sur l’analyseur et réduit les allocations ainsi que la taille du paquet sans modifier ni les tracés ni les API publiques :
+Pour vérifier la compatibilité d’une autre implémentation avec **1.8.1**, téléchargez [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) et sa [somme de contrôle SHA-256](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). Le contrat couvre 114 types de composants, 277 exemples de bornes (dont 220 avec des alias) et 14 cas de test portant sur la connectivité et les huit catégories de diagnostic.
 
-- **Contrat portable sur les releases GitHub :** Chaque release GitHub à partir de `v1.8.1` fournit `schemd-contract.json` et `schemd-contract.json.sha256` en dehors de l’archive npm, couvrant `114` types de composants, `277` exemples d’alias de bornes et `14` vecteurs de conformité sur la connectivité et les huit catégories de diagnostics.
-- **Alignement de la limite de titre dans la grammaire :** `@schemd/core/grammar` (schéma JSON et descripteur du langage) annonce désormais la limite de `512` caractères pour l’attribut `title` Markdown déjà appliquée par l’analyseur, tandis que la limite distincte de l’IR JSON reste fixée à `256` caractères.
-- **Attribution des réseaux et archive plus légères :** La réutilisation des données de connexion lors de l’attribution des réseaux, l’omission des tables d’expansion vides et l’évitement des réécritures XML superflues sur les étiquettes Unicode diminuent les allocations. Les exports publics partagés et les déclarations compactées ramènent `dist/` de `232,330 B` (`40` fichiers) en 1.8.0 à `224,236 B` (`42` fichiers) et réduisent le paquet npm décompressé de `248,177 B` à `240,524 B` (`45` fichiers, `86,182 B` compressés) tout en préservant les `16` points d’entrée publics (`126,502 B` min / `42,869 B` br-11 / `48,906 B` gz pour le compilateur).
+- En Markdown, `SCHEMATIC_FENCE_SCHEMA` indique désormais la limite de 512 caractères que l’analyseur applique à `title`.
+- En JSON IR, `buildSchemdJsonSchema()` limite toujours `title` à 256 caractères.
+
+La taille du paquet npm décompressé passe de 248 177 à 240 524 octets. Les 16 points d’entrée publics restent disponibles.
 
 <!-- /schemd-section -->
 
