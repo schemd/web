@@ -330,6 +330,20 @@ test('release timeline and sitemap expose current and historical platform contex
 	expect(xml).toContain(`/simulations/${CURRENT_ENGINE}/rc`);
 });
 
+test('installed app icons resolve relative to the served manifest', async ({ request }) => {
+	const manifest = await request.get('/site.webmanifest');
+	expect(manifest.ok()).toBe(true);
+	const { icons } = await manifest.json();
+	expect(icons.length).toBeGreaterThan(0);
+	for (const icon of icons) {
+		const url = new URL(icon.src, manifest.url());
+		expect(url.origin).toBe(new URL(manifest.url()).origin);
+		const response = await request.get(url.href);
+		expect(response.ok(), url.pathname).toBe(true);
+		expect(response.headers()['content-type']).toContain(icon.type);
+	}
+});
+
 test('every indexable page states a canonical, and duplicates consolidate onto it', async ({
 	page,
 	request

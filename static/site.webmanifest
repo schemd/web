@@ -3,19 +3,19 @@
   "short_name": "schemd",
   "icons": [
     {
-      "src": "/%sveltekit.assets%/web-app-manifest-192x192.png",
+      "src": "./web-app-manifest-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/%sveltekit.assets%/web-app-manifest-512x512.png",
+      "src": "./web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#dce2e9",
-  "background_color": "#f6f8fb",
+  "theme_color": "#faf9f5",
+  "background_color": "#faf9f5",
   "display": "standalone"
 }
