@@ -58,7 +58,7 @@
 	"type": "module",
 	"dependencies": {
 		"@schemd/circuitikz": "0.2.0",
-		"@schemd/core": "1.8.0",
+		"@schemd/core": "1.8.1",
 		"@schemd/json": "0.1.1",
 		"@schemd/layout": "0.1.1",
 		"katex": "^0.19.1",

@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.0; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
+<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.1; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
 
 `schemd` wird „skemd“ (`/skɛmd/`) ausgesprochen. Mit core 1.8.0 lässt sich die Verdrahtung prüfen und die Blattgröße bestimmen, bevor die Zeichnung entsteht. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
 
@@ -250,6 +250,16 @@ Version **1.7.1** ist ein reines Leistungs- und Bundle-Größen-Patch auf Basis 
 - **Verschlankter A\*-Router:** Bottom-up-Absenken nach Floyd mit verzögerten `f`-Vergleichen reduziert Vergleiche in der Prioritätswarteschlange, ein erweiterter `hotSt`-Direktpfad überspringt Warteschlangen-Operationen, wenn ein Nachfolger bereits an der Spitze steht, und eine redundante Wiederholungssuche entfällt.
 - **Besseres Tree-Shaking und kleineres Compiler-Bundle:** `/* @__PURE__ */`-Annotationen auf `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` und `SCHEMATIC_LIMITS` erlauben Anwendungen, die nur `compileSchematic` importieren, ungenutzte Register wegzulassen. Gegenüber 1.7.0 schrumpft das Compiler-Bundle um 534 Bytes minifiziert (`126.695 B`), 147 Bytes gzip (`48.963 B`, 189 B unter dem Budget) und 79 Bytes brotli-11 (`42.888 B`).
 - **Schlankerer Renderer und Parser:** Der Renderer überspringt das Sammeln von Markern bei Diagrammen ohne Leitungen, und der Parser spart eine zweite Map-Abfrage beim Lesen von Bauteiloptionen ein.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1: portabler Freigabevertrag, Grammatikparität und kleineres Paket -->
+
+Version **1.8.1** ergänzt GitHub-Releases um herunterladbare Verifizierungsartefakte, gleicht das Titellimit der Markdown-Grammatik an den Parser an und reduziert Speicherallokationen sowie die Paketgröße bei unveränderten Zeichnungen und öffentlichen APIs:
+
+- **Portabler Vertrag auf GitHub Releases:** Jedes GitHub-Release liefert ab `v1.8.1` die Dateien `schemd-contract.json` und `schemd-contract.json.sha256` außerhalb des npm-Pakets — für `114` Bauteiltypen, `277` Anschluss-Aliasbeispiele sowie `14` Konformitätsfälle über Konnektivität und alle acht Diagnosekategorien.
+- **Abgeglichenes Titellimit in der Grammatik:** `@schemd/core/grammar` (JSON Schema und Sprachdeskriptor) meldet nun das vom Parser bereits durchgesetzte Limit von `512` Zeichen für Markdown-Codeblocktitel, während das separate JSON-IR-Titellimit bei `256` Zeichen bleibt.
+- **Sparsamere Netzzuweisung und kompakteres Archiv:** Die Wiederverwendung von Verbindungsdaten beim Zuweisen von Netzen, das Überspringen leerer Expansions-Maps sowie das Umgehen unnötiger XML-Entity-Läufe bei Unicode-Beschriftungen senken den Speicherbedarf. Gemeinsame öffentliche Export-Bindungen und komprimierte Deklarationen verkleinern `dist/` gegenüber 1.8.0 von `232.330 B` (`40` Dateien) auf `224.236 B` (`42` Dateien) und senken die entpackte npm-Paketgröße von `248.177 B` auf `240.524 B` (`45` Dateien, `86.182 B` gepackt) bei weiterhin `16` öffentlichen Einstiegspunkten (`126.502 B` min / `42.869 B` br-11 / `48.906 B` gz im Compiler-Bundle).
 
 <!-- /schemd-section -->
 

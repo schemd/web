@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.8.0; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec normes IEC 60617, glyphes d’interrupteurs distincts, SVG autonome nu et palettes compatibles CSP.; category=Prise en main; order=10 -->
+<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.8.1; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec normes IEC 60617, glyphes d’interrupteurs distincts, SVG autonome nu et palettes compatibles CSP.; category=Prise en main; order=10 -->
 
 `schemd` se prononce « skemd » (`/skɛmd/`). Avec core 1.8.0, vous pouvez vérifier les connexions et mesurer la feuille avant de décider de la dessiner. [Compiler sans produire de SVG](/docs/1.8/output-modes#without-svg).
 
@@ -250,6 +250,16 @@ La version **1.7.1** est un correctif dédié aux performances et à la taille d
 - **Routeur A\* allégé :** La descente de Floyd avec comparaisons paresseuses sur `f` réduit les comparaisons dans la file de priorité, le contournement `hotSt` étendu évite les allers-retours en file lorsqu’un successeur est déjà prioritaire, et une relance de recherche redondante est supprimée.
 - **Meilleur tree-shaking et bundle compilateur réduit :** Les annotations `/* @__PURE__ */` sur `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` et `SCHEMATIC_LIMITS` permettent aux applications n’important que `compileSchematic` d’omettre les registres inutilisés. Par rapport à 1.7.0, le bundle compilateur diminue de 534 octets minifiés (`126 695 B`), 147 octets gzip (`48 963 B`, soit 189 B sous le budget) et 79 octets brotli-11 (`42 888 B`).
 - **Moteur de rendu et analyseur plus directs :** Le moteur de rendu ignore la collecte des marqueurs sur les schémas sans fil et l’analyseur évite une seconde consultation de table lors de la lecture des options de composants.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1 : contrat de version portable, parité grammaticale et paquet allégé -->
+
+La version **1.8.1** ajoute des fichiers de vérification téléchargeables aux releases GitHub, aligne la limite de titre de la grammaire Markdown sur l’analyseur et réduit les allocations ainsi que la taille du paquet sans modifier ni les tracés ni les API publiques :
+
+- **Contrat portable sur les releases GitHub :** Chaque release GitHub à partir de `v1.8.1` fournit `schemd-contract.json` et `schemd-contract.json.sha256` en dehors de l’archive npm, couvrant `114` types de composants, `277` exemples d’alias de bornes et `14` vecteurs de conformité sur la connectivité et les huit catégories de diagnostics.
+- **Alignement de la limite de titre dans la grammaire :** `@schemd/core/grammar` (schéma JSON et descripteur du langage) annonce désormais la limite de `512` caractères pour l’attribut `title` Markdown déjà appliquée par l’analyseur, tandis que la limite distincte de l’IR JSON reste fixée à `256` caractères.
+- **Attribution des réseaux et archive plus légères :** La réutilisation des données de connexion lors de l’attribution des réseaux, l’omission des tables d’expansion vides et l’évitement des réécritures XML superflues sur les étiquettes Unicode diminuent les allocations. Les exports publics partagés et les déclarations compactées ramènent `dist/` de `232,330 B` (`40` fichiers) en 1.8.0 à `224,236 B` (`42` fichiers) et réduisent le paquet npm décompressé de `248,177 B` à `240,524 B` (`45` fichiers, `86,182 B` compressés) tout en préservant les `16` points d’entrée publics (`126,502 B` min / `42,869 B` br-11 / `48,906 B` gz pour le compilateur).
 
 <!-- /schemd-section -->
 

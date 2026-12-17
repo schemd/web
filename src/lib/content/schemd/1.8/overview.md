@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
 
 `schemd` is pronounced "skemd" (`/skɛmd/`). With core 1.8.0, a build can check the wiring and measure the sheet before deciding whether to draw it. [Compile without drawing](/docs/1.8/output-modes#without-svg).
 
@@ -250,6 +250,16 @@ Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Gramma
 - **Streamlined A\* router:** Floyd bottom-up sift-down with lazy `f`-first child comparisons reduces priority-queue comparisons, an expanded `hotSt` bypass skips queue round-trips when a successor is already next, and a redundant search retry is removed.
 - **Better tree-shaking & smaller compiler bundle:** Pure IIFE annotations on `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` and `SCHEMATIC_LIMITS` let apps importing only `compileSchematic` drop unused registries. Compared with 1.7.0, the compiler bundle shrinks by 534 bytes minified (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B under budget) and 79 bytes brotli-11 (`42,888 B`).
 - **Leaner renderer and parser:** The renderer skips marker collection on wire-free diagrams and the parser avoids a redundant map lookup when reading component options.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1: portable release contracts, grammar parity and smaller package -->
+
+Version **1.8.1** adds downloadable verification assets to GitHub Releases, aligns the Markdown grammar's title limit with the parser, and trims allocations and package size without altering emitted drawings or public APIs:
+
+- **Portable contract assets on GitHub Releases:** Each GitHub release (`v1.8.1` onward) ships `schemd-contract.json` and `schemd-contract.json.sha256` alongside the release notes (outside the npm package) covering `114` component kinds, `277` terminal alias examples, and `14` conformance cases across connectivity and all eight diagnostic categories.
+- **Grammar title limit alignment:** `@schemd/core/grammar` (JSON Schema and language descriptor) now reports the `512`-character Markdown fence `title` limit already enforced by the parser, while the separate JSON IR title limit remains `256` characters.
+- **Leaner net assignment & smaller tarball:** Reusing connection data when assigning nets, skipping empty expansion maps, and bypassing unnecessary XML entity passes on Unicode labels lowers allocation overhead. Shared public export bindings and compacted declarations trim `dist/` from `232,330 B` (`40` files) in 1.8.0 to `224,236 B` (`42` files) and shrink the unpacked npm package from `248,177 B` to `240,524 B` (`45` files, `86,182 B` packed) while keeping all `16` public entries intact (`126,502 B` min / `42,869 B` br-11 / `48,906 B` gz compiler bundle).
 
 <!-- /schemd-section -->
 

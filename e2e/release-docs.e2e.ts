@@ -120,7 +120,7 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		failOnClientErrors(page);
 		const prefix = locale === 'en' ? '' : `/${locale}`;
 		await page.goto(`${prefix}/docs/1.8.0/overview`);
-		await expect(page.locator('h1')).toContainText('1.8.0');
+		await expect(page.locator('h1')).toContainText('1.8.1');
 		await page
 			.locator('a[href="' + prefix + '/docs/1.8/output-modes#without-svg"]')
 			.first()
@@ -130,6 +130,21 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		await expect(
 			page.locator('#without-svg ~ p').filter({ hasText: 'metrics.svgBytes' })
 		).toBeVisible();
+	});
+
+	test(`1.8.1 ${locale} docs record portable release contracts and package compaction on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.8.1/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.8/overview`);
+		await page.goto(`${prefix}/docs/1.8.1/overview#patch-1-8-1`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.8/overview#patch-1-8-1$`));
+		await expect(page.locator('h1')).toContainText('1.8.1');
+		await expect(page.locator('#patch-1-8-1')).toContainText('1.8.1');
 	});
 
 	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({
