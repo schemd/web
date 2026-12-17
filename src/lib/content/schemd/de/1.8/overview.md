@@ -1,6 +1,6 @@
-<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.0; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
+<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.1; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
 
-`schemd` wird „skemd“ (`/skɛmd/`) ausgesprochen. Mit core 1.8.0 lässt sich die Verdrahtung prüfen und die Blattgröße bestimmen, bevor die Zeichnung entsteht. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
+Prüfe die Verdrahtung und bestimme die Blattgröße, bevor du ein SVG erzeugst. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Installation; title=Auf dem Server kompilieren; example-title=Mikrofonvorverstärker; example-summary=Ein Koppelkondensator, ein Bias-Widerstand und ein nichtinvertierender Verstärker mit einer Verstärkung von rund 46. -->
 
@@ -250,6 +250,17 @@ Version **1.7.1** ist ein reines Leistungs- und Bundle-Größen-Patch auf Basis 
 - **Verschlankter A\*-Router:** Bottom-up-Absenken nach Floyd mit verzögerten `f`-Vergleichen reduziert Vergleiche in der Prioritätswarteschlange, ein erweiterter `hotSt`-Direktpfad überspringt Warteschlangen-Operationen, wenn ein Nachfolger bereits an der Spitze steht, und eine redundante Wiederholungssuche entfällt.
 - **Besseres Tree-Shaking und kleineres Compiler-Bundle:** `/* @__PURE__ */`-Annotationen auf `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` und `SCHEMATIC_LIMITS` erlauben Anwendungen, die nur `compileSchematic` importieren, ungenutzte Register wegzulassen. Gegenüber 1.7.0 schrumpft das Compiler-Bundle um 534 Bytes minifiziert (`126.695 B`), 147 Bytes gzip (`48.963 B`, 189 B unter dem Budget) und 79 Bytes brotli-11 (`42.888 B`).
 - **Schlankerer Renderer und Parser:** Der Renderer überspringt das Sammeln von Markern bei Diagrammen ohne Leitungen, und der Parser spart eine zweite Map-Abfrage beim Lesen von Bauteiloptionen ein.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1: portabler Freigabevertrag, Grammatikparität und kleineres Paket -->
+
+Um eine andere Implementierung mit **1.8.1** zu vergleichen, lade [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) und die [SHA-256-Prüfsumme](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256) herunter. Der Vertrag umfasst 114 Bauteiltypen, 277 Anschlussbeispiele (davon 220 mit Aliasnamen) und 14 Testfälle für die Konnektivität und alle acht Diagnosekategorien.
+
+- Für Markdown gibt `SCHEMATIC_FENCE_SCHEMA` nun die vom Parser vorgegebene Grenze von 512 Zeichen für `title` an.
+- Für JSON IR begrenzt `buildSchemdJsonSchema()` das Feld `title` weiterhin auf 256 Zeichen.
+
+Das entpackte npm-Paket ist von 248.177 auf 240.524 Byte geschrumpft. Alle 16 öffentlichen Einstiegspunkte bleiben erhalten.
 
 <!-- /schemd-section -->
 

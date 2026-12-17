@@ -1,6 +1,6 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
 
-`schemd` is pronounced "skemd" (`/skɛmd/`). With core 1.8.0, a build can check the wiring and measure the sheet before deciding whether to draw it. [Compile without drawing](/docs/1.8/output-modes#without-svg).
+Check the connections and measure the sheet before generating an SVG. [Compile without drawing](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Microphone preamplifier; example-summary=A coupling capacitor, a bias resistor and a non-inverting amplifier with a gain of about 46. -->
 
@@ -250,6 +250,17 @@ Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Gramma
 - **Streamlined A\* router:** Floyd bottom-up sift-down with lazy `f`-first child comparisons reduces priority-queue comparisons, an expanded `hotSt` bypass skips queue round-trips when a successor is already next, and a redundant search retry is removed.
 - **Better tree-shaking & smaller compiler bundle:** Pure IIFE annotations on `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` and `SCHEMATIC_LIMITS` let apps importing only `compileSchematic` drop unused registries. Compared with 1.7.0, the compiler bundle shrinks by 534 bytes minified (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B under budget) and 79 bytes brotli-11 (`42,888 B`).
 - **Leaner renderer and parser:** The renderer skips marker collection on wire-free diagrams and the parser avoids a redundant map lookup when reading component options.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1: portable release contracts, grammar parity and smaller package -->
+
+To check another implementation against **1.8.1**, download [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) and its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). The contract covers 114 component kinds, 277 terminal examples (220 with aliases) and 14 test cases covering connectivity and all eight diagnostic categories.
+
+- For Markdown, `SCHEMATIC_FENCE_SCHEMA` now reports the parser’s limit of 512 characters for `title`.
+- For JSON IR, `buildSchemdJsonSchema()` still limits `title` to 256 characters.
+
+The unpacked npm package shrank from 248,177 to 240,524 bytes. All 16 public entry points remain available.
 
 <!-- /schemd-section -->
 

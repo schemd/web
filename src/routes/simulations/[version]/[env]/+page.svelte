@@ -8,7 +8,6 @@
 	import SimulationPedagogy from '#lib/components/SimulationPedagogy.svelte';
 	import SimulationTimeline from '#lib/components/sims/SimulationTimeline.svelte';
 	import DeclarativeLab from '#lib/components/sims/DeclarativeLab.svelte';
-	import { isDeclarativeLab, loadLabManifest } from '#lib/labs/index.ts';
 	import { provideSimulationTimelineModel } from '#lib/components/sims/simulation-timeline.svelte.ts';
 	import 'katex/dist/katex.min.css';
 	import { SIMULATION_MATH_CONTEXT, type SimulationMathContext } from '#lib/simulation-math.ts';
@@ -17,15 +16,7 @@
 	setContext<SimulationMathContext>(SIMULATION_MATH_CONTEXT, () => data.math);
 	const timelineModel = provideSimulationTimelineModel();
 
-	/**
-	 * One route used to statically import every laboratory, forcing visitors to
-	 * download thirteen numerical models to run one. Keep the registry explicit
-	 * for exhaustiveness, but split every implementation into its own chunk.
-	 *
-	 * Laboratories that have been migrated to a manifest are deliberately absent:
-	 * they are driven by `DeclarativeLab` from `LAB_MANIFESTS`, and leaving a
-	 * dead loader entry here would keep emitting a chunk nothing loads.
-	 */
+	// Each lab has one lazy entry, either a component or a manifest.
 	type SimulationComponent = Component<{ svg: string }>;
 	type SimulationModule = { default: SimulationComponent };
 	const COMPONENT_LOADERS: Readonly<Record<string, () => Promise<SimulationModule>>> = {
@@ -64,14 +55,6 @@
 	}
 
 	const sim = $derived(data.simulation);
-	/*
-	 * A laboratory runs from its manifest once it has one, and from its bespoke
-	 * component until then. Both paths render into the same host and share the
-	 * same timeline, so migration is per-lab and reversible rather than a
-	 * flag day across all thirteen.
-	 */
-	const bespokeFeaturedLabs = new Set(['adder', 'bell']);
-	const declarative = $derived(isDeclarativeLab(sim.id) && !bespokeFeaturedLabs.has(sim.id));
 	const timeline = $derived(data.timeline);
 	let simulationHost = $state<HTMLElement | undefined>();
 	let interactionHost = $state<HTMLElement | undefined>();
@@ -144,10 +127,9 @@
 	<div id="live-laboratory" class="laboratory-interaction" bind:this={interactionHost}>
 		<div class="simulation-host" bind:this={simulationHost}>
 			{#key sim.id}
-				{#if declarative}
-					<!-- Migrated: the drawing, the controls, and the wiring are data. -->
-					{@const manifest = await loadLabManifest(sim.id)}
-					<DeclarativeLab {manifest} svg={sim.svg} />
+				{#if sim.id === 'lfsr'}
+					{@const { lfsrLab } = await import('#lib/labs/lfsr.ts')}
+					<DeclarativeLab manifest={lfsrLab} svg={sim.svg} />
 				{:else}
 					{@const SimComponent = await loadComponent(sim.id)}
 					<SimComponent svg={sim.svg} />

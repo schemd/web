@@ -205,6 +205,12 @@ test('command palette traps focus and keyboard-navigates the versioned search in
 	await expect(search).toBeFocused();
 	await page.keyboard.press('Shift+Tab');
 	await expect(close).toBeFocused();
+	for (const title of ['Components', 'Templates', 'Examples', 'Changelog']) {
+		await search.fill(title);
+		await expect(dialog.getByRole('option', { name: title + ' route', exact: true })).toHaveCount(
+			1
+		);
+	}
 	await search.fill('Component API');
 	await search.press('Enter');
 	await expect(page).toHaveURL(/\/docs\/0\.4\/component-reference$/);
@@ -328,6 +334,20 @@ test('release timeline and sitemap expose current and historical platform contex
 	expect(xml).toContain('/docs/0.4/component-reference');
 	expect(xml).toContain('/docs/0.2/component-reference');
 	expect(xml).toContain(`/simulations/${CURRENT_ENGINE}/rc`);
+});
+
+test('installed app icons resolve relative to the served manifest', async ({ request }) => {
+	const manifest = await request.get('/site.webmanifest');
+	expect(manifest.ok()).toBe(true);
+	const { icons } = await manifest.json();
+	expect(icons.length).toBeGreaterThan(0);
+	for (const icon of icons) {
+		const url = new URL(icon.src, manifest.url());
+		expect(url.origin).toBe(new URL(manifest.url()).origin);
+		const response = await request.get(url.href);
+		expect(response.ok(), url.pathname).toBe(true);
+		expect(response.headers()['content-type']).toContain(icon.type);
+	}
 });
 
 test('every indexable page states a canonical, and duplicates consolidate onto it', async ({
@@ -535,3 +555,32 @@ test('every public page shell fits the mobile viewport without horizontal scroll
 		).toEqual([]);
 	}
 });
+
+for (const [width, height, theme] of [
+	[1440, 960, 'paper'],
+	[390, 850, 'negative'],
+	[320, 900, 'paper']
+] as const) {
+	test(`the plotter readout and view controls fit at ${width}px in ${theme} mode`, async ({
+		page
+	}, info) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.setViewportSize({ width, height });
+		await page.addInitScript((mode) => localStorage.setItem('schemd:blueprint', mode), theme);
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('data-blueprint', theme);
+		await page.evaluate(() => document.fonts.ready);
+		const hud = page.locator('.plotter-hud');
+		await expect(hud).toBeVisible();
+		expect(await hud.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+		const tabs = page.getByRole('tablist', { name: 'Compiler views' }).getByRole('tab');
+		const rows = await tabs.evaluateAll(
+			(items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size
+		);
+		expect(rows).toBe(1);
+		await info.attach('home-' + theme + '-' + width + '.png', {
+			body: await page.screenshot(),
+			contentType: 'image/png'
+		});
+	});
+}

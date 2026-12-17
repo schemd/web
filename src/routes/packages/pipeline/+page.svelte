@@ -362,7 +362,7 @@
 		align-items: center;
 		gap: 0.8rem;
 		border: 1px solid var(--line-strong);
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		background: var(--bg);
 		padding: 0.85rem 1rem;
 		position: relative;
@@ -372,10 +372,10 @@
 		border-color: var(--accent);
 	}
 	.flow button[aria-pressed='true'] {
-		background: var(--accent);
-		color: var(--accent-ink);
+		background: var(--mark);
+		color: var(--mark-ink);
 		border-color: var(--accent);
-		box-shadow: 0 3px 0 var(--line);
+		box-shadow: inset 0 -2px var(--accent);
 	}
 	.flow small {
 		display: block;
@@ -385,8 +385,8 @@
 	.dot {
 		display: grid;
 		place-items: center;
-		background: var(--mark);
-		color: var(--mark-ink);
+		background: var(--bg);
+		color: var(--ok);
 		width: 1.6rem;
 		height: 1.6rem;
 		border-radius: 50%;

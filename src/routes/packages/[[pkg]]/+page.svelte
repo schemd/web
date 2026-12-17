@@ -97,7 +97,7 @@
 			picked,
 			requiredBy,
 			ordered,
-			totalBytes,
+			kib: (totalBytes / 1024).toFixed(1),
 			command: commands[manager] + ' ' + specs.join(' '),
 			compatHref: '/packages/compatibility?' + compatParams.toString(),
 			pipelineHref: '/packages/pipeline?pkg=' + pipelineTarget
@@ -271,7 +271,7 @@
 
 <Seo title={title + ' · schemd'} description={intro} />
 {#snippet icon(item: PageProps['data']['entries'][number])}
-	<span class={'glyph ' + item.capability}>
+	<span class="glyph">
 		<svg
 			width="24"
 			height="24"
@@ -429,10 +429,12 @@
 				</div>
 				<div class="composer-meta">
 					<span class="tabular">
-						{t('{0} packages · {1} KiB unpacked', [
-							resolvedStack.ordered.length,
-							(resolvedStack.totalBytes / 1024).toFixed(1)
-						])}
+						{resolvedStack.ordered.length === 1
+							? t('1 package · {0} KiB unpacked', [resolvedStack.kib])
+							: t('{0} packages · {1} KiB unpacked', [
+									resolvedStack.ordered.length,
+									resolvedStack.kib
+								])}
 					</span>
 					<div class="composer-links">
 						<a href={href(resolvedStack.pipelineHref)}>{t('Try in pipeline')}</a>
@@ -1156,8 +1158,8 @@
 		gap: 0.75rem;
 		padding: 0.65rem 0.9rem;
 		border-radius: 8px;
-		background: #102e2a;
-		color: #d9f9bb;
+		background: var(--terminal);
+		color: var(--terminal-ink);
 		overflow-x: auto;
 	}
 	.stack-cmd code {
@@ -1247,8 +1249,7 @@
 		font-weight: 700;
 		padding: 0.1rem 0.42rem;
 		border-radius: 4px;
-		background: var(--mark);
-		color: var(--mark-ink);
+		color: var(--ok);
 	}
 	.meta-line {
 		display: flex;
@@ -1320,49 +1321,9 @@
 		height: 46px;
 		display: grid;
 		place-items: center;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		background: var(--wash);
 		color: var(--accent);
-	}
-	.glyph.compile {
-		background: #d9f7de;
-		color: #076452;
-	}
-	.glyph.json {
-		background: #ffecd0;
-		color: #9b4b0a;
-	}
-	.glyph.layout {
-		background: #dfeaff;
-		color: #2850a0;
-	}
-	.glyph.circuitikz {
-		background: #fce1eb;
-		color: #a12c56;
-	}
-	.glyph.mcp {
-		background: #ede5ff;
-		color: #6742ae;
-	}
-	:global([data-blueprint='negative']) .glyph.compile {
-		background: #13392e;
-		color: #6ee7b7;
-	}
-	:global([data-blueprint='negative']) .glyph.json {
-		background: #3d2812;
-		color: #fbbf24;
-	}
-	:global([data-blueprint='negative']) .glyph.layout {
-		background: #182c4d;
-		color: #93c5fd;
-	}
-	:global([data-blueprint='negative']) .glyph.circuitikz {
-		background: #42192a;
-		color: #fda4af;
-	}
-	:global([data-blueprint='negative']) .glyph.mcp {
-		background: #2c1e4a;
-		color: #d8b4fe;
 	}
 	.install,
 	.repo {
@@ -1394,8 +1355,8 @@
 		gap: 0.55rem;
 	}
 	.package-intro .install {
-		background: #122e30;
-		color: #eefdf5;
+		background: var(--terminal);
+		color: var(--terminal-ink);
 		border: none;
 		font-size: 0.84rem;
 		min-height: 2.65rem;
@@ -1528,7 +1489,7 @@
 	.code .seg button {
 		padding: 0.22rem 0.52rem;
 		border-radius: 5px;
-		border: 1px solid rgb(234 248 247 / 0.25);
+		border: 1px solid var(--line);
 		background: transparent;
 		color: var(--ink-mute);
 		font-size: 0.76rem;
@@ -1536,9 +1497,9 @@
 		cursor: pointer;
 
 		&[aria-pressed='true'] {
-			background: #c1f279;
-			color: #102b2d;
-			border-color: #c1f279;
+			background: var(--ink);
+			color: var(--bg);
+			border-color: var(--ink);
 		}
 	}
 	.code :global(.editor) {

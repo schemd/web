@@ -13,7 +13,7 @@ export const load: PageServerLoad = async () => {
 			doc: item.doc,
 			svg: item.svg,
 			href: playgroundHref(registry.latest, item),
-			search: item.source
+			source: item.source
 		})),
 		latest: registry.latest
 	};

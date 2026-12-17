@@ -72,6 +72,8 @@
 		ariaLabel?: string;
 		maxLength?: number;
 		compact?: boolean;
+		/** Display only. Excerpts keep the line numbers of the original source. */
+		firstLineNumber?: number;
 	}
 
 	let {
@@ -100,7 +102,8 @@
 		onready,
 		ariaLabel = 'schemd source editor',
 		maxLength,
-		compact = false
+		compact = false,
+		firstLineNumber = 1
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -643,10 +646,10 @@
 					<button
 						type="button"
 						class="gutter-line error"
-						aria-label={t('Show fixes for line {0}', [index + 1])}
+						aria-label={t('Show fixes for line {0}', [index + firstLineNumber])}
 						onclick={onquickfix}
 					>
-						{index + 1}
+						{index + firstLineNumber}
 					</button>
 				{:else}<span
 						aria-hidden="true"
@@ -655,7 +658,7 @@
 						class:mapped={index === mappedLine}
 						class:error={index === errorLine}
 					>
-						{t(index + 1)}
+						{t(index + firstLineNumber)}
 					</span>{/if}
 			{/each}
 		</div>

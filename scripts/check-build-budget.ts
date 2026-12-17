@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { SIM_ENVIRONMENTS } from '../src/lib/server/simulations.ts';
 
 interface ManifestEntry {
 	readonly file: string;
@@ -331,26 +332,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // datasheet sections, and lazy-loaded Playground CircuiTikZ Studio (JS + scoped CSS), measured
 // 1,733.3 KiB raw client output.
 const MAX_CLIENT_OUTPUT = 1_745 * 1024;
-/*
- * Eleven laboratories, each downloaded only when it is opened. Two of them are
- * manifests rather than components, so the shell's lazy registry spans both
- * prefixes — the invariant is "one laboratory per visit", not "one component
- * per visit", and a migration must not be able to quietly opt out of it by
- * turning a lazy component into a static import.
- *
- * Down from thirteen: the Chua oscillator and the PLL were retired, being the
- * two the manifest schema could not express.
- *
- * Thirteen chunks for eleven laboratories, because `adder` and `bell` are
- * registered twice — a manifest *and* a bespoke component, with the route's
- * `bespokeFeaturedLabs` set choosing the component. The per-visit invariant
- * this guards is unaffected (a visitor still downloads one laboratory), but the
- * two manifest chunks are emitted and never loaded. Unregistering them from
- * `labs/index.ts` would take this back to eleven.
- */
-/* Twenty for eighteen laboratories since the curriculum's second level added
-   seven bespoke components; the doubly registered pair is unchanged. */
-const EXPECTED_SIMULATIONS = 20;
+// The 18 labs each have one lazy entry. Reference manifests for
+// bespoke labs are test fixtures and should never produce additional entries.
+const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
 const LAZY_LAB_PREFIXES = ['src/lib/components/sims/', 'src/lib/labs/'] as const;
 
 function lazyLabImports(entry: ManifestEntry): readonly string[] {
@@ -458,6 +442,18 @@ assertBudget(
 	(await stat(join(CLIENT_ROOT, simulationShell.file))).size <= MAX_SIMULATION_SHELL_RAW,
 	`simulation shell exceeds ${kib(MAX_SIMULATION_SHELL_RAW)} raw`
 );
+// ClassDSim.svelte → classd, lfsr.ts → lfsr. A duplicate cannot mask a
+// missing entry even when the total chunk count stays the same.
+const labIds = simulationImports.map((source) =>
+	source
+		.split('/')
+		.pop()!
+		.replace(/(?:Sim\.svelte|\.ts)$/, '')
+		.toLowerCase()
+);
+for (const { id } of SIM_ENVIRONMENTS) {
+	assertBudget(labIds.includes(id), 'missing lazy laboratory entry for ' + id);
+}
 for (const source of simulationImports) {
 	assertBudget(manifest[source]?.isDynamicEntry, `${source} is no longer a dynamic entry`);
 }

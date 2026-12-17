@@ -3307,7 +3307,7 @@
 		background-color: var(--bg);
 		padding: 0;
 		border: 1px solid var(--line);
-		box-shadow: 0 3px 12px #0526290d;
+		box-shadow: var(--shadow-sheet);
 		margin: auto;
 		border-radius: 3px;
 		touch-action: none;

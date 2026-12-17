@@ -1,6 +1,6 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
 
-`schemd` se pronuncia «skemd» (`/skɛmd/`). Con core 1.8.0 puedes comprobar las conexiones y medir la hoja antes de decidir si quieres dibujarla. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
+Comprueba las conexiones y mide la hoja antes de generar el SVG. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Instalación; title=Compile en el servidor; example-title=Microphone preamplifier; example-summary=Un condensador de acoplamiento, una resistencia de polarización y un amplificador no inversor con una ganancia aproximada de 46. -->
 
@@ -250,6 +250,17 @@ La versión **1.7.1** es un parche puro de rendimiento y tamaño sobre 1.7.0. La
 - **Trazador A\* optimizado:** El descenso de Floyd con comparaciones perezosas por `f` reduce las comparaciones en la cola de prioridad, un atajo `hotSt` ampliado evita operaciones de cola cuando un sucesor ya es la siguiente opción y se elimina un reintento de búsqueda redundante.
 - **Mejor tree-shaking y compilador más pequeño:** Las anotaciones `/* @__PURE__ */` en `COMPONENT_KINDS`, `QUANTUM_GATE_KINDS` y `SCHEMATIC_LIMITS` permiten que las aplicaciones que solo importan `compileSchematic` omitan registros sin usar. Frente a 1.7.0, el paquete del compilador se reduce en 534 bytes minificados (`126,695 B`), 147 bytes gzip (`48,963 B`, 189 B bajo el presupuesto) y 79 bytes brotli-11 (`42,888 B`).
 - **Renderizador y analizador más ligeros:** El renderizador omite la recopilación de marcadores en diagramas sin cables y el analizador evita una segunda búsqueda en el mapa al leer opciones de componentes.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-1; title=1.8.1: contrato portátil de publicación, paridad gramatical y paquete menor -->
+
+Para comprobar la compatibilidad de otra implementación con **1.8.1**, descarga [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) y su [suma de verificación SHA-256](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). El contrato incluye 114 tipos de componentes, 277 ejemplos de terminales (220 con alias) y 14 casos de prueba que cubren la conectividad y las ocho categorías de diagnóstico.
+
+- En Markdown, `SCHEMATIC_FENCE_SCHEMA` ya indica el límite de 512 caracteres que el analizador aplica a `title`.
+- En JSON IR, `buildSchemdJsonSchema()` sigue limitando `title` a 256 caracteres.
+
+El tamaño del paquete npm descomprimido bajó de 248.177 a 240.524 bytes. Se mantienen los 16 puntos de entrada públicos.
 
 <!-- /schemd-section -->
 

@@ -1667,7 +1667,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-		max-inline-size: calc(100% - 14rem);
+		max-inline-size: calc(100% - 2 * var(--space-3));
 		padding: 0.12rem 0.45rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-tag);
@@ -1679,6 +1679,10 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		pointer-events: none;
+	}
+
+	.plotter-bed.exploded .plotter-hud {
+		max-inline-size: calc(100% - 14rem);
 	}
 
 	/* A phone-width bed has room for one readout; while exploded, the view

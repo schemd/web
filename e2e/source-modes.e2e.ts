@@ -134,11 +134,24 @@ test('documentation source uses selectable numbered textareas with ordinary Tab 
 test('single-line schematic specimens stay selectable at phone width', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
 	await page.goto('/');
-	const examples = page.locator('.specimen-plate figcaption .editor');
-	expect(await examples.count()).toBeGreaterThan(0);
-	for (const example of await examples.all()) {
-		await expect(example.locator('.gutter-line').first()).toHaveText('1');
-		await expect(example.locator('textarea')).toHaveAttribute('readonly', '');
+	const section = page.getByRole('region', { name: 'What it draws' });
+	const selector = section.getByRole('combobox');
+	const editor = section.locator('figcaption .editor');
+	const field = editor.locator('textarea');
+	const count = await selector.getByRole('option').count();
+	expect(count).toBeGreaterThan(0);
+	for (let index = 0; index < count; index++) {
+		await selector.selectOption({ index });
+		await expect(field).toHaveAttribute('readonly', '');
+		const excerpt = await field.inputValue();
+		expect(excerpt.trim()).not.toBe('');
+		const gutter = editor.locator('.gutter-line');
+		await expect(gutter).toHaveCount(1);
+		const line = Number(await gutter.innerText());
+		await section.getByRole('button', { name: 'Full source' }).click();
+		await expect(gutter.first()).toHaveText('1');
+		expect((await field.inputValue()).split('\n')[line - 1]).toBe(excerpt);
+		await section.getByRole('button', { name: 'Collapse source' }).click();
 	}
 	const menu = page.getByRole('button', { name: 'Menu', exact: true });
 	await menu.click();

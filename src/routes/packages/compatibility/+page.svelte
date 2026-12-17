@@ -151,7 +151,7 @@
 						language="json"
 						compact
 						ariaLabel="Paste package.json dependencies"
-						placeholder={'{"dependencies": {"@schemd/core": "1.7.1"}}'}
+						placeholder={'{"dependencies": {"@schemd/core": "1.8.1"}}'}
 						bind:value={importText}
 					/>
 					<div class="row">

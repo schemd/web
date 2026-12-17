@@ -257,9 +257,9 @@
 		background: var(--wash);
 	}
 	.open .row {
-		background: var(--accent);
-		border-radius: 6px;
-		color: var(--accent-ink);
+		background: var(--mark);
+		border-radius: var(--radius-sm);
+		color: var(--mark-ink);
 	}
 	.inspect {
 		display: flex;
@@ -274,9 +274,13 @@
 	}
 	.inspect svg {
 		flex: none;
+		color: var(--ink-mute);
+	}
+	.item:is(:hover, :focus-within) .inspect svg {
 		color: var(--accent);
 	}
-	.open .inspect svg {
+	.open .inspect svg,
+	.open:is(:hover, :focus-within) .inspect svg {
 		color: inherit;
 	}
 	.add {
