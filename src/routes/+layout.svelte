@@ -449,6 +449,7 @@
 			mask-image: none;
 		}
 		.nav-tools .tool {
+			flex: none;
 			padding-inline: 6px;
 			gap: 4px;
 		}
@@ -477,6 +478,14 @@
 		font-weight: 600;
 	}
 	@media (max-width: 380px) {
+		.ruler-inner {
+			inline-size: calc(100% - 2 * var(--space-2));
+		}
+		.nav-tools .tool {
+			padding-inline: var(--space-1);
+			min-inline-size: 24px;
+			justify-content: center;
+		}
 		.menu-toggle span {
 			display: none;
 		}

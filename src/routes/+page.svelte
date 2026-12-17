@@ -1382,7 +1382,7 @@ VS.negative -> GS.in #slate [ortho]`;
 			padding-block-end: 2.5rem;
 		}
 		.instrument-bar {
-			padding-inline: 0.65rem;
+			padding-inline: var(--space-2);
 		}
 
 		.views button,
@@ -1415,7 +1415,9 @@ VS.negative -> GS.in #slate [ortho]`;
 			padding-inline: 0.65rem;
 		}
 		.views {
-			gap: 0.2rem clamp(0.4rem, 2vw, 0.65rem);
+			inline-size: 100%;
+			justify-content: space-between;
+			gap: var(--space-1);
 		}
 		.views button {
 			padding-block: 0.6rem;
@@ -1423,6 +1425,12 @@ VS.negative -> GS.in #slate [ortho]`;
 
 		.motion-controls button {
 			padding: 0.5rem 0.35rem;
+		}
+	}
+	@media (max-width: 375px) {
+		/* Keep the drawing and tabs usable with a classic scrollbar gutter. */
+		.bed-col {
+			margin-inline: calc(-1 * var(--space-2));
 		}
 	}
 	/* ---------- Ecosystem band ---------- */
