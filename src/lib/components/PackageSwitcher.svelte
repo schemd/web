@@ -161,8 +161,8 @@
 		inline-size: min(360px, calc(100vw - 1.5rem));
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-md);
-		background: #102b30;
-		color: #f3fffc;
+		background: var(--bg);
+		color: var(--ink);
 		box-shadow: 0 20px 48px -12px rgb(0 0 0 / 0.45);
 		overflow: hidden;
 	}
@@ -173,13 +173,13 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 0.65rem 0.9rem;
-		border-block-end: 1px solid #294950;
+		border-block-end: 1px solid var(--line);
 		font-size: 0.78rem;
-		color: #d2e2e1;
+		color: var(--ink-mute);
 
 		& strong {
 			font-family: var(--font-mono);
-			color: #c1f279;
+			color: var(--accent);
 			font-size: 0.85rem;
 		}
 	}
@@ -196,17 +196,17 @@
 		gap: 0.2rem;
 		padding: 0.55rem 0.65rem;
 		border-radius: 7px;
-		color: #f3fffc;
+		color: var(--ink);
 		text-decoration: none;
 
 		&:hover {
-			background: #19373c;
+			background: var(--wash);
 			text-decoration: none;
 		}
 
 		&[aria-current='page'] {
-			background: #1f454c;
-			outline: 1px solid #c1f279;
+			background: var(--mark);
+			outline: 1px solid var(--accent);
 		}
 	}
 
@@ -239,19 +239,18 @@
 	}
 
 	.badge.ver {
-		background: #294950;
-		color: #e6f7f5;
+		background: var(--line);
+		color: var(--ink);
 	}
 
 	.badge.live {
-		background: #c1f279;
-		color: #102b2d;
+		color: var(--ok);
 	}
 
 	.scope-item-desc {
 		font-size: 0.79rem;
 		line-height: 1.38;
-		color: #c4dada;
+		color: var(--ink-mute);
 	}
 
 	.scope-foot {
@@ -259,13 +258,13 @@
 		flex-wrap: wrap;
 		gap: 0.5rem 0.9rem;
 		padding: 0.6rem 0.9rem;
-		border-block-start: 1px solid #294950;
-		background: #0c2226;
+		border-block-start: 1px solid var(--line);
+		background: var(--bg-inset);
 		font-size: 0.78rem;
 		font-weight: 600;
 
 		& a {
-			color: #b3f577;
+			color: var(--accent);
 
 			&:hover {
 				text-decoration: underline;

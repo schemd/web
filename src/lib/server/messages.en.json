@@ -398,6 +398,7 @@
 	"0x{0} {1}": ["simulations"],
 	"1 · Source": ["home"],
 	"1 k": ["packages"],
+	"1 package · {0} KiB unpacked": ["packages"],
 	"1-bit quantizer, clocked": ["simulations"],
 	"1,024 statements · 4,096 elements/statement": ["packages"],
 	"1.0 router": ["changelog"],
@@ -825,7 +826,6 @@
 	"Bell-state quantum circuit. Hover or focus an operator for its transformation.": ["simulations"],
 	"Below a rightward path, left of a downward path": ["packages"],
 	"Below the setpoint: a P loop needs some error to keep pushing.": ["simulations"],
-	"BFS drafts unplaced parts from their wires and measures the tight 24u sheet.": ["home"],
 	"Bias the timing ladder": ["simulations"],
 	"Binary result": ["simulations"],
 	"birth of the limit cycle": ["simulations"],
@@ -1154,7 +1154,6 @@
 	"Connectivity unchanged": ["playground"],
 	"Constrained-decoding GBNF grammar for local LLM runtimes.": ["packages"],
 	"Construct": ["packages"],
-	"Construction geometry dissolves and byte-identical SVG inks into place.": ["home"],
 	"Content-Type must be application/json.": ["global"],
 	"Contents": ["docs"],
 	"Contents:": ["docs"],
@@ -1530,7 +1529,6 @@
 	"Each gain answers a different question: P asks how far off you are, I asks how long you have been off, and D asks how fast you are closing in.": [
 		"simulations"
 	],
-	"Each net routes as one orthogonal tree with junction dots and bridge arcs.": ["home"],
 	"Echo toward the source": ["simulations"],
 	"Ecosystem": ["global"],
 	"Ecosystem packages": ["docs"],
@@ -2328,7 +2326,6 @@
 	"Line characteristic impedance": ["simulations"],
 	"line level,": ["simulations"],
 	"Lines": ["home"],
-	"Lines tokenize with column-exact diagnostics; parts wait at the left margin.": ["home"],
 	"Link copied": ["playground"],
 	"Link to selection": ["packages"],
 	"Listen (plays sound)": ["simulations"],
@@ -2599,9 +2596,9 @@
 	"net {0} removed": ["global"],
 	"net not found": ["global"],
 	"Netlist": ["home"],
+	"nets": ["home"],
 	"Nets": ["global", "home", "inspector"],
 	"Nets of the drawing, from": ["home"],
-	"nets, compiled in": ["home"],
 	"Next": ["changelog", "components", "docs", "global", "simulations"],
 	"Next lab:": ["simulations"],
 	"Next match": ["global"],
@@ -3857,6 +3854,7 @@
 	],
 	"The compiler failed in a way it does not have a diagnostic for.": ["inspector"],
 	"The compiler faulted": ["global"],
+	"The compiler positions the parts and measures the sheet.": ["home"],
 	"The control changed. Keep experimenting until you {0}.": ["global"],
 	"The control qubit is put in superposition, a controlled-phase gate acts on the target, and a final Hadamard reads the control. When the target is an eigenstate of the phase gate, its eigenphase moves onto the control intact; any other target entangles with the control and shortens its Bloch vector. Exact 4-amplitude linear algebra drives the Bloch view and the measurement histogram.": [
 		"simulations"
@@ -3918,6 +3916,7 @@
 		"simulations"
 	],
 	"The gate acts on the target, yet the control is the one that changes.": ["simulations"],
+	"The guides disappear, leaving the finished SVG.": ["home"],
 	"The half-bridge copies the PWM wave at full supply: its transistors are only ever fully on or fully off.": [
 		"simulations"
 	],
@@ -3962,6 +3961,7 @@
 	"The pair never entangles: each qubit is random on its own and the correlation is classical.": [
 		"simulations"
 	],
+	"The parser reads each line and flags syntax errors.": ["home"],
 	"The path you followed resolves to no component in the document. It may have moved, been renamed, or never been laid out.": [
 		"global"
 	],
@@ -4007,6 +4007,7 @@
 	"The rotation angle is fixed. Once the target direction is passed, another reflection pair lowers its amplitude.": [
 		"simulations"
 	],
+	"The router connects the terminals and marks junctions and crossings.": ["home"],
 	"The same language draws four kinds of diagram. Each figure shows one line of its source.": [
 		"home"
 	],

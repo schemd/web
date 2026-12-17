@@ -1,10 +1,42 @@
 # The schematic workspace
 
-A dark teal navigation bar and lime current-page marker stay consistent across the light and dark themes. The home page pairs an editable example with its drawing. The primary action carries the displayed example to the playground. Motion starts from the plotter controls, so the circuit is immediately readable.
+The home page pairs one working circuit with its source. Hover or focus a line to see what it draws. Switch views above the drawing, run the plotter below it, or open the same example in the playground. The stage slider explains one step at a time. Motion starts on request.
+
+## Color and hierarchy
+
+Use the tokens in [src/app.css](src/app.css) in both themes. The page, header and navigation share one continuous surface. Draw a boundary around an interactive tool or a figure when it helps the reader see which controls belong to it.
+
+| Role           | Tokens                                              | Use                                                            |
+| -------------- | --------------------------------------------------- | -------------------------------------------------------------- |
+| Text and rules | `--ink`, `--ink-mute`, `--line`                     | Headings, reading text, secondary details and separators       |
+| Action         | `--accent`, `--accent-ink`                          | Primary buttons, links, keyboard focus and the active tab rule |
+| Selection      | `--mark`, `--mark-ink`                              | Selected rows, highlighted text and traced elements            |
+| State          | `--ok`, `--warn`, `--danger`                        | Status with a label, including compile results and diagnostics |
+| Diagram        | `--schematic-color-*`                               | Circuit elements and corresponding source tokens               |
+| Command line   | `--terminal`, `--terminal-ink`, `--terminal-accent` | Fixed dark surfaces in either theme                            |
+
+Use an underline, shape or label to distinguish states without relying on hue. Check text against the surface directly behind it, including tinted selection backgrounds. Check the [mark and wordmark](src/lib/assets/brand/README.md) at favicon size.
+
+Use Atkinson Hyperlegible Next for reading and controls. Reserve the mono face for code, identifiers and measurements. Long labels in translated views can wrap. On phones the home page shows the drawing before the source, so readers can see the result without scrolling past a full listing.
+
+## Playground
 
 The playground separates the parts library, editable source and drawing with resizable panes. The same compiler declarations supply the parts icons and insertions. A dotted background surrounds the sheet, while a solid surface shows the drawing at its actual aspect ratio. Zoom changes the view only. A dashed red rectangle identifies an invalid fixed sheet, and the author chooses a repair before the source or dimensions change.
 
 On narrow screens the editor comes first and the library starts collapsed. The command palette, terminal selectors, numeric size fields and export menu keep pointer gestures optional. See [the playground guide](README.md#playground) for the interactions.
+
+## Packages
+
+The header switcher follows the active package. Core links to the home page. The [package directory](src/routes/packages) shows how the companions connect and builds an install command with the required peers. Identify packages by name and symbol, and label their availability separately.
+
+Keep examples editable in the same source view as the playground. Use the package’s supported formats and preserve the source and sheet options when handing off an example.
+
+## Review
+
+Check the homepage, documentation, package directory, playground and a simulation in both themes. Verify keyboard focus, reduced motion, translated controls and narrow screens. Run `bun run test:e2e` for browser and accessibility coverage and `bun run test:budget` for the production size limits.
+
+<details>
+<summary>Archived design notes for earlier versions</summary>
 
 ## Unified multi-package ecosystem (v1.7)
 
@@ -138,3 +170,5 @@ First draft changes after this review: the first plan used a frosted white glass
 - The source sheet may overlap the drawing inset, but must leave the full SVG unobstructed. Its horizontal layout is checked at 1,440 px and 1,024 px; phones stack source above drawing.
 
 - Tried and rejected: "The Sheet" (graphite, copper, zone rulers), 2026-10-17; "Datasheet" (white, black, red, Archivo), 2026-10-25, which the owner judged distinctive but old-looking.
+
+</details>

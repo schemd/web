@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
 
-`schemd` is pronounced "skemd" (`/skɛmd/`). With core 1.8.0, a build can check the wiring and measure the sheet before deciding whether to draw it. [Compile without drawing](/docs/1.8/output-modes#without-svg).
+Check the connections and measure the sheet before generating an SVG. [Compile without drawing](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Microphone preamplifier; example-summary=A coupling capacitor, a bias resistor and a non-inverting amplifier with a gain of about 46. -->
 

@@ -36,25 +36,25 @@
 			id: 0,
 			label: '1 · Source',
 			badge: 'Stage 01 · Parse',
-			detail: 'Lines tokenize with column-exact diagnostics; parts wait at the left margin.'
+			detail: 'The parser reads each line and flags syntax errors.'
 		},
 		{
 			id: 1,
 			label: '2 · Draft',
 			badge: 'Stage 02 · Draft',
-			detail: 'BFS drafts unplaced parts from their wires and measures the tight 24u sheet.'
+			detail: 'The compiler positions the parts and measures the sheet.'
 		},
 		{
 			id: 2,
 			label: '3 · Route',
 			badge: 'Stage 03 · Route',
-			detail: 'Each net routes as one orthogonal tree with junction dots and bridge arcs.'
+			detail: 'The router connects the terminals and marks junctions and crossings.'
 		},
 		{
 			id: 3,
 			label: '4 · Ink',
 			badge: 'Stage 04 · Ink',
-			detail: 'Construction geometry dissolves and byte-identical SVG inks into place.'
+			detail: 'The guides disappear, leaving the finished SVG.'
 		}
 	] as const;
 
@@ -282,14 +282,24 @@ VS.negative -> GS.in #slate [ortho]`;
 </svelte:head>
 
 <article class="front page">
-	<!-- ======================================================================
-	     PLOTTER SHEET WORKSPACE: Left Marginalia | Right Mechanical Plotter Bed
-	     ====================================================================== -->
 	<section class="plotter-hero" aria-label={t('One circuit, three views')}>
-		<!-- Left Drafting Margin: Statement + Bare Hairline Source Listing -->
 		<div class="margin-col">
 			<header class="margin-head">
-				<a class="release" href={href('/changelog')}><span></span> @schemd/core · v{data.latest}</a>
+				<a class="release" href={href('/changelog')}>
+					<svg
+						viewBox="0 0 52 16"
+						width="52"
+						height="16"
+						aria-hidden="true"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+					>
+						<path d="M6 8H15L18 2L23 14L28 2L33 14L36 8H46" />
+						<circle cx="4" cy="8" r="2" /><circle cx="48" cy="8" r="2" />
+					</svg>
+					@schemd/core · v{data.latest}
+				</a>
 				<h1>{t('Schematics from plain text')}</h1>
 				<p class="lede">
 					{t(
@@ -383,14 +393,8 @@ VS.negative -> GS.in #slate [ortho]`;
 					</div>
 				</div>
 			{/if}
-
-			<div class="stage-note">
-				<span class="stage-pill">{t(activeStageInfo.badge)}</span>
-				<p>{t(activeStageInfo.detail)}</p>
-			</div>
 		</div>
 
-		<!-- Right 8-Column Plotter Bed & Instrument Controls -->
 		<div class="bed-col">
 			<div class="instrument-bar">
 				<div class="views" role="tablist" aria-label={t('Compiler views')}>
@@ -405,30 +409,6 @@ VS.negative -> GS.in #slate [ortho]`;
 						</button>
 					{/each}
 				</div>
-
-				{#if view === 'split' || view === 'live'}
-					<div class="motion-controls" role="group" aria-label={t('Plotter controls')}>
-						<button type="button" onclick={() => plotter?.plot()}>{t('Plot')}</button>
-						<button type="button" class="tabular" onclick={() => plotter?.flashRealSpeed()}>
-							{t(view === 'live' && liveStats ? liveStats.ms : data.hero.ms)}
-							{t('ms')}
-						</button>
-						<button type="button" aria-pressed={exploded} onclick={() => (exploded = !exploded)}>
-							{t('Explode')}
-						</button>
-						<button type="button" aria-pressed={showGrid} onclick={() => (showGrid = !showGrid)}>
-							{t('Geometry')}
-						</button>
-						{#if view === 'split'}
-							<button type="button" aria-pressed={showNets} onclick={() => (showNets = !showNets)}>
-								{t('Nets')}
-							</button>
-						{/if}
-						<button type="button" onclick={() => plotter?.pulse()}>
-							{t('Pulse')}
-						</button>
-					</div>
-				{/if}
 			</div>
 
 			{#if view === 'split'}
@@ -544,28 +524,109 @@ VS.negative -> GS.in #slate [ortho]`;
 				</div>
 			{/if}
 
-			<p class="bed-caption tabular">
-				{#if view === 'live' && liveStats}
-					{t(liveTitle)}: {t(liveStats.components)}
-					{t('parts')} · {t(liveStats.connections)}
-					{t('wires')} · {t('auto')}
-					{t(liveStats.width)}×{t(liveStats.height)} · {t(liveStats.ms)}
-					{t('ms')}
-				{:else}
-					{t(data.hero.title)}: {t(data.hero.components)}
-					{t('parts on')}
-					{t(data.hero.nets.length)}
-					{t('nets, compiled in')}
-					{t(data.hero.ms)}
-					{t('ms')}.
-				{/if}
-			</p>
+			{#if view === 'split' || view === 'live'}
+				<div class="motion-controls" role="group" aria-label={t('Plotter controls')}>
+					<button type="button" onclick={() => plotter?.plot()}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 18 18"
+							width="15"
+							height="15"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						>
+							<path d="M4 3L14 9L4 15Z" />
+						</svg>{t('Plot')}
+					</button>
+
+					<button type="button" aria-pressed={exploded} onclick={() => (exploded = !exploded)}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 18 18"
+							width="15"
+							height="15"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						>
+							<path d="M1 5L9 1L17 5L9 9ZM1 9L9 13L17 9M1 13L9 17L17 13" />
+						</svg>{t('Explode')}
+					</button>
+					<button type="button" aria-pressed={showGrid} onclick={() => (showGrid = !showGrid)}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 18 18"
+							width="15"
+							height="15"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						>
+							<path d="M2 2H16V16H2ZM2 9H16M9 2V16" />
+						</svg>{t('Geometry')}
+					</button>
+					{#if view === 'split'}
+						<button type="button" aria-pressed={showNets} onclick={() => (showNets = !showNets)}>
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 18 18"
+								width="15"
+								height="15"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linejoin="round"
+							>
+								<path d="M2 14V5H12M9 5V14H16M1 13H3V15H1ZM12 4H14V6H12ZM15 13H17V15H15Z" />
+							</svg>{t('Nets')}
+						</button>
+					{/if}
+					<button type="button" onclick={() => plotter?.pulse()}>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 18 18"
+							width="15"
+							height="15"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						>
+							<path d="M0 9H5L8 2L11 16L14 9H18" />
+						</svg>{t('Pulse')}
+					</button>
+				</div>
+			{/if}
+			<div class="bed-caption tabular">
+				<span>
+					{#if view === 'live' && liveStats}
+						{t(liveTitle)} · {t(liveStats.components)}
+						{t('parts')} · {t(liveStats.connections)}
+						{t('wires')} · {t('auto')}
+						{t(liveStats.width)}×{t(liveStats.height)}
+					{:else}
+						{t(data.hero.title)} · {t(data.hero.components)}
+						{t('parts on')}
+						{t(data.hero.nets.length)}
+						{t('nets')}
+					{/if}
+				</span>
+				{#if view === 'split' || view === 'live'}<button
+						type="button"
+						class="tabular"
+						onclick={() => plotter?.flashRealSpeed()}
+					>
+						{t(view === 'live' && liveStats ? liveStats.ms : data.hero.ms)}
+						{t('ms')}
+					</button>{/if}
+			</div>
 		</div>
 	</section>
 
-	<!-- ======================================================================
-	     BOTTOM INSTRUMENT STRIP: 4-Stage Compiler Vernier + Draftsman's Title Block
-	     ====================================================================== -->
 	<section class="instrument-strip" aria-label={t('Compiler pipeline and title block')}>
 		<div class="vernier-panel">
 			<div class="vernier-head">
@@ -594,9 +655,12 @@ VS.negative -> GS.in #slate [ortho]`;
 					aria-label={t('Scrub compiler stages from source to inked SVG')}
 				/>
 			</div>
+			<div class="stage-note">
+				<span class="visually-hidden">{t(activeStageInfo.badge)}</span>
+				<p>{t(activeStageInfo.detail)}</p>
+			</div>
 		</div>
 
-		<!-- Draftsman's Title Block -->
 		<div class="title-block">
 			<div class="tb-top">
 				<div class="install">
@@ -635,9 +699,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		</div>
 	</section>
 
-	<!-- ======================================================================
-	     SPECIMEN PLATES BELOW THE FOLD
-	     ====================================================================== -->
 	<section aria-labelledby="draws">
 		<h2 id="draws">{t('What it draws')}</h2>
 		<p class="section-lede">
@@ -783,86 +844,78 @@ VS.negative -> GS.in #slate [ortho]`;
 
 <style>
 	.front {
-		padding-block: var(--space-4) var(--space-12);
+		padding-block: clamp(1rem, 3vw, 3rem) var(--space-12);
 	}
-
-	/* ---------- Main Plotter Sheet Grid ---------- */
-	.plotter-hero {
+	.plotter-hero,
+	.instrument-strip {
 		display: grid;
-		grid-template-columns: minmax(0, 4.5fr) minmax(0, 7.5fr);
-		gap: var(--space-6);
+		grid-template-columns: minmax(0, 4.7fr) minmax(0, 7.3fr);
+		gap: clamp(1.5rem, 3.8vw, 4rem);
 		align-items: start;
 	}
-
-	.margin-col {
+	.margin-col,
+	.bed-col {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		min-inline-size: 0;
-		gap: var(--space-4);
+		gap: var(--space-7);
 	}
-
+	.release {
+		display: inline-flex;
+		gap: 0.75rem;
+		align-items: center;
+		font: 600 var(--text-xs) var(--font-mono);
+		color: var(--accent);
+		margin-bottom: 1.1rem;
+	}
 	.margin-head h1 {
-		font-size: clamp(2.1rem, 4.1vw, 3.25rem);
-		font-weight: 800;
-		line-height: 1.03;
-		letter-spacing: var(--tracking-display);
+		font-size: clamp(2.65rem, 4.4vw, 4.1rem);
+		font-weight: 700;
+		letter-spacing: -0.052em;
+		line-height: 1.01;
 		text-wrap: balance;
 	}
-
 	.lede {
-		margin: var(--space-2) 0 0;
-		font-size: var(--text-base);
+		margin: 1rem 0 0;
+		font-size: 1.14rem;
+		max-width: 46ch;
 		line-height: 1.5;
 		color: var(--ink-mute);
 	}
-
-	/* Bare hairline-ruled source plate (no puffy card chrome) */
 	.source-plate {
-		min-inline-size: 0;
-		border-block: 1px solid var(--line-strong);
-		padding-block: var(--space-2);
+		overflow: hidden;
+		border-block: 1px solid var(--line);
 	}
-
 	.source-head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
-		padding-block-end: var(--space-2);
-		font-size: 0.75rem;
+		padding-block: 0.65rem;
+		font-size: var(--text-xs);
 		color: var(--ink-mute);
 	}
-
 	.mono-tag {
-		font-family: var(--font-mono);
-		font-weight: 600;
+		font: 600 var(--text-xs) var(--font-mono);
 		color: var(--ink);
 	}
-
+	.source-list {
+		--editor-max: 250px;
+	}
+	.source-list :global(.editor) {
+		border: 0;
+		border-top: 1px solid var(--line);
+		border-radius: 0;
+	}
 	.stage-note {
-		display: grid;
-		gap: var(--space-1);
-
-		& p {
-			margin: 0;
-			font-size: var(--text-sm);
-			color: var(--ink-mute);
-			line-height: 1.45;
-		}
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--ink-mute);
+		line-height: 1.45;
 	}
-
-	.stage-pill {
-		justify-self: start;
-		padding: 0.1rem 0.5rem;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--mark);
-		color: var(--mark-ink);
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		font-weight: 700;
+	.stage-note p {
+		display: inline;
 	}
-
 	/* Live margin editor */
 	.live-margin {
 		display: grid;
@@ -917,51 +970,103 @@ VS.negative -> GS.in #slate [ortho]`;
 		color: var(--danger);
 	}
 
-	/* Right Bed Column */
 	.bed-col {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		min-inline-size: 0;
-		gap: var(--space-2);
+		gap: 0;
+		background: var(--bg);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-md);
+		overflow: hidden;
 	}
-
-	.instrument-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-1);
-	}
-
+	.instrument-bar,
 	.views,
 	.motion-controls {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem;
-
-		& button {
-			padding: 0.22rem 0.5rem;
-			border: 1px solid var(--line);
-			border-radius: var(--radius-sm);
-			background: var(--bg);
-			font-size: 0.78rem;
-			font-weight: 600;
-			color: var(--ink-mute);
-
-			&:hover {
-				color: var(--ink);
-				border-color: var(--line-strong);
-			}
-
-			&[aria-selected='true'],
-			&[aria-pressed='true'] {
-				background: var(--mark);
-				color: var(--mark-ink);
-				border-color: var(--mark);
-			}
-		}
+		align-items: center;
+	}
+	.instrument-bar {
+		justify-content: space-between;
+		padding-inline: 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.views {
+		gap: clamp(0.8rem, 2vw, 2rem);
+	}
+	.views button,
+	.motion-controls button {
+		font-size: var(--text-sm);
+		font-weight: 550;
+		color: var(--ink-mute);
+	}
+	.views button {
+		padding: 0.85rem 0;
+		box-shadow: inset 0 -2px transparent;
+	}
+	.views button[aria-selected='true'] {
+		color: var(--ink);
+		box-shadow: inset 0 -2px var(--accent);
+	}
+	.motion-controls {
+		border-top: 1px solid var(--line);
+		padding: 0.4rem 0.6rem;
+		gap: 0.3rem;
+	}
+	.motion-controls button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.42rem 0.6rem;
+		border-radius: var(--radius-sm);
+	}
+	.motion-controls button:first-child {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.motion-controls button[aria-pressed='true'] {
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
+	.views button:hover,
+	.bed-caption > button:hover {
+		color: var(--accent);
+	}
+	.motion-controls button:hover {
+		background: var(--wash);
+		color: var(--ink);
+	}
+	.bed-col :global(.plotter-bed) {
+		border-radius: 0;
+		border: 0;
+	}
+	.bed-col :global(.plotter-bed:not(.show-grid)) {
+		background: var(--canvas-dots), var(--bg);
+		--schematic-surface: transparent;
 	}
 
+	.bed-col > .net-strip {
+		padding: 0.6rem 1rem;
+	}
+	.bed-caption {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.4rem 1rem;
+		min-height: 42px;
+
+		background: var(--bg-inset);
+		border-top: 1px solid var(--line);
+		font-size: var(--text-xs);
+		color: var(--ink-mute);
+	}
+	.bed-caption > button {
+		font: 500 var(--text-xs) var(--font-mono);
+		color: var(--ok);
+		padding-block: 0.3rem;
+		white-space: nowrap;
+		text-decoration: underline dotted;
+		text-underline-offset: 0.2em;
+	}
 	.net-strip {
 		display: flex;
 		flex-wrap: wrap;
@@ -983,12 +1088,6 @@ VS.negative -> GS.in #slate [ortho]`;
 			color: var(--mark-ink);
 			border-color: var(--mark);
 		}
-	}
-
-	.bed-caption {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--ink-mute);
 	}
 
 	.inset {
@@ -1026,27 +1125,17 @@ VS.negative -> GS.in #slate [ortho]`;
 		overflow-wrap: anywhere;
 	}
 
-	/* ---------- Bottom Instrument Strip: Vernier + Draftsman Title Block ---------- */
 	.instrument-strip {
-		display: grid;
-		grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-		gap: var(--space-4);
-		margin-block-start: var(--space-6);
-		padding-block-start: var(--space-4);
-		border-block-start: 1px solid var(--line-strong);
-		align-items: stretch;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-top: 2rem;
+		padding-block: 1.4rem;
+		border-block: 1px solid var(--line-strong);
+		align-items: center;
 	}
-
 	.vernier-panel {
 		display: grid;
 		gap: var(--space-2);
-		align-content: center;
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--wash);
 	}
-
 	.vernier-head {
 		display: flex;
 		flex-wrap: wrap;
@@ -1101,22 +1190,10 @@ VS.negative -> GS.in #slate [ortho]`;
 		}
 	}
 
-	/* Authentic ruled draftsman's title block */
 	.title-block {
 		display: grid;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--bg);
-		overflow: hidden;
+		gap: 1rem;
 	}
-
-	.tb-top {
-		display: grid;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		border-block-end: 1px solid var(--line);
-	}
-
 	.install {
 		display: flex;
 		flex-wrap: wrap;
@@ -1154,23 +1231,32 @@ VS.negative -> GS.in #slate [ortho]`;
 	.tb-actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
-
-		& .btn {
-			min-block-size: 36px;
-			padding: 0.3rem 0.85rem;
-			font-size: var(--text-sm);
-		}
+		margin-top: 1.35rem;
+		gap: 0.6rem;
 	}
-
+	.tb-actions .btn {
+		min-height: 44px;
+		padding-inline: 0.9rem;
+		font-size: 0.95rem;
+	}
+	.tb-actions .btn:not(.btn-solid) {
+		border-color: transparent;
+		background: none;
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 0.3em;
+	}
+	.tb-actions .btn:not(.btn-solid):hover {
+		text-decoration-color: var(--accent);
+		color: var(--accent);
+	}
 	.tb-foot {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
-		padding: var(--space-2) var(--space-4);
-		background: var(--wash);
+
 		font-size: 0.75rem;
 		color: var(--ink-mute);
 	}
@@ -1272,100 +1358,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		.pair {
 			grid-template-columns: minmax(0, 1fr);
 		}
-	}
-
-	.release {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		font: 600 0.79rem var(--font-mono);
-		color: var(--accent);
-		margin-bottom: 1rem;
-	}
-	.release span {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: var(--accent);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
-	}
-	.margin-head h1 {
-		font-size: clamp(2.55rem, 4.3vw, 3.95rem);
-		letter-spacing: -0.048em;
-		line-height: 1;
-	}
-	.margin-head .lede {
-		font-size: 1.12rem;
-		margin-top: 1rem;
-	}
-	.margin-head .tb-actions {
-		margin: 1.25rem 0 0.5rem;
-		gap: 0.6rem;
-	}
-	.margin-head .btn {
-		font-size: 0.94rem;
-		min-height: 44px;
-		padding-inline: 0.9rem;
-	}
-	.source-plate {
-		background: var(--bg-inset);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-	}
-	.source-head {
-		padding: 0.25rem 0.85rem 0.7rem;
-		border-bottom: 1px solid var(--line);
-		flex-wrap: wrap;
-	}
-	.source-list {
-		--editor-max: 208px;
-		padding: 0.5rem;
-	}
-	.bed-col {
-		container-type: inline-size;
-		border: 1px solid var(--line);
-		background: var(--bg-inset);
-		border-radius: var(--radius-lg);
-		overflow: hidden;
-		gap: 0;
-	}
-	.instrument-bar {
-		padding: 0.7rem;
-		gap: 0.5rem;
-	}
-	/* Keep the controls on their own row when swapping from a wider fallback
-	   font could otherwise move the entire drawing. */
-	@container (max-width: 47rem) {
-		.instrument-bar {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.views button,
-		.motion-controls button {
-			flex: 1 0 auto;
-		}
-	}
-	.bed-col :global(.plotter-bed:not(.show-grid)) {
-		border-radius: 0;
-		background: var(--canvas-dots), var(--bg);
-		border: solid var(--line);
-		border-width: 1px 0;
-		--schematic-surface: transparent;
-	}
-	.bed-col > p,
-	.bed-col > .net-strip {
-		padding: 0.55rem 1rem;
-	}
-	.views button[aria-selected='true'] {
-		background: var(--accent);
-		color: var(--accent-ink);
-		border-color: var(--accent);
-	}
-	.stage-pill {
-		border: none;
-	}
-	@media (max-width: 780px) {
 		.margin-col {
 			display: contents;
 		}
@@ -1375,14 +1367,64 @@ VS.negative -> GS.in #slate [ortho]`;
 		.bed-col {
 			order: -1;
 		}
-		.plotter-hero {
-			gap: 1rem;
-		}
 		.source-list {
 			--editor-max: 180px;
 		}
 	}
+	@media (max-width: 540px) {
+		.margin-head h1 {
+			font-size: clamp(2.1rem, 10.6vw, 2.65rem);
+		}
+		.lede {
+			font-size: 1.05rem;
+		}
+		.bed-col :global(.plotter-bed:not(.exploded)) {
+			padding-block-end: 2.5rem;
+		}
+		.instrument-bar {
+			padding-inline: 0.65rem;
+		}
 
+		.views button,
+		.motion-controls button {
+			font-size: var(--text-xs);
+		}
+		.motion-controls {
+			justify-content: space-between;
+			padding-inline: 0.35rem;
+			gap: 0.1rem;
+		}
+
+		.motion-controls svg {
+			display: none;
+		}
+		.tb-actions .btn {
+			padding-inline: 0.45rem;
+			font-size: var(--text-sm);
+		}
+		.tb-actions .btn-solid {
+			padding-inline: 0.9rem;
+		}
+		.tb-actions {
+			gap: 0.15rem 0.5rem;
+		}
+		.tb-actions .btn:not(.btn-solid) {
+			padding-inline: 0;
+		}
+		.bed-caption {
+			padding-inline: 0.65rem;
+		}
+		.views {
+			gap: 0.2rem clamp(0.4rem, 2vw, 0.65rem);
+		}
+		.views button {
+			padding-block: 0.6rem;
+		}
+
+		.motion-controls button {
+			padding: 0.5rem 0.35rem;
+		}
+	}
 	/* ---------- Ecosystem band ---------- */
 	.ecosystem-band {
 		margin-block: var(--space-12) 0;
@@ -1460,9 +1502,7 @@ VS.negative -> GS.in #slate [ortho]`;
 		white-space: nowrap;
 
 		&.live {
-			background: var(--mark);
-			color: var(--mark-ink);
-			border-color: var(--accent);
+			color: var(--ok);
 		}
 	}
 </style>

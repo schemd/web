@@ -201,8 +201,6 @@
 </footer>
 
 <style>
-	/* The panes lie on the table as three sheets, with the status strip as a
-	   fourth along the bottom. */
 	.workspace {
 		display: grid;
 		block-size: calc(100dvh - var(--header-h) - var(--statusbar-h) - 36px);
@@ -221,9 +219,8 @@
 		display: grid;
 		grid-template-rows: minmax(0, 1fr);
 		background: var(--bg);
-		border: 1px solid var(--edge);
-		border-radius: var(--radius-lg);
-		box-shadow: var(--shadow-sheet);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
 	}
 
 	.pane-left,
@@ -287,9 +284,8 @@
 		margin: var(--space-3) auto 0;
 		padding-inline: var(--space-3) var(--space-4);
 		background: var(--bg);
-		border: 1px solid var(--edge);
-		border-radius: var(--radius-lg);
-		box-shadow: var(--shadow-sheet);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-sm);
 
 		& > button {
@@ -351,7 +347,7 @@
 		}
 
 		& [data-tone='ok'] dd {
-			color: var(--ink);
+			color: var(--ok);
 		}
 	}
 

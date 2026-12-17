@@ -1,15 +1,4 @@
-/* ============================================================
-   schemd — The Plotter Sheet
-
-   The site is a calibrated drafting sheet on a mechanical XY plotter bed.
-   Fine 20 px and 100 px drafting hairlines ground the table; crisp architectural
-   borders, registration crosshairs, and a ruled draftsman's title block frame
-   every surface. Checker's yellow marks what is current or traced; drafting
-   blue marks links and the plotter carriage rails. DESIGN.md holds the plan.
-
-   Token names stay stable so every route and simulation lab inherits the new
-   instrument palette cleanly across Paper (Day) and Blueprint (Negative) modes.
-   ============================================================ */
+/* Shared paper, graphite and circuit inks. See DESIGN.md for usage. */
 
 /* ---------- Type, measure, depth ---------- */
 :root {
@@ -58,18 +47,19 @@
 	--page-max: 1280px;
 	--sheet-max: 1360px;
 	--sheet-pad: clamp(1.25rem, 3.5vw, 2.5rem);
-	/* Crisp double-sheet architectural offset. */
+	--terminal: #222421;
+	--terminal-ink: #faf6ed;
+	--terminal-accent: #ffb396;
 	--under-offset: 0px;
 	--measure: 70ch;
 
-	/* Full-width calibrated edge ruler header. */
+	/* Reserve space for the sticky navigation and workspace controls. */
 	--header-h: 62px;
 	--statusbar-h: 50px;
 
-	/* Plotter Sheet: crisp architectural drafting corners, never puffy SaaS pills. */
-	--radius-sm: 7px;
-	--radius-md: 10px;
-	--radius-lg: 12px;
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
 	--radius-tag: 4px;
 
 	--sheet-pitch: 40px;
@@ -87,36 +77,39 @@
 	--trace-stagger: 160ms;
 }
 
-/* ---------- Day: archival drafting paper & technical ink (default) ---------- */
 :root,
 [data-blueprint='paper'] {
 	color-scheme: light;
-	--table: #e9efee;
-	/* The sheet is drawn in --vellum over the warm architectural board; --bg matches
-	   the rendered sheet surface so opaque controls inside it align seamlessly. */
-	--vellum: #ffffff;
-	--vellum-under: #e0ece9;
-	--bg: #ffffff;
+	--table: #faf9f5;
+	--vellum: #faf9f5;
+	--vellum-under: #ecebe5;
+	--bg: #fffffd;
 	--bg-raised: #ffffff;
-	--bg-panel: #ffffff;
-	--bg-inset: #f3f7f7;
-	--wash: #f3f7f7;
-	--ink: #142b30;
-	--ink-mute: #486168;
-	--ink-faint: #526a70;
-	--line: #d6e1e1;
-	--line-strong: #a4baba;
-	--edge: rgb(24 24 27 / 0.1);
-	/* Drafting cobalt: links, active instruments, and XY carriage rails. */
-	--accent: #006b60;
+	--bg-panel: #fffffd;
+	--bg-inset: #f3f2ed;
+	--wash: #efefe9;
+	--ink: #21221f;
+	--ink-mute: #50524d;
+	--ink-faint: #60625b;
+	--line: #d8d8d0;
+	--line-strong: #b3b4ab;
+	--accent: #b43616;
 	--accent-ink: #ffffff;
-	--accent-2: #006b60;
-	/* Warm draftsman's amber-gold: current, traced, selected. Ink stays dark on it. */
-	--mark: #c1f279;
-	--mark-ink: #142b30;
-	--warn: #92400e;
-	--danger: #b91c1c;
-	--ok: #166534;
+	--mark: #ffdfcb;
+	--mark-ink: #75220b;
+	--warn: #8a490d;
+	--danger: #b31f33;
+	--ok: #21694f;
+	--schematic-grid: #d9d9d1;
+	--schematic-color-amber: #984913;
+	--schematic-color-blue: #245897;
+	--schematic-color-cyan: #076673;
+	--schematic-color-purple: #74478a;
+	--schematic-color-slate: #505b67;
+	--schematic-color-emerald: #21694f;
+	--schematic-color-rose: #a32749;
+	--shiki: var(--shiki-paper);
+	--shadow-overlay: 0 12px 36px -10px rgb(12 12 10 / 0.24);
 	--grid-dot: transparent;
 	--sheet-line: transparent;
 	--selection: var(--mark);
@@ -125,86 +118,73 @@
 	--accent-grad-v: linear-gradient(180deg, var(--accent), var(--accent));
 	--sheen: none;
 	--edge-hi: transparent;
-	--shadow-sheet: 0 2px 5px rgb(14 48 47 / 0.04);
-	--shadow-overlay: 0 1px 0 rgb(24 24 27 / 0.06), 0 24px 64px -16px rgb(24 24 27 / 0.34);
 	--shadow-plate: none;
 	--shadow-lift: var(--shadow-overlay);
 	--field-a: transparent;
 	--field-b: transparent;
-	/* The compiler's own drawing colours, calibrated for archival paper. */
 	--schematic-surface: var(--wash);
-	--schematic-grid: #d6e1e1;
-	--schematic-vector-fallback: #142b30;
-	--schematic-color-amber: #b45309;
-	--schematic-color-blue: #1d4ed8;
-	--schematic-color-cyan: #0e7490;
-	--schematic-color-purple: #6d28d9;
-	--schematic-color-slate: #475569;
-	--schematic-color-emerald: #166534;
-	--schematic-color-rose: #be123c;
-	--shiki: var(--shiki-paper);
-	/* Source listing palette: charcoal ink plus drafting inks. */
-	--tok-kind: #142b30;
-	--tok-id: #1d4ed8;
-	--tok-string: #166534;
-	--tok-number: #92400e;
-	--tok-color: #6d28d9;
-	--tok-option: #0e7490;
-	/* Live readouts in the labs: a high signal, and a qubit's state. */
-	--live: #0e7490;
-	--live-text: #0b5970;
-	--qubit: #6d28d9;
-	--qubit-text: #5521b5;
+	--edge: color-mix(in srgb, var(--ink) 12%, transparent);
+	--shadow-sheet: 0 1px 3px color-mix(in srgb, var(--ink) 6%, transparent);
+	--accent-2: var(--accent);
+	--schematic-vector-fallback: var(--ink);
+	--tok-kind: var(--ink);
+	--tok-id: var(--schematic-color-blue);
+	--tok-string: var(--schematic-color-emerald);
+	--tok-number: var(--schematic-color-amber);
+	--tok-color: var(--schematic-color-purple);
+	--tok-option: var(--schematic-color-cyan);
+	--live: var(--schematic-color-cyan);
+	--live-text: #045462;
+	--qubit: var(--schematic-color-purple);
+	--qubit-text: #5d3475;
 }
 
-/* ---------- Negative: matte graphite drafting table & luminous ink ---------- */
 [data-blueprint='negative'] {
 	color-scheme: dark;
-	--table: #0b161a;
-	--vellum: #112027;
-	--vellum-under: #111419;
-	--bg: #101e24;
-	--bg-raised: #172a31;
-	--bg-panel: #101e24;
-	--bg-inset: #0e191e;
-	--wash: #0e191e;
-	--ink: #f4f4f5;
-	--ink-mute: #a1a1aa;
-	--ink-faint: #9898a3;
-	--line: #283c43;
-	--line-strong: #445e67;
-	--edge: rgb(244 244 245 / 0.1);
-	--accent: #62e3c4;
-	--accent-ink: #0b161a;
-	--accent-2: #62e3c4;
-	--mark: #c1f279;
-	--mark-ink: #0b161a;
-	--warn: #fbbf24;
-	--danger: #f87171;
-	--ok: #4ade80;
-	--selection: var(--mark);
-	--shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.35), 0 14px 36px -12px rgb(0 0 0 / 0.65);
-	--shadow-overlay: 0 1px 0 rgb(0 0 0 / 0.35), 0 24px 64px -16px rgb(0 0 0 / 0.78);
-	--schematic-grid: #283c43;
-	--schematic-vector-fallback: #f4f4f5;
-	--schematic-color-amber: #fbbf24;
-	--schematic-color-blue: #60a5fa;
-	--schematic-color-cyan: #22d3ee;
-	--schematic-color-purple: #c084fc;
-	--schematic-color-slate: #94a3b8;
-	--schematic-color-emerald: #4ade80;
-	--schematic-color-rose: #fb7185;
+	--table: #191a18;
+	--vellum: #191a18;
+	--vellum-under: #141513;
+	--bg: #222320;
+	--bg-raised: #2a2b28;
+	--bg-panel: #222320;
+	--bg-inset: #1d1e1c;
+	--wash: #2b2c28;
+	--ink: #f5f3eb;
+	--ink-mute: #c5c5bc;
+	--ink-faint: #afb1a7;
+	--line: #41433c;
+	--line-strong: #686a61;
+	--accent: #ff9878;
+	--accent-ink: #29190e;
+	--mark: #64321e;
+	--mark-ink: #ffdcca;
+	--warn: #f0bd80;
+	--danger: #ff8991;
+	--ok: #83d2ae;
+	--schematic-grid: #40423c;
+	--schematic-color-amber: #f5b66e;
+	--schematic-color-blue: #94beef;
+	--schematic-color-cyan: #78cbd4;
+	--schematic-color-purple: #d6aaec;
+	--schematic-color-slate: #b4bcca;
+	--schematic-color-emerald: #86d4b0;
+	--schematic-color-rose: #ff9bbb;
 	--shiki: var(--shiki-negative);
-	--live: #2dd4bf;
-	--live-text: #99f6e4;
-	--qubit: #a78bfa;
-	--qubit-text: #ddd6fe;
-	--tok-kind: #f4f4f5;
-	--tok-id: #60a5fa;
-	--tok-string: #4ade80;
-	--tok-number: #fbbf24;
-	--tok-color: #c084fc;
-	--tok-option: #22d3ee;
+	--shadow-overlay: 0 12px 36px -10px rgb(12 12 10 / 0.62);
+	--edge: color-mix(in srgb, var(--ink) 12%, transparent);
+	--shadow-sheet: 0 1px 3px color-mix(in srgb, var(--ink) 6%, transparent);
+	--accent-2: var(--accent);
+	--schematic-vector-fallback: var(--ink);
+	--tok-kind: var(--ink);
+	--tok-id: var(--schematic-color-blue);
+	--tok-string: var(--schematic-color-emerald);
+	--tok-number: var(--schematic-color-amber);
+	--tok-color: var(--schematic-color-purple);
+	--tok-option: var(--schematic-color-cyan);
+	--live: var(--schematic-color-cyan);
+	--live-text: #a1e3ed;
+	--qubit: var(--schematic-color-purple);
+	--qubit-text: #e2c6f3;
 }
 
 /* ---------- Base ---------- */
@@ -330,15 +310,10 @@ table,
 	font-variant-numeric: tabular-nums;
 }
 
-/* ---------- The Plotter Sheet ----------
-   Every document route sits on a crisp calibrated drafting sheet with hairline
-   registration corners and a subtle offset backing sheet beneath it. */
+/* The document shares the page surface. Frames belong to drawings and tools. */
 .vellum {
 	position: relative;
 	background: var(--vellum);
-	border: 1px solid var(--line);
-	border-radius: var(--radius-lg);
-	box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .sheet-stack {
@@ -346,17 +321,6 @@ table,
 	isolation: isolate;
 	inline-size: min(100% - 2 * var(--space-4) - var(--under-offset), var(--sheet-max));
 	margin: var(--space-4) auto var(--space-8);
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset: var(--under-offset) calc(-1 * var(--under-offset)) calc(-1 * var(--under-offset))
-			var(--under-offset);
-		z-index: -1;
-		background: var(--vellum-under);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
-	}
 
 	& > .vellum {
 		padding-inline: var(--sheet-pad);
@@ -665,7 +629,6 @@ kbd {
 		text-decoration: none;
 	}
 
-	/* The primary action is solid ink. */
 	&.btn-solid {
 		background: var(--accent);
 		border-color: var(--accent);
@@ -688,7 +651,7 @@ kbd {
 
 	& > button {
 		padding: 0.25rem 0.7rem;
-		border-radius: 6px;
+		border-radius: var(--radius-sm);
 		font-size: var(--text-sm);
 		font-weight: 500;
 		letter-spacing: 0;
@@ -1191,7 +1154,7 @@ pre.codeblock span[style*='--shiki-'] {
 }
 .desk-bar input[type='search'],
 .desk-search {
-	border-radius: 8px;
+	border-radius: var(--radius-md);
 	border: 1px solid var(--line-strong);
 	color: var(--ink);
 	background: var(--bg);
@@ -1212,7 +1175,7 @@ pre.codeblock span[style*='--shiki-'] {
 	font-weight: 600;
 	min-height: 36px;
 	color: var(--ink-mute);
-	border-radius: 6px;
+	border-radius: var(--radius-sm);
 }
 .selector-tabs :is([aria-pressed='true'], [aria-selected='true'], .on) {
 	color: var(--accent-ink);
@@ -1240,6 +1203,9 @@ pre.codeblock span[style*='--shiki-'] {
 	background-size: 16px 16px;
 }
 @media (max-width: 680px) {
+	.page-sheet:has(> .front) {
+		padding-inline: 0;
+	}
 	.page-sheet:has(.desk, .docs-shell) {
 		padding-inline: 12px;
 	}
@@ -1269,7 +1235,7 @@ pre.codeblock span[style*='--shiki-'] {
 	border: 1px solid var(--line);
 	background: var(--line);
 	gap: 1px;
-	border-radius: 10px;
+	border-radius: var(--radius-md);
 	overflow: hidden;
 	margin: 0;
 }
@@ -1295,7 +1261,7 @@ pre.codeblock span[style*='--shiki-'] {
 	overflow-wrap: anywhere;
 }
 .stat-band dd.ok {
-	color: var(--accent);
+	color: var(--ok);
 }
 .stat-band dd.bad {
 	color: var(--danger);

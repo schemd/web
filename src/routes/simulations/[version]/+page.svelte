@@ -223,26 +223,26 @@
 	}
 	.progress-panel {
 		grid-template-columns: 1fr auto;
-		background: #102e32;
-		color: #f5faf9;
+		background: var(--terminal);
+		color: var(--terminal-ink);
 		border: 1px solid var(--line);
 		padding: 20px;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 	}
 	.progress-panel a {
-		color: var(--mark);
+		color: var(--terminal-accent);
 
 		font-weight: 650;
 	}
 	progress {
 		display: block;
 		width: 100%;
-		accent-color: var(--mark);
+		accent-color: var(--terminal-accent);
 		appearance: none;
 		border: none;
 		border-radius: 8px;
 		overflow: hidden;
-		background: #456166;
+		background: color-mix(in srgb, var(--terminal-ink) 30%, transparent);
 		height: 10px;
 	}
 	.completion-summary {
@@ -299,7 +299,7 @@
 		justify-items: end;
 	}
 	.completion-state {
-		color: var(--accent);
+		color: var(--ok);
 	}
 	.chips,
 	.model-line {
@@ -324,9 +324,9 @@
 		background: transparent;
 	}
 	progress::-webkit-progress-value {
-		background: var(--mark);
+		background: var(--terminal-accent);
 	}
 	progress::-moz-progress-bar {
-		background: var(--mark);
+		background: var(--terminal-accent);
 	}
 </style>

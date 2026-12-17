@@ -265,37 +265,20 @@
 		}
 	}
 
-	/* A single high contrast navigation strip across both themes. */
 	.ruler-bar {
-		--bg: #19373c;
-		--vellum: #19373c;
-		--ink: #f3fffc;
-		--ink-mute: #d2e2e1;
-		--ink-faint: #b9cdcc;
-		--wash: #294950;
-		--line: #38555b;
-		--line-strong: #80a5a7;
-		--accent: #b3f577;
-		--mark: #c1f279;
-		--mark-ink: #102b2d;
-		color-scheme: dark;
+		border-bottom: 1px solid var(--line);
 		position: sticky;
 		inset-block-start: 0;
 		z-index: 50;
-		background: #102b30;
+		background: var(--vellum);
 	}
 	.ruler-inner {
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		inline-size: min(100% - 2rem, 1480px);
+		inline-size: min(100% - 2rem, var(--sheet-max));
 		min-block-size: var(--header-h);
 		margin: auto;
-	}
-	.wordmark :global(.mark) {
-		--bg: var(--mark);
-		--ink: var(--mark-ink);
-		--mark: #c1f279;
 	}
 	.wordmark {
 		display: inline-flex;
@@ -333,10 +316,11 @@
 				background: var(--wash);
 			}
 
-			/* The current page is marked with the checker's highlighter. */
 			&[aria-current='page'] {
-				background: var(--mark);
-				color: var(--mark-ink);
+				color: var(--accent);
+				text-decoration: underline;
+				text-decoration-thickness: 2px;
+				text-underline-offset: 0.4em;
 				font-weight: 600;
 			}
 		}
@@ -504,7 +488,7 @@
 		margin: 0;
 		inline-size: min(19rem, calc(100vw - 2rem));
 		max-block-size: calc(100dvh - 60px);
-		background: #102b30;
+		background: var(--vellum);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-md);
 		padding: 0.5rem;

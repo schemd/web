@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
 
-`schemd` se pronuncia «skemd» (`/skɛmd/`). Con core 1.8.0 puedes comprobar las conexiones y medir la hoja antes de decidir si quieres dibujarla. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
+Comprueba las conexiones y mide la hoja antes de generar el SVG. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Instalación; title=Compile en el servidor; example-title=Microphone preamplifier; example-summary=Un condensador de acoplamiento, una resistencia de polarización y un amplificador no inversor con una ganancia aproximada de 46. -->
 
