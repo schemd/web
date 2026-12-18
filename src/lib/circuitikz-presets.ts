@@ -1,7 +1,6 @@
 export interface CircuitikzPreset {
 	readonly id: string;
 	readonly label: string;
-	readonly summary: string;
 	readonly title: string;
 	readonly strict?: boolean;
 	readonly tex: string;
@@ -12,7 +11,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	{
 		id: 'series',
 		label: 'Series battery',
-		summary: 'Two series resistors driven by battery1 — the canonical README example.',
 		title: 'Series battery loop',
 		tex: String.raw`\begin{circuitikz}
 \draw (0,0) to[battery1] (0,2)
@@ -22,9 +20,45 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 \end{circuitikz}`
 	},
 	{
+		id: 'sources',
+		label: 'AC and DC sources',
+		title: 'Source polarity',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[V=$E$] (0,2) to[R=$R_1$] (2,2) to[I=$J$] (4,2)
+  to[battery1=$B$] (4,0) to[sV] (2,0) to[sI] (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'meters',
+		label: 'Lamp and meters',
+		title: 'Protected lamp circuit',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) to[battery1, l=$9\,V$] (0,3) to[fuse] (2,3)
+  to[rmeter, t=A] (4,3) to[lamp, l=$L_1$] (4,0) -- (0,0);
+\draw (4,3) -- (6,3) to[voltmeter] (6,0) -- (4,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'resistors',
+		label: 'Resistor styles',
+		title: 'European and American resistors',
+		tex: String.raw`\begin{circuitikz}[european resistors]
+\draw (0,0) to[V] (0,2) to[R=100] (2,2)
+  to[american resistor=200] (4,2) -- (4,0) -- (0,0);
+\end{circuitikz}`
+	},
+	{
+		id: 'open',
+		label: 'Open circuit',
+		title: 'Signal and chassis grounds',
+		tex: String.raw`\begin{circuitikz}
+\draw (0,0) node[sground]{} to[battery1] (0,2) to[R=$R_1$] (2,2)
+  to[open] (4,2) to[C=$C_1$] (4,0) node[cground]{};
+\end{circuitikz}`
+	},
+	{
 		id: 'zener',
 		label: 'Zener regulator',
-		summary: 'Inverted battery and reverse-biased Zener diode feeding a load across two junctions.',
 		title: 'Zener regulator',
 		tex: String.raw`\begin{circuitikz}
 \draw (0,0) to[battery1, invert] (0,3)
@@ -36,7 +70,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	{
 		id: 'rc-ground',
 		label: 'Switch & ground',
-		summary: 'Open switch charging an RC network terminated with earth grounds via node[ground]{}.',
 		title: 'Switched RC stage',
 		tex: String.raw`\begin{circuitikz}
 \draw (0,0) node[ground]{} to[battery1, invert] (0,2)
@@ -48,8 +81,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	{
 		id: 'exelearning',
 		label: 'Math & voltage dir',
-		summary:
-			'Uses [voltage dir=RP] with battery2 and eXeLearning normalized math labels (°, τ, √, Ω).',
 		title: 'Phase & temperature stage',
 		tex: String.raw`\begin{circuitikz}[voltage dir=RP]
 \draw (0,0) to[battery2, l={$5\,\mathrm{V}$}] (0,2)
@@ -62,7 +93,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 		id: 'label-sides',
 		label: 'Label placement',
 		title: 'Series RC labels',
-		summary: 'Place the resistor value above the path and the capacitor value below.',
 		strict: true,
 		tex: String.raw`\begin{circuitikz}
 \draw (0,0) to[battery1] (0,2)
@@ -75,7 +105,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 		id: 'buttons',
 		label: 'Switches & buttons',
 		title: 'Switch contacts',
-		summary: 'Compare the resting contacts of a closed switch and two push buttons.',
 		tex: String.raw`\begin{circuitikz}
 \draw (0,0) to[ncs] (0,2) to[nopb] (2,2)
   to[ncpb] (2,0) to[R] (0,0);
@@ -84,8 +113,6 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	{
 		id: 'diagnostics',
 		label: 'Strict warnings',
-		summary:
-			'Includes presentation keys (thick, color=blue) — emits warnings, or errors in strict mode.',
 		title: 'Presentation key warnings',
 		tex: String.raw`\begin{circuitikz}[thick]
 \draw (0,0) to[battery, l=9 V] (0,2)
@@ -95,25 +122,26 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 	}
 ];
 
-// Only change the environment options. Other keys and the circuit body
-// must survive toggling the battery convention.
-const environment = /\\begin\s*\{circuitikz\}(?:\s*\[([^\]]*)\])?/;
+// Only edit the environment header. Ignore commented examples and leave
+// resistor styles, presentation keys and the entire circuit body intact.
+const environment = /^([ \t]*\\begin\s*\{circuitikz\})(?:\s*\[([^\]]*)\])?/m;
 const voltage = /^voltage dir\s*=\s*(RP|EF|old|noold)$/;
-export function voltageRP(tex: string) {
+export const VOLTAGE_DIRECTIONS = ['RP', 'EF', 'old', 'noold'] as const;
+export function voltageDirection(tex: string) {
 	return (
 		environment
-			.exec(tex)?.[1]
+			.exec(tex)?.[2]
 			?.split(',')
-			.map((k) => k.trim())
-			.filter((k) => voltage.test(k))
-			.at(-1)
-			?.match(voltage)?.[1] === 'RP'
+			.map((key) => key.trim().match(voltage)?.[1])
+			.filter(Boolean)
+			.at(-1) ?? ''
 	);
 }
-export function toggleVoltageRP(tex: string) {
-	return tex.replace(environment, (header: string, options?: string) => {
+export function setVoltageDirection(tex: string, direction: string) {
+	if (direction && !VOLTAGE_DIRECTIONS.some((key) => key === direction)) return tex;
+	return tex.replace(environment, (_: string, header: string, options?: string) => {
 		const keys = options?.split(',').filter((key) => !voltage.test(key.trim())) ?? [];
-		if (!voltageRP(header)) keys.push('voltage dir=RP');
-		return header.split('[')[0]!.trimEnd() + (keys.length ? '[' + keys.join(',') + ']' : '');
+		if (direction) keys.push('voltage dir=' + direction);
+		return header + (keys.length ? '[' + keys.join(',') + ']' : '');
 	});
 }

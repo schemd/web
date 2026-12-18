@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.8.2; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with IEC 60617 drafting standards, distinct switch glyphs, bare standalone SVG and CSP-safe palette output.; category=Get started; order=10 -->
 
 Check the connections and measure the sheet before generating an SVG. [Compile without drawing](/docs/1.8/output-modes#without-svg).
 
@@ -261,6 +261,18 @@ To check another implementation against **1.8.1**, download [schemd-contract.jso
 - For JSON IR, `buildSchemdJsonSchema()` still limits `title` to 256 characters.
 
 The unpacked npm package shrank from 248,177 to 240,524 bytes. All 16 public entry points remain available.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-2; title=1.8.2: faster parsing, spatial queries and layout checks -->
+
+Version **1.8.2** is a pure performance patch over 1.8.1. Compiled SVG output, diagnostics, public entry points and bundle-size budgets are unchanged.
+
+- **Lazy line scanning in `src/parser.ts`:** Avoids `split('\n')` when `subcircuit` does not appear and allocates `SourceLine` objects only on paths that report spans or record connection and relative-placement metadata.
+- **Single-cell fast path in `src/route.ts`:** `Buckets.query` skips epoch stamping, deduplication and sorting for single-cell queries.
+- **Leaner layout and source-map helpers:** `insideBox` fast-paths `junction` components with effective `labels` set to `'none'`, unwired pin obstacles skip `inflate(spanOf(...))`, and `compileSchematic` skips the redundant document assertion via `buildSourceMap`.
+
+On `darwin-arm64` (Node `v26.13.1`, interleaved A/B medians vs `1.8.1` with byte-identical SVGs), `vertical-stack-8000` drops from 9.943 ms to 8.260 ms (16.9% faster), `maximum-512` from 0.700 ms to 0.636 ms (9.1% faster), `dense-16x16` from 1.783 ms to 1.694 ms (5.0% faster) and `serpentine` from 2.116 ms to 2.094 ms (1.1% faster). Full bundle metrics are on the [Performance](/docs/1.8/performance) page.
 
 <!-- /schemd-section -->
 

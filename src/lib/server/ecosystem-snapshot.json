@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.8.1",
-			"publishedAt": "2026-12-16T23:57:27.931Z",
+			"latest": "1.8.2",
+			"publishedAt": "2026-12-18T21:36:05.875Z",
 			"description": "Zero-dependency text-to-SVG compiler for schematics and UML.",
-			"unpackedSize": 240524,
+			"unpackedSize": 239827,
 			"fileCount": 45,
 			"repo": "schemd/core",
-			"releaseCount": 35,
+			"releaseCount": 36,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -103,15 +103,28 @@
 		},
 		{
 			"name": "@schemd/circuitikz",
-			"latest": "0.2.0",
-			"publishedAt": "2026-12-16T05:52:10.535Z",
+			"latest": "0.3.0",
+			"publishedAt": "2026-12-18T21:31:47.607Z",
 			"description": "Convert a strict subset of CircuiTikZ into schemd source, preserving circuit topology.",
-			"unpackedSize": 116509,
+			"unpackedSize": 124956,
 			"fileCount": 38,
 			"peerCoreRange": "^1.7.0",
 			"repo": "schemd/circuitikz",
-			"releaseCount": 2,
+			"releaseCount": 3,
 			"history": [
+				{
+					"version": "0.3.0",
+					"publishedAt": "2026-12-18T21:31:47.607Z",
+					"unpackedSize": 124956,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.7.0",
+							"optional": false
+						}
+					],
+					"notes": "This release adds voltage and current sources, European resistors, measuring instruments and\nmore circuit elements. It retains the `@schemd/core` peer range of `^1.7.0`.\n\n### Added\n\n- Convert DC and AC voltage sources (`V`, `sV`) and current sources (`I`, `sI`), including their\n  long names. The positive terminal starts the path by default. `voltage dir=old` and `RP`\n  reverse voltage sources, while `RP` and `EF` reverse batteries. Current sources ignore\n  `voltage dir`. A component's `invert` swaps its terminals. See [#47](https://github.com/schemd/circuitikz/issues/47).\n- Preserve the text of `V=$E$` and `I=$J$` as labels. The converter omits annotation arrows.\n  For an inverted source, use `to[V, invert, l=$E$]`. The shorthand with `invert` is rejected\n  because CircuiTikZ keeps the annotation arrow pointing forward.\n- Draw `european resistor` as an IEC rectangle. The last `european resistors` or\n  `american resistors` environment option selects the shape of `R` and `resistor`.\n  Explicit component names override that choice. Use `[european resistors]` for this\n  feature. The broader `[european]` option also changes inductors and remains unsupported.\n  See [#43](https://github.com/schemd/circuitikz/issues/43).\n- Convert `lamp`, `bulb`, `fuse`, `ammeter`, `voltmeter` and eXeLearning's round meters\n  (`rmeter, t=A` or `rmeter, t=V`). Other round-meter text produces a diagnostic.\n- Preserve an open circuit across `to[open]`. Labels and `invert` on an open segment\n  produce a diagnostic. Convert `node[sground]{}` and `node[cground]{}` to signal and\n  chassis grounds.\n\n### Fixed\n\n- Corrected the source attribution for the closed-switch and push-button conformance example.\n\n### Verified\n\n- Tested with `@schemd/core` 1.7.0 and 1.8.1. All 133 conformance and rejection fixtures\n  agree across Node.js, the browser bundle and the worker. The contract fuzzer passed\n  20,000 cases on each core version.\n- All 3,864 tests passed with full coverage. The mutation suite caught all 414 mutations.\n- The converter bundle measures 11,368 bytes gzip and 10,263 bytes Brotli with core external."
+				},
 				{
 					"version": "0.2.0",
 					"publishedAt": "2026-12-16T05:52:10.535Z",

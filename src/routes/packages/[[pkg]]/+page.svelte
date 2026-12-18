@@ -838,7 +838,7 @@
 										<tr>
 											{#each row as cell, cIdx (cIdx)}
 												<td>
-													{#if cIdx === 0}<code>{cell}</code>{:else}{cell}{/if}
+													{#if cIdx === 0}<code>{cell}</code>{:else}{t(cell)}{/if}
 												</td>
 											{/each}
 										</tr>

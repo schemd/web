@@ -120,7 +120,7 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		failOnClientErrors(page);
 		const prefix = locale === 'en' ? '' : `/${locale}`;
 		await page.goto(`${prefix}/docs/1.8.0/overview`);
-		await expect(page.locator('h1')).toContainText('1.8.1');
+		await expect(page.locator('h1')).toContainText('1.8.2');
 		await page
 			.locator('a[href="' + prefix + '/docs/1.8/output-modes#without-svg"]')
 			.first()
@@ -143,7 +143,7 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.8/overview`);
 		await page.goto(`${prefix}/docs/1.8.1/overview#patch-1-8-1`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.8/overview#patch-1-8-1$`));
-		await expect(page.locator('h1')).toContainText('1.8.1');
+		await expect(page.locator('h1')).toContainText('1.8.2');
 		await expect(page.locator('#patch-1-8-1')).toContainText('1.8.1');
 		const contract = 'https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json';
 		const intro = page.locator('#patch-1-8-1 + p');
@@ -154,6 +154,21 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		const limits = page.locator('#patch-1-8-1 + p + ul li');
 		await expect(limits.filter({ hasText: 'SCHEMATIC_FENCE_SCHEMA' })).toContainText('512');
 		await expect(limits.filter({ hasText: 'buildSchemdJsonSchema()' })).toContainText('256');
+	});
+
+	test(`1.8.2 ${locale} docs record parsing, spatial-query and layout optimizations on the canonical minor line`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.8.2/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.8/overview`);
+		await page.goto(`${prefix}/docs/1.8.2/overview#patch-1-8-2`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.8/overview#patch-1-8-2$`));
+		await expect(page.locator('h1')).toContainText('1.8.2');
+		await expect(page.locator('#patch-1-8-2')).toContainText('1.8.2');
 	});
 
 	test(`1.7.0 ${locale} docs expose IEC 60617 standards and CSP standalone output on the canonical minor line`, async ({

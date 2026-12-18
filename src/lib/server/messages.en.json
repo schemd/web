@@ -626,6 +626,7 @@
 	"abstract as async await break case catch class const continue debugger declare default delete do else enum export extends finally for from function get if implements import in infer instanceof interface keyof let namespace new of override private protected public readonly return satisfies set static super switch this throw try type typeof using var void while with yield": [
 		"global"
 	],
+	"AC and DC sources": ["global"],
 	"Accepted directly in text/math": ["packages"],
 	"Accepts": ["components"],
 	"Accessible title written onto the emitted fence.": ["packages"],
@@ -693,6 +694,8 @@
 	"Always a converter bug, never a TeX error — report the input on schemd/circuitikz.": [
 		"packages"
 	],
+	"american resistor": ["packages"],
+	"ammeter, rmeter with t=A": ["packages"],
 	"Amplifier feedback active.": ["simulations"],
 	"Amplifier feedback degraded: gain resistor open.": ["simulations"],
 	"Amplify a perturbation": ["simulations"],
@@ -1060,7 +1063,6 @@
 	],
 	"Compare the evidence—not your wording—to decide what you missed.": ["global"],
 	"Compare the phases": ["simulations"],
-	"Compare the resting contacts of a closed switch and two push buttons.": ["global"],
 	"Compare the spectra: the noise floor near the signal band drops and rises more steeply toward $f_s/2$. The in-band SNR and ENOB climb.": [
 		"simulations"
 	],
@@ -1179,6 +1181,9 @@
 	"Conversion failed": ["global", "packages"],
 	"Conversion failed.": ["playground"],
 	"Convert a CircuiTikZ environment into schemd while preserving connectivity.": ["packages"],
+	"Convert AC and DC sources, passives, diodes, switches, lamps, fuses and meters. Choose resistor styles and earth, signal or chassis grounds.": [
+		"packages"
+	],
 	"Converter diagnostics": ["global"],
 	"Converter output view": ["global"],
 	"Converting…": ["global"],
@@ -1317,7 +1322,7 @@
 	"decoder accuses qubit {0}": ["simulations"],
 	"Decoding returns the protected logical state.": ["simulations"],
 	"Decompile and explain an existing full-mode schemd SVG.": ["packages"],
-	"Default": ["components", "packages", "playground"],
+	"Default": ["components", "global", "packages", "playground"],
 	"Default CircuiTikZ preset failed conversion.": ["packages"],
 	"degraded: wiring fault active": ["simulations"],
 	"Deliberate demonstrations": ["conformance"],
@@ -1538,28 +1543,8 @@
 	"Edit the source to update the drawing. Adopt it to place parts and connect pins.": [
 		"playground"
 	],
+	"EF": ["global", "packages"],
 	"EFAULT": ["global"],
-	"\begin{circuitikz} draw (0,0) node[ground]{} to[battery1, invert] (0,2) to[ospst] (2,2) to[R={$1,mathrm{k}Omega$}] (4,2) to[C={$10,mumathrm{F}$}] (4,0) node[ground]{}; end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz} draw (0,0) to[battery1, invert] (0,3) to[R=470] (3,3) to[R=1k] (5,3) -- (5,0) -- (3,0) -- (0,0); draw (3,3) to[zD, invert] (3,0); end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz} draw (0,0) to[battery1] (0,2) to[R, l^={$1,mathrm{k}Omega$}] (2,2) to[C, a_={$10,mumathrm{F}$}] (4,2) -- (4,0) -- (0,0); end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz} draw (0,0) to[battery1] (0,2) to[R=100] (2,2) to[R=200] (4,2) -- (4,0) -- (0,0); end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz} draw (0,0) to[ncs] (0,2) to[nopb] (2,2) to[ncpb] (2,0) to[R] (0,0); end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz}[thick] draw (0,0) to[battery, l=9 V] (0,2) to[R, l=330, color=blue] (2,2) to[leD] (2,0) -- (0,0); end{circuitikz}": [
-		"global"
-	],
-	"\begin{circuitikz}[voltage dir=RP] draw (0,0) to[battery2, l={$5,mathrm{V}$}] (0,2) to[R, l=Phase 45ensuremath{^circ} at 25 ensuremath{^circ}C] (4,2) to[L, l={$ au approx surd 2,mathrm{ms}$}] (4,0) -- (0,0); end{circuitikz}": [
-		"global"
-	],
 	"Eight full-adder cells built from XOR/AND/OR primitives. Changing an operand or carry input dispatches one synchronous logic pass; high nets glow as the carry ripples left to right.": [
 		"simulations"
 	],
@@ -1575,7 +1560,7 @@
 	"encode psi into the three-qubit repetition code": ["simulations"],
 	"Encode redundancy": ["simulations"],
 	"Encode this workspace in a URL": ["playground"],
-	"End": ["global"],
+	"End": ["global", "packages"],
 	"end {0} {1}": ["simulations"],
 	"Engine": ["packages"],
 	"ENOROUTE": ["global"],
@@ -1601,6 +1586,9 @@
 	"ESIGNAL": ["global"],
 	"estimated efficiency {0} percent": ["simulations"],
 	"\betaangle arphi": ["simulations"],
+	"European and American resistors": ["global"],
+	"european resistor": ["packages"],
+	"european resistors, american resistors": ["packages"],
 	"event queue + trace log": ["simulations"],
 	"Event trace": ["simulations"],
 	"Event trace log": ["simulations"],
@@ -1774,6 +1762,7 @@
 	"For $N=8$, apply a third Grover round after the optimal two. What happens to target probability?": [
 		"simulations"
 	],
+	"For inverted sources use V, invert, l=$E$ or I, invert, l=$J$": ["packages"],
 	"forgets its debt": ["simulations"],
 	"Form": ["packages"],
 	"Form the error": ["simulations"],
@@ -1848,7 +1837,9 @@
 	"Grammar artifacts": ["grammar"],
 	"GREEN": ["simulations"],
 	"Green → Yellow": ["simulations"],
+	"ground [style=chassis label-pos=right] (#slate)": ["packages"],
 	"ground [style=earth label-pos=right] (#slate)": ["packages"],
+	"ground [style=signal label-pos=right] (#slate)": ["packages"],
 	"Grover 3-Qubit Search": ["simulations"],
 	"Grover 3-qubit search circuit": ["simulations"],
 	"Grover search": ["global", "simulations"],
@@ -1932,6 +1923,8 @@
 	"I_{mathrm{load}}={0},mathrm Aquad i_L={1},mathrm A": ["simulations"],
 	"I_C path": ["simulations"],
 	"i_L={0},mathrm AquadDelta i_L={1},mathrm{A_{pp}}quad {2}": ["simulations"],
+	"I, isource, current source, european current source": ["packages"],
+	"I, sI": ["packages"],
 	"ideal": ["simulations"],
 	"ideal kickback gives {0}": ["simulations"],
 	"idle": ["simulations"],
@@ -1999,9 +1992,6 @@
 	],
 	"in-band signal to noise {0} decibels": ["simulations"],
 	"in-band SNR": ["simulations"],
-	"Includes presentation keys (thick, color=blue) — emits warnings, or errors in strict mode.": [
-		"global"
-	],
 	"Increase $C$ until $f_c$ sits between the audio and the carrier. The carrier residual falls by $40\\,\\mathrm{dB}$ per decade of separation; press Listen to hear the whine fade.": [
 		"simulations"
 	],
@@ -2188,9 +2178,6 @@
 	"Inversion about the mean raises the marked amplitude and suppresses the other seven.": [
 		"simulations"
 	],
-	"Inverted battery and reverse-biased Zener diode feeding a load across two junctions.": [
-		"global"
-	],
 	"is": ["simulations"],
 	"It decays to silence.": ["simulations"],
 	"It drops because Bob cannot undo the measurement-dependent rotation.": ["simulations"],
@@ -2233,6 +2220,7 @@
 	"KD": ["simulations"],
 	"Keep $R$ fixed and increase $C$. What happens to the cutoff $f_c$?": ["simulations"],
 	"Keep positions": ["packages"],
+	"Keep text without an arrow": ["packages"],
 	"Kept in $...$, {$...$}, \\ensuremath{...}": ["packages"],
 	"Ki": ["simulations"],
 	"KI": ["simulations"],
@@ -2264,6 +2252,8 @@
 	"Labels & Math": ["packages"],
 	"labs": ["simulations"],
 	"Labs": ["changelog", "global"],
+	"Lamp and meters": ["global"],
+	"lamp, bulb": ["packages"],
 	"Landing": ["global"],
 	"langle a angle={0}quad ext{reflection axis}": ["simulations"],
 	"langle Zotimes Z angle_{mathrm{empirical}}": ["simulations"],
@@ -2289,6 +2279,7 @@
 	"LC filter + speaker": ["simulations"],
 	"LCP": ["api", "global"],
 	"Learning-action count does not match steps for simulation \"{0}\".": ["simulations"],
+	"Leave a gap": ["packages"],
 	"LED": ["simulations"],
 	"LED {0} at {1}": ["simulations"],
 	"LED off": ["simulations"],
@@ -2349,6 +2340,7 @@
 	"Live, checked": ["downloads"],
 	"Ln": ["global"],
 	"load": ["simulations"],
+	"load [type=lamp] (#amber)": ["packages"],
 	"load $Z_L$": ["simulations"],
 	"load connector open": ["simulations"],
 	"Load connector open": ["simulations"],
@@ -2520,6 +2512,8 @@
 	"Merge the schemd entry into your client’s mcpServers configuration and restart the client.": [
 		"packages"
 	],
+	"meter [type=ammeter] (#slate)": ["packages"],
+	"meter [type=voltmeter] (#slate)": ["packages"],
 	"min": ["changelog"],
 	"Minor & major": ["changelog"],
 	"mirror, thick, thin, dashed, -*, *-, *-*, -o, o-, o-o": ["packages"],
@@ -2606,6 +2600,7 @@
 	"nine-bit result equals {0}": ["simulations"],
 	"No @schemd packages found in pasted JSON.": ["packages"],
 	"No compiled baseline for connectivity comparison.": ["playground"],
+	"No connection": ["packages"],
 	"no correction needed": ["simulations"],
 	"no correction requested": ["simulations"],
 	"no current: branch open": ["simulations"],
@@ -2696,6 +2691,7 @@
 	"OFF": ["simulations"],
 	"Offer": ["home"],
 	"Offset": ["simulations"],
+	"Omit labels and invert": ["packages"],
 	"On each clock the quantizer outputs +1 or −1 by the integrator’s sign, and the flip-flop holds it for one period.": [
 		"simulations"
 	],
@@ -2733,15 +2729,13 @@
 	"open": ["global"],
 	"Open": ["global"],
 	"Open {0}": ["global"],
+	"Open circuit": ["global"],
 	"Open CircuiTikZ Studio": ["playground"],
 	"Open datasheet": ["components"],
 	"Open in CircuiTikZ Studio": ["playground"],
 	"Open in playground": ["components", "docs", "global", "home", "packages"],
 	"Open in the playground": ["conformance"],
 	"Open JSON editor": ["playground"],
-	"Open switch charging an RC network terminated with earth grounds via node[ground]{}.": [
-		"global"
-	],
 	"Open template": ["global"],
 	"Open the {0} primitive in the playground": ["coverage"],
 	"Open the lab": ["simulations"],
@@ -2938,7 +2932,6 @@
 	"Place": ["inspector"],
 	"Place a circuit or turn structured tool output into a schematic.": ["packages"],
 	"Place an LC cutoff between the audio band and the PWM carrier.": ["simulations"],
-	"Place the resistor value above the path and the capacitor value below.": ["global"],
 	"Placement relations": ["grammar"],
 	"Plan": ["global"],
 	"Play": ["simulations"],
@@ -2988,7 +2981,9 @@
 	"port:VIN \"V_{in}\" at (90, 120) #blue resistor:R1 \"1 k\\Omega\" at (250, 120) #amber junction:N1 at (400, 120) #cyan capacitor:C1 \"100 nF\" at (400, 260) #cyan [orientation=down] resistor:R2 \"10 k\\Omega\" at (560, 120) #amber junction:N2 at (710, 120) #cyan capacitor:C2 \"10 nF\" at (710, 260) #cyan [orientation=down] port:VOUT \"V_{out}\" at (880, 120) #emerald ground:G1 at (560, 400) #slate VIN.out -> R1.in #blue [ortho] R1.out -> N1.node #amber [ortho] N1.node -> C1.in #cyan [ortho] N1.node -> R2.in #cyan [ortho] R2.out -> N2.node #amber [ortho] N2.node -> C2.in #cyan [ortho] N2.node -> VOUT.in #emerald [ortho marker-end=arrow] C1.out -> G1.in #slate [ortho] C2.out -> G1.in #slate [ortho]": [
 		"templates"
 	],
-	"positive → negative (flipped by voltage dir=RP|EF)": ["packages"],
+	"positive → negative": ["packages"],
+	"positive → negative (reversed by old or RP)": ["packages"],
+	"positive → negative (reversed by RP or EF)": ["packages"],
 	"positive feedback at {0}": ["simulations"],
 	"POST": ["global", "packages", "playground", "viewer"],
 	"Power electronics": ["simulations"],
@@ -3084,6 +3079,8 @@
 	"proportional path": ["simulations"],
 	"Prose derived from the same model.": ["inspector"],
 	"Protect a qubit you are forbidden to read by measuring only disagreement.": ["simulations"],
+	"Protected lamp circuit": ["global"],
+	"protection [type=fuse] (#rose)": ["packages"],
 	"Protocol playback": ["simulations"],
 	"Protocol stage": ["simulations"],
 	"PSI": ["simulations"],
@@ -3139,9 +3136,6 @@
 	"Query component schemas, options, variants and valid ports.": ["packages"],
 	"Quick reference": ["packages"],
 	"Quickstart": ["global"],
-	"R · C · L · battery · D · zD · leD · nos · ospst · cspst · ncs · nopb · ncpb · ground · short": [
-		"packages"
-	],
 	"R 100 Ω – 1 MΩ": ["simulations"],
 	"R A": ["simulations"],
 	"R and C must be positive and frequency cannot be negative.": ["simulations"],
@@ -3150,7 +3144,7 @@
 	"R source": ["simulations"],
 	"R_A + R_B timing pair": ["simulations"],
 	"R_f / R_g gain setting": ["simulations"],
-	"R, resistor, american resistor, european resistor": ["packages"],
+	"R, resistor": ["packages"],
 	"RA": ["simulations"],
 	"Raise $K_i$. The steady-state error goes to zero, even after the load step, but too much integral overshoots and rings. Then add $K_d$ to damp it.": [
 		"simulations"
@@ -3280,6 +3274,9 @@
 	"Reset to first step": ["simulations"],
 	"Resistance": ["simulations"],
 	"resistor (#amber)": ["packages"],
+	"resistor (#amber) · [standard=iec] with european resistors": ["packages"],
+	"resistor [standard=iec] (#amber)": ["packages"],
+	"Resistor styles": ["global"],
 	"resistor:R1 \"a\" at (200, 160) #amber junction:N1 \"V_{x}\" at (360, 160) #amber resistor:R2 \"b\" at (520, 160) #amber capacitor:C1 \"c\" at (360, 280) #cyan [orientation=down] R1.out -> N1.node #amber [ortho] N1.node -> R2.in #amber [ortho] N1.node -> C1.in #amber [ortho]": [
 		"global"
 	],
@@ -3356,7 +3353,7 @@
 	],
 	"Routing attempts": ["playground"],
 	"Routing congestion heatmap": ["inspector"],
-	"RP": ["global", "simulations"],
+	"RP": ["global", "packages", "simulations"],
 	"RS": ["simulations"],
 	"RTN": ["simulations"],
 	"Rules": ["packages"],
@@ -3493,6 +3490,7 @@
 	"set gain below three and inspect decay": ["simulations"],
 	"Set gain to 3": ["simulations"],
 	"Set strict to true to treat warnings about ignored presentation keys as errors.": ["packages"],
+	"Set the shape of R and resistor": ["packages"],
 	"set θ, then set φ on the Bloch sphere": ["simulations"],
 	"setpoint $\\omega_{set}$": ["simulations"],
 	"setpoint ω_set": ["simulations"],
@@ -3525,12 +3523,14 @@
 	"Showing {0}–{1} of {2}": ["changelog"],
 	"shunt capacitor $C$": ["simulations"],
 	"shunt capacitor C": ["simulations"],
+	"sI, isourcesin, sinusoidal current source": ["packages"],
 	"Side": ["components"],
 	"Sigma-delta converter": ["simulations"],
 	"Sigma-Delta Converter": ["simulations"],
 	"Sigma-delta modulator: summing node, integrator, clocked one-bit quantizer, feedback DAC, and decimator. Drag the tags on the input and the decimator; click a wire to probe it.": [
 		"simulations"
 	],
+	"Signal and chassis grounds": ["global"],
 	"Signal band": ["simulations"],
 	"signal band up to f s over {0}": ["simulations"],
 	"Signal integrity": ["simulations"],
@@ -3567,6 +3567,10 @@
 	"Sound on": ["global"],
 	"Source": ["simulations"],
 	"source [type=battery] (#blue)": ["packages"],
+	"source [type=current-ac] (#blue)": ["packages"],
+	"source [type=current-dc] (#blue)": ["packages"],
+	"source [type=voltage-ac] (#blue)": ["packages"],
+	"source [type=voltage-dc] (#blue)": ["packages"],
 	"Source + drawing": ["home"],
 	"Source chars": ["inspector"],
 	"Source completions": ["global"],
@@ -3578,6 +3582,7 @@
 	"Source map": ["inspector"],
 	"Source mode": ["playground"],
 	"Source on GitHub": ["packages"],
+	"Source polarity": ["global", "packages"],
 	"source reflection coefficient {0}": ["simulations"],
 	"Source resistance": ["simulations"],
 	"source steps to 1 volt at t equals 0": ["simulations"],
@@ -3629,6 +3634,7 @@
 	"Stage 04 · Ink": ["home"],
 	"stage delay {0} seconds": ["simulations"],
 	"Standard": ["packages", "playground"],
+	"Start": ["packages"],
 	"START": ["simulations"],
 	"Start with $|00\\rangle$, apply $H$ to the first qubit, then a CNOT, and you reach $|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt 2}$. Notice what is missing: there is **no** $|01\\rangle$ and **no** $|10\\rangle$. The two qubits have no state of their own — only the *pair* has a state. A skeptic says \"they were secretly agreed in advance,\" like two gloves in sealed boxes. Quantum mechanics answers with the CHSH test: local hidden agreements can never push the correlation witness $S$ above $2$, yet this state reaches $S = 2\\sqrt 2 \\approx 2.83$. Watching $S$ climb past $2$ is watching local realism fail in front of you.": [
 		"simulations"
@@ -3705,10 +3711,8 @@
 	"supply {0} volts": ["simulations"],
 	"Supported subset": ["packages", "playground"],
 	"Supported subset sections": ["packages"],
-	"Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, switches, node[ground]{}, core 1.5 math labels and wires.": [
-		"packages"
-	],
 	"Sustain Vₒ": ["simulations"],
+	"sV, vsourcesin, sinusoidal voltage source": ["packages"],
 	"SVG": ["packages"],
 	"SVG and PNG colours": ["playground"],
 	"SVG bytes": ["inspector"],
@@ -3865,6 +3869,9 @@
 	"The decimator low-pass filters the fast bitstream and keeps every OSR-th sample: the shaped noise is filtered away.": [
 		"simulations"
 	],
+	"The default is noold. The last voltage dir option sets the positive terminal for each source. Use invert to swap one part’s terminals.": [
+		"packages"
+	],
 	"The deliberately extra oracle pass starts rotating the state beyond the optimal two-round stopping point.": [
 		"simulations"
 	],
@@ -3925,6 +3932,7 @@
 		"simulations"
 	],
 	"The last ones — the error accumulates from the start edge.": ["simulations"],
+	"The last style wins. Explicit part names override it.": ["packages"],
 	"The logical value is distributed across three physical qubits.": ["simulations"],
 	"The loop is locked to a reference $500\\ \\mathrm{Hz}$ above the VCO’s free-running frequency. What is the steady phase error $\\theta_e$?": [
 		"simulations"
@@ -4135,7 +4143,6 @@
 	"To": ["changelog"],
 	"to (": ["global"],
 	"to close the loop and sing.": ["simulations"],
-	"Toggle [voltage dir=RP] battery polarity": ["global"],
 	"Toggle carry-in with an all-ones operand.": ["simulations"],
 	"Toggle line comment": ["playground"],
 	"Toggle published packages": ["packages"],
@@ -4198,7 +4205,6 @@
 		"templates"
 	],
 	"Two passive RC stages with supply and return.": ["templates"],
-	"Two series resistors driven by battery1 — the canonical README example.": ["global"],
 	"two thirds along": ["simulations"],
 	"two-qubit state vector + reduced Bloch vector": ["simulations"],
 	"TX": ["simulations"],
@@ -4254,6 +4260,9 @@
 	"Unrecognized schematic declaration.": ["global"],
 	"Unsaved changes": ["playground"],
 	"Unsupported CircuiTikZ at line": ["global"],
+	"Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys warn unless strict mode is enabled.": [
+		"packages"
+	],
 	"Unsupported format. Use ebnf, gbnf, json-schema, or descriptor.": ["api"],
 	"Unwrapped (core draws upright text)": ["packages"],
 	"Upgrade from": ["changelog"],
@@ -4274,9 +4283,7 @@
 		"packages"
 	],
 	"Use the JSON Schema to constrain a generator or editor.": ["packages"],
-	"Uses [voltage dir=RP] with battery2 and eXeLearning normalized math labels (°, τ, √, Ω).": [
-		"global"
-	],
+	"V · sV · I · sI · battery · R · C · L · lamp · fuse · rmeter · open": ["packages"],
 	"V {0}": ["simulations"],
 	"V_{CC}={0},mathrm V": ["simulations"],
 	"V_{mathrm{in}}; ext{versus};V_{mathrm{out}}": ["simulations"],
@@ -4293,10 +4300,10 @@
 	"V_in 5–36 V": ["simulations"],
 	"V_infty={0},mathrm V": ["simulations"],
 	"v_o={0}quad ext{(normalized)}": ["simulations"],
+	"V, sV": ["packages"],
+	"V, vsource, voltage source, european voltage source": ["packages"],
 	"V!left({0},;{1},t_d ight)={2},mathrm V": ["simulations"],
-	"Valid CircuiTikZ outside the supported subset (such as V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).": [
-		"packages"
-	],
+	"V=$E$, I=$J$": ["packages"],
 	"Valid JSON": ["global"],
 	"Validate and render a document in one call. Check the result before using its SVG.": [
 		"packages"
@@ -4344,8 +4351,11 @@
 	"VN": ["simulations"],
 	"VO": ["simulations"],
 	"Voltage along the line at {0} one-way delays": ["simulations"],
-	"voltage dir=RP": ["global"],
+	"voltage dir": ["packages"],
+	"voltage dir=": ["global"],
+	"Voltage direction": ["global"],
 	"voltage ripple {0} millivolts peak-to-peak": ["simulations"],
+	"voltmeter, rmeter with t=V": ["packages"],
 	"Vout": ["simulations"],
 	"VOUT": ["simulations"],
 	"VP": ["simulations"],
