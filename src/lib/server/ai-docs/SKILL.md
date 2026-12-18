@@ -1,11 +1,11 @@
 ---
 name: schemd
-description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.8.1).
+description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.8.2).
 ---
 
 # schemd Authoring & Verification Skill
 
-Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.8.1`, docs v1.8).
+Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.8.2`, docs v1.8).
 
 ## Authoring rules
 

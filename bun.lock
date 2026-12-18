@@ -5,8 +5,8 @@
     "": {
       "name": "schemd-web",
       "dependencies": {
-        "@schemd/circuitikz": "0.2.0",
-        "@schemd/core": "1.8.1",
+        "@schemd/circuitikz": "0.3.0",
+        "@schemd/core": "1.8.2",
         "@schemd/json": "0.1.1",
         "@schemd/layout": "0.1.1",
         "katex": "^0.19.1",
@@ -128,9 +128,9 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
-    "@schemd/circuitikz": ["@schemd/circuitikz@0.2.0", "", { "peerDependencies": { "@schemd/core": "^1.7.0" } }, "sha512-IDmVpdUQ69HjVVRIXEciyc8h4HI8cw97qJKzMpetynWJMAG32puyXhrGVoNNDovjA0/wlqWA9apIZZ3NshTHeg=="],
+    "@schemd/circuitikz": ["@schemd/circuitikz@0.3.0", "", { "peerDependencies": { "@schemd/core": "^1.7.0" } }, "sha512-lyElb40dIkmmi4tBqez3yW2QCAvtFnpdtwG9exxtwse5F2g4lxXFQRxtAydS8BXJOb5SNoO7d2gv8A/cwSaVXw=="],
 
-    "@schemd/core": ["@schemd/core@1.8.1", "", {}, "sha512-EJbloANP90qxnqluDy2rTjjdvvswOkKkR2K1ZMVXsdr5SMFVROsX9kuDo6FQ+GOcFhqZgVLolz91Zo8bf2hOsA=="],
+    "@schemd/core": ["@schemd/core@1.8.2", "", {}, "sha512-EsYrMeuJgblW2e9tE+DrAo2FvYrLOXT7DnHbQSAf0cwx4GgMrXk0V5DHuq15DiSpdsCSeFJC76eEs0EGUIwIVQ=="],
 
     "@schemd/json": ["@schemd/json@0.1.1", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-4De9epnmRaOnoBJZYRjqXxMnGu83MMMDqepf1BoW4F/oNpT9ypZzZqFxQg2/mX8r0Nd+9g6OZdIAS9RmaeVbdg=="],
 
