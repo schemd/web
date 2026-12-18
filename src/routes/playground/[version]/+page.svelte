@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ProofButton from '#lib/components/ProofButton.svelte';
+	import { inspectDrawing } from '#lib/drawing-inspection.ts';
 	import { partDeclaration } from '#lib/editor-operations.ts';
 	import PartsLibrary from './PartsLibrary.svelte';
 	import JsonStudio from '#lib/components/JsonStudio.svelte';
@@ -30,7 +32,12 @@
 		formatInBrowser,
 		prefetchCompiler
 	} from '#lib/compile-client.ts';
-	import { COMPILE_LIMITS, isRecord, parseSourceMap } from '#lib/compile-contract.ts';
+	import {
+		COMPILE_LIMITS,
+		isRecord,
+		parseDrawingMetrics,
+		parseSourceMap
+	} from '#lib/compile-contract.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import {
 		decodeWorkspaceState,
@@ -228,6 +235,7 @@
 		strict: initialStudioStrict,
 		labels: workspaceLabelMode(params.get('l'))
 	});
+	let changedSources = $state<string[]>([]);
 	let studioPreview = $state<Partial<typeof workspace> & { source: string }>();
 	const studio = $derived(editorMode !== 'schemd');
 	function changeMode(next: EditorMode) {
@@ -245,7 +253,15 @@
 		queueMicrotask(() => editorApi?.focus());
 	}
 	const activeWorkspace = $derived(
-		studio ? { ...workspace, source: '', autoBounds: true, ...studioPreview } : workspace
+		studio
+			? {
+					...workspace,
+					technical: editorMode === 'circuitikz',
+					source: '',
+					autoBounds: true,
+					...studioPreview
+				}
+			: workspace
 	);
 	let geometryOverlay = $state(false);
 	let explodedPreview = $state(false);
@@ -422,44 +438,7 @@
 				if (generation !== compileGeneration) return;
 				const record = isRecord(body) ? body : {};
 				if (record['ok'] === true) {
-					const raw = isRecord(record['metrics']) ? record['metrics'] : {};
-					/* Announce from the locals rather than re-reading the reactive
-					 * `result`, whose optional fields do not stay narrowed. */
-					const metrics = {
-						sourceCharacters: Number(raw['sourceCharacters'] ?? 0),
-						components: Number(raw['components'] ?? 0),
-						connections: Number(raw['connections'] ?? 0),
-						svgBytes: Number(raw['svgBytes'] ?? 0)
-					};
-					const rawSheet = isRecord(record['sheet']) ? record['sheet'] : undefined;
-					const sheet =
-						rawSheet &&
-						typeof rawSheet['width'] === 'number' &&
-						typeof rawSheet['height'] === 'number'
-							? {
-									x: Number(rawSheet['x'] ?? 0),
-									y: Number(rawSheet['y'] ?? 0),
-									width: rawSheet['width'],
-									height: rawSheet['height']
-								}
-							: undefined;
-					const rawPlacements = Array.isArray(record['placements']) ? record['placements'] : [];
-					const placements = rawPlacements.flatMap((entry) =>
-						isRecord(entry) &&
-						typeof entry['id'] === 'string' &&
-						typeof entry['line'] === 'number' &&
-						isRecord(entry['resolved']) &&
-						typeof entry['resolved']['x'] === 'number' &&
-						typeof entry['resolved']['y'] === 'number'
-							? [
-									{
-										id: entry['id'],
-										line: entry['line'],
-										resolved: { x: entry['resolved']['x'], y: entry['resolved']['y'] }
-									}
-								]
-							: []
-					);
+					const { metrics, sheet, placements } = parseDrawingMetrics(record);
 					result = {
 						input: JSON.stringify(payload),
 						analysis: local?.ok ? local.analysis : undefined,
@@ -1747,7 +1726,7 @@
 			?.focus();
 	}
 	function onWindowKeydown(event: KeyboardEvent): void {
-		if (studio) return;
+		if (studio || (event.target instanceof Element && event.target.closest('dialog'))) return;
 		const target = event.target;
 		if (
 			event.key.toLowerCase() === 'r' &&
@@ -2050,6 +2029,7 @@
 				<CircuitikzStudio
 					coreVersion={data.version}
 					draft={texDraft}
+					onPolarity={(ids) => (changedSources = ids)}
 					canAdopt={current && !!result.svg && !result.error}
 					onDraft={(draft) => (texDraft = draft)}
 					onPreview={(preview) => {
@@ -2241,6 +2221,11 @@
 							</select>
 						</label>
 					{/if}
+					<ProofButton
+						request={activeWorkspace}
+						tex={editorMode === 'circuitikz' ? texDraft.tex : undefined}
+						disabled={!current || !!result.error}
+					/>
 					<div class="plotter-actions" role="group" aria-label={t('Plotter controls')}>
 						<button
 							type="button"
@@ -2387,6 +2372,11 @@
 							{#key traceKey}
 								<div
 									bind:this={previewHost}
+									use:inspectDrawing={{
+										svg: canvasSvg,
+										changed: editorMode === 'circuitikz' ? changedSources : [],
+										enabled: !result.error && (studio || canvasTool === 'move')
+									}}
 									class="schemd-frame preview-stage trace-on"
 									class:preview-geometry={geometryOverlay}
 									style:width={zoom * 100 + '%'}

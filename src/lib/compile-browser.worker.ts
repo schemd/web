@@ -25,6 +25,7 @@ interface WorkerRequest {
 	readonly edit?: import('@schemd/core/format').SchematicSourceEdit;
 	readonly palette?: 'light' | 'dark';
 	readonly description?: string;
+	readonly drawing?: import('@schemd/core').SchematicDrawing;
 	readonly request: CompileRequest;
 }
 
@@ -78,6 +79,7 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 				...options,
 				mode: 'default',
 				standalone: true,
+				...(message.drawing || normalized.technical ? { drawing: message.drawing ?? {} } : {}),
 				palette: message.palette === 'dark' ? 'dark' : 'light',
 				...(message.description ? { description: message.description } : {})
 			});
@@ -104,6 +106,7 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 		const compiled = core.compileSchematic(normalized.source, {
 			...options,
 			mode: normalized.mode,
+			...(normalized.technical ? { drawing: {} } : {}),
 			idPrefix: 'play'
 		});
 		/* Timed before the evidence pass, which reads geometry back for the
@@ -170,6 +173,7 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 		id: value['id'],
 		kind: value['kind'],
 		edit: value.edit as WorkerRequest['edit'],
+		drawing: value.drawing as WorkerRequest['drawing'],
 		palette:
 			value['palette'] === 'dark' ? 'dark' : value['palette'] === 'light' ? 'light' : undefined,
 		description: typeof value['description'] === 'string' ? value['description'] : undefined,

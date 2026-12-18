@@ -117,3 +117,32 @@ export function toggleVoltageRP(tex: string) {
 		return header.split('[')[0]!.trimEnd() + (keys.length ? '[' + keys.join(',') + ']' : '');
 	});
 }
+
+/** Only pair exact fixtures with their typeset reference. Never run arbitrary TeX. */
+export function referenceImage(tex: string): string {
+	for (const preset of CIRCUITIKZ_PRESETS) {
+		if (preset.tex === tex || toggleVoltageRP(preset.tex) === tex)
+			return (
+				'/circuitikz/' +
+				preset.id +
+				(preset.id !== 'buttons' && voltageRP(tex) ? '-rp' : '') +
+				'.png'
+			);
+	}
+	return '';
+}
+
+/** The converter emits canonical source declarations, one per line. */
+export function changedSources(before: string, after: string) {
+	const directions = (source: string) =>
+		new Map(
+			Array.from(source.matchAll(/^source:(\S+) (.*)$/gm), (m) => [
+				m[1]!,
+				/\borientation=(up|down|left|right)\b/.exec(m[2]!)?.[1] ?? 'right'
+			])
+		);
+	const original = directions(before);
+	return [...directions(after)]
+		.filter(([id, side]) => original.has(id) && original.get(id) !== side)
+		.map(([id]) => id);
+}

@@ -49,6 +49,7 @@ export function _compileCacheSnapshot(): { readonly entries: number; readonly by
 
 function requestKey(request: CompileRequest): string {
 	return createHash('sha256')
+		.update(request.technical ? 'technical' : 'classic')
 		.update(request.mode)
 		.update('\0')
 		.update(request.autoBounds ? 'auto' : `${request.width}x${request.height}`)

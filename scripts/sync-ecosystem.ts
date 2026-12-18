@@ -126,7 +126,9 @@ async function main(): Promise<void> {
 		dependencies?: Record<string, string>;
 	};
 	const dependencies = manifest.dependencies ?? {};
-	const installedCore = (dependencies['@schemd/core'] ?? '1.6.1').replace(/^[~^]/, '');
+	const installedCore = dependencies['@schemd/core']?.startsWith('github:')
+		? ((await Bun.file('node_modules/@schemd/core/package.json').json()).version as string)
+		: (dependencies['@schemd/core'] ?? '1.6.1').replace(/^[~^]/, '');
 
 	const discovered: string[] = [];
 	for (let offset = 0; ;) {

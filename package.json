@@ -36,7 +36,7 @@
 		"build": "bun --bun vite build",
 		"preview": "vite preview --port 3000",
 		"preview:exposed": "vite preview --host --port 3000",
-		"prepare": "svelte-kit sync || echo ''",
+		"prepare": "if [ -f node_modules/@schemd/core/tsconfig.build.json ]; then tsc -p node_modules/@schemd/core/tsconfig.build.json --declaration || exit 1; fi; svelte-kit sync",
 		"start": "bun ./build",
 		"start:test": "SCHEMD_REGISTRY_OFFLINE=1 HOST=127.0.0.1 PORT=4173 bun ./build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -58,7 +58,7 @@
 	"type": "module",
 	"dependencies": {
 		"@schemd/circuitikz": "0.2.0",
-		"@schemd/core": "1.8.1",
+		"@schemd/core": "github:schemd/core#aba8a525dc493b27c25af99f515ca85e839035fc",
 		"@schemd/json": "0.1.1",
 		"@schemd/layout": "0.1.1",
 		"katex": "^0.19.1",

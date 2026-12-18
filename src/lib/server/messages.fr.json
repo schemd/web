@@ -2924,5 +2924,22 @@
 	"Back to top": "Haut de page",
 	"Full source": "Source complète",
 	"Collapse source": "Réduire le code",
-	"Write a circuit in plain text. Compile it to SVG in a browser, a script or a build.": "Décrivez un circuit en texte brut. Générez le SVG dans le navigateur, dans un script ou lors de la compilation du projet."
+	"Write a circuit in plain text. Compile it to SVG in a browser, a script or a build.": "Décrivez un circuit en texte brut. Générez le SVG dans le navigateur, dans un script ou lors de la compilation du projet.",
+	"Choose a width from 64 to 4096 pixels.": "Choisissez une largeur de 64 à 4096 pixels.",
+	"CircuiTikZ reference": "Référence CircuiTikZ",
+	"Compare drawings": "Comparer les schémas",
+	"Drawing style": "Style de tracé",
+	"Educational": "Pédagogique",
+	"Local reference image": "Image de référence locale",
+	"Monochrome": "Monochrome",
+	"Polarity changed for {0}": "Polarité inversée pour {0}",
+	"Presentation": "Présentation",
+	"Preview unavailable": "Aperçu indisponible",
+	"Publication": "Publication",
+	"Publication preview": "Aperçu avant publication",
+	"Stroke width": "Épaisseur du trait",
+	"Technical": "Technique",
+	"Typeface": "Police",
+	"Value size": "Taille des valeurs",
+	"Width (px)": "Largeur (px)"
 }

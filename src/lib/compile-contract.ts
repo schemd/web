@@ -89,6 +89,7 @@ const STANDARDS = {
 export const COMPILE_STANDARDS = Object.keys(STANDARDS) as readonly SchematicStandard[];
 
 export interface CompileRequest {
+	readonly technical?: boolean;
 	readonly source: string;
 	readonly width: number;
 	readonly height: number;
@@ -185,7 +186,8 @@ export function isCompileStandard(value: unknown): value is SchematicStandard {
  */
 export function normalizeCompileRequest(body: unknown): CompileRequest | undefined {
 	if (!isRecord(body)) return undefined;
-	const { source, width, height, autoBounds, labels, standard, title, mode } = body;
+	const { source, width, height, autoBounds, labels, standard, title, mode, technical } = body;
+	if (technical !== undefined && typeof technical !== 'boolean') return undefined;
 	if (typeof source !== 'string' || source.length > COMPILE_LIMITS.maxSourceCharacters) {
 		return undefined;
 	}
@@ -205,6 +207,7 @@ export function normalizeCompileRequest(body: unknown): CompileRequest | undefin
 	return {
 		source,
 		width: Math.trunc(width),
+		...(technical ? { technical } : {}),
 		height: Math.trunc(height),
 		...(autoBounds ? { autoBounds: true } : {}),
 		...(labels !== undefined && labels !== 'both' ? { labels } : {}),
@@ -234,4 +237,44 @@ export function parseSourceMap(value: unknown): SchematicSourceMap | undefined {
 				: []
 		)
 	};
+}
+
+/** Read the measured sheet and placement evidence from either execution path. */
+export function parseDrawingMetrics(record: Record<string, unknown>) {
+	const raw = isRecord(record['metrics']) ? record['metrics'] : {};
+	const metrics = {
+		sourceCharacters: Number(raw['sourceCharacters'] ?? 0),
+		components: Number(raw['components'] ?? 0),
+		connections: Number(raw['connections'] ?? 0),
+		svgBytes: Number(raw['svgBytes'] ?? 0)
+	};
+	const rawSheet = isRecord(record['sheet']) ? record['sheet'] : undefined;
+	const sheet =
+		rawSheet && typeof rawSheet['width'] === 'number' && typeof rawSheet['height'] === 'number'
+			? {
+					x: Number(rawSheet['x'] ?? 0),
+					y: Number(rawSheet['y'] ?? 0),
+					width: rawSheet['width'],
+					height: rawSheet['height']
+				}
+			: undefined;
+	const rawPlacements = Array.isArray(record['placements']) ? record['placements'] : [];
+	const placements = rawPlacements.flatMap((entry) =>
+		isRecord(entry) &&
+		typeof entry['id'] === 'string' &&
+		typeof entry['line'] === 'number' &&
+		isRecord(entry['resolved']) &&
+		typeof entry['resolved']['x'] === 'number' &&
+		typeof entry['resolved']['y'] === 'number'
+			? [
+					{
+						id: entry['id'],
+						line: entry['line'],
+						resolved: { x: entry['resolved']['x'], y: entry['resolved']['y'] }
+					}
+				]
+			: []
+	);
+
+	return { metrics, sheet, placements };
 }

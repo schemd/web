@@ -1,6 +1,13 @@
 <script lang="ts">
+	import ProofButton from '#lib/components/ProofButton.svelte';
+	import { inspectDrawing } from '#lib/drawing-inspection.ts';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
-	import { CIRCUITIKZ_PRESETS, voltageRP, toggleVoltageRP } from '#lib/circuitikz-presets.ts';
+	import {
+		CIRCUITIKZ_PRESETS,
+		voltageRP,
+		toggleVoltageRP,
+		changedSources
+	} from '#lib/circuitikz-presets.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import {
@@ -27,6 +34,7 @@
 		onPreview,
 		onAdopt,
 		canAdopt = true,
+		onPolarity,
 		onHighlightLine
 	}: {
 		initial?: Pick<CircuitikzConversion, 'sourceMap' | 'diagnostics'> &
@@ -38,6 +46,7 @@
 		onPreview?: (patch: Preview | undefined) => void;
 		canAdopt?: boolean;
 		onAdopt?: (patch: Preview) => void;
+		onPolarity?: (ids: string[]) => void;
 		onHighlightLine?: (line: number) => void;
 	} = $props();
 	import { untrack } from 'svelte';
@@ -63,6 +72,16 @@
 	let editorEl = $state<HTMLTextAreaElement>();
 	const presetId = $derived(CIRCUITIKZ_PRESETS.find((p) => p.tex === tex)?.id);
 	let lastNonce = 0;
+	let previous: { tex: string; source: string } | undefined;
+	let changed = $state<string[]>([]);
+	function polarity(input: string, output: string) {
+		changed =
+			previous && input !== previous.tex && toggleVoltageRP(previous.tex) === input
+				? changedSources(previous.source, output)
+				: [];
+		previous = { tex: input, source: output };
+		onPolarity?.(untrack(() => changed));
+	}
 	$effect(() => {
 		if (activePresetRequest && activePresetRequest.nonce !== lastNonce) {
 			lastNonce = activePresetRequest.nonce;
@@ -94,6 +113,7 @@
 		const current = { tex, title, strict, labels };
 		if (first && first.tex === tex && first.title === title && !strict && labels === 'both') {
 			source = first.source;
+			polarity(tex, first.source);
 			svg = first.svg;
 			connectivity = first.connectivity;
 			diagnostics = first.diagnostics;
@@ -137,6 +157,7 @@
 					return;
 				}
 				source = data.source;
+				polarity(current.tex, data.source);
 				sourceMap = Array.isArray(data.sourceMap) ? data.sourceMap : [];
 				connectivity = Array.isArray(data.connectivity) ? data.connectivity : [];
 				selectedLine = sourceMap[0]?.schemdLine;
@@ -158,6 +179,7 @@
 						autoBounds: true,
 						title: data.fence?.title ?? title,
 						mode: 'full',
+						technical: true,
 						labels: current.labels,
 						standard: 'ieee'
 					},
@@ -220,6 +242,19 @@
 			{/each}
 		</select>
 		<div class="studio-toggles">
+			{#if !onAdopt}<ProofButton
+					{tex}
+					disabled={!ok || busy}
+					request={{
+						source,
+						title,
+						labels,
+						mode: 'full',
+						width: 760,
+						height: 440,
+						autoBounds: true
+					}}
+				/>{/if}
 			<label class="visibility">
 				{t('Labels')}
 				<select bind:value={labels} class="preset-select">
@@ -247,6 +282,9 @@
 		</div>
 	</div>
 
+	{#if ok && changed.length}<output class="changes">
+			{t('Polarity changed for {0}', [changed.join(', ')])}
+		</output>{/if}
 	<div class="studio-grid">
 		<div class="pane input-pane">
 			<div class="pane-bar">
@@ -362,7 +400,7 @@
 			{#if channel === 'drawing'}
 				<div class="drawing-wrap">
 					{#if busy}<div class="empty-canvas">{t('Converting…')}</div>{:else if ok && svg}
-						<div class="drawing">
+						<div class="drawing" use:inspectDrawing={{ svg, changed, enabled: true }}>
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiled @schemd/core SVG output -->
 							{@html svg}
 						</div>
@@ -471,6 +509,12 @@
 </section>
 
 <style>
+	.changes {
+		display: block;
+		color: var(--accent);
+		font: 0.8rem var(--font-mono);
+		padding: 0.4rem 0.8rem;
+	}
 	.ctkz-studio {
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-lg);

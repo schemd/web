@@ -22,8 +22,13 @@ export function rasterExportScale(width: number, height: number, preferred = 2):
 }
 
 /** Decode the self-contained SVG only when the user requests a PNG. */
-export async function rasterize(svg: string, width: number, height: number): Promise<Blob> {
-	const scale = rasterExportScale(width, height);
+export async function rasterize(
+	svg: string,
+	width: number,
+	height: number,
+	preferred = 2
+): Promise<Blob> {
+	const scale = rasterExportScale(width, height, preferred);
 	if (!scale) throw new Error('Invalid raster dimensions.');
 	const image = new Image();
 	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));

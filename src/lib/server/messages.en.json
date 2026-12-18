@@ -944,6 +944,7 @@
 	],
 	"choose a marked target state": ["simulations"],
 	"Choose a target and apply one Grover round.": ["simulations"],
+	"Choose a width from 64 to 4096 pixels.": ["global"],
 	"Choose propagation stage": ["simulations"],
 	"Choose which labels to draw. The fence records non-default modes. The source keeps every value.": [
 		"packages"
@@ -965,6 +966,7 @@
 	"CircuiTikZ conversion failed.": ["global"],
 	"CircuiTikZ LaTeX": ["packages"],
 	"CircuiTikZ presets": ["global"],
+	"CircuiTikZ reference": ["global"],
 	"CircuiTikZ service unavailable.": ["global"],
 	"CircuiTikZ Studio": ["global"],
 	"CircuiTikZ syntax": ["packages"],
@@ -1052,6 +1054,7 @@
 	"Companions": ["home"],
 	"Compare and import": ["playground"],
 	"Compare audio with the carrier": ["simulations"],
+	"Compare drawings": ["global"],
 	"Compare in diff": ["changelog"],
 	"Compare releases": ["global", "home"],
 	"Compare releases, review changes and plan an upgrade.": ["packages"],
@@ -1266,7 +1269,7 @@
 	"Cross the noisy channel": ["simulations"],
 	"Crystal-grade clock (+0.5 %)": ["simulations"],
 	"CS": ["simulations"],
-	"CSP export requires the local compiler.": ["playground"],
+	"CSP export requires the local compiler.": ["global", "playground"],
 	"CSP standalone": ["packages"],
 	"CSP-safe standalone SVG ({0}) downloaded.": ["playground"],
 	"CT": ["simulations"],
@@ -1461,7 +1464,7 @@
 	"Download PNG": ["playground"],
 	"Download reference cases": ["packages"],
 	"Download source": ["playground"],
-	"Download SVG": ["packages", "playground"],
+	"Download SVG": ["global", "packages", "playground"],
 	"Downloads": ["downloads", "global", "packages"],
 	"Downloads at a glance": ["downloads"],
 	"Downloads by release": ["downloads"],
@@ -1495,6 +1498,7 @@
 	"Drawing in layers. Arrow keys turn and tilt the stack; Home resets it.": ["global"],
 	"Drawing inspection": ["playground"],
 	"Drawing sheet": ["playground"],
+	"Drawing style": ["global"],
 	"Drawing updates in": ["changelog"],
 	"Drawings changed": ["changelog"],
 	"drive": ["simulations"],
@@ -1538,6 +1542,7 @@
 	"Edit the source to update the drawing. Adopt it to place parts and connect pins.": [
 		"playground"
 	],
+	"Educational": ["global"],
 	"EFAULT": ["global"],
 	"\begin{circuitikz} draw (0,0) node[ground]{} to[battery1, invert] (0,2) to[ospst] (2,2) to[R={$1,mathrm{k}Omega$}] (4,2) to[C={$10,mumathrm{F}$}] (4,0) node[ground]{}; end{circuitikz}": [
 		"global"
@@ -2368,6 +2373,7 @@
 	],
 	"Local reader": ["packages"],
 	"Local reader limits": ["packages"],
+	"Local reference image": ["global"],
 	"Local saving unavailable": ["playground"],
 	"Lock is not equal frequencies by luck — it is the loop holding a constant phase error, because a constant error is exactly the voltage the VCO needs.": [
 		"simulations"
@@ -2538,6 +2544,7 @@
 	"Models:": ["simulations"],
 	"Modulation depth": ["simulations"],
 	"Modulator order": ["simulations"],
+	"Monochrome": ["global"],
 	"Monostable": ["simulations"],
 	"Monostable elapsed time cannot be negative and R/C must be positive.": ["simulations"],
 	"monostable, pulse in flight": ["simulations"],
@@ -2959,8 +2966,9 @@
 	"PLOTTING 3D": ["global"],
 	"PMOS high-side switch": ["simulations"],
 	"PNG encoding failed.": ["global"],
-	"PNG export failed safely. Download SVG instead.": ["playground"],
+	"PNG export failed safely. Download SVG instead.": ["global", "playground"],
 	"pnpm add @schemd/core": ["home"],
+	"Polarity changed for {0}": ["global"],
 	"port in the schematic": ["simulations"],
 	"port:A \"A\" at (100, 170) #amber port:B \"B\" at (620, 170) #amber port:C \"C\" at (100, 270) #amber port:D \"D\" at (620, 270) #amber port:T \"T\" at (360, 70) #amber [orientation=down] port:U \"U\" at (360, 380) #amber [orientation=up] port:S \"S\" at (470, 70) #blue [orientation=down] port:Z \"Z\" at (470, 380) #blue [orientation=up] A.out -> B.in #amber [ortho net=N] C.out -> D.in #amber [ortho net=N] T.out -> U.out #amber [ortho net=N] S.out -> Z.out #blue [ortho]": [
 		"global"
@@ -3024,6 +3032,7 @@
 	],
 	"prepared {0}": ["simulations"],
 	"Prerequisite:": ["global"],
+	"Presentation": ["global"],
 	"Presentation flags": ["packages"],
 	"Presentation key warnings": ["global"],
 	"Presentation values": ["packages"],
@@ -3040,6 +3049,7 @@
 	"Preview changes": ["playground"],
 	"Preview channel": ["playground"],
 	"Preview only": ["playground"],
+	"Preview unavailable": ["global"],
 	"Preview width": ["docs"],
 	"Previous": ["changelog", "components", "docs", "global", "home", "simulations"],
 	"Previous lab:": ["simulations"],
@@ -3092,7 +3102,9 @@
 	"public, max-age=300, s-maxage=900, stale-while-revalidate=86400": ["badge"],
 	"public, max-age=3600": ["SKILL.md", "api", "embed", "llms-full.txt", "llms.txt", "sitemap.xml"],
 	"public, max-age=86400": ["parts.svg", "sitemap.xsl"],
+	"Publication": ["global"],
 	"Publication not confirmed": ["changelog"],
+	"Publication preview": ["global"],
 	"Publication unconfirmed": ["changelog"],
 	"Publish date not in the seed": ["changelog"],
 	"Published file count by release": ["changelog"],
@@ -3688,6 +3700,7 @@
 	"Strict warnings": ["global"],
 	"string (1..120)": ["packages"],
 	"Strip chart": ["simulations"],
+	"Stroke width": ["global"],
 	"subcircuit lc [l=\"10 \\mu H\" c=\"100 nF\"] { inductor:L \"{{l}}\" at (0, 0) #purple junction:N right-of L by 50 #cyan capacitor:C \"{{c}}\" below N by 50 aligned-x with N #cyan [orientation=down] L.out -> N.node #purple [ortho] N.node -> C.in #cyan [ortho] expose in = L.in expose out = N.node expose gnd = C.out } source:SW \"V_{sw}\" at (90, 160) #blue [type=voltage-pulse] lc:F1 at (260, 160) lc:F2 at (540, 160) [l=\"4.7 \\mu H\" c=\"47 nF\"] port:VF \"V_{f}\" at (820, 160) #emerald ground:GND \"0 V\" at (420, 450) #slate SW.positive -> F1.in #blue [ortho] F1.out -> F2.in #cyan [ortho] F2.out -> VF.in #emerald [ortho] SW.negative -> GND.in #slate [ortho] F1.gnd -> GND.in #slate [ortho] F2.gnd -> GND.in #slate [ortho]": [
 		"templates"
 	],
@@ -3790,6 +3803,7 @@
 	"targets $|0\\rangle,|1\\rangle,|+\\rangle,|-\\rangle$": ["simulations"],
 	"TCLK": ["simulations"],
 	"TechArticle": ["docs", "simulations"],
+	"Technical": ["global"],
 	"Teleportation": ["global"],
 	"Teleportation fidelity,": ["simulations"],
 	"Templates": ["global"],
@@ -4209,6 +4223,7 @@
 	"Type-only export of CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.": [
 		"packages"
 	],
+	"Typeface": ["global"],
 	"TypeScript": ["global"],
 	"u = K_p e + K_i\\!\\int e\\,dt + K_d\\,\\dfrac{de}{dt} \\;\\cdot\\; J\\dot\\omega = K u - b\\,\\omega - \\tau_L": [
 		"simulations"
@@ -4309,6 +4324,7 @@
 	"Validates an untrusted JSON IR object against the installed core schema and lowers it into canonical schemd source plus a normalized fence.": [
 		"packages"
 	],
+	"Value size": ["global"],
 	"Variants": ["components"],
 	"VC": ["simulations"],
 	"VCC": ["simulations"],
@@ -4380,6 +4396,7 @@
 	"Why gain 3": ["simulations"],
 	"Why the evidence behaves this way": ["global"],
 	"Width": ["playground"],
+	"Width (px)": ["global"],
 	"Wien bridge R and C must be positive.": ["simulations"],
 	"Wien oscillator": ["global"],
 	"Wien oscillator and waveform animation": ["simulations"],
@@ -4494,8 +4511,8 @@
 		"packages"
 	],
 	"Zone défilable : $1": ["global"],
-	"Zoom in": ["playground", "viewer"],
-	"Zoom out": ["playground", "viewer"],
+	"Zoom in": ["global", "playground", "viewer"],
+	"Zoom out": ["global", "playground", "viewer"],
 	"α (reference)": ["simulations"],
 	"β at phase φ": ["simulations"],
 	"Σ decimal": ["simulations"],

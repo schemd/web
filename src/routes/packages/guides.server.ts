@@ -838,6 +838,8 @@ function buildCircuitikzPreview(): CircuitikzInitialPreview {
 	}
 	const compiled = compileSchematic(converted.source, {
 		...converted.fence,
+		mode: 'full',
+		drawing: {},
 		idPrefix: 'package-circuitikz-studio'
 	});
 	const connectivity = connectivityOf(buildNetlist(compiled.document));

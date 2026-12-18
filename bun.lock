@@ -6,7 +6,7 @@
       "name": "schemd-web",
       "dependencies": {
         "@schemd/circuitikz": "0.2.0",
-        "@schemd/core": "1.8.1",
+        "@schemd/core": "github:schemd/core#aba8a525dc493b27c25af99f515ca85e839035fc",
         "@schemd/json": "0.1.1",
         "@schemd/layout": "0.1.1",
         "katex": "^0.19.1",
@@ -130,7 +130,7 @@
 
     "@schemd/circuitikz": ["@schemd/circuitikz@0.2.0", "", { "peerDependencies": { "@schemd/core": "^1.7.0" } }, "sha512-IDmVpdUQ69HjVVRIXEciyc8h4HI8cw97qJKzMpetynWJMAG32puyXhrGVoNNDovjA0/wlqWA9apIZZ3NshTHeg=="],
 
-    "@schemd/core": ["@schemd/core@1.8.1", "", {}, "sha512-EJbloANP90qxnqluDy2rTjjdvvswOkKkR2K1ZMVXsdr5SMFVROsX9kuDo6FQ+GOcFhqZgVLolz91Zo8bf2hOsA=="],
+    "@schemd/core": ["@schemd/core@github:schemd/core#aba8a52", {}, "schemd-core-aba8a52", "sha512-v3rakZO6ejSrodo3TlwmdO5faUazIia9Ae2EM+Zm5geEpUh1GZFvxtQAUCqmvYtQ3t175d/h2oFW1vtjac5d5w=="],
 
     "@schemd/json": ["@schemd/json@0.1.1", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-4De9epnmRaOnoBJZYRjqXxMnGu83MMMDqepf1BoW4F/oNpT9ypZzZqFxQg2/mX8r0Nd+9g6OZdIAS9RmaeVbdg=="],
 

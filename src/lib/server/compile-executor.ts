@@ -185,6 +185,7 @@ parentPort.on('message', async ({ operation, request, limits }) => {
       ...options,
       limits,
       mode: request.mode,
+      ...(request.technical ? {drawing:{}} : {}),
       idPrefix: 'play'
     });
     parentPort.postMessage({

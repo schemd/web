@@ -1,3 +1,4 @@
+import type { SchematicDrawing } from '@schemd/core';
 /**
  * In-browser compilation for the playground.
  *
@@ -120,6 +121,7 @@ function runWorker<T>(
 		readonly edit?: SchematicSourceEdit;
 		readonly palette?: 'light' | 'dark';
 		readonly description?: string;
+		readonly drawing?: SchematicDrawing;
 	}
 ): Promise<T | undefined> {
 	if (signal?.aborted) return Promise.resolve(undefined);
@@ -150,7 +152,8 @@ function runWorker<T>(
 				request,
 				edit: extra?.edit,
 				palette: extra?.palette,
-				description: extra?.description
+				description: extra?.description,
+				drawing: extra?.drawing
 			});
 		} catch {
 			resetWorker(true);
@@ -212,7 +215,11 @@ export function formatInBrowser(
 /** Export a zero-`<style>` standalone SVG using `@schemd/core` 1.7.0 `palette` + `standalone`. */
 export async function exportCspSvgInBrowser(
 	request: CompileRequest,
-	options: { readonly palette: 'light' | 'dark'; readonly description?: string }
+	options: {
+		readonly palette: 'light' | 'dark';
+		readonly description?: string;
+		readonly drawing?: SchematicDrawing;
+	}
 ): Promise<{ readonly ok: true; readonly svg: string } | CompileFailure | undefined> {
 	const normalized = normalizeCompileRequest(request);
 	if (!normalized) return MALFORMED_COMPILE_REQUEST;

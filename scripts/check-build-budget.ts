@@ -91,7 +91,8 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
 // Measured 62.95 KiB gzip on 1.6.1; raised to 66 KiB for `@schemd/core` 1.7.0 (measured 64.9 KiB
 // gzip), reflecting IEC 60617 drafting standards, switch glyphs, standalone/palette CSP rendering
 // and the `export-csp` worker action. Stays off every document's eager path.
-const MAX_COMPILER_JS_GZIP = 66 * 1024;
+// Core drawing presets and the local proof renderer stay inside the compiler worker.
+const MAX_COMPILER_JS_GZIP = 68 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -215,7 +216,8 @@ const MAX_COMPILER_JS_GZIP = 66 * 1024;
 // explorer, diagnostics reference, and lazy-loaded Playground CircuiTikZ Studio, measured
 // 303.3 KiB gzip across all routes combined. `@schemd/circuitikz` itself stays strictly on
 // the server (`POST /api/circuitikz`), leaving the compiler worker untouched under 66 KiB.
-const MAX_DOCUMENT_JS_GZIP = 306 * 1024;
+// The publication dialog loads only on demand. The inspection action is shared by both studios.
+const MAX_DOCUMENT_JS_GZIP = 311 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -331,7 +333,10 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Raised to 1,745 KiB for the `@schemd/circuitikz` 0.1.0 package studio, structured API/subset
 // datasheet sections, and lazy-loaded Playground CircuiTikZ Studio (JS + scoped CSS), measured
 // 1,733.3 KiB raw client output.
-const MAX_CLIENT_OUTPUT = 1_745 * 1024;
+// Keep optional typeset comparisons on their own budget so they cannot hide
+// growth elsewhere. The browser fetches just one on opening a comparison.
+const MAX_REFERENCES = 200 * 1024;
+const MAX_CLIENT_OUTPUT = 1_755 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
@@ -472,17 +477,30 @@ assertBudget(
 	`KaTeX WOFF2 assets are ${kib(modernMathFontBytes)}; limit ${kib(MAX_MODERN_MATH_FONTS)}`
 );
 
+const referenceBytes = (
+	await Promise.all(
+		clientFiles
+			.filter(
+				(file) => file.startsWith(join(CLIENT_ROOT, 'circuitikz') + '/') && file.endsWith('.png')
+			)
+			.map(async (file) => (await stat(file)).size)
+	)
+).reduce((a, b) => a + b, 0);
+assertBudget(
+	referenceBytes <= MAX_REFERENCES,
+	`comparison images total ${kib(referenceBytes)}; limit ${kib(MAX_REFERENCES)}`
+);
 const clientBytes = (
 	await Promise.all(clientFiles.map(async (file) => (await stat(file)).size))
 ).reduce((total, bytes) => total + bytes, 0);
 assertBudget(
-	clientBytes <= MAX_CLIENT_OUTPUT,
-	`client output is ${kib(clientBytes)}; limit ${kib(MAX_CLIENT_OUTPUT)}`
+	clientBytes - referenceBytes <= MAX_CLIENT_OUTPUT,
+	`client output excluding references is ${kib(clientBytes - referenceBytes)}; limit ${kib(MAX_CLIENT_OUTPUT)}`
 );
 
 console.info(
 	[
-		`Build budgets passed: ${kib(clientBytes)} client output`,
+		`Build budgets passed: ${kib(clientBytes)} client output (${kib(referenceBytes)} comparisons)`,
 		`${kib(allJavascriptGzip)} total JS gzip`,
 		`${kib(documentJavascriptGzip)} document JS gzip`,
 		`${kib(largestDocumentJavascript.gzip)} largest document JS chunk`,

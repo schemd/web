@@ -1307,3 +1307,37 @@ pre.codeblock span[style*='--shiki-'] {
 	width: 100%;
 	overflow: hidden;
 }
+
+/* Interactive drawings keep terminal hints out of the exported SVG. */
+.drawing-readout {
+	position: fixed;
+	pointer-events: none;
+	z-index: 100;
+	max-width: min(26rem, 94vw);
+	overflow-wrap: anywhere;
+	background: var(--ink);
+	color: var(--bg);
+	padding: 0.45rem 0.7rem;
+	border-radius: var(--radius-sm);
+	font: 0.78rem/1.5 var(--font-mono);
+}
+.inspectable .schematic-component:is(:hover, :focus-within) .schematic-port-hotspot {
+	stroke: var(--accent) !important;
+	stroke-width: 1.4 !important;
+	fill: var(--bg) !important;
+	fill-opacity: 0.94 !important;
+}
+.inspectable .schematic-wire[data-net-id] {
+	cursor: pointer;
+}
+.schematic-wire.probed .schematic-trace {
+	stroke: var(--accent) !important;
+	stroke-width: 3.5 !important;
+	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+.schematic-component.polarity-change .schematic-component-vector {
+	stroke-width: 3 !important;
+	color: var(--accent) !important;
+	--schematic-vector: var(--accent) !important;
+	filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 50%, transparent));
+}
