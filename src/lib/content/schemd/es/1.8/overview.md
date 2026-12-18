@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.8.2; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con estándares de dibujo IEC 60617, nuevos glifos de interruptores, SVG independiente y paletas compatibles con CSP.; category=Primeros pasos; order=10 -->
 
 Comprueba las conexiones y mide la hoja antes de generar el SVG. [Compilar sin dibujar](/docs/1.8/output-modes#without-svg).
 
@@ -261,6 +261,18 @@ Para comprobar la compatibilidad de otra implementación con **1.8.1**, descarga
 - En JSON IR, `buildSchemdJsonSchema()` sigue limitando `title` a 256 caracteres.
 
 El tamaño del paquete npm descomprimido bajó de 248.177 a 240.524 bytes. Se mantienen los 16 puntos de entrada públicos.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-2; title=1.8.2: análisis, consultas espaciales y comprobaciones de disposición más rápidos -->
+
+La versión **1.8.2** es una actualización de rendimiento sobre 1.8.1. La salida SVG, los diagnósticos, los 16 puntos de entrada públicos y los presupuestos de tamaño no cambian.
+
+- **Escaneo de líneas bajo demanda en `src/parser.ts`:** Evita `split('\n')` cuando no aparece `subcircuit` y crea objetos `SourceLine` solo en las rutas que necesitan rangos, conexiones o ubicaciones relativas.
+- **Ruta rápida de una celda en `src/route.ts`:** `Buckets.query` omite el sellado de época, la deduplicación y la ordenación cuando la consulta cae en una sola celda.
+- **Ayudantes más ligeros de disposición y mapa de código fuente:** `insideBox` agiliza los `junction` con `labels='none'`, los obstáculos de pines sin conectar evitan `inflate(spanOf(...))` y `compileSchematic` omite la comprobación redundante mediante `buildSourceMap`.
+
+En `darwin-arm64` (Node `v26.13.1`, medianas A/B intercaladas frente a `1.8.1` con SVG idénticos byte a byte), `vertical-stack-8000` baja de 9.943 ms a 8.260 ms (16.9% más rápido), `maximum-512` de 0.700 ms a 0.636 ms (9.1% más rápido), `dense-16x16` de 1.783 ms a 1.694 ms (5.0% más rápido) y `serpentine` de 2.116 ms a 2.094 ms (1.1% más rápido). Las cifras completas están en [Rendimiento](/docs/1.8/performance).
 
 <!-- /schemd-section -->
 

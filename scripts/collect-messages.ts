@@ -39,6 +39,14 @@ function add(value: string, file: string, required = false): void {
 function javascript(source: string, file: string): void {
 	const ast = ts.createSourceFile(file + '.ts', source, ts.ScriptTarget.Latest, true);
 	function visit(node: ts.Node): void {
+		// Raw TeX is executable example input. Treating it as translated copy
+		// also decodes the backslash in the environment name as a backspace.
+		if (
+			ts.isTaggedTemplateExpression(node) &&
+			node.tag.getText(ast) === 'String.raw' &&
+			file.endsWith('/circuitikz-presets.ts')
+		)
+			return;
 		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) add(node.text, file);
 		else if (ts.isTemplateExpression(node))
 			add(

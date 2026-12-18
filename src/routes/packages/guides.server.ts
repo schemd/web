@@ -474,13 +474,39 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						'Every recognized CircuiTikZ shape preserves electrical terminal polarity and maps to its fixed schemd kind and semantic colour.',
 					columns: ['CircuiTikZ syntax', 'schemd emission', 'Terminals (start → end)'],
 					rows: [
-						['R, resistor, american resistor, european resistor', 'resistor (#amber)', 'in → out'],
+						[
+							'R, resistor',
+							'resistor (#amber) · [standard=iec] with european resistors',
+							'in → out'
+						],
+						['american resistor', 'resistor (#amber)', 'in → out'],
+						['european resistor', 'resistor [standard=iec] (#amber)', 'in → out'],
 						['C, capacitor', 'capacitor (#cyan)', 'in → out'],
 						['L, inductor, american/cute/european inductor', 'inductor (#purple)', 'in → out'],
 						[
 							'battery, battery1, battery2',
 							'source [type=battery] (#blue)',
-							'positive → negative (flipped by voltage dir=RP|EF)'
+							'positive → negative (reversed by RP or EF)'
+						],
+						[
+							'V, vsource, voltage source, european voltage source',
+							'source [type=voltage-dc] (#blue)',
+							'positive → negative (reversed by old or RP)'
+						],
+						[
+							'sV, vsourcesin, sinusoidal voltage source',
+							'source [type=voltage-ac] (#blue)',
+							'positive → negative (reversed by old or RP)'
+						],
+						[
+							'I, isource, current source, european current source',
+							'source [type=current-dc] (#blue)',
+							'positive → negative'
+						],
+						[
+							'sI, isourcesin, sinusoidal current source',
+							'source [type=current-ac] (#blue)',
+							'positive → negative'
 						],
 						['D, diode, empty diode, full diode', 'diode (#rose)', 'anode → cathode'],
 						['zD', 'diode [type=zener] (#rose)', 'anode → cathode'],
@@ -501,12 +527,32 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'switch [type=pushbutton-nc] (#emerald)',
 							'in → out'
 						],
+						['lamp, bulb', 'load [type=lamp] (#amber)', 'in → out'],
+						['fuse', 'protection [type=fuse] (#rose)', 'in → out'],
+						['ammeter, rmeter with t=A', 'meter [type=ammeter] (#slate)', 'in → out'],
+						['voltmeter, rmeter with t=V', 'meter [type=voltmeter] (#slate)', 'in → out'],
 						['short', 'orthogonal wire', '—'],
+						['open', 'No connection', '—'],
+						['node[sground]{}', 'ground [style=signal label-pos=right] (#slate)', 'in'],
+						['node[cground]{}', 'ground [style=chassis label-pos=right] (#slate)', 'in'],
 						[
 							'node[ground]{} (right after a point)',
 							'ground [style=earth label-pos=right] (#slate)',
 							'in (0.84 units below point)'
 						]
+					]
+				},
+				{
+					id: 'conventions',
+					label: 'Source polarity',
+					intro:
+						'The default is noold. The last voltage dir option sets the positive terminal for each source. Use invert to swap one part’s terminals.',
+					columns: ['voltage dir', 'V, sV', 'I, sI', 'battery, battery1, battery2'],
+					rows: [
+						['noold', 'Start', 'Start', 'Start'],
+						['old', 'End', 'Start', 'Start'],
+						['RP', 'End', 'Start', 'End'],
+						['EF', 'Start', 'Start', 'End']
 					]
 				},
 				{
@@ -535,6 +581,12 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'-- · |- · -| · to[...]',
 							'Path operations',
 							'Corners contracted; 3+ meeting edges emit a junction'
+						],
+						['to[open]', 'Leave a gap', 'Omit labels and invert'],
+						[
+							'european resistors, american resistors',
+							'Set the shape of R and resistor',
+							'The last style wins. Explicit part names override it.'
 						],
 						['cycle', 'Close subpath', 'Allowed after wire segments only, never after to[...]'],
 						[
@@ -565,6 +617,11 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'\\mathrm · \\ensuremath{...}',
 							'Unwrapped (core draws upright text)',
 							'{$1\\,\\mathrm{k}\\Omega$}, 45\\ensuremath{^\\circ}, 25 \\ensuremath{^\\circ}C'
+						],
+						[
+							'V=$E$, I=$J$',
+							'Keep text without an arrow',
+							'For inverted sources use V, invert, l=$E$ or I, invert, l=$J$'
 						],
 						['Math spaces', 'Normalized to single space', '\\, · \\; · \\: · \\ '],
 						[
@@ -634,7 +691,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					code: 'unsupported',
 					severity: 'error / warning',
 					summary:
-						'Valid CircuiTikZ outside the supported subset (such as V/I sources, v=/i=, \\node statements), or presentation keys (warning unless strict: true).',
+						'Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys warn unless strict mode is enabled.',
 					remedy:
 						'Use a supported equivalent from the subset table or pass strict: false to keep presentation keys as non-fatal warnings.'
 				},
@@ -676,8 +733,8 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
 				],
 				[
-					'R · C · L · battery · D · zD · leD · nos · ospst · cspst · ncs · nopb · ncpb · ground · short',
-					'Supports passives, batteries (battery, battery1, battery2 with voltage dir), diodes, switches, node[ground]{}, core 1.5 math labels and wires.'
+					'V · sV · I · sI · battery · R · C · L · lamp · fuse · rmeter · open',
+					'Convert AC and DC sources, passives, diodes, switches, lamps, fuses and meters. Choose resistor styles and earth, signal or chassis grounds.'
 				],
 				[
 					'connectivityOf',

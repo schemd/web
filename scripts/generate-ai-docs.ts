@@ -270,7 +270,7 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		'## Packages & ecosystem',
 		'',
 		'- `@schemd/core` (npm): Compiler, parser, netlist, structural linter, prose describer (`./describe`), geometry snapshotter (`./snapshot`), SVG decompiler (`./decompile`), component schema (`./schema`), plus opt-in machine subpaths: `./grammar`, `./diagnostics`, and `./format`.',
-		'- Published companions (npm): `@schemd/layout` (deterministic auto-layout), `@schemd/json` (strict JSON IR bridge), `@schemd/mcp` (Model Context Protocol stdio server with 10 tools, 5 resources, 3 prompts); in preview: `@schemd/circuitikz` (strict CircuiTikZ LaTeX importer).',
+		'- Published companions (npm): `@schemd/layout` (deterministic auto-layout), `@schemd/json` (strict JSON IR bridge), `@schemd/mcp` (Model Context Protocol stdio server with 10 tools, 5 resources, 3 prompts), and `@schemd/circuitikz` (topology-verified CircuiTikZ LaTeX importer).',
 		''
 	].join('\n');
 }

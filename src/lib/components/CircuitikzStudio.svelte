@@ -1,6 +1,11 @@
 <script lang="ts">
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
-	import { CIRCUITIKZ_PRESETS, voltageRP, toggleVoltageRP } from '#lib/circuitikz-presets.ts';
+	import {
+		CIRCUITIKZ_PRESETS,
+		VOLTAGE_DIRECTIONS,
+		voltageDirection,
+		setVoltageDirection
+	} from '#lib/circuitikz-presets.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import {
@@ -71,7 +76,6 @@
 		}
 	});
 
-	const hasVoltageDirRP = $derived(voltageRP(tex));
 	const playgroundLink = $derived(playgroundHref(coreVersion, { source, title, labels }));
 	const texLink = $derived(playgroundTexHref(coreVersion, { tex, title, strict, labels }));
 
@@ -226,15 +230,19 @@
 					{#each WORKSPACE_LABEL_MODES as mode}<option value={mode}>{t(mode)}</option>{/each}
 				</select>
 			</label>
-			<button
-				type="button"
-				class="toggle-chip"
-				aria-pressed={hasVoltageDirRP}
-				onclick={() => (tex = toggleVoltageRP(tex))}
-				title={t('Toggle [voltage dir=RP] battery polarity')}
-			>
-				voltage RP
-			</button>
+			<label class="visibility">
+				{t('Voltage direction')}
+				<select
+					class="preset-select"
+					value={voltageDirection(tex)}
+					onchange={(e) => (tex = setVoltageDirection(tex, e.currentTarget.value))}
+				>
+					<option value="">{t('Default')}</option>
+					{#each VOLTAGE_DIRECTIONS as direction (direction)}<option value={direction}>
+							{direction}
+						</option>{/each}
+				</select>
+			</label>
 			<button
 				type="button"
 				class="toggle-chip"

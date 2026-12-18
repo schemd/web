@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { sourceTokens } from './source-tokens';
 import { toggleLineComments } from './editor-operations';
-import { toggleVoltageRP, voltageRP } from './circuitikz-presets';
+import { setVoltageDirection, voltageDirection } from './circuitikz-presets';
 
 describe('source editor languages', () => {
 	test('TeX distinguishes control symbols, options, coordinates and comments', () => {
@@ -37,9 +37,20 @@ describe('source editor languages', () => {
 		expect(marked.text).toBe('  % \\begin{circuitikz}\n\n% \\end{circuitikz}');
 		expect(toggleLineComments(marked.text, marked, '%').text).toBe(text);
 	});
-	test('the polarity toggle leaves other environment options and body intact', () => {
+	test('the voltage convention selector leaves other environment options and body intact', () => {
 		const tex = String.raw`\begin{circuitikz}[thick,color=blue]\draw (0,0) to[battery] (0,1);\end{circuitikz}`;
-		expect(voltageRP(toggleVoltageRP(tex))).toBe(true);
-		expect(toggleVoltageRP(toggleVoltageRP(tex))).toBe(tex);
+		const rp = setVoltageDirection(tex, 'RP');
+		expect(voltageDirection(rp)).toBe('RP');
+		expect(setVoltageDirection(rp, '')).toBe(tex);
+		const mixed = String.raw`% \begin{circuitikz}[voltage dir=old]
+\begin{circuitikz}[voltage dir=old,european resistors,voltage dir=RP]
+\draw (0,0) to[V] (0,2);\end{circuitikz}`;
+		expect(voltageDirection(mixed)).toBe('RP');
+		expect(setVoltageDirection(mixed, 'EF')).toBe(
+			mixed.replace(
+				'voltage dir=old,european resistors,voltage dir=RP',
+				'european resistors,voltage dir=EF'
+			)
+		);
 	});
 });

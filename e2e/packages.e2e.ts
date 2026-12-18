@@ -272,7 +272,10 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await expect(page.getByLabel('Generated schemd')).toHaveValue(
 		/label-pos=top[\s\S]*label-pos=bottom/
 	);
-	await page.locator('#pkg-sandbox .visibility select').selectOption('value');
+	await page
+		.locator('#pkg-sandbox')
+		.getByRole('combobox', { name: 'Labels', exact: true })
+		.selectOption('value');
 	await outTabs.getByRole('tab', { name: 'TS', exact: true }).click();
 	await expect(page.locator('.snippet-view textarea')).toHaveValue(
 		/convertCircuitikz\(tex, .*labels: 'value'/
@@ -303,7 +306,9 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
 	await expect(editTexLink).toHaveAttribute('href', /[&?]l=value/);
 	await editTexLink.click();
-	await expect(page.locator('.ctkz-studio .visibility select')).toHaveValue('value');
+	await expect(
+		page.locator('.ctkz-studio').getByRole('combobox', { name: 'Labels', exact: true })
+	).toHaveValue('value');
 
 	await expect(page.getByRole('region', { name: 'CircuiTikZ Studio' })).toBeVisible();
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
@@ -321,4 +326,27 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 	await expect(
 		page.locator('.sheet-settings').getByRole('combobox', { name: 'Labels' })
 	).toHaveValue('value');
+});
+
+test('CircuiTikZ source conventions work in both editors', async ({ page }) => {
+	for (const url of ['/packages/circuitikz', '/playground/latest']) {
+		await page.goto(url);
+		const docked = url.startsWith('/playground');
+		if (docked) await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
+		const presets = page.getByRole('combobox', { name: 'CircuiTikZ presets' });
+		await presets.selectOption('sources');
+		if (!docked) await page.getByRole('tab', { name: /schemd & map/ }).click();
+		const generated = page.getByLabel('Generated schemd', { exact: true });
+		await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
+		const direction = page.getByRole('combobox', { name: 'Voltage direction' });
+		await direction.selectOption('RP');
+		await expect(generated).toHaveValue(/V1\.negative -> I2\.negative/);
+		await expect(generated).toHaveValue(/I1\.negative -> B1\.negative/);
+		await direction.selectOption('EF');
+		await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
+		await expect(generated).toHaveValue(/I1\.negative -> B1\.negative/);
+		await presets.selectOption('resistors');
+		await direction.selectOption('old');
+		await expect(generated).toHaveValue(/standard=iec/);
+	}
 });

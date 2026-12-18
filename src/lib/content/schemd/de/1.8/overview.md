@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.1; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
+<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.2; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
 
 Prüfe die Verdrahtung und bestimme die Blattgröße, bevor du ein SVG erzeugst. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
 
@@ -261,6 +261,18 @@ Um eine andere Implementierung mit **1.8.1** zu vergleichen, lade [schemd-contra
 - Für JSON IR begrenzt `buildSchemdJsonSchema()` das Feld `title` weiterhin auf 256 Zeichen.
 
 Das entpackte npm-Paket ist von 248.177 auf 240.524 Byte geschrumpft. Alle 16 öffentlichen Einstiegspunkte bleiben erhalten.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-8-2; title=1.8.2: schnelleres Parsen, schnellere Raumindex-Abfragen und schlankere Layout-Prüfungen -->
+
+Version **1.8.2** ist ein reines Leistungs-Update gegenüber 1.8.1. Erzeugtes SVG, Diagnosen, alle 16 öffentlichen Einstiegspunkte und sämtliche Bundle-Budgets bleiben unverändert.
+
+- **Verzögertes Zeilen-Scanning in `src/parser.ts`:** Verzichtet auf `split('\n')`, solange `subcircuit` nicht vorkommt, und legt `SourceLine`-Objekte nur dort an, wo Spannen, Verbindungen oder relative Platzierungen benötigt werden.
+- **Einzelzellen-Schnellpfad in `src/route.ts`:** `Buckets.query` überspringt Epochenmarkierung, Deduplizierung und Sortierung bei Abfragen über eine einzige Zelle.
+- **Schlankere Layout- und Source-Map-Helfer:** `insideBox` nutzt einen Schnellpfad für `junction`-Bauteile mit effektivem `labels='none'`, unverdrahtete Pin-Hindernisse umgehen `inflate(spanOf(...))`, und `compileSchematic` überspringt die redundante Dokumentprüfung über `buildSourceMap`.
+
+Auf `darwin-arm64` (Node `v26.13.1`, verschachtelte A/B-Mediane gegenüber `1.8.1` bei byte-identischen SVGs) sinkt `vertical-stack-8000` von 9,943 ms auf 8,260 ms (16,9 % schneller), `maximum-512` von 0,700 ms auf 0,636 ms (9,1 % schneller), `dense-16x16` von 1,783 ms auf 1,694 ms (5,0 % schneller) und `serpentine` von 2,116 ms auf 2,094 ms (1,1 % schneller). Alle Bundle-Werte stehen auf der Seite [Performance](/docs/1.8/performance).
 
 <!-- /schemd-section -->
 
