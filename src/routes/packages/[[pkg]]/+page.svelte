@@ -490,7 +490,9 @@
 		{#each data.nativeCompilers as rt (rt.name)}
 			<div class="bar directory-head">
 				<h2>{t('Compiler implementations')} <small>{rt.language}</small></h2>
-				<a class="dir-hint" href={rt.url}>{rt.name} · v{rt.version} ↗</a>
+				{#if rt.language === 'Rust'}<a class="dir-hint" href={href('/packages/core-rs')}>
+						Rust by example →
+					</a>{/if}<a class="dir-hint" href={rt.url}>{rt.name} · v{rt.version} ↗</a>
 				<div class="install"><code>{rt.command}</code><Copy text={rt.command} /></div>
 			</div>
 		{/each}

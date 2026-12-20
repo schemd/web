@@ -1,3 +1,5 @@
+import ports from '../src/lib/server/port-snapshot.json' with { type: 'json' };
+const rust = ports.find((p) => p.language === 'Rust')!;
 import { expect, test } from '@playwright/test';
 import { failOnClientErrors } from './support';
 
@@ -178,7 +180,9 @@ test('package tools carry the selected package without duplicate links', async (
 	await page.goto('/packages/compatibility?core=9.9.9');
 	await expect(page.locator('.suite')).toContainText('No published version matches');
 	await expect(page.locator('.suite .grid .terminal')).toHaveCount(0);
-	await expect(page.locator('.suite .terminal')).toContainText('cargo add schemd-core@=0.1.0');
+	await expect(page.locator('.suite .terminal')).toContainText(
+		'cargo add schemd-core@=' + rust.version
+	);
 });
 
 test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities and CSP embed work end-to-end', async ({
@@ -350,4 +354,25 @@ test('CircuiTikZ source conventions work in both editors', async ({ page }) => {
 		await direction.selectOption('old');
 		await expect(generated).toHaveValue(/standard=iec/);
 	}
+});
+test('Rust guides keep the chosen drawing across tabs, downloads and the playground', async ({
+	page
+}) => {
+	await page.goto('/packages/core-rs');
+	const select = page.getByRole('combobox', { name: 'Example', exact: true });
+	await select.selectOption({ index: 1 });
+	await expect(page).toHaveURL(/example=/);
+	const source = await page.getByLabel('diagram.schemd', { exact: true }).inputValue();
+	await page.getByRole('link', { name: 'Typed builder' }).click();
+	await expect(page.getByLabel('examples/builder.rs', { exact: true })).toHaveValue(
+		/SchematicBuilder/
+	);
+	await page.getByRole('button', { name: 'diagram.schemd' }).click();
+	await expect(page.getByLabel('diagram.schemd', { exact: true })).toHaveValue(source);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: /Download project/ }).click();
+	expect((await download).suggestedFilename()).toBe('schemd-example.zip');
+	await expect(page.locator('.guide .bar a')).toHaveAttribute('href', /engine=rust/);
+	await page.setViewportSize({ width: 375, height: 740 });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

@@ -73,6 +73,7 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Diagram diff', hint: 'route', href: `/diff/${latest}` },
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },
 			{ title: 'Install telemetry', hint: 'route · live npm', href: '/downloads' },
+			{ title: 'Rust by example', hint: 'schemd-core', href: '/packages/core-rs' },
 			{ title: 'Packages', hint: 'npm', href: '/packages' },
 			{ title: 'Pipeline', hint: 'Packages', href: '/packages/pipeline' },
 			{ title: 'Compatibility', hint: 'Packages', href: '/packages/compatibility' },
