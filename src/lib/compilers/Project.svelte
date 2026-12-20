@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { useLanguage } from '#lib/i18n/index.ts';
+	const { t } = useLanguage();
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import Copy from '#lib/components/Copy.svelte';
 	import type { Project } from './rust';
@@ -15,7 +17,7 @@
 	}
 </script>
 
-<section class="files" aria-label="Cargo project">
+<section class="files" aria-label={t('Cargo project')}>
 	<div class="names">
 		{#each Object.keys(files) as file (file)}
 			<button aria-pressed={path === file} onclick={() => (active = file)}>
@@ -36,7 +38,7 @@
 		{/key}
 	</div>
 	<footer>
-		<Copy text={value} /><button class="btn" onclick={download}>Download project ↓</button>
+		<Copy text={value} /><button class="btn" onclick={download}>{t('Download project')} ↓</button>
 	</footer>
 </section>
 

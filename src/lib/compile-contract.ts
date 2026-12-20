@@ -111,6 +111,7 @@ export interface FormatResult {
 }
 
 export interface CompileSuccess {
+	readonly reference?: { json: string; snapshot: string };
 	readonly analysis?: DrawingAnalysis;
 	readonly ok: true;
 	readonly svg: string;

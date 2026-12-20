@@ -93,7 +93,7 @@ jobs:
 
       - name: Format snapshot
         if: steps.diff.outputs.changed == 'true'
-        run: bunx prettier --write src/lib/server/ecosystem-snapshot.json src/lib/server/port-snapshot.json package.json
+        run: bunx prettier --write src/lib/server/ecosystem-snapshot.json src/lib/server/port-snapshot.json src/lib/compilers/browser-snapshot.json package.json
 
       - name: Verify suite
         if: steps.diff.outputs.changed == 'true'
@@ -125,6 +125,8 @@ jobs:
           title: 'chore: sync @schemd/* ecosystem packages'
           body: |
             Automated by `.github/workflows/sync-ecosystem.yml`.
+
+            The compiler sync checks registry releases and pins compatible browser artifacts by SHA-256. Review changes to the compiler manifests and binaries alongside the conformance tests.
 
             Detected updates in the `@schemd` npm scope and refreshed `src/lib/server/ecosystem-snapshot.json` (plus installed any newly published or updated compatible companions marked `autoAdopt: true`).
 

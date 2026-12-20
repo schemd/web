@@ -1,3 +1,4 @@
+import { rust } from '#lib/server/rust-guide.ts';
 import { getEcosystem } from '#lib/server/ecosystem.ts';
 import { packageHref } from '#lib/package-href.ts';
 import { packageSummary } from '../routes/packages/guides.server';
@@ -52,15 +53,26 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 		docLines: DOCUMENTED_VERSIONS,
 		docSlugs: DOC_SLUGS_BY_LINE,
 		registryLive: registry.live,
-		ecosystemPackages: packages.map((pkg) => ({
-			name: pkg.name,
-			slug: pkg.slug,
-			latest: pkg.latest,
-			installedVersion: pkg.installedVersion,
-			published: pkg.published,
-			capability: pkg.capability,
-			summary: packageSummary(pkg.slug, pkg.description)
-		})),
+		ecosystemPackages: [
+			...packages.map((pkg) => ({
+				name: pkg.name,
+				slug: pkg.slug,
+				latest: pkg.latest,
+				installedVersion: pkg.installedVersion,
+				published: pkg.published,
+				capability: pkg.capability,
+				summary: packageSummary(pkg.slug, pkg.description)
+			})),
+			{
+				name: rust.name,
+				slug: 'core-rs',
+				latest: rust.version,
+				installedVersion: undefined,
+				published: true,
+				capability: 'compiler',
+				summary: 'Rust · crates.io'
+			}
+		],
 		paletteEntries: [
 			{ title: 'Landing', hint: `@schemd/core · v${latest}`, href: '/' },
 			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },

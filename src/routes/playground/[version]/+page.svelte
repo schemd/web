@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { partDeclaration } from '#lib/editor-operations.ts';
-	import PartsLibrary from './PartsLibrary.svelte';
+	let PartsLibrary = $state<typeof import('./PartsLibrary.svelte').default>();
+	let partsError = $state(false);
+	$effect(() => {
+		if (leftOpen && !PartsLibrary)
+			void import('./PartsLibrary.svelte')
+				.then((m) => (PartsLibrary = m.default))
+				.catch(() => (partsError = true));
+	});
 	import JsonStudio from '#lib/components/JsonStudio.svelte';
 	import { downloadBlob, exportSvg, formattedSvg, exportSnippet } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
@@ -24,12 +31,7 @@
 	import type DrawingWorkbench from './DrawingWorkbench.svelte';
 	import IdeCommandPalette from './IdeCommandPalette.svelte';
 	import { pulseSvgWires } from '#lib/plotter-layers.ts';
-	import {
-		compileInBrowser,
-		exportCspSvgInBrowser,
-		formatInBrowser,
-		prefetchCompiler
-	} from '#lib/compile-client.ts';
+	import { exportCspSvgInBrowser, formatInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
 	import { COMPILE_LIMITS, isRecord, parseSourceMap } from '#lib/compile-contract.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import {
@@ -59,6 +61,19 @@
 
 	/* ---------- Workspace state ---------- */
 	const params = page.url.searchParams;
+	import EnginePicker from '#lib/compilers/EnginePicker.svelte';
+	import { port, preferred, compileSelected, shareEngine } from '#lib/compilers/engines.ts';
+	import type { Report } from '#lib/compilers/compare.ts';
+	let engine = $state('typescript');
+	let compare = $state('');
+	let report = $state.raw<Report>();
+
+	const selectedPort = $derived(port(engine));
+	const engineName = $derived(
+		selectedPort
+			? selectedPort.language + ' ' + selectedPort.version
+			: '@schemd/core ' + data.engineVersion
+	);
 	/* Fetch the compiler while the page is still painting, not on first keystroke. */
 	if (browser) prefetchCompiler();
 	const MODES = WORKSPACE_OUTPUT_MODES;
@@ -129,6 +144,11 @@
 	}
 
 	onMount(() => {
+		engine = preferred(params.get('engine'));
+		const target = params.get('compare') ?? '';
+		if (engine === 'typescript' && port(target)) compare = target;
+		else if (engine !== 'typescript' && target === 'typescript') compare = target;
+
 		/* On a phone the panes stack, and the reference would push the editor
 		   below the fold; it starts closed there, one tap away on its toggle. */
 		if (matchMedia('(max-width: 860px)').matches) leftOpen = false;
@@ -388,6 +408,9 @@
 		if (browser && !draftReady) return;
 		void compileNonce;
 		const payload = activeWorkspace;
+		const primary = engine,
+			other = primary === 'typescript' ? compare : '';
+		report = undefined;
 		const generation = ++compileGeneration;
 		if (studio && !studioPreview) {
 			result = { svg: '' };
@@ -407,7 +430,11 @@
 					: 24;
 		const timer = setTimeout(async () => {
 			try {
-				const local = await compileInBrowser(payload, controller.signal);
+				const compiled = await compileSelected(payload, controller.signal, primary, other);
+				if (controller.signal.aborted || generation !== compileGeneration) return;
+				report = compiled.report;
+				const local = compiled.result;
+				if (!local && primary !== 'typescript') throw Error('Compiler unavailable');
 				if (generation !== compileGeneration) return;
 				const body: unknown =
 					local ??
@@ -527,7 +554,13 @@
 				result = {
 					svg: '',
 					input: JSON.stringify(payload),
-					error: { message: 'Compile endpoint unreachable.', line: undefined }
+					error: {
+						message:
+							primary === 'typescript'
+								? 'Compile endpoint unreachable.'
+								: 'Browser compiler unavailable.',
+						line: undefined
+					}
 				};
 			} finally {
 				if (generation === compileGeneration) compiling = false;
@@ -855,7 +888,7 @@
 		};
 	});
 	const current = $derived(
-		(!studio || !!studioPreview) && result.input === JSON.stringify(activeWorkspace)
+		!compiling && (!studio || !!studioPreview) && result.input === JSON.stringify(activeWorkspace)
 	);
 	const partKinds = $derived(
 		new Map(result.analysis?.netlist.nodes.map((node) => [node.id, node.kind]))
@@ -1283,7 +1316,8 @@
 
 	/* ---------- Raw SVG formatting ---------- */
 	const rawSvg = $derived(view === 'raw' ? formattedSvg(result.svg) : '');
-	const shareUrl = $derived.by(() => {
+
+	const sourceUrl = $derived.by(() => {
 		if (!browser) return undefined;
 		if (studio)
 			return studioUrl(
@@ -1297,6 +1331,7 @@
 		)?.href;
 	});
 
+	const shareUrl = $derived(shareEngine(sourceUrl, engine, compare));
 	type CopyAction = 'copy_share' | 'copy_source' | 'copy_fence' | 'copy_embed' | 'snippet';
 	let copied = $state<CopyAction>();
 	let copyTimer: ReturnType<typeof setTimeout>;
@@ -1906,7 +1941,11 @@
 					</button>
 				</div>
 				<div class="parts-body" hidden={sheetOpen}>
-					<PartsLibrary {data} insert={insertKind} />
+					{#if PartsLibrary}<PartsLibrary {data} insert={insertKind} />{:else if partsError}<p
+							role="alert"
+						>
+							{t('Could not load parts. Reopen to retry.')}
+						</p>{/if}
 				</div>
 				<section class="sheet-settings" hidden={!sheetOpen} aria-label={t('Sheet')}>
 					<label>
@@ -2000,9 +2039,10 @@
 						{/each}
 					</div>
 					<span class="visually-hidden">
-						{t('Source, compiled by release')} @schemd/core {data.engineVersion}
+						{t('Source, compiled by release')}
+						{engineName}
 					</span>
-					{#if data.version !== data.engineVersion}
+					{#if !selectedPort && data.version !== data.engineVersion}
 						<span
 							class="engine-note"
 							title={t(
@@ -2037,6 +2077,15 @@
 					</button>
 				</div>
 			</div>
+			<EnginePicker
+				bind:engine
+				bind:compare
+				version={data.engineVersion}
+				ready={current && !!result.svg && !compiling}
+				workspace={activeWorkspace}
+				colors={exportColors}
+				{report}
+			/>
 			{#if editorMode === 'json'}
 				<JsonStudio
 					bind:draft={jsonDraft}
@@ -2124,7 +2173,7 @@
 			{#if !studio}<details class="workbench" bind:open={workbenchOpen}>
 					<summary class="workbench-summary">
 						<span>{t('Compare and import')}</span>
-						<span class="engine-caption">@schemd/core {data.engineVersion}</span>
+						<span class="engine-caption">{engineName}</span>
 					</summary>
 					{#if Panel}<Panel
 							{firstDrawing}
@@ -2138,7 +2187,7 @@
 							reference={data.reference}
 							apply={applyEdit}
 							notify={showNotice}
-							engine={data.engineVersion}
+							engine={selectedPort ? engineName : data.engineVersion}
 							fence={fenceMarkdown}
 							onOpenJson={data.capabilities.json.installed
 								? (next) => {

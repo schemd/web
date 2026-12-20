@@ -12,7 +12,14 @@
 	import Pronounce from '#lib/components/Pronounce.svelte';
 	import PlotterBed from '#lib/components/PlotterBed.svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
-	import { compileInBrowser, prefetchCompiler } from '#lib/compile-client.ts';
+	import { onMount } from 'svelte';
+	import EnginePicker from '#lib/compilers/EnginePicker.svelte';
+	import { preferred, compileSelected } from '#lib/compilers/engines.ts';
+	let engine = $state('typescript');
+	onMount(() => {
+		engine = preferred(null);
+	});
+	import { prefetchCompiler } from '#lib/compile-client.ts';
 	import { playgroundHref } from '#lib/state-uri.ts';
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { ui, setDocsNavCollapsed } from '#lib/ui.svelte.ts';
@@ -116,6 +123,7 @@
 	$effect(() => {
 		if (!browser || !railEditing || !activeExample) return;
 		const exampleId = activeExample.id;
+		const primary = engine;
 		const source = railSource;
 		const title = activeExample.fenceTitle;
 		const labels = activeExample.labels;
@@ -124,7 +132,7 @@
 		const generation = ++railGeneration;
 		const controller = new AbortController();
 		const timer = setTimeout(async () => {
-			const outcome = await compileInBrowser(
+			const { result: outcome } = await compileSelected(
 				{
 					source,
 					width: bounds && bounds !== 'auto' ? bounds.width : 840,
@@ -135,7 +143,8 @@
 					title,
 					mode: 'embedded-css'
 				},
-				controller.signal
+				controller.signal,
+				primary
 			);
 			if (generation !== railGeneration || controller.signal.aborted) return;
 			if (!outcome || railOverride?.id !== exampleId) return;
@@ -517,6 +526,7 @@
 								value={activeExample.source}
 							/>
 						</div>{/if}
+					<EnginePicker bind:engine version={data.latest} />
 					<a
 						class="btn rail-open"
 						href={href(
@@ -526,12 +536,25 @@
 								title: activeExample.fenceTitle,
 								labels: activeExample.labels,
 								standard: activeExample.standard
-							})
+							}) +
+								'&engine=' +
+								engine
 						)}
 					>
 						{t('Open in playground')}
 					</a>
-					<a class="btn" href={href('/docs/rust/latest/getting-started')}>Rust · schemd-core</a>
+					<a
+						class="btn"
+						href={href(
+							'/docs/rust/latest/getting-started' +
+								(data.version === data.latestDocLine
+									? '?example=' +
+										encodeURIComponent(activeExample.id.replace(/-example-(\d+)$/, '-$1'))
+									: '')
+						)}
+					>
+						Rust · schemd-core
+					</a>
 				</div>
 			{/key}
 		{:else}

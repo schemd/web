@@ -22,6 +22,7 @@
 
 	const pathname = $derived(unlocalized(page.url.pathname));
 	const activeSlug = $derived.by(() => {
+		if (pathname === '/packages/core-rs' || pathname.startsWith('/docs/rust/')) return 'core-rs';
 		if (pathname.startsWith('/packages')) {
 			const param = page.params['pkg'] ?? page.url.searchParams.get('pkg');
 			if (param && packages.some((pkg) => pkg.slug === param)) return param;
@@ -30,7 +31,9 @@
 		return 'core';
 	});
 
-	const publishedCount = $derived(packages.filter((pkg) => pkg.published).length);
+	const publishedCount = $derived(
+		packages.filter((pkg) => pkg.published && pkg.name.startsWith('@schemd/')).length
+	);
 
 	function close(): void {
 		open = false;

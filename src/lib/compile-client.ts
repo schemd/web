@@ -117,6 +117,7 @@ function runWorker<T>(
 	request: CompileRequest,
 	signal?: AbortSignal,
 	extra?: {
+		readonly reference?: boolean;
 		readonly edit?: SchematicSourceEdit;
 		readonly palette?: 'light' | 'dark';
 		readonly description?: string;
@@ -148,6 +149,7 @@ function runWorker<T>(
 				id,
 				kind,
 				request,
+				reference: extra?.reference,
 				edit: extra?.edit,
 				palette: extra?.palette,
 				description: extra?.description
@@ -189,11 +191,12 @@ export async function inspectInBrowser(
  */
 export async function compileInBrowser(
 	request: CompileRequest,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	reference = false
 ): Promise<CompileOutcome | undefined> {
 	const normalized = normalizeCompileRequest(request);
 	if (!normalized) return MALFORMED_COMPILE_REQUEST;
-	return runWorker<CompileOutcome>('compile', normalized, signal);
+	return runWorker<CompileOutcome>('compile', normalized, signal, { reference });
 }
 
 export function formatInBrowser(

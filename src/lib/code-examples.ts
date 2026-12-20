@@ -41,6 +41,8 @@ export function codeExamples(container: HTMLElement, html: string) {
 						language === 'schemd' ||
 						language === 'tex' ||
 						language === 'js' ||
+						language === 'rust' ||
+						language === 'toml' ||
 						language === 'ts'
 							? language
 							: 'plain',
