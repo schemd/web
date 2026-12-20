@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.8.2",
-			"publishedAt": "2026-12-18T21:36:05.875Z",
+			"latest": "1.9.0",
+			"publishedAt": "2026-12-20T15:29:44.303Z",
 			"description": "Zero-dependency text-to-SVG compiler for schematics and UML.",
-			"unpackedSize": 239827,
+			"unpackedSize": 242484,
 			"fileCount": 45,
 			"repo": "schemd/core",
-			"releaseCount": 36,
+			"releaseCount": 37,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,

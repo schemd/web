@@ -14,6 +14,7 @@
 import {
 	ANALOG_KINDS,
 	CLASSICAL_GATE_KINDS,
+	COMPONENT_KINDS,
 	DIGITAL_COMPONENT_KINDS,
 	ELECTRICAL_COMPONENT_KINDS,
 	PASSIVE_KINDS,
@@ -21,6 +22,7 @@ import {
 	QUANTUM_SPECIAL_KINDS,
 	UML_COMPONENT_KINDS
 } from '@schemd/core';
+import { SCHEMATIC_COMPONENT_SCHEMAS } from '@schemd/core/schema';
 
 /** One presented category and the kinds it contains. */
 export interface KindGroup {
@@ -28,16 +30,39 @@ export interface KindGroup {
 	readonly kinds: readonly string[];
 }
 
+const KNOWN_SUBGROUP_KINDS = new Set<string>([
+	...PASSIVE_KINDS,
+	...ANALOG_KINDS,
+	...ELECTRICAL_COMPONENT_KINDS,
+	...CLASSICAL_GATE_KINDS,
+	...DIGITAL_COMPONENT_KINDS,
+	...QUANTUM_GATE_KINDS,
+	...QUANTUM_SPECIAL_KINDS,
+	...UML_COMPONENT_KINDS,
+	'ic'
+]);
+
+const extraForFamily = (family: string): readonly string[] =>
+	COMPONENT_KINDS.filter(
+		(kind) => !KNOWN_SUBGROUP_KINDS.has(kind) && SCHEMATIC_COMPONENT_SCHEMAS[kind].family === family
+	);
+
 /** The presentation order every surface shares. */
 export const KIND_GROUPS: readonly KindGroup[] = [
 	{ label: 'passive', kinds: PASSIVE_KINDS },
 	{ label: 'analog', kinds: ANALOG_KINDS },
-	{ label: 'electrical', kinds: ELECTRICAL_COMPONENT_KINDS },
+	{
+		label: 'electrical',
+		kinds: [...ELECTRICAL_COMPONENT_KINDS, ...extraForFamily('electrical')]
+	},
 	{ label: 'logic', kinds: CLASSICAL_GATE_KINDS },
-	{ label: 'digital', kinds: DIGITAL_COMPONENT_KINDS },
+	{ label: 'digital', kinds: [...DIGITAL_COMPONENT_KINDS, ...extraForFamily('digital')] },
 	{ label: 'quantum', kinds: QUANTUM_GATE_KINDS },
-	{ label: 'quantum systems', kinds: QUANTUM_SPECIAL_KINDS },
-	{ label: 'uml', kinds: UML_COMPONENT_KINDS },
+	{
+		label: 'quantum systems',
+		kinds: [...QUANTUM_SPECIAL_KINDS, ...extraForFamily('quantum')]
+	},
+	{ label: 'uml', kinds: [...UML_COMPONENT_KINDS, ...extraForFamily('uml')] },
 	{ label: 'ic', kinds: ['ic'] }
 ];
 
