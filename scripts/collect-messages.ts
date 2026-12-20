@@ -66,7 +66,10 @@ function scan(directory: string): void {
 			entry.isFile() &&
 			/\.(?:svelte|ts)$/.test(file) &&
 			!/(?:test|\.d)\.ts$/.test(file) &&
-			!file.includes('/message-catalog.ts')
+			!file.includes('/message-catalog.ts') &&
+			// These contain Rust source templates and separately versioned guide content.
+			!file.endsWith('/compilers/rust.ts') &&
+			!file.endsWith('/server/rust-guide.ts')
 		) {
 			const source = readFileSync(file, 'utf8');
 			if (file.endsWith('.svelte')) {

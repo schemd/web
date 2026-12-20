@@ -890,6 +890,7 @@
 	"capacitor current path; cutoff {0}": ["simulations"],
 	"capacitor voltage {0} volts": ["simulations"],
 	"cargo add": ["global"],
+	"cargo add schemd-core@=": ["global"],
 	"Carrier": ["simulations"],
 	"carrier {0}": ["simulations"],
 	"carrier $4$–$20\\ \\mathrm{kHz}$ (slowed into earshot)": ["simulations"],
@@ -1087,6 +1088,9 @@
 	"Compile endpoint unreachable.": ["playground"],
 	"Compile now": ["playground"],
 	"Compile rate limit exceeded.": ["api"],
+	"Compile schemd diagrams in Rust. Start with a drawing, inspect its typed builder and take the complete Cargo project with you.": [
+		"global"
+	],
 	"Compile schemd source to SVG live: three output modes, a raw markup view, and shareable workspace links.": [
 		"playground"
 	],
@@ -2170,6 +2174,7 @@
 	"Invalid JSON example": ["packages"],
 	"Invalid layout example": ["packages"],
 	"Invalid layout spacing.": ["global"],
+	"Invalid project filename": ["global"],
 	"Invalid raster dimensions.": ["global"],
 	"Invalid return origin": ["locale"],
 	"Invalid return path": ["locale"],
@@ -3379,6 +3384,7 @@
 	],
 	"Runs on": ["home"],
 	"Rust": ["global"],
+	"Rust by example": ["global"],
 	"RX": ["simulations"],
 	"RX clock": ["simulations"],
 	"RX with independent baud clock": ["simulations"],
@@ -4215,7 +4221,7 @@
 	"Type-only export of CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.": [
 		"packages"
 	],
-	"TypeScript": ["global"],
+	"TypeScript": ["global", "packages"],
 	"u = K_p e + K_i\\!\\int e\\,dt + K_d\\,\\dfrac{de}{dt} \\;\\cdot\\; J\\dot\\omega = K u - b\\,\\omega - \\tau_L": [
 		"simulations"
 	],
@@ -4250,6 +4256,7 @@
 	"Unknown layout direction.": ["global"],
 	"Unknown package": ["packages"],
 	"Unknown release.": ["viewer"],
+	"Unknown schemd-core documentation line": ["docs"],
 	"Unknown simulation environment: {0}": ["simulations"],
 	"unpacked": ["changelog"],
 	"Unpacked install footprint by release": ["changelog"],

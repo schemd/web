@@ -270,7 +270,7 @@
 </script>
 
 <Seo title={title + ' · schemd'} description={intro} />
-{#snippet icon(item: PageProps['data']['entries'][number])}
+{#snippet icon(item: { capability: keyof typeof paths })}
 	<span class="glyph">
 		<svg
 			width="24"
@@ -487,6 +487,15 @@
 				</li>
 			{/each}
 		</ul>
+		{#each data.nativeCompilers as rt (rt.name)}
+			<div class="bar directory-head">
+				<h2>{t('Compiler implementations')} <small>{rt.language}</small></h2>
+				{#if rt.language === 'Rust'}<a class="dir-hint" href={href('/packages/core-rs')}>
+						Rust by example →
+					</a>{/if}<a class="dir-hint" href={rt.url}>{rt.name} · v{rt.version} ↗</a>
+				<div class="install"><code>{rt.command}</code><Copy text={rt.command} /></div>
+			</div>
+		{/each}
 	{:else}
 		<div class="package-intro">
 			<header class="detail pkg-masthead">

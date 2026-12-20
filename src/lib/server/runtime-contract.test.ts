@@ -1,5 +1,6 @@
+import ports from './port-snapshot.json';
 import { expect, it } from 'vitest';
-import { reference } from './runtime-contract';
+import { reference, runtimes } from './runtime-contract';
 import { loadConformance } from './conformance';
 import { parsePort, matchesReference } from '../ports';
 import { createHash } from 'node:crypto';
@@ -34,4 +35,19 @@ it('only recognizes a matching report for the exact reference release', () => {
 	).toBeUndefined();
 	expect(parsePort('other/port', 'v1.0.0', manifest)).toBeUndefined();
 	expect(parsePort('schemd/port', 'v1.0.0-beta', manifest)).toBeUndefined();
+});
+it('lists the published Rust compiler matching the reference contract', () => {
+	const published = ports.find((p) => p.repo === 'schemd/core-rs')!;
+	const rust = runtimes().find((rt) => rt.language === 'Rust');
+	expect(rust).toMatchObject({
+		language: 'Rust',
+		name: 'schemd-core',
+		version: published.version,
+		core: reference().core,
+		matches: true,
+		command: 'cargo add schemd-core@=' + published.version,
+		repoUrl: 'https://github.com/schemd/core-rs',
+		registryUrl: 'https://crates.io/crates/schemd-core',
+		docsUrl: 'https://docs.rs/schemd-core'
+	});
 });

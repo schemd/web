@@ -273,6 +273,11 @@
 								? t('Reported match with core {0}', [runtime.core])
 								: t('Reference match unconfirmed')}
 						</span>
+						{#if runtime.language === 'Rust' && runtime.name}<a href={href('/packages/core-rs')}>
+								Rust by example →
+							</a>{/if}{#each runtime.links ?? [] as [label, url] (label)}<a href={url}>
+								{label} ↗
+							</a>{/each}
 						{#if runtime.command}<div class="terminal">
 								<code>{runtime.command}</code><Copy text={runtime.command} />
 							</div>{/if}{/if}

@@ -215,7 +215,9 @@ const MAX_COMPILER_JS_GZIP = 66 * 1024;
 // explorer, diagnostics reference, and lazy-loaded Playground CircuiTikZ Studio, measured
 // 303.3 KiB gzip across all routes combined. `@schemd/circuitikz` itself stays strictly on
 // the server (`POST /api/circuitikz`), leaving the compiler worker untouched under 66 KiB.
-const MAX_DOCUMENT_JS_GZIP = 306 * 1024;
+// Two Rust routes share one project reader. 309.9 KiB total across all routes,
+// including the on-demand ZIP writer. Per-chunk and compiler limits are unchanged.
+const MAX_DOCUMENT_JS_GZIP = 311 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -331,7 +333,8 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Raised to 1,745 KiB for the `@schemd/circuitikz` 0.1.0 package studio, structured API/subset
 // datasheet sections, and lazy-loaded Playground CircuiTikZ Studio (JS + scoped CSS), measured
 // 1,733.3 KiB raw client output.
-const MAX_CLIENT_OUTPUT = 1_745 * 1024;
+// Shared Rust guide and project reader measured at 1,746.3 KiB total.
+const MAX_CLIENT_OUTPUT = 1_755 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;

@@ -531,6 +531,7 @@
 					>
 						{t('Open in playground')}
 					</a>
+					<a class="btn" href={href('/docs/rust/latest/getting-started')}>Rust · schemd-core</a>
 				</div>
 			{/key}
 		{:else}
