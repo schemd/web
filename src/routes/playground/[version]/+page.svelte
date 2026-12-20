@@ -1944,7 +1944,7 @@
 					{#if PartsLibrary}<PartsLibrary {data} insert={insertKind} />{:else if partsError}<p
 							role="alert"
 						>
-							Could not load parts. Reopen to retry.
+							{t('Could not load parts. Reopen to retry.')}
 						</p>{/if}
 				</div>
 				<section class="sheet-settings" hidden={!sheetOpen} aria-label={t('Sheet')}>

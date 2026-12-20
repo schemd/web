@@ -3,13 +3,13 @@ import { normalizeCompileRequest, type CompileRequest } from '../compile-contrac
 
 globalThis.onmessage = async ({
 	data
-}: MessageEvent<{ engine: string; request: CompileRequest }>) => {
+}: MessageEvent<{ id: number; engine: string; request: CompileRequest }>) => {
 	try {
 		const runtime = runtimeFor(data.engine),
 			request = normalizeCompileRequest(data.request);
 		if (!runtime || !request) throw Error('Invalid request');
-		globalThis.postMessage(await run(runtime, request));
+		globalThis.postMessage({ id: data.id, output: await run(runtime, request) });
 	} catch {
-		globalThis.postMessage(null);
+		globalThis.postMessage({ id: data.id, output: null });
 	}
 };

@@ -5,20 +5,23 @@ import { compileInBrowser } from '../compile-client';
 
 let worker: Worker | undefined;
 let lastEngine: string | undefined;
+let requestId = 0;
 let cancel: (() => void) | undefined;
 function native(engine: string, request: CompileRequest, signal: AbortSignal) {
 	cancel?.();
 	return new Promise<Output | undefined>((resolve) => {
 		if (signal.aborted) return resolve(undefined);
+		const id = ++requestId;
 		const cold = !worker || lastEngine !== engine;
 		lastEngine = engine;
-		const abort = () => finish(undefined);
-		const timer = setTimeout(abort, cold ? 9000 : 1000);
-		function finish(output?: Output) {
+		const abort = () => finish(undefined, false);
+		const fail = () => finish(undefined, true);
+		const timer = setTimeout(fail, cold ? 9000 : 3000);
+		function finish(output: Output | undefined, reset: boolean) {
 			clearTimeout(timer);
 			signal.removeEventListener('abort', abort);
-			cancel = undefined;
-			if (!output) {
+			if (cancel === abort) cancel = undefined;
+			if (reset) {
 				worker?.terminate();
 				worker = undefined;
 			} else if (worker) {
@@ -31,11 +34,14 @@ function native(engine: string, request: CompileRequest, signal: AbortSignal) {
 			worker ??= new Worker(new URL('./native.worker.ts', import.meta.url), { type: 'module' });
 			cancel = abort;
 			signal.addEventListener('abort', abort, { once: true });
-			worker.onmessage = (event) => finish(event.data ?? undefined);
-			worker.onerror = abort;
-			worker.postMessage({ engine, request });
+			worker.onmessage = (event: MessageEvent<{ id: number; output?: Output | null }>) => {
+				if (event.data?.id !== id) return;
+				finish(event.data.output ?? undefined, !event.data.output);
+			};
+			worker.onerror = fail;
+			worker.postMessage({ id, engine, request });
 		} catch {
-			abort();
+			fail();
 		}
 	});
 }

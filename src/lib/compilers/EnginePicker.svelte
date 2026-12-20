@@ -106,7 +106,7 @@
 					compare = '';
 				}}
 			/>
-		{:else}<span role="status">Loading…</span>{/if}
+		{:else}<span role="status">{t('Loading…')}</span>{/if}
 	{/if}
 	{#if loadError}<span role="alert">
 			{t('Could not load compiler tools.')}

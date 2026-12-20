@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import previous from '../src/lib/compilers/browser-snapshot.json' with { type: 'json' };
-import { writeFile, mkdir, readFile, unlink } from 'node:fs/promises';
+import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import { isRecord } from '../src/lib/packument';
 import { parsePort, type Port } from '../src/lib/ports';
 
@@ -103,11 +103,15 @@ export function browserManifest(port: Port, raw: unknown) {
 	};
 }
 async function download(url: string, size: number) {
-	const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+	const response = await fetch(url, {
+		signal: AbortSignal.timeout(20000),
+		headers: { 'User-Agent': 'schemd-web (https://github.com/schemd/web)' }
+	});
 	if (!response.ok || !response.body) throw Error('Missing release artifact ' + url);
 	const bytes = new Uint8Array(size);
 	let offset = 0;
 	for await (const chunk of response.body) {
+		if (offset + chunk.length > size) throw Error('Incorrect release length');
 		bytes.set(chunk, offset);
 		offset += chunk.length;
 	}
@@ -119,23 +123,10 @@ const pathFor = (hash: string) => {
 	return 'static/compilers/' + hash + '.wasm';
 };
 export async function browserAsset(port: Port, get = read, binary = download) {
-	// v0.2.0 predates browser releases. Never carry that asset across a version change.
-	const bootstrap = previous.find(
-		(r) =>
-			r.repo === 'schemd/core-rs' &&
-			r.repo === port.repo &&
-			r.version === '0.2.0' &&
-			port.version === r.version
-	);
-	if (!port.browser && !bootstrap) return;
+	if (!port.browser) return;
 	const base = 'https://github.com/' + port.repo + '/releases/download/v' + port.version + '/';
-	const runtime = browserManifest(
-		port,
-		port.browser ? await get(base + port.browser.manifest) : bootstrap
-	);
-	const bytes = port.browser
-		? await binary(base + runtime.artifact, runtime.bytes)
-		: await readFile(pathFor(runtime.sha256));
+	const runtime = browserManifest(port, await get(base + port.browser.manifest));
+	const bytes = await binary(base + runtime.artifact, runtime.bytes);
 	if (
 		bytes.length !== runtime.bytes ||
 		createHash('sha256').update(bytes).digest('hex') !== runtime.sha256 ||
@@ -155,7 +146,8 @@ if (import.meta.main) {
 	await mkdir('static/compilers', { recursive: true });
 	for (const a of assets) await writeFile(pathFor(a.runtime.sha256), a.bytes);
 	for (const old of previous)
-		if (!assets.some((a) => a.runtime.sha256 === old.sha256)) await unlink(pathFor(old.sha256));
+		if (!assets.some((a) => a.runtime.sha256 === old.sha256))
+			await unlink(pathFor(old.sha256)).catch(() => {});
 	const save = (file: string, data: unknown) =>
 		writeFile(file, JSON.stringify(data, null, '\t') + '\n');
 	await save('src/lib/server/port-snapshot.json', ports);

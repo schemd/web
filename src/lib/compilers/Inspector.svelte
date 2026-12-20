@@ -83,8 +83,9 @@
 				{#if native.ok}<p>
 						{new TextEncoder().encode(native.svg).length.toLocaleString()} B · {native.ms} ms
 					</p>
-				{:else}{#each native.issues as issue}<p>
-							Line {issue.line} · {issue.subcode}<br />{issue.message}
+				{:else}{#each native.issues as issue, i (i + ':' + issue.line + ':' + issue.subcode)}<p>
+							{#if issue.line > 0}Line {issue.line} ·
+							{/if}{issue.subcode}<br />{issue.message}
 							{issue.hint}
 						</p>{/each}{/if}
 			</section>

@@ -1273,6 +1273,7 @@
 	"Could not compile drawing.": ["viewer"],
 	"Could not format schematic.": ["playground"],
 	"Could not load compiler tools.": ["global"],
+	"Could not load parts. Reopen to retry.": ["playground"],
 	"Could not load the comparison editor.": ["playground"],
 	"Could not preview edits.": ["playground"],
 	"Could not reach the format service.": ["playground"],
@@ -2387,6 +2388,7 @@
 	"Load torque step": ["simulations"],
 	"load Z_L": ["simulations"],
 	"Loading local progress.": ["global"],
+	"Loading…": ["global"],
 	"Local compiler unavailable.": ["playground"],
 	"Local import supports numeric coordinates, R, C, L, D, V, ground and short wires. Other syntax stops the import.": [
 		"playground"

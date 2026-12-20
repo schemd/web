@@ -60,6 +60,7 @@ export async function instantiate(runtime: Runtime, bytes: ArrayBuffer) {
 		const output = new DataView(api.memory.buffer, ptr, length);
 		i = 0;
 		function field() {
+			if (i + 4 > length) throw Error('Truncated output');
 			const n = output.getUint32(i, true);
 			i += 4;
 			if (n > length - i) throw Error('Truncated output');
