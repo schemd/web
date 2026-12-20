@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { localeOf, localized } from '#lib/i18n/index.ts';
 import { getEcosystem } from '#lib/server/ecosystem.ts';
+import { runtimes } from '#lib/server/runtime-contract.ts';
 import { example, packageSummary } from '../guides.server';
 import type { PageServerLoad } from './$types';
 
@@ -21,5 +22,23 @@ export const load: PageServerLoad = async ({ params, parent, url }) => {
 	}));
 	const active = entries.find((pkg) => pkg.slug === params.pkg);
 	if (params.pkg && !active) error(404, 'Unknown package');
-	return { entries, active, guide: active ? example(active.slug, latest) : undefined };
+	const nativeCompilers = runtimes().flatMap((rt) =>
+		rt.language !== 'TypeScript' && rt.name && rt.version && rt.matches && rt.command
+			? [
+					{
+						name: rt.name,
+						version: rt.version,
+						language: rt.language,
+						command: rt.command,
+						url: rt.registryUrl ?? rt.repoUrl ?? ''
+					}
+				]
+			: []
+	);
+	return {
+		entries,
+		nativeCompilers,
+		active,
+		guide: active ? example(active.slug, latest) : undefined
+	};
 };

@@ -30,6 +30,11 @@ interface Runtime {
 	matches?: boolean;
 	core?: string;
 	command?: string;
+	repo?: string;
+	repoUrl?: string;
+	registryUrl?: string;
+	docsUrl?: string;
+	links?: readonly (readonly [string, string])[];
 }
 export function runtimes(): Runtime[] {
 	const list: Runtime[] = [{ language: 'TypeScript', version: core, name: '@schemd/core' }];
@@ -42,10 +47,24 @@ export function runtimes(): Runtime[] {
 		for (const port of published) {
 			const matches = matchesReference(port, reference());
 			const spec = port.name + '@' + (language === 'Go' ? 'v' : '=') + port.version;
+			const repoUrl = 'https://github.com/' + port.repo;
+			const registryUrl =
+				language === 'Rust'
+					? 'https://crates.io/crates/' + port.name
+					: 'https://pkg.go.dev/' + port.name;
+			const docsUrl = language === 'Rust' ? 'https://docs.rs/' + port.name : undefined;
 			list.push({
 				...port,
 				matches,
-				command: matches ? (language === 'Go' ? 'go get ' : 'cargo add ') + spec : undefined
+				command: matches ? (language === 'Go' ? 'go get ' : 'cargo add ') + spec : undefined,
+				repoUrl,
+				registryUrl,
+				docsUrl,
+				links: [
+					[language === 'Rust' ? 'crates.io' : 'pkg.go.dev', registryUrl],
+					...(docsUrl ? [['docs.rs', docsUrl] as const] : []),
+					['GitHub', repoUrl]
+				]
 			});
 		}
 	}

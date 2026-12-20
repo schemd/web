@@ -4215,7 +4215,7 @@
 	"Type-only export of CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.": [
 		"packages"
 	],
-	"TypeScript": ["global"],
+	"TypeScript": ["global", "packages"],
 	"u = K_p e + K_i\\!\\int e\\,dt + K_d\\,\\dfrac{de}{dt} \\;\\cdot\\; J\\dot\\omega = K u - b\\,\\omega - \\tau_L": [
 		"simulations"
 	],

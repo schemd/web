@@ -273,6 +273,7 @@
 								? t('Reported match with core {0}', [runtime.core])
 								: t('Reference match unconfirmed')}
 						</span>
+						{#each runtime.links ?? [] as [label, url] (label)}<a href={url}>{label} ↗</a>{/each}
 						{#if runtime.command}<div class="terminal">
 								<code>{runtime.command}</code><Copy text={runtime.command} />
 							</div>{/if}{/if}

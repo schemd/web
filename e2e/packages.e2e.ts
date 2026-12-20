@@ -177,7 +177,8 @@ test('package tools carry the selected package without duplicate links', async (
 	await expect(page).toHaveURL(/releases\?pkg=json/);
 	await page.goto('/packages/compatibility?core=9.9.9');
 	await expect(page.locator('.suite')).toContainText('No published version matches');
-	await expect(page.locator('.suite .terminal')).toHaveCount(0);
+	await expect(page.locator('.suite .grid .terminal')).toHaveCount(0);
+	await expect(page.locator('.suite .terminal')).toContainText('cargo add schemd-core@=0.1.0');
 });
 
 test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities and CSP embed work end-to-end', async ({
