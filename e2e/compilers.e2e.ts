@@ -1,0 +1,77 @@
+import { test, expect } from '@playwright/test';
+import { failOnClientErrors } from './support';
+
+test('switch engines on one drawing, compare, export and restore a link', async ({ page }) => {
+	failOnClientErrors(page);
+	let fetched = 0;
+	page.on('request', (r) => {
+		if (r.url().endsWith('.wasm')) fetched++;
+	});
+	await page.goto('/playground/latest');
+	const picker = page.getByLabel('Compiler', { exact: true });
+	const editor = page.locator('.editor-pane > .editor textarea').first();
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+	const before = await editor.inputValue();
+	expect(fetched).toBe(0);
+	await picker.selectOption('rust');
+	const project = page.getByRole('button', { name: 'Cargo project' });
+	await expect(project).toBeEnabled();
+	expect(fetched).toBe(1);
+	await expect(editor).toHaveValue(before);
+	await project.click();
+	await expect(page.getByLabel('src/main.rs', { exact: true })).toHaveValue(/compile_with/);
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Close' }).click();
+	await page.locator('.compiler-row').getByText('Compare', { exact: true }).click();
+	await expect(dialog.getByText('Match', { exact: true })).toHaveCount(4);
+	await expect(page).toHaveURL(/engine=rust&compare=typescript/);
+	await page.reload();
+	await expect(dialog.getByText('Match', { exact: true })).toHaveCount(4);
+	await page.keyboard.press('Escape');
+	await expect(picker).toHaveValue('rust');
+	await expect(editor).toHaveValue(before);
+	await editor.fill('bad\nbroken');
+	await expect(page.locator('#compiler-diagnostic')).toBeVisible();
+	await page.locator('.compiler-row').getByText('Compare', { exact: true }).click();
+	await expect(dialog).toContainText('Line 2');
+});
+test('an invalid binary fails closed with no server fallback', async ({ page }) => {
+	let remote = false;
+	await page.route('**/*.wasm', (route) => route.fulfill({ body: 'invalid' }));
+	page.on('request', (r) => {
+		if (r.url().includes('/api/compile')) remote = true;
+	});
+	await page.goto('/playground/latest?engine=rust');
+	await expect(page.locator('#compiler-diagnostic')).toContainText('unavailable');
+	expect(remote).toBe(false);
+	await page.getByLabel('Compiler', { exact: true }).selectOption('typescript');
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
+});
+
+test('Rust compiles a guide in place and carries the same drawing to other source modes', async ({
+	page
+}) => {
+	failOnClientErrors(page);
+	await page.goto('/packages/core-rs');
+	await page.getByRole('button', { name: 'Run with Rust' }).click();
+	await expect(page.locator('.guide figcaption [role=status]')).toContainText(
+		'SVG matches TypeScript'
+	);
+	await page.locator('.guide .bar a').click();
+	const picker = page.getByLabel('Compiler', { exact: true });
+	await expect(picker).toHaveValue('rust');
+	await page.getByRole('radio', { name: 'JSON', exact: true }).click();
+	await expect(page.getByRole('textbox', { name: 'JSON source' })).toHaveValue(/"components"/);
+	await expect(page).toHaveURL(/json=.*engine=rust/);
+	await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
+	await expect(picker).toHaveValue('rust');
+	await expect(page).toHaveURL(/tex=.*engine=rust/);
+	await picker.selectOption('typescript');
+	await picker.selectOption('rust');
+	await page.goto('/docs/latest/math-labels');
+	await expect(page.getByLabel('Compiler', { exact: true })).toHaveValue('rust');
+	await expect(page.getByRole('link', { name: /open in playground/i }).first()).toHaveAttribute(
+		'href',
+		/engine=rust/
+	);
+});

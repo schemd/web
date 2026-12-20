@@ -7,6 +7,7 @@ export interface Port {
 	version: string;
 	core: string;
 	digest: string;
+	browser?: { abi: 1; manifest: 'browser.json' };
 }
 export function parsePort(repo: string, tag: string, raw: unknown): Port | undefined {
 	if (!/^schemd\/[a-z0-9][a-z0-9_-]*$/.test(repo) || !isRecord(raw)) return;
@@ -29,7 +30,13 @@ export function parsePort(repo: string, tag: string, raw: unknown): Port | undef
 		const major = Number(version.split('.')[0]);
 		if (name !== 'github.com/' + repo + (major > 1 ? '/v' + major : '')) return;
 	} else return;
-	return { schema, repo, language, name, version, core, digest };
+	const port: Port = { schema, repo, language, name, version, core, digest };
+	if (raw.browser !== undefined) {
+		if (!isRecord(raw.browser) || raw.browser.abi !== 1 || raw.browser.manifest !== 'browser.json')
+			return;
+		port.browser = { abi: 1, manifest: 'browser.json' };
+	}
+	return port;
 }
 
 export function matchesReference(port: Port, reference: { core: string; digest: string }) {

@@ -1,0 +1,14 @@
+[
+	{
+		"schema": 1,
+		"abi": 1,
+		"version": "0.2.0",
+		"core": "1.9.0",
+		"digest": "97a333f038435950b54cac55698c124f1aef66932d079c4ba5dc34ada8b421f4",
+		"artifact": "schemd_browser.wasm",
+		"bytes": 482959,
+		"sha256": "0fd136cf6a4ad49a28acfb2a88549564d75d08d03975f65aeab8d9d04a56b461",
+		"language": "Rust",
+		"repo": "schemd/core-rs"
+	}
+]

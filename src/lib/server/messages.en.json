@@ -28,6 +28,8 @@
 	". You may continue; this is guidance, not a lock.": ["global"],
 	"·": ["simulations"],
 	"· schemd": ["global"],
+	"· SVG differs": ["global"],
+	"· SVG matches TypeScript": ["global"],
 	"'both' | 'value' | 'id' | 'none'": ["packages"],
 	"'Converted CircuiTikZ circuit'": ["packages"],
 	"\" alt=\"": ["global"],
@@ -847,6 +849,9 @@
 	"Bridge R": ["simulations"],
 	"Bridges and dots": ["global"],
 	"Browse templates": ["playground"],
+	"Browser compiler unavailable.": ["global", "playground"],
+	"Browser compiler unavailable. Check the connection and retry.": ["global"],
+	"Browser compiler unavailable. Check the connection or select TypeScript.": ["global"],
 	"Buck converter": ["global"],
 	"Buck converter. Drag the value tags on the source, controller, switch, inductor, capacitor, and load; click a wire to clip a probe on.": [
 		"simulations"
@@ -891,6 +896,7 @@
 	"capacitor voltage {0} volts": ["simulations"],
 	"cargo add": ["global"],
 	"cargo add schemd-core@=": ["global"],
+	"Cargo project": ["global"],
 	"Carrier": ["simulations"],
 	"carrier {0}": ["simulations"],
 	"carrier $4$–$20\\ \\mathrm{kHz}$ (slowed into earshot)": ["simulations"],
@@ -1054,8 +1060,10 @@
 	"Companion package {0}.": ["global"],
 	"Companion service": ["global"],
 	"Companions": ["home"],
+	"Compare": ["global"],
 	"Compare and import": ["playground"],
 	"Compare audio with the carrier": ["simulations"],
+	"Compare compilers": ["global"],
 	"Compare in diff": ["changelog"],
 	"Compare releases": ["global", "home"],
 	"Compare releases, review changes and plan an upgrade.": ["packages"],
@@ -1070,6 +1078,7 @@
 	"Compare two revisions of a schemd diagram and read the semantic delta: the components, nets, and connections that changed.": [
 		"diff"
 	],
+	"Compare with": ["global"],
 	"Compares two canonical connectivities independent of wire routing and returns the first mismatch as a plain sentence, or undefined when they match exactly.": [
 		"packages"
 	],
@@ -1102,6 +1111,7 @@
 	"Compiled revisions": ["diff"],
 	"Compiled schematic and UML examples, each openable in the playground.": ["examples"],
 	"Compiled schematic preview": ["global", "playground"],
+	"Compiler": ["global"],
 	"Compiler and netlist": ["global"],
 	"Compiler at a glance": ["changelog"],
 	"Compiler diagnostics": ["playground"],
@@ -1110,14 +1120,17 @@
 	"Compiler is at capacity. Retry shortly.": ["api"],
 	"Compiler metrics": ["changelog"],
 	"Compiler mode": ["playground"],
+	"Compiler not available": ["global"],
 	"Compiler only": ["packages"],
 	"Compiler pipeline": ["home"],
 	"Compiler pipeline and title block": ["home"],
+	"Compiler unavailable": ["playground"],
 	"Compiler unavailable.": ["diff", "home"],
 	"Compiler views": ["home"],
 	"Compiler-style diagnostic": ["global"],
 	"Compiling": ["playground", "viewer"],
 	"Compiling in this tab…": ["home"],
+	"Compiling…": ["global"],
 	"Complete machine descriptor of kinds, options and 96 math symbols.": ["packages"],
 	"Completed here": ["simulations"],
 	"Completed on this device": ["simulations"],
@@ -1153,6 +1166,7 @@
 	"connection {0} added": ["global"],
 	"connection {0} removed": ["global"],
 	"Connections": ["inspector"],
+	"Connectivity": ["global"],
 	"Connectivity changed": ["playground"],
 	"Connectivity unchanged": ["playground"],
 	"Constrained-decoding GBNF grammar for local LLM runtimes.": ["packages"],
@@ -1258,6 +1272,7 @@
 	"Correlation": ["simulations"],
 	"Could not compile drawing.": ["viewer"],
 	"Could not format schematic.": ["playground"],
+	"Could not load compiler tools.": ["global"],
 	"Could not load the comparison editor.": ["playground"],
 	"Could not preview edits.": ["playground"],
 	"Could not reach the format service.": ["playground"],
@@ -1399,6 +1414,7 @@
 	"Dial an arbitrary $|\\psi\\rangle$ on the Bloch sphere.": ["simulations"],
 	"Diff": ["changelog"],
 	"DIFF": ["simulations"],
+	"Different": ["global"],
 	"Diffuser": ["simulations"],
 	"diffusion $2|s\\rangle\\langle s|-I$": ["simulations"],
 	"diffusion 2|s⟩⟨s| − I": ["simulations"],
@@ -1468,6 +1484,7 @@
 	"Download CSP standalone SVG": ["playground"],
 	"Download history is unavailable.": ["packages"],
 	"Download PNG": ["playground"],
+	"Download project": ["global"],
 	"Download reference cases": ["packages"],
 	"Download source": ["playground"],
 	"Download SVG": ["packages", "playground"],
@@ -1662,6 +1679,9 @@
 	"ext{framing }{0}quad ext{parity }{1}": ["simulations"],
 	"ext{initial pseudostate}": ["simulations"],
 	"extract & correct": ["simulations"],
+	"Extract the project and run cargo run. The builder uses fixed positions. The source retains placement rules.": [
+		"global"
+	],
 	"Extract the syndrome": ["simulations"],
 	"extract the syndrome and apply correction": ["simulations"],
 	"Extracted verbatim (no auto-units)": ["packages"],
@@ -1996,6 +2016,7 @@
 	],
 	"in-band signal to noise {0} decibels": ["simulations"],
 	"in-band SNR": ["simulations"],
+	"Incorrect compiler checksum": ["global"],
 	"Increase $C$ until $f_c$ sits between the audio and the carrier. The carrier residual falls by $40\\,\\mathrm{dB}$ per decade of separation; press Listen to hear the whine fade.": [
 		"simulations"
 	],
@@ -2130,6 +2151,7 @@
 	"input minus the last bit": ["simulations"],
 	"input quantum state": ["simulations"],
 	"input rail {0} volts DC": ["simulations"],
+	"Input rejected": ["global"],
 	"input sine": ["simulations"],
 	"input sine $x$": ["simulations"],
 	"input source node": ["simulations"],
@@ -2170,15 +2192,21 @@
 	"interrupt the carry chain": ["simulations"],
 	"Interrupt the carry chain": ["simulations"],
 	"Invalid @schemd/core manifest at {0}.": ["global"],
+	"Invalid compiler output": ["global"],
+	"Invalid compiler size or ABI": ["global"],
+	"Invalid diagnostics": ["global"],
+	"Invalid drawing": ["global"],
 	"Invalid drawing settings.": ["viewer"],
 	"Invalid JSON example": ["packages"],
 	"Invalid layout example": ["packages"],
 	"Invalid layout spacing.": ["global"],
 	"Invalid project filename": ["global"],
 	"Invalid raster dimensions.": ["global"],
+	"Invalid request": ["global"],
 	"Invalid return origin": ["locale"],
 	"Invalid return path": ["locale"],
 	"Invalid source or sheet settings.": ["global"],
+	"Invalid status": ["global"],
 	"Invalid strict option.": ["global"],
 	"Inversion about the mean raises the marked amplitude and suppresses the other seven.": [
 		"simulations"
@@ -2460,6 +2488,7 @@
 	"Mark one of the eight states, then": ["simulations"],
 	"marked state {0}": ["simulations"],
 	"Markers": ["grammar"],
+	"Match": ["global"],
 	"Match case": ["global"],
 	"Match the load": ["simulations"],
 	"match the load to the line impedance": ["simulations"],
@@ -3174,6 +3203,7 @@
 	"Read a reflection coefficient from a near-end echo and terminate a line.": ["simulations"],
 	"Read documentation": ["grammar"],
 	"Read full release notes": ["changelog"],
+	"Read the builder guide": ["global"],
 	"Read the documentation": ["home"],
 	"Read the package README": ["packages"],
 	"Read the schema from the server to generate valid component records.": ["packages"],
@@ -3216,6 +3246,7 @@
 	"Reference match unconfirmed": ["packages"],
 	"reference oscillator": ["simulations"],
 	"reference oscillator $f_{ref}$": ["simulations"],
+	"Reference unavailable": ["global"],
 	"Reflectometer": ["simulations"],
 	"Reflow a saved drawing and check connected pins, label spacing and sheet size.": ["packages"],
 	"register prepared": ["simulations"],
@@ -3307,6 +3338,7 @@
 	"RETURN": ["simulations"],
 	"Return netlist topology, nodes, nets, edges and placement data.": ["packages"],
 	"Return the caret to Schemd source": ["playground"],
+	"Reveal TypeScript drawing": ["global"],
 	"Review a diagram change · schemd v{0}": ["diff"],
 	"Review the completed curriculum": ["global"],
 	"Revision": ["changelog"],
@@ -3384,7 +3416,9 @@
 	],
 	"Runs on": ["home"],
 	"Rust": ["global"],
+	"Rust · crates.io": ["global"],
 	"Rust by example": ["global"],
+	"Rust unavailable · TypeScript reference": ["global"],
 	"RX": ["simulations"],
 	"RX clock": ["simulations"],
 	"RX with independent baud clock": ["simulations"],
@@ -3556,6 +3590,9 @@
 	"single-step the LFSR and read the register": ["simulations"],
 	"skemd": ["global"],
 	"Skip to content": ["global"],
+	"Slide to compare TypeScript (left) with {0} (right). Timings exclude download. Wasm also serializes the document and geometry.": [
+		"global"
+	],
 	"Slow the carrier down. With less room between the two, no single cutoff can pass the audio and block the carrier: the cleanliness readout drops.": [
 		"simulations"
 	],
@@ -4192,6 +4229,7 @@
 	"True iff diagnostics contain zero errors. When false, source and fence are undefined.": [
 		"packages"
 	],
+	"Truncated output": ["global"],
 	"Try": ["simulations"],
 	"Try in pipeline": ["packages", "playground"],
 	"Try in sandbox": ["packages"],
@@ -4245,6 +4283,7 @@
 		"simulations"
 	],
 	"Undo workspace edit": ["playground"],
+	"Unexpected compiler imports": ["global"],
 	"Unexpected signal": ["global"],
 	"unexpected throw in render pass": ["global"],
 	"unhandled status": ["global"],
@@ -4267,6 +4306,7 @@
 	"Unrecognized schematic declaration.": ["global"],
 	"Unsaved changes": ["playground"],
 	"Unsupported CircuiTikZ at line": ["global"],
+	"Unsupported compiler ABI": ["global"],
 	"Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys warn unless strict mode is enabled.": [
 		"packages"
 	],

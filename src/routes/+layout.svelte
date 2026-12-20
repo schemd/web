@@ -54,10 +54,19 @@
 	const onSheet = $derived(!TABLE_ONLY.some((prefix) => pathname.startsWith(prefix)));
 
 	const templates = { href: '/templates', label: 'Templates', match: '/templates' };
+	const rustContext = $derived(
+		pathname === '/packages/core-rs' || pathname.startsWith('/docs/rust/')
+	);
 	const nav = $derived([
-		{ href: `/docs/${version}/overview`, label: 'Docs', match: '/docs' },
 		{
-			href: `/playground/${pathname.startsWith('/docs/') ? data.latest : version}`,
+			href: rustContext ? '/docs/rust/latest/getting-started' : `/docs/${version}/overview`,
+			label: 'Docs',
+			match: '/docs'
+		},
+		{
+			href:
+				`/playground/${pathname.startsWith('/docs/') ? data.latest : version}` +
+				(rustContext ? '?engine=rust' : ''),
 			label: 'Playground',
 			match: '/playground'
 		},

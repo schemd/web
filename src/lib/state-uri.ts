@@ -85,6 +85,8 @@ export const WORKSPACE_QUERY_KEYS = [
 	's',
 	'tex',
 	'json',
+	'engine',
+	'compare',
 	'strict'
 ] as const;
 

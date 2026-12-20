@@ -19,6 +19,51 @@
 	const link = (url: string, id = data.example.id) =>
 		href(url + '?example=' + encodeURIComponent(id));
 	let line = $state<number>();
+	import { port } from './engines';
+	import { onDestroy } from 'svelte';
+	let controller: AbortController | undefined;
+	let run = $state.raw<{ id: string; svg?: string; status: string }>();
+	const output = $derived(run?.id === data.example.id ? run : undefined);
+	onDestroy(() => controller?.abort());
+	async function renderRust() {
+		controller?.abort();
+		const task = (controller = new AbortController());
+		const { id, title, bounds, labels, standard } = data.example;
+		const request = {
+			source: data.files['diagram.schemd']!,
+			title,
+			labels,
+			standard,
+			mode: 'full' as const,
+			...(bounds === 'auto' ? { autoBounds: true, width: 760, height: 440 } : bounds)
+		};
+		run = { id, status: 'Compiling…' };
+		try {
+			const { compilePort } = await import('./compare');
+			if (task.signal.aborted) return;
+			const { result, report } = await compilePort(request, task.signal, 'rust', true);
+			if (task.signal.aborted) return;
+			if (!result?.ok) throw Error();
+			run = {
+				id,
+				svg: result.svg,
+				status:
+					'Rust ' +
+					data.rust.version +
+					' · ' +
+					result.ms +
+					' ms' +
+					(report.checks?.SVG
+						? ' · SVG matches TypeScript'
+						: report.reference
+							? ' · SVG differs'
+							: '')
+			};
+		} catch {
+			if (!task.signal.aborted) run = { id, status: 'Rust unavailable · TypeScript reference' };
+		}
+	}
+
 	function trace(event: PointerEvent) {
 		line =
 			Number(
@@ -88,8 +133,11 @@
 	</div>
 	<div class="spread">
 		<figure onpointerover={trace} onpointerleave={() => (line = undefined)}>
-			<div class="drawing">{@html data.example.svg}</div>
-			<figcaption>{data.example.title} · TypeScript reference</figcaption>
+			<div class="drawing">{@html output?.svg ?? data.example.svg}</div>
+			<figcaption>
+				<span role="status">{output?.status ?? 'TypeScript reference'}</span>
+				{#if port('rust')}<button class="btn" onclick={renderRust}>Run with Rust</button>{/if}
+			</figcaption>
 		</figure>
 		{#key path}
 			<Project
@@ -219,6 +267,11 @@
 		max-height: 44vh;
 	}
 	figcaption {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		flex-wrap: wrap;
 		background: var(--bg-panel);
 		padding: 1rem;
 		color: var(--ink-mute);

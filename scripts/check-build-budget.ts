@@ -91,7 +91,8 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
 // Measured 62.95 KiB gzip on 1.6.1; raised to 66 KiB for `@schemd/core` 1.7.0 (measured 64.9 KiB
 // gzip), reflecting IEC 60617 drafting standards, switch glyphs, standalone/palette CSP rendering
 // and the `export-csp` worker action. Stays off every document's eager path.
-const MAX_COMPILER_JS_GZIP = 66 * 1024;
+// Optional geometry snapshots for cross-compiler comparison measured 66.1 KiB.
+const MAX_COMPILER_JS_GZIP = 67 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -217,7 +218,9 @@ const MAX_COMPILER_JS_GZIP = 66 * 1024;
 // the server (`POST /api/circuitikz`), leaving the compiler worker untouched under 66 KiB.
 // Two Rust routes share one project reader. 309.9 KiB total across all routes,
 // including the on-demand ZIP writer. Per-chunk and compiler limits are unchanged.
-const MAX_DOCUMENT_JS_GZIP = 311 * 1024;
+// Includes native-worker glue, selection, local Cargo generation and the lazy
+// comparison dialog across all routes. No WebAssembly is bundled into JS.
+const MAX_DOCUMENT_JS_GZIP = 322 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -334,7 +337,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // datasheet sections, and lazy-loaded Playground CircuiTikZ Studio (JS + scoped CSS), measured
 // 1,733.3 KiB raw client output.
 // Shared Rust guide and project reader measured at 1,746.3 KiB total.
-const MAX_CLIENT_OUTPUT = 1_755 * 1024;
+// Compiler comparison and downloads measured 1,773 KiB excluding
+// content-addressed Wasm modules, which have separate bounds below.
+const MAX_CLIENT_OUTPUT = 1_785 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
@@ -475,8 +480,22 @@ assertBudget(
 	`KaTeX WOFF2 assets are ${kib(modernMathFontBytes)}; limit ${kib(MAX_MODERN_MATH_FONTS)}`
 );
 
+const modules = clientFiles.filter((file) => file.endsWith('.wasm'));
+for (const file of modules) {
+	const bytes = await readFile(file);
+	assertBudget(
+		/\/compilers\/[a-f0-9]{64}\.wasm$/.test(file.replaceAll('\\', '/')) &&
+			bytes.length < 600 * 1024 &&
+			gzipSync(bytes).length < 220 * 1024,
+		'Unexpected or oversized Wasm module: ' + file
+	);
+}
 const clientBytes = (
-	await Promise.all(clientFiles.map(async (file) => (await stat(file)).size))
+	await Promise.all(
+		clientFiles
+			.filter((file) => !modules.includes(file))
+			.map(async (file) => (await stat(file)).size)
+	)
 ).reduce((total, bytes) => total + bytes, 0);
 assertBudget(
 	clientBytes <= MAX_CLIENT_OUTPUT,
@@ -485,7 +504,7 @@ assertBudget(
 
 console.info(
 	[
-		`Build budgets passed: ${kib(clientBytes)} client output`,
+		`Build budgets passed: ${kib(clientBytes)} client output plus ${modules.length} optional Wasm module(s)`,
 		`${kib(allJavascriptGzip)} total JS gzip`,
 		`${kib(documentJavascriptGzip)} document JS gzip`,
 		`${kib(largestDocumentJavascript.gzip)} largest document JS chunk`,

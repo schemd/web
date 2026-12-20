@@ -95,7 +95,7 @@ export function guide(topic: string | undefined, id: string | null) {
 		rust,
 		tag,
 		files,
-		example: { title, id: entry.id, svg: compiled.svg },
+		example: { title, id: entry.id, svg: compiled.svg, bounds, labels, standard },
 		snippet: topic ? snippets[topic] : undefined,
 		examples: entries.map(({ id, title }) => ({ id, title })),
 		play: playgroundHref(WEBSITE_CORE_VERSION, { ...diagram, mode: 'full' }) + '&engine=rust'

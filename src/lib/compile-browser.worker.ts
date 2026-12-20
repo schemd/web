@@ -20,6 +20,7 @@ import {
 import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
+	readonly reference?: boolean;
 	readonly id: number;
 	readonly kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch' | 'export-csp';
 	readonly edit?: import('@schemd/core/format').SchematicSourceEdit;
@@ -115,6 +116,17 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 			result: {
 				ok: true,
 				analysis,
+				...(message.reference
+					? {
+							reference: {
+								json: JSON.stringify(compiled.document),
+								snapshot: (await import('@schemd/core/snapshot')).snapshotSchematic(
+									compiled.document,
+									options
+								)
+							}
+						}
+					: {}),
 				svg: compiled.svg,
 				metrics: { ...compiled.metrics },
 				sheet: { ...compiled.sheet },
@@ -169,6 +181,7 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 	const message: WorkerRequest = {
 		id: value['id'],
 		kind: value['kind'],
+		reference: value['reference'] === true,
 		edit: value.edit as WorkerRequest['edit'],
 		palette:
 			value['palette'] === 'dark' ? 'dark' : value['palette'] === 'light' ? 'light' : undefined,
