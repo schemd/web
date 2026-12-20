@@ -2299,7 +2299,7 @@
 						</span>
 					{:else if selected && selectedSchema}
 						<code>{selected.id}</code>
-						{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'standard', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option}
+						{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'standard', 'core', 'dots', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option}
 							<select
 								aria-label={option.name}
 								value=""

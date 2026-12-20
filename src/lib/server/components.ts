@@ -71,6 +71,8 @@ export interface OptionRow {
 	readonly defaultValue: string | undefined;
 	/** Defaults that depend on the kind's `type`, as `type = value` pairs. */
 	readonly defaultsByType: readonly string[];
+	/** Allowed enum subsets that depend on the kind's `type`. */
+	readonly valuesByType: readonly string[];
 }
 
 export interface ComponentSheet {
@@ -111,6 +113,7 @@ function designator(kind: string): string {
 		resistor: 'R1',
 		capacitor: 'C1',
 		inductor: 'L1',
+		transformer: 'T1',
 		diode: 'D1',
 		transistor: 'Q1',
 		ground: 'G1',
@@ -244,6 +247,12 @@ function optionRow(option: SchematicOptionSchema): OptionRow {
 		defaultsByType:
 			isNumeric && option.defaultsByType !== undefined
 				? Object.entries(option.defaultsByType).map(([type, value]) => `${value} when type=${type}`)
+				: [],
+		valuesByType:
+			option.type === 'enum' && option.valuesByType !== undefined
+				? Object.entries(option.valuesByType).map(
+						([type, values]) => `${values.join(', ')} when type=${type}`
+					)
 				: []
 	};
 }
@@ -278,7 +287,9 @@ export function componentSheet(kind: string): ComponentSheet | undefined {
 	)[kind];
 	if (!Object.hasOwn(SCHEMATIC_COMPONENT_SCHEMAS, kind) || schema === undefined) return undefined;
 	const variantOption = schema.options.find(
-		(option) => option.type === 'enum' && (option.name === 'type' || option.name === 'style')
+		(option) =>
+			option.type === 'enum' &&
+			(option.name === 'type' || option.name === 'style' || option.name === 'core')
 	);
 	const sheet: ComponentSheet = {
 		kind,
@@ -315,7 +326,9 @@ export function componentIndex(): readonly ComponentSummary[] {
 	indexCache ??= COMPONENT_KINDS.map((kind) => {
 		const schema = SCHEMATIC_COMPONENT_SCHEMAS[kind];
 		const variant = schema.options.find(
-			(option) => option.type === 'enum' && (option.name === 'type' || option.name === 'style')
+			(option) =>
+				option.type === 'enum' &&
+				(option.name === 'type' || option.name === 'style' || option.name === 'core')
 		);
 		const opts = baseOptions(schema);
 		const pinNames = describeComponentPorts(kind, opts);

@@ -68,4 +68,19 @@ describe('generated component references', () => {
 			sheet.variants!.specimens.find((item) => item.value === 'nmos')!.pins.map((pin) => pin.name)
 		).toContain('gate');
 	});
+	it('exposes the four-terminal transformer datasheet and inductor valuesByType restrictions', () => {
+		const transformer = componentSheet('transformer')!;
+		expect(transformer.pins.map((pin) => pin.name)).toEqual([
+			'primary-in',
+			'primary-out',
+			'secondary-in',
+			'secondary-out'
+		]);
+		expect(transformer.variants?.option).toBe('core');
+		expect(transformer.variants?.specimens.map((item) => item.value)).toEqual(['iron', 'air']);
+		const inductor = componentSheet('inductor')!;
+		const standard = inductor.options.find((opt) => opt.name === 'standard')!;
+		expect(standard.values).toEqual(['ieee', 'iec']);
+		expect(standard.valuesByType).toEqual(['ieee when type=coupled', 'ieee when type=transformer']);
+	});
 });

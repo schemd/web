@@ -1,18 +1,18 @@
 ---
 name: schemd
-description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.8.2).
+description: Write, layout, verify, and repair deterministic electrical, digital, quantum, and UML diagrams using @schemd/core (1.9.0).
 ---
 
 # schemd Authoring & Verification Skill
 
-Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.8.2`, docs v1.8).
+Use this skill whenever generating or editing engineering diagrams targeting `schemd` (`@schemd/core@1.9.0`, docs v1.9).
 
 ## Authoring rules
 
 1. **Always prefer `bounds="auto"`** (or omit `bounds`) so the compiler sizes the sheet to hold every part, wire, and label.
 2. **Prefer `[ortho]` on electrical and digital wires** so the PathFinder router avoids obstacles, adds junction dots on multi-terminal nets, and inserts bridge arcs at crossings. Use `[line]` for straight quantum rails.
 3. **Do not invent pixel math when relations or drafting work.** Use `right-of`, `left-of`, `above`, `below` (with `by 140..180` for label room), `aligned-y with REF.port at ownPort`, `fit=wires` for multi-track blocks/CNOTs, or omit coordinates entirely to let the draft pass or `@schemd/layout` place them.
-4. **Check exact port names before wiring.** Passives use `in`/`out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.
+4. **Check exact port names before wiring.** Passives use `in`/`out`; two-winding `transformer` uses `primary-in`/`primary-out`/`secondary-in`/`secondary-out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.
 5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** instead of duplicating declarations.
 6. **Avoid label crowding.** Leave at least 140 units horizontally between labelled parts, or adjust with `label-pos=top|bottom|left|right` and `labels=value|id|none`.
 7. **Escape backslashes carefully** in JavaScript/JSON strings (`"1 k\\Omega"` in JS → `"1 k\Omega"` in `.schemd`).
@@ -65,7 +65,7 @@ CX.out2 -> M1.in #cyan [line quantum]
 ## Full reference
 
 - Compact index: https://schemd.johnowolabiidogun.dev/llms.txt
-- Complete 114-kind table, math symbols & sub-codes: https://schemd.johnowolabiidogun.dev/llms-full.txt
+- Complete 115-kind table, math symbols & sub-codes: https://schemd.johnowolabiidogun.dev/llms-full.txt
 - Live EBNF / GBNF / JSON Schema: https://schemd.johnowolabiidogun.dev/grammar (`GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor`)
-- Machine interfaces guide: https://schemd.johnowolabiidogun.dev/docs/1.8/machine-interfaces
-- Docs: https://schemd.johnowolabiidogun.dev/docs/1.8/overview
+- Machine interfaces guide: https://schemd.johnowolabiidogun.dev/docs/1.9/machine-interfaces
+- Docs: https://schemd.johnowolabiidogun.dev/docs/1.9/overview

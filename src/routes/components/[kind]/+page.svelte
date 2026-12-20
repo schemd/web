@@ -120,6 +120,9 @@
 												: t('')}{/each}
 									</span>
 								{/if}
+								{#each option.valuesByType as extra (extra)}
+									<span class="extra">{t(extra)}</span>
+								{/each}
 							</td>
 							<td>
 								{#if option.defaultValue !== undefined}<code>{option.defaultValue}</code>{:else}{t(

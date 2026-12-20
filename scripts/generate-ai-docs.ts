@@ -111,8 +111,15 @@ async function latestDocLine(): Promise<{
 
 function formatOption(opt: SchematicOptionSchema): string {
 	switch (opt.type) {
-		case 'enum':
-			return `${opt.name}=${opt.values.join('|')}${opt.default === undefined ? '' : ` (default ${opt.default})`}`;
+		case 'enum': {
+			const byType =
+				opt.valuesByType === undefined
+					? ''
+					: ` (${Object.entries(opt.valuesByType)
+							.map(([type, values]) => `${type}: ${values.join('|')}`)
+							.join('; ')})`;
+			return `${opt.name}=${opt.values.join('|')}${opt.default === undefined ? '' : ` (default ${opt.default})`}${byType}`;
+		}
 		case 'integer':
 		case 'number':
 			return `${opt.name}:${opt.type}[${opt.min}..${opt.max}]${opt.default === undefined ? '' : ` (default ${opt.default})`}`;
@@ -242,7 +249,7 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		`- Semantic colors: ${SEMANTIC_COLORS.map((c) => `\`#${c}\``).join(', ')} (or hex, \`rgb()\`, \`hsl()\`).`,
 		`- Orientations: ${SCHEMATIC_ORIENTATIONS.map((o) => `\`${o}\``).join(', ')}.`,
 		`- Label visibility (\`labels=\`): ${SCHEMATIC_LABEL_MODES.map((m) => `\`${m}\``).join(', ')}; side (\`label-pos=\`): ${SCHEMATIC_LABEL_POSITIONS.map((p) => `\`${p}\``).join(', ')}.`,
-		`- Drafting standards (\`standard=\`): ${SCHEMATIC_STANDARDS.map((s) => `\`${s}\``).join(', ')} (sheet-wide on the fence or per-component on \`resistor\` and classical logic gates).`,
+		`- Drafting standards (\`standard=\`): ${SCHEMATIC_STANDARDS.map((s) => `\`${s}\``).join(', ')} (sheet-wide on the fence or per-component on \`resistor\`, fixed \`inductor\`, and classical logic gates).`,
 		`- Fence header: \`schemd bounds="auto" title="..." labels="both" standard="ieee"\` (attributes accepted in any order; omit \`bounds\` or use \`"auto"\` to measure the sheet automatically).`,
 		`- Self-contained SVG options: \`standalone: true\` (bare \`<svg>\`), \`description\` (custom \`<desc>\` up to 2,048 UTF-16 code units), and \`palette: ${Object.keys(
 			SCHEMATIC_PALETTES
@@ -411,7 +418,7 @@ function buildSkillMd(line: string, coreVersion: string): string {
 		'1. **Always prefer `bounds="auto"`** (or omit `bounds`) so the compiler sizes the sheet to hold every part, wire, and label.',
 		'2. **Prefer `[ortho]` on electrical and digital wires** so the PathFinder router avoids obstacles, adds junction dots on multi-terminal nets, and inserts bridge arcs at crossings. Use `[line]` for straight quantum rails.',
 		'3. **Do not invent pixel math when relations or drafting work.** Use `right-of`, `left-of`, `above`, `below` (with `by 140..180` for label room), `aligned-y with REF.port at ownPort`, `fit=wires` for multi-track blocks/CNOTs, or omit coordinates entirely to let the draft pass or `@schemd/layout` place them.',
-		'4. **Check exact port names before wiring.** Passives use `in`/`out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.',
+		'4. **Check exact port names before wiring.** Passives use `in`/`out`; two-winding `transformer` uses `primary-in`/`primary-out`/`secondary-in`/`secondary-out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.',
 		'5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** instead of duplicating declarations.',
 		'6. **Avoid label crowding.** Leave at least 140 units horizontally between labelled parts, or adjust with `label-pos=top|bottom|left|right` and `labels=value|id|none`.',
 		'7. **Escape backslashes carefully** in JavaScript/JSON strings (`"1 k\\\\Omega"` in JS → `"1 k\\Omega"` in `.schemd`).',

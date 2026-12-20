@@ -6,7 +6,7 @@
       "name": "schemd-web",
       "dependencies": {
         "@schemd/circuitikz": "0.3.0",
-        "@schemd/core": "1.8.2",
+        "@schemd/core": "1.9.0",
         "@schemd/json": "0.1.1",
         "@schemd/layout": "0.1.1",
         "katex": "^0.19.1",
@@ -130,7 +130,7 @@
 
     "@schemd/circuitikz": ["@schemd/circuitikz@0.3.0", "", { "peerDependencies": { "@schemd/core": "^1.7.0" } }, "sha512-lyElb40dIkmmi4tBqez3yW2QCAvtFnpdtwG9exxtwse5F2g4lxXFQRxtAydS8BXJOb5SNoO7d2gv8A/cwSaVXw=="],
 
-    "@schemd/core": ["@schemd/core@1.8.2", "", {}, "sha512-EsYrMeuJgblW2e9tE+DrAo2FvYrLOXT7DnHbQSAf0cwx4GgMrXk0V5DHuq15DiSpdsCSeFJC76eEs0EGUIwIVQ=="],
+    "@schemd/core": ["@schemd/core@1.9.0", "", {}, "sha512-PG9U05w6FVQf1rtstlcS0kICGO0a6SJi4G1N03mCevb6JJ7iBaFebnZwhljj0Kf/begOC9aPKjeX6JszDu0z5g=="],
 
     "@schemd/json": ["@schemd/json@0.1.1", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-4De9epnmRaOnoBJZYRjqXxMnGu83MMMDqepf1BoW4F/oNpT9ypZzZqFxQg2/mX8r0Nd+9g6OZdIAS9RmaeVbdg=="],
 

@@ -114,6 +114,29 @@ for (const locale of ['en', 'es']) {
 }
 
 for (const locale of ['en', 'es', 'de', 'fr'] as const) {
+	test(`1.9.0 ${locale} docs cover IEC fixed inductors, four-terminal transformer and v1.9.0 contract`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.9.0/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.9/overview`);
+		await page.goto(`${prefix}/docs/1.9.0/overview#inductors-and-transformer`);
+		await expect(page).toHaveURL(
+			new RegExp(`${prefix}/docs/1\\.9/overview#inductors-and-transformer$`)
+		);
+		await expect(page.locator('h1')).toContainText('1.9.0');
+		await expect(page.locator('#inductors-and-transformer')).toBeVisible();
+		const contract = 'https://github.com/schemd/core/releases/download/v1.9.0/schemd-contract.json';
+		const section = page.locator('#inductors-and-transformer ~ ul').first();
+		await expect(section.locator(`a[href="${contract}"]`)).toBeVisible();
+		await expect(section.locator(`a[href="${contract}.sha256"]`)).toBeVisible();
+		await expect(section).toContainText('primary-in');
+		await expect(section).toContainText('valuesByType');
+	});
+
 	test(`1.8.0 ${locale} docs explain deferred rendering and retain the section link`, async ({
 		page
 	}) => {

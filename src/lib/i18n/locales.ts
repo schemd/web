@@ -26,9 +26,9 @@ export const OG_LOCALE: Readonly<Record<Locale, string>> = {
 
 /** Minor documentation lines that ship a full localized corpus for each non-English locale. */
 export const LOCALIZED_DOC_LINES: Readonly<Record<TranslatedLocale, readonly string[]>> = {
-	es: ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8'],
-	de: ['1.7', '1.8'],
-	fr: ['1.7', '1.8']
+	es: ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9'],
+	de: ['1.7', '1.8', '1.9'],
+	fr: ['1.7', '1.8', '1.9']
 };
 
 export function isLocale(value: unknown): value is Locale {
