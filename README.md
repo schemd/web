@@ -69,16 +69,15 @@ Opening an example from the docs preserves its fence title, bounds, symbol stand
 
 ## Companion packages
 
-`/packages` links to every package in the ecosystem catalog, reachable from the global `@schemd` scope switcher beside the header wordmark (replacing a separate top-bar `Packages` link), alongside an interactive dependency topology and a composable stack builder with automatic peer resolution. Selecting `@schemd/core` opens the main web application (`/`, with `/packages/core` permanently redirecting to `/`); each companion `/packages/<slug>`
-page shows the current npm version, installation commands, live compiled example variants (including IEC 60617), and structured API or MCP capability references when published. Preview
-packages link to their repositories. The directory, switcher, command palette and sitemap read
-the same catalog. Discovery alone never imports a new dependency.
+The package directory (`/packages`) lets you inspect a circuit in different tools. For example, open `/packages?tool=spice&example=divider`, trace R2, then choose **Build in Rust**. The Rust guide keeps the selected circuit across chapters, runs the compiler in the browser and downloads a Cargo project.
 
-Add a reviewed example and quick reference to `src/routes/packages/guides.server.ts`
-to extend the default page. Drawing examples run on the server with the installed
-compiler. The CircuiTikZ preview uses a checked input and output pair from the
-converter README until the package is released. The MCP guide includes a client
-configuration and runs no server on the visitor's behalf.
+The npm catalog powers installation commands and peer resolution. Register npm guides in `src/routes/packages/guides.server.ts` and circuit workflows in `src/lib/server/package-workflows.ts`. The MCP guide provides a client configuration. The example request is displayed locally and never sent to an agent.
+
+### SPICE preview
+
+A clean checkout uses three recorded round trips in `src/lib/server/spice-examples.json`. Visitors can trace nets, download files and open the drawings in the playground. The preview performs no simulation. No SPICE binary or Rust toolchain is required to build the site.
+
+For local conversion only, the adapter expects a sibling `core-rs` checkout containing `crates/schemd-spice` and an installed `wasm32-unknown-unknown` target. Run `bun scripts/build-spice.ts` before starting the web server. The local build verifies each round trip. Pass `--examples` to intentionally regenerate the fixtures. The ignored module and manifest enable editing locally. Use a clean checkout for deployments.
 
 `GET /api/ecosystem` reports published versions, installed versions and available updates. It starts from the bundled snapshot and refreshes from npm in the background on requests at most once every ten minutes. Set `SCHEMD_REGISTRY_OFFLINE=1` to use only the snapshot and local installations.
 

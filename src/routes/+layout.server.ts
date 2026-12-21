@@ -71,6 +71,15 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 				published: true,
 				capability: 'compiler',
 				summary: 'Rust · crates.io'
+			},
+			{
+				name: 'schemd-spice',
+				slug: 'spice',
+				latest: undefined,
+				installedVersion: undefined,
+				published: false,
+				capability: 'netlist',
+				summary: 'SPICE · Rust'
 			}
 		],
 		paletteEntries: [
@@ -85,6 +94,7 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Diagram diff', hint: 'route', href: `/diff/${latest}` },
 			{ title: 'Changelog', hint: 'route', href: '/changelog' },
 			{ title: 'Install telemetry', hint: 'route · live npm', href: '/downloads' },
+			{ title: 'SPICE netlists', hint: 'schemd-spice · preview', href: '/packages/spice' },
 			{ title: 'Rust by example', hint: 'schemd-core', href: '/packages/core-rs' },
 			{ title: 'Packages', hint: 'npm', href: '/packages' },
 			{ title: 'Pipeline', hint: 'Packages', href: '/packages/pipeline' },

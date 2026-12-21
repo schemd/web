@@ -20,9 +20,13 @@ test('the package directory follows the registry and distinguishes source previe
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/packages');
 	const list = page.locator('.catalog ul');
-	await expect(list.getByRole('listitem')).toHaveCount(catalog.packages.length);
+	await expect(list.locator('li[data-registry=npm]')).toHaveCount(catalog.packages.length);
+	await expect(list.locator('li[data-registry=cargo]')).toContainText([
+		'schemd-core',
+		'schemd-spice'
+	]);
 	for (const pkg of catalog.packages) {
-		const item = list.getByRole('listitem').filter({ hasText: pkg.name });
+		const item = list.locator('li[data-registry=npm]').filter({ hasText: pkg.name });
 		const expectedHref = pkg.slug === 'core' ? '/' : '/packages/' + pkg.slug;
 		await expect(item.locator('.entry')).toHaveAttribute('href', expectedHref);
 		if (pkg.slug !== 'core') {

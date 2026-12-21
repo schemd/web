@@ -76,6 +76,8 @@ const ROUTES = [
 	'/packages/json',
 	'/packages/mcp',
 	'/packages/core-rs',
+	'/packages/spice',
+	'/packages/spice?direction=import',
 	'/docs/rust/latest/builder',
 	'/playground/latest?engine=rust&compare=typescript',
 	...CURRENT_DOCS.map((slug) => `/docs/0.4.0/${slug}`),

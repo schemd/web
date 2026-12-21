@@ -665,7 +665,6 @@
 		"simulations"
 	],
 	"After Tred, the guarded transition moves control to Green.": ["simulations"],
-	"Agents": ["packages"],
 	"AI Agent (MCP)": ["packages"],
 	"Alice completes her Bell measurement but Bob receives no correction bits. What happens to fidelity?": [
 		"simulations"
@@ -860,6 +859,8 @@
 	"Buck-converter animation": ["simulations"],
 	"buck-converter waveform and switching animation": ["simulations"],
 	"Build a simulation lab · schemd": ["simulations"],
+	"Build an npm stack": ["packages"],
+	"Build in Rust": ["packages"],
 	"Builds on": ["simulations"],
 	"Builds on:": ["global"],
 	"bun add @schemd/core": ["home"],
@@ -894,6 +895,7 @@
 	"capacitor current path": ["simulations"],
 	"capacitor current path; cutoff {0}": ["simulations"],
 	"capacitor voltage {0} volts": ["simulations"],
+	"Cargo": ["packages"],
 	"cargo add": ["global"],
 	"cargo add schemd-core@=": ["global"],
 	"Cargo project": ["global"],
@@ -952,8 +954,12 @@
 	"Checks structured LLM or API payloads without compiling, returning deterministic JSON Pointer paths for every invalid field.": [
 		"packages"
 	],
+	"Choose a circuit and follow it from source to drawing, Rust project or SPICE netlist.": [
+		"packages"
+	],
 	"choose a marked target state": ["simulations"],
 	"Choose a target and apply one Grover round.": ["simulations"],
+	"Choose a workflow": ["packages"],
 	"Choose propagation stage": ["simulations"],
 	"Choose which labels to draw. The fence records non-default modes. The source keeps every value.": [
 		"packages"
@@ -1050,6 +1056,7 @@
 		"components",
 		"playground"
 	],
+	"Command line": ["packages"],
 	"Command palette": ["global"],
 	"Commands": ["playground"],
 	"Comment or uncomment the selection": ["playground"],
@@ -1094,6 +1101,7 @@
 	"Compilation stages": ["inspector"],
 	"Compile": ["playground"],
 	"Compile a text schematic into SVG and inspect its connections.": ["packages"],
+	"Compile diagrams, inspect connectivity and render SVG.": ["packages"],
 	"Compile endpoint unreachable.": ["playground"],
 	"Compile now": ["playground"],
 	"Compile rate limit exceeded.": ["api"],
@@ -1159,6 +1167,7 @@
 	"Conformance · schemd": ["conformance"],
 	"Congestion": ["inspector"],
 	"Connect": ["playground"],
+	"Connect an agent": ["packages"],
 	"Connect pins": ["playground"],
 	"Connect primitive feedback taps to the period of an LFSR sequence.": ["simulations"],
 	"Connect your client": ["packages"],
@@ -1196,12 +1205,16 @@
 	"Controlled phase angle, 0 to 360 degrees": ["simulations"],
 	"controlled two-qubit operator": ["simulations"],
 	"controlled-phase CP(φ)": ["simulations"],
+	"Conversion exceeded the output limit.": ["global"],
 	"Conversion failed": ["global", "packages"],
 	"Conversion failed.": ["playground"],
+	"Conversion rules": ["packages"],
+	"Conversion timed out. Try a smaller circuit.": ["packages"],
 	"Convert a CircuiTikZ environment into schemd while preserving connectivity.": ["packages"],
 	"Convert AC and DC sources, passives, diodes, switches, lamps, fuses and meters. Choose resistor styles and earth, signal or chassis grounds.": [
 		"packages"
 	],
+	"Convert LaTeX": ["packages"],
 	"Converter diagnostics": ["global"],
 	"Converter output view": ["global"],
 	"Converting…": ["global"],
@@ -1382,7 +1395,6 @@
 	"detune the two-qubit gate": ["simulations"],
 	"Detune the two-qubit gate": ["simulations"],
 	"detuning {0} against a hold range of {1}": ["simulations"],
-	"dev": ["packages"],
 	"DeveloperApplication": ["home"],
 	"dfrac{ ext{audio}}{ ext{carrier}}={0},mathrm{dB}": ["simulations"],
 	"Diagnose a converter that lost its resolution.": ["simulations"],
@@ -1522,6 +1534,7 @@
 	"Drawing in layers. Arrow keys turn and tilt the stack; Home resets it.": ["global"],
 	"Drawing inspection": ["playground"],
 	"Drawing sheet": ["playground"],
+	"Drawing unavailable.": ["packages"],
 	"Drawing updates in": ["changelog"],
 	"Drawings changed": ["changelog"],
 	"drive": ["simulations"],
@@ -1584,7 +1597,6 @@
 	"Encode this workspace in a URL": ["playground"],
 	"End": ["global", "packages"],
 	"end {0} {1}": ["simulations"],
-	"Engine": ["packages"],
 	"ENOROUTE": ["global"],
 	"entangle A↔B": ["simulations"],
 	"Entangle with CNOT": ["simulations"],
@@ -1594,6 +1606,7 @@
 	],
 	"Enter": ["global", "playground", "simulations"],
 	"enter an A value, then a B value": ["simulations"],
+	"Enter between 1 and 65,536 bytes in at most 1,024 lines.": ["global"],
 	"Enter the machine": ["simulations"],
 	"ERR": ["simulations"],
 	"error": ["global", "playground"],
@@ -1649,7 +1662,7 @@
 		"simulations"
 	],
 	"example": ["global"],
-	"Example": ["packages"],
+	"Example": ["global", "packages"],
 	"Example controls": ["docs"],
 	"Example gallery": ["examples", "home"],
 	"Example gallery · schemd": ["examples"],
@@ -1675,7 +1688,9 @@
 	"Explore packages": ["home"],
 	"Explorer": ["global"],
 	"Export": ["playground"],
+	"Export a netlist": ["packages"],
 	"Export snippet copied.": ["playground"],
+	"Export SPICE netlists and verify imported connections.": ["packages"],
 	"ext{CHSH witness}quad ext{local realism}le 2": ["simulations"],
 	"ext{framing }{0}quad ext{parity }{1}": ["simulations"],
 	"ext{initial pseudostate}": ["simulations"],
@@ -1763,6 +1778,7 @@
 	"First order": ["simulations"],
 	"First release": ["packages"],
 	"First-order low-pass response; operating point at {0}, gain {1}": ["simulations"],
+	"Fit": ["global"],
 	"Fit sheet": ["playground"],
 	"Fit sheet automatically": ["global", "playground"],
 	"Fitted CNOT": ["templates"],
@@ -1879,6 +1895,7 @@
 		"simulations"
 	],
 	"guarded, timed transitions": ["simulations"],
+	"Guide": ["packages"],
 	"Guided circuit authoring workflow with schema lookup and audit loop.": ["packages"],
 	"Guided tour of this diagram": ["global"],
 	"H {0}": ["simulations"],
@@ -1936,7 +1953,6 @@
 	"Horizontal spacing between placed rank columns in drawing units.": ["packages"],
 	"Hover a line to find its wire.": ["home"],
 	"Hover an active operator to inspect its transform": ["simulations"],
-	"Hover or focus any package to trace how it wires into @schemd/core.": ["packages"],
 	"Hover or focus the chart, then use ← → to step through days.": ["global"],
 	"Hover, focus, or click a release; use ← → and Enter to jump to its row.": ["changelog"],
 	"How many documented diagrams each design rule fired on, by severity.": ["conformance"],
@@ -1999,6 +2015,7 @@
 	"import { validateSchemdJson, getSchemdJsonSchema } from '@schemd/json'; const schema = getSchemdJsonSchema(); const issues = validateSchemdJson({ components: [{ id: 'R1' }] }); for (const { path, message } of issues) console.error(path, message);": [
 		"packages"
 	],
+	"Import a deck": ["packages"],
 	"Import from package.json": ["packages"],
 	"import type { CircuitConnectivity, CircuitikzConversion, CircuitikzDiagnostic, CircuitikzDiagnosticCode, CircuitikzMapping, ConvertCircuitikzOptions } from '@schemd/circuitikz/types';": [
 		"packages"
@@ -2159,7 +2176,6 @@
 	"Input voltage": ["simulations"],
 	"input, select, textarea": ["global"],
 	"input[type=\"range\"], select": ["global"],
-	"Inputs": ["packages"],
 	"Insert {0}": ["playground"],
 	"Inspect compiler diagnostics before proposing a source edit.": ["packages"],
 	"Inspect compiler markup": ["playground"],
@@ -2201,6 +2217,7 @@
 	"Invalid JSON example": ["packages"],
 	"Invalid layout example": ["packages"],
 	"Invalid layout spacing.": ["global"],
+	"Invalid module ID": ["global"],
 	"Invalid project filename": ["global"],
 	"Invalid raster dimensions.": ["global"],
 	"Invalid request": ["global"],
@@ -2393,6 +2410,7 @@
 	"Local import supports numeric coordinates, R, C, L, D, V, ground and short wires. Other syntax stops the import.": [
 		"playground"
 	],
+	"Local module unavailable": ["global"],
 	"Local reader": ["packages"],
 	"Local reader limits": ["packages"],
 	"Local saving unavailable": ["playground"],
@@ -2510,6 +2528,7 @@
 	"max-age=31536000; includeSubDomains": ["global"],
 	"Maximal-Length LFSR": ["simulations"],
 	"Maximum TeX input length in UTF-16 code units before a limit diagnostic.": ["packages"],
+	"MCP": ["packages"],
 	"MCP capabilities": ["packages"],
 	"MCP client": ["packages"],
 	"MCP client configuration": ["packages"],
@@ -2637,6 +2656,7 @@
 	"No @schemd packages found in pasted JSON.": ["packages"],
 	"No compiled baseline for connectivity comparison.": ["playground"],
 	"No connection": ["packages"],
+	"No conversion result.": ["global"],
 	"no correction needed": ["simulations"],
 	"no correction requested": ["simulations"],
 	"no current: branch open": ["simulations"],
@@ -2646,6 +2666,7 @@
 	"No documentation page named {0}.": ["docs"],
 	"No documentation release named {0}.": ["docs"],
 	"No documented lines found under content/schemd/<major.minor>/.": ["global"],
+	"No drawing": ["global"],
 	"No embed release named {0}.": ["embed"],
 	"no error": ["simulations"],
 	"no error detected": ["simulations"],
@@ -2659,6 +2680,7 @@
 	"No matches. Try “ports”.": ["global"],
 	"No matching command.": ["playground"],
 	"No output": ["packages"],
+	"No output.": ["packages"],
 	"No partial output": ["global"],
 	"No peer requirements": ["packages"],
 	"No per-release breakdown in this snapshot.": ["downloads"],
@@ -2843,6 +2865,7 @@
 	"Overshoot": ["simulations"],
 	"overshoot {0} %": ["simulations"],
 	"overshoot {0} percent": ["simulations"],
+	"Overview": ["global"],
 	"P only": ["simulations"],
 	"P path": ["simulations"],
 	"P(00) = P(11) = 1/2": ["simulations"],
@@ -2968,6 +2991,7 @@
 	"Place": ["inspector"],
 	"Place a circuit or turn structured tool output into a schematic.": ["packages"],
 	"Place an LC cutoff between the audio band and the PWM carrier.": ["simulations"],
+	"Place parts": ["packages"],
 	"Placement relations": ["grammar"],
 	"Plan": ["global"],
 	"Play": ["simulations"],
@@ -3205,6 +3229,7 @@
 	"Read a reflection coefficient from a near-end echo and terminate a line.": ["simulations"],
 	"Read documentation": ["grammar"],
 	"Read full release notes": ["changelog"],
+	"Read JSON": ["packages"],
 	"Read the builder guide": ["global"],
 	"Read the documentation": ["home"],
 	"Read the package README": ["packages"],
@@ -3227,6 +3252,7 @@
 	"Recompile saved drawings and compare SVG and netlist snapshots before replacing the compiler.": [
 		"packages"
 	],
+	"Recorded example": ["packages"],
 	"Recover": ["global"],
 	"Recover |ψ⟩": ["simulations"],
 	"Recover schemd source declarations from full-mode SVG output.": ["packages"],
@@ -3278,6 +3304,7 @@
 	"relocate one feedback tap": ["simulations"],
 	"Remove repeated": ["global"],
 	"Rename declaration to": ["global"],
+	"Render SVG": ["packages"],
 	"Repair": ["inspector"],
 	"Repair packet copied.": ["playground"],
 	"Replace": ["global"],
@@ -3412,6 +3439,7 @@
 	"Run the pipeline to see the result.": ["packages"],
 	"run the protocol": ["simulations"],
 	"Run to refresh the results.": ["inspector"],
+	"Run with Rust": ["global"],
 	"Running…": ["packages"],
 	"Runs JSON validation, canonical lowering, auto-layout when coordinates are omitted, and @schemd/core SVG compilation in one call.": [
 		"packages"
@@ -3419,7 +3447,9 @@
 	"Runs on": ["home"],
 	"Rust": ["global"],
 	"Rust · crates.io": ["global"],
+	"Rust API": ["packages"],
 	"Rust by example": ["global"],
+	"Rust crate": ["global"],
 	"Rust unavailable · TypeScript reference": ["global"],
 	"RX": ["simulations"],
 	"RX clock": ["simulations"],
@@ -3465,6 +3495,7 @@
 	"schemd simulation laboratory": ["simulations"],
 	"schemd source editor": ["global"],
 	"schemd_layout · schemd_from_json": ["packages"],
+	"schemd-spice · preview": ["global"],
 	"schemd: text-to-schematic compiler": ["home"],
 	"Schottky freewheel diode": ["simulations"],
 	"Scrollable": ["global"],
@@ -3662,6 +3693,11 @@
 	"speaker: carrier {0} decibels": ["simulations"],
 	"Speed": ["global"],
 	"Speed setpoint": ["simulations"],
+	"SPICE": ["packages"],
+	"SPICE · Rust": ["global"],
+	"SPICE guide": ["global"],
+	"SPICE module checksum mismatch": ["global"],
+	"SPICE netlists": ["global"],
 	"SPK": ["simulations"],
 	"Split": ["diff"],
 	"Split oversized circuits, shrink extreme coordinates, or raise maxSourceLength up to 1,000,000.": [
@@ -3978,6 +4014,7 @@
 	],
 	"The last ones — the error accumulates from the start edge.": ["simulations"],
 	"The last style wins. Explicit part names override it.": ["packages"],
+	"The local converter could not start.": ["packages"],
 	"The logical value is distributed across three physical qubits.": ["simulations"],
 	"The loop is locked to a reference $500\\ \\mathrm{Hz}$ above the VCO’s free-running frequency. What is the steady phase error $\\theta_e$?": [
 		"simulations"
@@ -4206,7 +4243,10 @@
 	"Total": ["packages"],
 	"TOUT": ["simulations"],
 	"Trace a carry dependency through a combinational gate network.": ["simulations"],
+	"Trace component": ["packages"],
 	"Trace net {0} on the drawing": ["home"],
+	"Trace node": ["packages"],
+	"Trace part": ["packages"],
 	"Traces": ["inspector"],
 	"Traces torn up": ["inspector"],
 	"Traces, retries, and canvas pressure.": ["inspector"],
@@ -4232,10 +4272,10 @@
 		"packages"
 	],
 	"Truncated output": ["global"],
+	"Truncated result": ["global"],
 	"Try": ["simulations"],
 	"Try in pipeline": ["packages", "playground"],
 	"Try in sandbox": ["packages"],
-	"Try live pipeline": ["packages"],
 	"Try to fire an event with no matching transition.": ["simulations"],
 	"TTFB": ["api", "global"],
 	"Tune P, I, and D for a fast, offset-free step response without windup.": ["simulations"],
@@ -4279,6 +4319,7 @@
 	"uml": ["global"],
 	"UML": ["components", "global", "playground"],
 	"UML statechart": ["simulations"],
+	"Unable to load the local adapter.": ["packages"],
 	"Unavailable": ["packages"],
 	"uncovered": ["coverage"],
 	"Under $3$, disturbances decay — the output dies to silence. That is a stable fixed point.": [
@@ -4287,6 +4328,7 @@
 	"Undo workspace edit": ["playground"],
 	"Unexpected compiler imports": ["global"],
 	"Unexpected signal": ["global"],
+	"Unexpected SPICE imports": ["global"],
 	"unexpected throw in render pass": ["global"],
 	"unhandled status": ["global"],
 	"Uniform superposition": ["simulations"],
@@ -4553,6 +4595,7 @@
 		"packages"
 	],
 	"Zone défilable : $1": ["global"],
+	"Zoom +": ["global"],
 	"Zoom in": ["playground", "viewer"],
 	"Zoom out": ["playground", "viewer"],
 	"α (reference)": ["simulations"],

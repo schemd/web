@@ -12,6 +12,8 @@ function group(file: string): string {
 	const route = /^src\/routes\/([^/]+)/.exec(file)?.[1];
 	if (route) return route.startsWith('+') ? 'home' : route;
 	if (/\/sims\/|\/labs\/|simulation|lab-manifest|lab-model/.test(file)) return 'simulations';
+	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
+		return 'packages';
 	if (/\/server\/components\.ts$/.test(file)) return 'components';
 	if (/\/server\/templates\.ts$/.test(file)) return 'templates';
 	return 'global';
@@ -69,7 +71,8 @@ function scan(directory: string): void {
 			!file.includes('/message-catalog.ts') &&
 			// These contain Rust source templates and separately versioned guide content.
 			!file.endsWith('/compilers/rust.ts') &&
-			!file.endsWith('/server/rust-guide.ts')
+			!file.endsWith('/server/rust-guide.ts') &&
+			!file.endsWith('/server/package-workflows.ts')
 		) {
 			const source = readFileSync(file, 'utf8');
 			if (file.endsWith('.svelte')) {

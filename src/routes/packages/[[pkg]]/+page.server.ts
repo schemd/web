@@ -1,3 +1,4 @@
+import { workflow } from '#lib/server/package-workflows.ts';
 import { error, redirect } from '@sveltejs/kit';
 import { localeOf, localized } from '#lib/i18n/index.ts';
 import { getEcosystem } from '#lib/server/ecosystem.ts';
@@ -38,7 +39,10 @@ export const load: PageServerLoad = async ({ params, parent, url }) => {
 	return {
 		entries,
 		nativeCompilers,
+		workflow: active
+			? undefined
+			: workflow(url.searchParams.get('tool'), latest, url.searchParams.get('example')),
 		active,
-		guide: active ? example(active.slug, latest) : undefined
+		guide: active ? example(active.slug, latest, url.searchParams.get('example')) : undefined
 	};
 };

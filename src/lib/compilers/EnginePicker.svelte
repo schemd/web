@@ -1,6 +1,15 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t } = useLanguage();
+	const { t, href } = useLanguage();
+	import { spiceModule } from '../spice/local';
+	import { encodeWorkspaceState } from '../state-uri';
+	function spiceLink() {
+		if (!spiceModule || !workspace) return;
+		// Keep the drawing entirely in the fragment. Never submit source to a server.
+		window.location.assign(
+			href('/packages/spice') + '#code=' + encodeWorkspaceState(workspace.source)
+		);
+	}
 	import { engines, remember } from './engines';
 
 	import type { Report } from './compare';
@@ -91,6 +100,9 @@
 			{#if engine === 'rust'}<button disabled={!ready} onclick={() => openCompilerPanel('project')}>
 					{t('Cargo project')}
 				</button>{/if}
+			{#if spiceModule}
+				<button disabled={!ready} onclick={spiceLink}>SPICE ↗</button>
+			{:else}<a href={href('/packages/spice')}>{t('SPICE guide')} ↗</a>{/if}
 		{/if}
 	</div>
 	{#if panel}
@@ -122,11 +134,13 @@
 		padding: 0.35rem 0.85rem;
 		border-bottom: 1px solid var(--line);
 	}
+	.compiler-row a,
 	.compiler-row button {
 		color: var(--ink-mute);
 		font-weight: 550;
 		padding: 0.35rem 0;
 	}
+	.compiler-row a:hover,
 	.compiler-row button:hover {
 		color: var(--accent);
 	}

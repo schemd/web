@@ -62,6 +62,8 @@
 		value?: string;
 		vocabulary?: CompletionVocabulary | undefined;
 		mappedLine?: number | undefined;
+		mappedLines?: ReadonlySet<number>;
+		reveal?: number | undefined;
 		invalid?: boolean;
 		errorLine?: number | undefined;
 		oncaretline?: (line: number) => void;
@@ -93,6 +95,8 @@
 		serverTokens,
 		vocabulary = undefined,
 		mappedLine = undefined,
+		mappedLines,
+		reveal,
 		errorLine = undefined,
 		invalid = false,
 		oncaretline,
@@ -451,6 +455,10 @@
 		updatePosition();
 	}
 
+	// Keep a linked drawing's selection visible without moving keyboard focus.
+	$effect(() => {
+		if (readonly && reveal !== undefined && reveal >= 0) revealOffset(reveal);
+	});
 	function revealOffset(offset: number): void {
 		const field = textarea;
 		if (!field) return;
@@ -655,7 +663,7 @@
 						aria-hidden="true"
 						class="gutter-line"
 						class:caret={!readonly && index === caretLine}
-						class:mapped={index === mappedLine}
+						class:mapped={index === mappedLine || mappedLines?.has(index)}
 						class:error={index === errorLine}
 					>
 						{t(index + firstLineNumber)}
@@ -674,7 +682,7 @@
 					}}
 				></span>{:else if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
 						class="code-line"
-						class:traced={lineIndex === mappedLine}
+						class:traced={lineIndex === mappedLine || mappedLines?.has(lineIndex)}
 						>{#each line.tokens as token, tokenIndex (tokenIndex)}<span
 								class={token.cls ? `tok-${token.cls}` : undefined}>{token.text}</span
 							>{/each}</span

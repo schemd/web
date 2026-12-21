@@ -186,7 +186,10 @@ async function selectFuzzOption(page: Page, locator: Locator, index: number): Pr
 			element instanceof HTMLSelectElement &&
 			element.selectedIndex !== index &&
 			Boolean(element.closest('.language-select, .version-select')),
-		index
+		index,
+		// A redraw can replace the tagged select between picking and inspecting it.
+		// Use the same action timeout as selectOption, preserving navigation checks.
+		{ timeout: 800 }
 	);
 	const before = new URL(page.url()).pathname;
 	const navigation = navigates
