@@ -25,12 +25,27 @@
 				? 'schemd-core'
 				: '@schemd/' + demo.task[0]
 	);
+	const hasToken = (text: string, token: string) =>
+		new RegExp(
+			'(?:^|[^\\w-])' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:$|[^\\w-])'
+		).test(text);
 	let hovered = $state<string>();
-	const line = $derived(
-		hovered || selected
-			? code.split('\n').findIndex((row) => row.includes(hovered || selected))
-			: undefined
-	);
+	const line = $derived.by(() => {
+		const target = hovered || selected;
+		if (!target) return undefined;
+		const idx = code.split('\n').findIndex((row) => hasToken(row, target));
+		return idx >= 0 ? idx : undefined;
+	});
+	const revealOffset = $derived.by(() => {
+		if (!selected) return undefined;
+		const rows = code.split('\n');
+		let offset = 0;
+		for (const row of rows) {
+			if (hasToken(row, selected)) return offset;
+			offset += row.length + 1;
+		}
+		return undefined;
+	});
 	let active = $state<string[]>();
 	function trace(n?: number) {
 		const id =
@@ -40,8 +55,8 @@
 		hovered = id;
 	}
 	function highlight(n?: number) {
-		const row = n === undefined ? '' : code.split('\n')[n];
-		const id = ids.find((id) => row?.includes(id));
+		const row = n === undefined ? '' : (code.split('\n')[n] ?? '');
+		const id = ids.find((id) => hasToken(row, id));
 		active = id ? [id] : undefined;
 	}
 </script>
@@ -121,7 +136,7 @@
 						ariaLabel={source ? 'Circuit source' : demo.file}
 						ontrace={highlight}
 						mappedLine={line}
-						reveal={selected ? code.indexOf(selected) : undefined}
+						reveal={revealOffset}
 					/>{/key}
 			</div>
 			<div class="target"><a href={href(demo.guide)}><span>{name}</span> {t('Guide')} →</a></div>

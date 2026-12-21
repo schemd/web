@@ -11,14 +11,19 @@ async function load(sha: string) {
 	return adapter(await WebAssembly.compile(bytes));
 }
 let ready: ReturnType<typeof load> | undefined;
+let readySha = '';
 globalThis.onmessage = async ({
 	data
 }: MessageEvent<{ id: number; sha: string; source: string; settings: Settings }>) => {
 	try {
-		ready ??= load(data.sha).catch((error) => {
-			ready = undefined;
-			throw error;
-		});
+		if (!ready || readySha !== data.sha) {
+			readySha = data.sha;
+			ready = load(data.sha).catch((error) => {
+				ready = undefined;
+				readySha = '';
+				throw error;
+			});
+		}
 		const convert = await ready;
 		globalThis.postMessage({ id: data.id, result: convert(data.source, data.settings) });
 	} catch (e) {

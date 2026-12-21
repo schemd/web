@@ -21,9 +21,10 @@ export function adapter(module: WebAssembly.Module) {
 	const decode = new TextDecoder('utf-8', { fatal: true });
 	return (source: string, { reverse, strict, models, lt }: Settings): Conversion => {
 		const bytes = new TextEncoder().encode(source);
-		const ptr = api.input(bytes.length);
-		if (!ptr || source.split('\n').length > 1024)
+		if (!bytes.length || bytes.length > 65536 || source.split('\n').length > 1024)
 			throw Error('Enter between 1 and 65,536 bytes in at most 1,024 lines.');
+		const ptr = api.input(bytes.length);
+		if (!ptr) throw Error('Enter between 1 and 65,536 bytes in at most 1,024 lines.');
 		new Uint8Array(api.memory.buffer, ptr, bytes.length).set(bytes);
 		const out = api.run(+reverse + 2 * +strict + 4 * +!models + 8 * +lt),
 			size = api.length();
@@ -31,6 +32,7 @@ export function adapter(module: WebAssembly.Module) {
 		const view = new DataView(api.memory.buffer, out, size);
 		const fields: string[] = [];
 		for (let i = 0; i < size;) {
+			if (i + 4 > size) throw Error('Truncated result');
 			const n = view.getUint32(i, true);
 			i += 4;
 			if (n > size - i) throw Error('Truncated result');

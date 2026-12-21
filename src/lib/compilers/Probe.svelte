@@ -20,12 +20,14 @@
 	let stage: HTMLDivElement;
 	let zoom = $state(false);
 	function point(event: PointerEvent | FocusEvent) {
-		const item = (event.target as Element).closest('[data-source-line]');
+		const item =
+			event.target instanceof Element ? event.target.closest('[data-source-line]') : null;
 		trace?.(item ? Number(item.getAttribute('data-source-line')) - 1 : undefined);
 	}
 	$effect(() => {
 		void svg;
 		const pins = active;
+		if (!stage) return;
 		for (const node of stage.querySelectorAll<SVGElement>('[data-node-id],[data-wire-source]')) {
 			const on = pins?.some(
 				(pin) =>

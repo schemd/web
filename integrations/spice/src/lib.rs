@@ -1,5 +1,5 @@
 //! Local browser adapter. One instance per dedicated worker, no imports.
-use schemd_core::{Limits, Options, compile_with};
+use schemd_core::{Compiler, Limits, Options};
 use schemd_spice::{ExportOptions, ImportOptions, SpiceDialect, export_document, import_spice};
 use std::cell::RefCell;
 thread_local! {static BUFFER:RefCell<Vec<u8>>=const{RefCell::new(Vec::new())};}
@@ -31,7 +31,8 @@ fn convert(text: &str, flags: u32) -> Result<Vec<String>, schemd_spice::Error> {
         result.extend([out.dsl, out.verified.to_string()]);
         result.extend(out.warnings.iter().take(32).map(ToString::to_string));
     } else {
-        let doc = compile_with(
+        let mut compiler = Compiler::default();
+        let doc = compiler.compile_with(
             text,
             Options {
                 limits: Limits {
@@ -84,7 +85,7 @@ pub extern "C" fn run(flags: u32) -> *const u8 {
         };
         b.clear();
         for field in frames {
-            if b.len() + field.len() > 2_000_000 {
+            if b.len().saturating_add(4).saturating_add(field.len()) > 2_000_000 {
                 return std::ptr::null();
             }
             b.extend_from_slice(&(field.len() as u32).to_le_bytes());

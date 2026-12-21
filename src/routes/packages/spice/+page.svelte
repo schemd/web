@@ -61,9 +61,23 @@
 		if (pin)
 			generated.split('\n').forEach((line, i) => {
 				const [id, ...fields] = line.trim().split(/\s+/);
-				if (id && devices.has(id.toLowerCase()) && fields.includes(pin)) lines.push(i);
+				if (!id || id.startsWith('*') || id.startsWith('.')) return;
+				const low = id.toLowerCase();
+				const matched =
+					devices.has(low) ||
+					[...devices].some((d) => low.endsWith('_' + d) || low.startsWith('l_' + d + '_'));
+				const arity = /^[meg]/i.test(id) ? 4 : /^[qj]/i.test(id) ? 3 : 2;
+				if (matched && fields.slice(0, arity).includes(pin)) lines.push(i);
 			});
 		return new Set(lines);
+	});
+	const revealOffset = $derived.by(() => {
+		const first = outputLines.values().next().value;
+		if (first === undefined) return undefined;
+		let offset = 0;
+		const rows = generated.split('\n');
+		for (let i = 0; i < first && i < rows.length; i += 1) offset += rows[i]!.length + 1;
+		return offset;
 	});
 	const text = $derived(editing ? input : generated),
 		file = $derived(editing !== reverse ? 'circuit.schemd' : 'circuit.cir');
@@ -123,21 +137,25 @@
 					clearTimeout(timeout);
 					if (!reply.result) return fail(reply.error ?? 'No output.', !!reply.fatal);
 					live = reply.result;
-					const rendered = await compileInBrowser(
-						{
-							source: options.reverse ? reply.result.text : content,
-							title: entry.title,
-							width: 760,
-							height: 440,
-							autoBounds: true,
-							mode: 'full'
-						},
-						control.signal
-					);
-					if (control.signal.aborted) return;
-					pending = false;
-					if (rendered?.ok) actual = rendered.svg;
-					else error = 'Drawing unavailable. ' + (rendered?.message ?? '');
+					try {
+						const rendered = await compileInBrowser(
+							{
+								source: options.reverse ? reply.result.text : content,
+								title: entry.title,
+								width: 760,
+								height: 440,
+								autoBounds: true,
+								mode: 'full'
+							},
+							control.signal
+						);
+						if (control.signal.aborted) return;
+						pending = false;
+						if (rendered?.ok) actual = rendered.svg;
+						else error = 'Drawing unavailable. ' + (rendered?.message ?? '');
+					} catch {
+						fail('Drawing unavailable.', false);
+					}
 				};
 				worker.postMessage({
 					id: current,
@@ -157,6 +175,7 @@
 	});
 	async function roundTrip() {
 		const next = generated;
+		if (!next) return;
 		await goto(query(entry.id, !reverse), { reset: false });
 		input = next;
 		editing = true;
@@ -255,7 +274,7 @@
 							language={reverse ? 'schemd' : 'spice'}
 							ariaLabel={'Output ' + file}
 							mappedLines={outputLines}
-							reveal={pin ? generated.indexOf(pin) : undefined}
+							reveal={revealOffset}
 						/>
 					{/if}
 				{/key}
@@ -296,7 +315,9 @@
 			drawing in the playground. Live conversion requires a local build.
 		</p>{/if}
 	{#if error}<p role="alert">{error}</p>{/if}
-	{#each result?.warnings ?? [] as warning}<p class="warning">{warning}</p>{/each}
+	{#each result?.warnings ?? [] as warning, i (i + ':' + warning)}<p class="warning">
+			{warning}
+		</p>{/each}
 	<section class="notes" id="rules">
 		<div>
 			<h2>{reverse ? 'What survives import' : 'Read the node names'}</h2>
