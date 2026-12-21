@@ -2,7 +2,7 @@ import { example } from '../../routes/packages/guides.server';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { compileSchematic } from '@schemd/core';
+import { compileSchematic, buildNetlist } from '@schemd/core';
 import { guide } from './rust-guide';
 import { workflow } from './package-workflows';
 import samples from './spice-examples.json';
@@ -10,6 +10,17 @@ import { adapter } from '../spice/convert';
 import { sourceTokens } from '../source-tokens';
 import { WEBSITE_CORE_VERSION } from './registry';
 
+function connectivity(source: string) {
+	const { document } = compileSchematic(source, { title: 'Connectivity' });
+	return buildNetlist(document)
+		.nets.map((net) =>
+			net.terminals
+				.map((p) => p.componentId + '.' + p.port)
+				.sort()
+				.join(' ')
+		)
+		.sort();
+}
 const local = 'src/lib/spice/spice-local.json';
 describe.each(samples)('$title', (sample) => {
 	it('carries a circuit through the directory and the Rust project', () => {
@@ -18,6 +29,7 @@ describe.each(samples)('$title', (sample) => {
 			const demo = choose(id);
 			expect(demo.svg).toContain('<svg');
 			expect(demo.id).toBe(sample.id);
+			expect(connectivity(demo.source), id).toEqual(connectivity(sample.source));
 			expect(demo.code).toBeTruthy();
 			expect(demo.play).toContain('/playground/');
 		}

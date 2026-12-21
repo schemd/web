@@ -86,9 +86,10 @@ export function workflow(id: string | null, version: string, example?: string | 
 			file = 'circuit.tex';
 			const [top, bottom] = sample.deck.split('\n').filter((row) => /^[RCL]/.test(row));
 			code = String.raw`\begin{circuitikz}
-\draw (0,0) to[V, l=5V] (0,2)
-  to[R, l=${top!.split(' ').at(-1)}] (3,2)
-  to[${bottom![0]}, l=${bottom!.split(' ').at(-1)}] (3,0) -- (0,0);
+\draw (0,0) to[V, invert, l=5V] (0,2) % V1
+  to[R, l=${top!.split(' ').at(-1)}] (3,2) % R1
+  to[${bottom![0]}, l=${bottom!.split(' ').at(-1)}] (3,0) % ${bottom!.split(' ')[0]}
+  -- (1.5,0) node[ground]{} -- (0,0);
 \end{circuitikz}`;
 			{
 				const converted = convertCircuitikz(code);
