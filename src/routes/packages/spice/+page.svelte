@@ -192,14 +192,20 @@
 />
 <Manual
 	name="schemd-spice"
-	version="0.1.0 preview"
+	version="0.1.0"
 	title={reverse ? 'Import a SPICE deck' : 'Export a SPICE netlist'}
 	{sections}
 	intro={reverse
 		? 'Rebuild the circuit from device cards. Check the wiring after automatic placement.'
 		: 'Trace a node from the drawing to its device cards. Inspect the engineering values and download the netlist.'}
 >
+	{#snippet action()}<div class="install">
+			<code>cargo add schemd-spice@=0.1.0</code><Copy text="cargo add schemd-spice@=0.1.0" />
+		</div>{/snippet}
 	{#snippet resources()}
+		<a href="https://docs.rs/schemd-spice/0.1.0/schemd_spice/">API reference ↗</a>
+		<a href="https://crates.io/crates/schemd-spice/0.1.0">crates.io ↗</a>
+		<a href="https://github.com/schemd/core-rs/tree/spice-v0.1.0/crates/schemd-spice">Source ↗</a>
 		<a href={href('/packages/core-rs?example=spice-' + entry.id)}>schemd-core →</a>
 		<a href={href('/packages/json?example=' + entry.id)}>JSON interchange →</a>
 	{/snippet}
@@ -311,8 +317,8 @@
 				</button>{/if}
 		</div>
 	{:else}<p class="notice">
-			These files were generated with the development crate. Download either file or edit the
-			drawing in the playground. Live conversion requires a local build.
+			These files were generated with <code>schemd-spice 0.1.0</code>. Download either file or edit
+			the drawing in the playground. Live in-browser conversion requires a local Wasm build.
 		</p>{/if}
 	{#if error}<p role="alert">{error}</p>{/if}
 	{#each result?.warnings ?? [] as warning, i (i + ':' + warning)}<p class="warning">
@@ -354,8 +360,8 @@
 					: 'export_source compiles a string. Use export_document for a drawing you have already compiled. Both return the netlist, warnings and a map from core net indices to SPICE nodes.'}
 			</p>
 			<p>
-				Use a local path dependency on the development checkout of <code>schemd-spice</code>. The
-				crate requires Rust 1.85 or later.
+				Install from crates.io with <code>cargo add schemd-spice</code> (zero external dependencies
+				beyond <code>schemd-core</code>). Requires Rust 1.85 or later.
 			</p>
 		</div>
 		<CodeEditor
@@ -371,8 +377,9 @@
 		<div>
 			<h2>Command line</h2>
 			<p>
-				Run from <code>crates/schemd-spice</code> with the downloaded input file. Add
-				<code>--help</code> after the subcommand to see available options.
+				Install the binary once with <code>cargo install schemd-spice --features cli</code>, then
+				run it on the downloaded input file. Add <code>--help</code> after the subcommand to see available
+				options.
 			</p>
 		</div>
 		<CodeEditor
@@ -387,6 +394,24 @@
 </Manual>
 
 <style>
+	.install {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.8rem;
+		background: var(--bg-inset);
+		border-radius: 5px;
+		padding: 0.65rem 0.85rem;
+		color: var(--ink);
+		font-size: var(--text-xs);
+		max-width: 100%;
+	}
+	.install code {
+		background: none;
+		padding: 0;
+		overflow-wrap: anywhere;
+	}
 	.listing {
 		min-width: 0;
 		display: grid;

@@ -16,7 +16,7 @@ export function spiceSnippets(reverse: boolean) {
 		? 'let result = schemd_spice::import_spice(deck, &Default::default())?;\nassert!(result.verified);\nstd::fs::write("circuit.schemd", result.dsl)?;'
 		: 'let options = schemd_spice::ExportOptions {\n    strict: true,\n    ..Default::default()\n};\nlet result = schemd_spice::export_source(source, &options)?;\nstd::fs::write("circuit.cir", result.netlist)?;';
 	const command =
-		'cargo run --features cli -- ' +
+		'schemd-spice ' +
 		(reverse
 			? 'import circuit.cir --strict -o circuit.schemd'
 			: 'export circuit.schemd --strict -o circuit.cir');

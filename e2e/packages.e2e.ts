@@ -23,7 +23,8 @@ test('the package directory follows the registry and distinguishes source previe
 	await expect(list.locator('li[data-registry=npm]')).toHaveCount(catalog.packages.length);
 	await expect(list.locator('li[data-registry=cargo]')).toContainText([
 		'schemd-core',
-		'schemd-spice'
+		'schemd-spice',
+		'schemd-kicad'
 	]);
 	for (const pkg of catalog.packages) {
 		const item = list.locator('li[data-registry=npm]').filter({ hasText: pkg.name });

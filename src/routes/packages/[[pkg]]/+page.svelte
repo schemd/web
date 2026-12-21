@@ -294,7 +294,7 @@
 		{#if data.workflow}<Workflow demo={data.workflow} />{/if}
 		<div class="bar directory-head">
 			<h2>
-				{t('All packages')} <small>{data.entries.length + data.nativeCompilers.length + 1}</small>
+				{t('All packages')} <small>{data.entries.length + data.nativeCompilers.length + 2}</small>
 			</h2>
 			<span class="dir-hint">
 				{t('{0} published on npm · auto-synced from registry', [publishedEntries.length])}
@@ -325,7 +325,7 @@
 						{@render icon({ capability: 'circuitikz' })}
 						<span>
 							<span class="entry-title-row">
-								<strong>schemd-spice</strong><small>{t('Preview')}</small><span class="live-chip">
+								<strong>schemd-spice</strong><small>v0.1.0</small><span class="live-chip">
 									Rust
 								</span>
 							</span>
@@ -334,6 +334,27 @@
 							</span>
 						</span><span class="arrow" aria-hidden="true">→</span>
 					</a>
+					<div class="install">
+						<code>cargo add schemd-spice@=0.1.0</code><Copy text="cargo add schemd-spice@=0.1.0" />
+					</div>
+				</li>
+				<li data-registry="cargo">
+					<a class="entry" href="https://crates.io/crates/schemd-kicad/0.1.0">
+						{@render icon({ capability: 'layout' })}
+						<span>
+							<span class="entry-title-row">
+								<strong>schemd-kicad</strong><small>v0.1.0</small><span class="live-chip">
+									Rust
+								</span>
+							</span>
+							<span class="desc">
+								{t('Import KiCad schematics and export KiCad netlists.')}
+							</span>
+						</span><span class="arrow" aria-hidden="true">↗</span>
+					</a>
+					<div class="install">
+						<code>cargo add schemd-kicad@=0.1.0</code><Copy text="cargo add schemd-kicad@=0.1.0" />
+					</div>
 				</li>
 				{#each data.entries as item (item.name)}
 					<li data-registry="npm">

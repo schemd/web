@@ -2986,5 +2986,7 @@
 	"Run with Rust": "Ejecutar con Rust",
 	"Recorded example": "Ejemplo guardado",
 	"SPICE netlists": "Listas de conexiones SPICE",
-	"schemd-spice · preview": "schemd-spice · vista previa"
+	"schemd-spice · crates.io": "schemd-spice · crates.io",
+	"SPICE · crates.io": "SPICE · crates.io",
+	"Import KiCad schematics and export KiCad netlists.": "Importa esquemas de KiCad y exporta listas de conexiones de KiCad."
 }
