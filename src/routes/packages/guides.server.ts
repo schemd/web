@@ -1,5 +1,6 @@
 import { buildNetlist, compileSchematic } from '@schemd/core';
 import { connectivityOf, convertCircuitikz, type CircuitikzConversion } from '@schemd/circuitikz';
+import { workflow, layoutScript } from '#lib/server/package-workflows.ts';
 import { jsonToSchemd } from '@schemd/json';
 import { layoutSchematic } from '@schemd/layout';
 import { CIRCUITIKZ_PRESETS } from '#lib/circuitikz-presets.ts';
@@ -887,8 +888,9 @@ function renderDrawing(
 	};
 }
 
-function buildCircuitikzPreview(): CircuitikzInitialPreview {
-	const preset = CIRCUITIKZ_PRESETS[0]!;
+function buildCircuitikzPreview(
+	preset: { title: string; id: string; tex: string } = CIRCUITIKZ_PRESETS[0]!
+): CircuitikzInitialPreview {
 	const converted = convertCircuitikz(preset.tex, { title: preset.title });
 	if (!converted.ok || !converted.source || !converted.fence) {
 		throw new Error('Default CircuiTikZ preset failed conversion.');
@@ -915,14 +917,26 @@ export function packageSummary(slug: string, fallback: string): string {
 	return guides.get(slug)?.summary ?? fallback;
 }
 
-export function example(slug: string, version: string) {
+export function example(slug: string, version: string, id?: string | null) {
 	const guide = guides.get(slug);
 	if (!guide) return;
 	// Convert each preset once. Editing switches from its verified SVG to a live preview.
 	const variants: GuideVariant[] = [];
+	const demo =
+		id && ['json', 'layout', 'circuitikz'].includes(slug) ? workflow(slug, version, id) : undefined;
+	if (demo && slug === 'layout') {
+		const code = layoutScript(demo.code);
+		variants.push({
+			id: 'default',
+			label: demo.title,
+			code,
+			highlighted: highlightCodeHtml(code, 'js'),
+			drawing: { html: demo.svg, source: demo.source, link: demo.play }
+		});
+	}
 	if (slug === 'json') {
 		for (const [id, label, document] of [
-			['default', 'JSON → schemd', documentIR],
+			['default', demo?.title ?? 'JSON → schemd', demo ? JSON.parse(demo.code) : documentIR],
 			['iec-json', 'IEC fence IR', iecDocumentIR]
 		] as const) {
 			const result = jsonToSchemd(document);
@@ -939,6 +953,7 @@ export function example(slug: string, version: string) {
 		}
 	}
 	for (const { id, label, code, input, standard } of guide.layouts ?? []) {
+		if (demo && id === 'default') continue;
 		const result = layoutSchematic(input, {
 			fence: { title: '@schemd/layout', bounds: 'auto', ...(standard ? { standard } : {}) }
 		});
@@ -970,7 +985,12 @@ export function example(slug: string, version: string) {
 		diagnosticDocs: guide.diagnosticDocs,
 		capabilityGroups: guide.capabilityGroups,
 		subpaths: guide.subpaths,
-		circuitikzPreview: slug === 'circuitikz' ? buildCircuitikzPreview() : undefined
+		circuitikzPreview:
+			slug === 'circuitikz'
+				? buildCircuitikzPreview(
+						demo ? { title: demo.title, id: demo.id, tex: demo.code } : undefined
+					)
+				: undefined
 	};
 }
 

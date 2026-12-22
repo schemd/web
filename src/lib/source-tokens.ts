@@ -2,7 +2,8 @@ import { tokenizeLine, type SchemdTokenLine, type SchemdToken } from './tokenize
 
 // Static script listings receive the server's whole-document tokens so a
 // multi-line template remains intact, including across otherwise identical rows.
-export type SourceLanguage = 'schemd' | 'tex' | 'json' | 'plain' | 'ts' | 'js' | 'rust' | 'toml';
+export type SourceLanguage =
+	'schemd' | 'tex' | 'json' | 'plain' | 'ts' | 'js' | 'rust' | 'toml' | 'spice';
 
 // Match a control sequence before a comment so \% is literal and \\% starts
 // a comment. A partial string or command must still render while typing.
@@ -13,6 +14,26 @@ const json =
 
 export function sourceTokens(line: string, language: SourceLanguage): SchemdTokenLine {
 	if (language === 'schemd') return tokenizeLine(line);
+	if (language === 'spice') {
+		const tokens: SchemdToken[] = [];
+		let head = true;
+		for (const [text] of line.matchAll(/^\s*\*.*|;.*|\s+|[^\s;]+/g)) {
+			const cls = /^\s*[*;]/.test(text)
+				? 'comment'
+				: /^\s/.test(text)
+					? undefined
+					: head
+						? 'kind'
+						: /^[+-]?(?:\d|\.\d)/.test(text)
+							? 'number'
+							: /^(?:DC|AC|SIN|PULSE)\b/i.test(text)
+								? 'option'
+								: 'id';
+			tokens.push({ text, cls });
+			if (text.trim()) head = false;
+		}
+		return { kind: 'other', tokens };
+	}
 	if (language === 'rust' || language === 'toml') {
 		const tokens: SchemdToken[] = [];
 		const syntax =

@@ -26,30 +26,33 @@
 	}
 </script>
 
-<nav class="page" aria-label={t('Package tools')}>
-	{#each tabs as [path, label, d]}
-		<a href={href(target(path))} aria-current={path === active ? 'page' : undefined}>
-			<svg
-				width="17"
-				height="17"
-				viewBox="0 0 24 24"
-				stroke="currentColor"
-				stroke-width="1.7"
-				fill="none"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<path {d} />
-			</svg>{t(label)}
-		</a>
-	{/each}
-</nav>
+{#if !['/packages/core-rs', '/packages/spice'].includes(unlocalized(page.url.pathname))}<nav
+		class="page"
+		aria-label={t('Package tools')}
+	>
+		{#each tabs as [path, label, d]}
+			<a href={href(target(path))} aria-current={path === active ? 'page' : undefined}>
+				<svg
+					width="17"
+					height="17"
+					viewBox="0 0 24 24"
+					stroke="currentColor"
+					stroke-width="1.7"
+					fill="none"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path {d} />
+				</svg>{t(label)}
+			</a>
+		{/each}
+	</nav>{/if}
 {@render children()}
 
 <style>
 	nav.page {
 		display: flex;
-		max-width: 1120px;
+		max-width: 1320px;
 		gap: clamp(1rem, 3.5vw, 3rem);
 		border-bottom: 1px solid var(--line);
 		overflow: auto;

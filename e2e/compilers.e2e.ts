@@ -54,9 +54,7 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 	failOnClientErrors(page);
 	await page.goto('/packages/core-rs');
 	await page.getByRole('button', { name: 'Run with Rust' }).click();
-	await expect(page.locator('.guide figcaption [role=status]')).toContainText(
-		'SVG matches TypeScript'
-	);
+	await expect(page.locator('.guide .scope [role=status]')).toContainText('SVG matches TypeScript');
 	await page.locator('.guide .bar a').click();
 	const picker = page.getByLabel('Compiler', { exact: true });
 	await expect(picker).toHaveValue('rust');

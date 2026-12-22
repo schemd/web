@@ -7,8 +7,14 @@
 	let {
 		files,
 		initial = 'src/main.rs',
+		trace,
 		mappedLine
-	}: { files: Project; initial?: string; mappedLine?: number | undefined } = $props();
+	}: {
+		files: Project;
+		initial?: string;
+		mappedLine?: number | undefined;
+		trace?: (line: number | undefined) => void;
+	} = $props();
 	let active = $state<string>();
 	const path = $derived(active && files[active] !== undefined ? active : initial);
 	const value = $derived(files[path] ?? '');
@@ -33,6 +39,7 @@
 				compact
 				language={path.endsWith('.rs') ? 'rust' : path.endsWith('.toml') ? 'toml' : 'schemd'}
 				mappedLine={path === 'diagram.schemd' ? mappedLine : undefined}
+				ontrace={path === 'diagram.schemd' ? trace : undefined}
 				ariaLabel={path}
 			/>
 		{/key}
@@ -47,6 +54,8 @@
 		min-width: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-md);
+		display: flex;
+		flex-direction: column;
 		overflow: hidden;
 		background: var(--bg-panel);
 	}
@@ -74,9 +83,22 @@
 		border-color: currentColor;
 	}
 	.body {
-		height: clamp(18rem, 44vh, 32rem);
-		min-height: 0;
+		flex: 1;
+		min-height: 20rem;
+		position: relative;
 	}
+	.body :global(.editor) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	:global(.bench) .files {
+		border: 0;
+		border-radius: 0;
+		min-height: clamp(24rem, 50vh, 34rem);
+	}
+
 	footer {
 		justify-content: space-between;
 		padding-block: 0.65rem;

@@ -23,7 +23,7 @@
 	const guide = $derived(data.guide);
 
 	let manager = $state<keyof typeof commands>('npm');
-	let hoveredSlug = $state<string | undefined>();
+	import Workflow from '#lib/compilers/Workflow.svelte';
 
 	/* ---------- Interactive Stack Composer (directory view) ---------- */
 	const RECIPES = $derived([
@@ -126,16 +126,6 @@
 		);
 	}
 
-	/* ---------- Interactive Topology Highlights ---------- */
-	const hovered = $derived(data.entries.find((item) => item.slug === hoveredSlug));
-	function isRelated(slug: string) {
-		const entry = data.entries.find((item) => item.slug === slug);
-		return (
-			slug === hoveredSlug ||
-			!!entry?.peers.some((p) => p.name === hovered?.name) ||
-			!!hovered?.peers.some((p) => p.name === entry?.name)
-		);
-	}
 	/* ---------- Package Datasheet Interactive State ---------- */
 	let variantState = $state<{ readonly slug: string; readonly id: string }>({
 		slug: '',
@@ -231,26 +221,6 @@
 	});
 	const shownDrawing = $derived(currentVariant?.drawing);
 
-	const lanes = $derived(
-		[
-			{
-				id: 'inputs',
-				label: t('Inputs'),
-				items: data.entries.filter((e) => ['circuitikz', 'json', 'other'].includes(e.capability))
-			},
-			{
-				id: 'engine',
-				label: t('Engine'),
-				items: data.entries.filter((e) => ['compile', 'layout'].includes(e.capability))
-			},
-			{
-				id: 'agents',
-				label: t('Agents'),
-				items: data.entries.filter((e) => e.capability === 'mcp')
-			}
-		].filter((l) => l.items.length > 0)
-	);
-
 	const paths = {
 		compile: 'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
 		layout: 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4M6 16v-4h12v4',
@@ -310,73 +280,120 @@
 {/snippet}
 <article class="page catalog">
 	{#if !active}
-		<header class="hero">
+		<header class="directory-title">
 			<div>
 				<h1>{title}</h1>
-				<p>{intro}</p>
-				<div class="hero-actions">
-					<a class="btn btn-solid" href={href('/packages/pipeline')}>{t('Try live pipeline')}</a>
-					<a class="btn" href={href('/packages/compatibility')}>{t('Compatibility matrix')}</a>
-				</div>
-			</div>
-			<nav
-				class="network"
-				aria-label={t('Package connections')}
-				onpointerleave={() => (hoveredSlug = undefined)}
-			>
-				<div class="network-lanes">
-					{#each lanes as lane, laneIdx (lane.id)}
-						<div class="lane">
-							<span class="lane-label">{lane.label}</span>
-							<div class="lane-nodes">
-								{#each lane.items as item (item.slug)}
-									<a
-										class={item.slug}
-										class:lit={isRelated(item.slug)}
-										class:dim={!!hoveredSlug && !isRelated(item.slug)}
-										href={href(packageHref(item.slug))}
-										onpointerenter={() => (hoveredSlug = item.slug)}
-										onfocus={() => (hoveredSlug = item.slug)}
-										onblur={() => (hoveredSlug = undefined)}
-									>
-										<span>{item.slug}</span>
-										<em class="node-ver">{item.latest ? 'v' + item.latest : t('dev')}</em>
-									</a>
-								{/each}
-							</div>
-						</div>
-						{#if laneIdx < lanes.length - 1}
-							<svg
-								class="bus-arrow"
-								class:active={!!hoveredSlug}
-								width="24"
-								height="32"
-								viewBox="0 0 24 32"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.8"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								{#if laneIdx === 0}
-									<path d="M2 16h18m-5-5 5 5-5 5" />
-								{:else}
-									<path d="M22 16H4m5-5-5 5 5 5" stroke-dasharray="3 3" />
-								{/if}
-							</svg>
-						{/if}
-					{/each}
-				</div>
-				<p class="network-note">
-					{hovered
-						? t(hovered.summary)
-						: t('Hover or focus any package to trace how it wires into @schemd/core.')}
+				<p>
+					{t(
+						'Choose a circuit and follow it from source to drawing, Rust project or SPICE netlist.'
+					)}
 				</p>
-			</nav>
+			</div>
+			<a class="btn" href="#install">{t('Build an npm stack')} ↓</a>
 		</header>
-
-		<section class="composer" aria-label={t('Compose a package stack')}>
+		{#if data.workflow}<Workflow demo={data.workflow} />{/if}
+		<div class="bar directory-head">
+			<h2>
+				{t('All packages')} <small>{data.entries.length + data.nativeCompilers.length + 2}</small>
+			</h2>
+			<span class="dir-hint">
+				{t('{0} published on npm · auto-synced from registry', [publishedEntries.length])}
+			</span>
+		</div>
+		<nav aria-label={t('Package connections')}>
+			<ul>
+				{#each data.nativeCompilers as rt (rt.name)}
+					<li data-registry={rt.language === 'Rust' ? 'cargo' : 'go'}>
+						<a class="entry" href={rt.language === 'Rust' ? href('/packages/core-rs') : rt.url}>
+							{@render icon({ capability: 'compile' })}
+							<span>
+								<span class="entry-title-row">
+									<strong>{rt.name}</strong><small>v{rt.version}</small><span class="live-chip">
+										{rt.language}
+									</span>
+								</span>
+								<span class="desc">
+									{t('Compile diagrams, inspect connectivity and render SVG.')}
+								</span>
+							</span><span class="arrow" aria-hidden="true">→</span>
+						</a>
+						<div class="install"><code>{rt.command}</code><Copy text={rt.command} /></div>
+					</li>
+				{/each}
+				<li data-registry="cargo">
+					<a class="entry" href={href('/packages/spice')}>
+						{@render icon({ capability: 'circuitikz' })}
+						<span>
+							<span class="entry-title-row">
+								<strong>schemd-spice</strong><small>v0.1.0</small><span class="live-chip">
+									Rust
+								</span>
+							</span>
+							<span class="desc">
+								{t('Export SPICE netlists and verify imported connections.')}
+							</span>
+						</span><span class="arrow" aria-hidden="true">→</span>
+					</a>
+					<div class="install">
+						<code>cargo add schemd-spice@=0.1.0</code><Copy text="cargo add schemd-spice@=0.1.0" />
+					</div>
+				</li>
+				<li data-registry="cargo">
+					<a class="entry" href="https://crates.io/crates/schemd-kicad/0.1.0">
+						{@render icon({ capability: 'layout' })}
+						<span>
+							<span class="entry-title-row">
+								<strong>schemd-kicad</strong><small>v0.1.0</small><span class="live-chip">
+									Rust
+								</span>
+							</span>
+							<span class="desc">
+								{t('Import KiCad schematics and export KiCad netlists.')}
+							</span>
+						</span><span class="arrow" aria-hidden="true">↗</span>
+					</a>
+					<div class="install">
+						<code>cargo add schemd-kicad@=0.1.0</code><Copy text="cargo add schemd-kicad@=0.1.0" />
+					</div>
+				</li>
+				{#each data.entries as item (item.name)}
+					<li data-registry="npm">
+						<a href={href(packageHref(item.slug))} class="entry">
+							{@render icon(item)}
+							<span>
+								<span class="entry-title-row">
+									<strong>{item.name}</strong>
+									<small>{item.latest ? 'v' + item.latest : t('Preview')}</small>
+									{#if item.installedVersion && item.slug !== 'mcp'}
+										<span class="live-chip">{t('Live on site')}</span>
+									{/if}
+								</span>
+								<span class="desc">{t(item.summary)}</span>
+								<span class="meta-line">
+									{#if item.peerCoreRange}
+										<span>core {item.peerCoreRange}</span>
+									{/if}
+									{#if item.unpackedSize}
+										<span>{(item.unpackedSize / 1024).toFixed(1)} KiB</span>
+									{/if}
+									{#if item.releaseCount}
+										<span>{t('{0} releases', [item.releaseCount])}</span>
+									{/if}
+								</span>
+							</span>
+							<span class="arrow" aria-hidden="true">→</span>
+						</a>
+						{#if item.published}
+							{@const cmd = commands[manager] + ' ' + item.name}
+							<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
+						{:else}
+							<a class="repo" href={item.repoUrl}>{t('View source')} ↗</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</nav>
+		<section class="composer" id="install" aria-label={t('Compose a package stack')}>
 			<div class="composer-head">
 				<div>
 					<h2>{t('Compose your stack')}</h2>
@@ -443,59 +460,6 @@
 				</div>
 			</div>
 		</section>
-
-		<div class="bar directory-head">
-			<h2>{t('All packages')} <small>{data.entries.length}</small></h2>
-			<span class="dir-hint">
-				{t('{0} published on npm · auto-synced from registry', [publishedEntries.length])}
-			</span>
-		</div>
-		<ul>
-			{#each data.entries as item (item.name)}
-				<li>
-					<a href={href(packageHref(item.slug))} class="entry">
-						{@render icon(item)}
-						<span>
-							<span class="entry-title-row">
-								<strong>{item.name}</strong>
-								<small>{item.latest ? 'v' + item.latest : t('Preview')}</small>
-								{#if item.installedVersion && item.slug !== 'mcp'}
-									<span class="live-chip">{t('Live on site')}</span>
-								{/if}
-							</span>
-							<span class="desc">{t(item.summary)}</span>
-							<span class="meta-line">
-								{#if item.peerCoreRange}
-									<span>core {item.peerCoreRange}</span>
-								{/if}
-								{#if item.unpackedSize}
-									<span>{(item.unpackedSize / 1024).toFixed(1)} KiB</span>
-								{/if}
-								{#if item.releaseCount}
-									<span>{t('{0} releases', [item.releaseCount])}</span>
-								{/if}
-							</span>
-						</span>
-						<span class="arrow" aria-hidden="true">→</span>
-					</a>
-					{#if item.published}
-						{@const cmd = commands[manager] + ' ' + item.name}
-						<div class="install"><code>{cmd}</code><Copy text={cmd} /></div>
-					{:else}
-						<a class="repo" href={item.repoUrl}>{t('View source')} ↗</a>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-		{#each data.nativeCompilers as rt (rt.name)}
-			<div class="bar directory-head">
-				<h2>{t('Compiler implementations')} <small>{rt.language}</small></h2>
-				{#if rt.language === 'Rust'}<a class="dir-hint" href={href('/packages/core-rs')}>
-						Rust by example →
-					</a>{/if}<a class="dir-hint" href={rt.url}>{rt.name} · v{rt.version} ↗</a>
-				<div class="install"><code>{rt.command}</code><Copy text={rt.command} /></div>
-			</div>
-		{/each}
 	{:else}
 		<div class="package-intro">
 			<header class="detail pkg-masthead">
@@ -535,6 +499,9 @@
 			{/if}
 		</div>
 		<div class="tools-ribbon">
+			{#if guide && active.slug !== 'mcp'}<a class="jump-link" href="#pkg-sandbox">
+					{t('Example')}
+				</a>{/if}
 			{#if guide?.apiDocs?.length}
 				<a class="jump-link" href="#pkg-api">{t('API reference')}</a>
 			{/if}
@@ -929,29 +896,33 @@
 <style>
 	.catalog {
 		padding-block: clamp(1rem, 2.3vw, 2rem) 4rem;
-		max-width: 1120px;
+		max-width: 1320px;
 	}
-	.hero,
 	.demo {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
 		align-items: center;
 		gap: 2.5rem;
 	}
-	.hero {
-		margin-bottom: 2rem;
-	}
-	.hero-actions {
+
+	.directory-title {
 		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: 1rem;
 		flex-wrap: wrap;
-		gap: 0.65rem;
-		margin-top: 1.25rem;
+	}
+	.directory-title p {
+		font-size: 1rem;
+		max-width: 70ch;
+	}
+	#install {
+		margin-top: 2rem;
+		scroll-margin-top: 6rem;
 	}
 	code,
 	small,
 	dt,
-	.network a,
-	.node-ver,
 	.meta-line,
 	.pill-ver {
 		font-family: var(--font-mono);
@@ -972,108 +943,6 @@
 		font-size: 1.1rem;
 		color: var(--ink-mute);
 		max-width: 48ch;
-	}
-
-	/* ---------- Wired Architecture Topology ---------- */
-	.network {
-		display: grid;
-		gap: 0.85rem;
-		padding: 1.15rem;
-		background: var(--canvas-dots), var(--bg-inset);
-		background-size: 16px 16px;
-		border-radius: var(--radius-lg);
-		border: 1px solid var(--line-strong);
-	}
-	.network-lanes {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-	}
-	.lane {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		min-width: 0;
-	}
-	.lane-label {
-		font: 600 0.72rem var(--font-mono);
-		text-transform: none;
-		letter-spacing: 0.06em;
-		color: var(--ink-mute);
-	}
-	.lane-nodes {
-		display: flex;
-		flex-direction: column;
-		gap: 0.48rem;
-	}
-	.bus-arrow {
-		flex: none;
-		color: var(--line-strong);
-		transition: color var(--dur-fast) var(--ease-precise);
-	}
-	.bus-arrow.active {
-		color: var(--accent);
-	}
-	.network a {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.35rem;
-		background: var(--bg);
-		box-shadow: 0 2px 0 var(--line);
-		border: 1px solid var(--line-strong);
-		border-radius: 7px;
-		font-size: 0.82rem;
-		font-weight: 600;
-		padding: 0.48rem 0.6rem;
-		color: var(--ink);
-		transition:
-			opacity var(--dur-fast) var(--ease-precise),
-			border-color var(--dur-fast) var(--ease-precise),
-			background var(--dur-fast) var(--ease-precise);
-	}
-	.node-ver {
-		font-style: normal;
-		font-size: 0.68rem;
-		font-weight: 500;
-		color: var(--ink-mute);
-	}
-	.network .core {
-		padding: 0.62rem 0.72rem;
-		background: var(--mark);
-		color: var(--mark-ink);
-		border-color: var(--accent);
-		font-size: 0.9rem;
-	}
-	.network .core .node-ver {
-		color: var(--mark-ink);
-	}
-	.network a.lit {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
-	}
-	.network a.dim {
-		opacity: 0.48;
-	}
-	.network a:hover,
-	.network a:focus-visible {
-		background: var(--accent);
-		color: var(--accent-ink);
-		text-decoration: none;
-		opacity: 1;
-	}
-	.network a:hover .node-ver,
-	.network a:focus-visible .node-ver {
-		color: var(--accent-ink);
-	}
-	.network-note {
-		margin: 0;
-		padding-top: 0.65rem;
-		border-top: 1px solid var(--line);
-		font-size: 0.82rem;
-		line-height: 1.4;
-		color: var(--ink-mute);
 	}
 
 	/* ---------- Composable Stack Builder ---------- */
@@ -1591,10 +1460,6 @@
 		color: var(--ink-mute);
 	}
 	@media (max-width: 900px) {
-		.hero {
-			gap: 1.5rem;
-			grid-template-columns: minmax(0, 1fr);
-		}
 		ul .install code {
 			display: none;
 		}
@@ -1606,16 +1471,6 @@
 		}
 	}
 	@media (max-width: 700px) {
-		.hero {
-			margin-bottom: 1.5rem;
-		}
-		.network-lanes {
-			flex-direction: column;
-			align-items: stretch;
-		}
-		.bus-arrow {
-			display: none;
-		}
 		.composer {
 			padding: 1rem;
 		}

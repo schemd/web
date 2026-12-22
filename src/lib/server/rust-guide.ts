@@ -4,6 +4,7 @@ import { formatSchematicDocument } from '@schemd/core/format';
 import { loadConformance } from './conformance';
 import { builderSource, rustProject } from '../compilers/rust';
 import { playgroundHref } from '../state-uri';
+import samples from './spice-examples.json';
 import ports from './port-snapshot.json';
 import { WEBSITE_CORE_VERSION } from './registry';
 
@@ -53,7 +54,18 @@ export const rustTopics = guides.map(([slug, title]) => ({ slug, title, path: ba
 export function guide(topic: string | undefined, id: string | null) {
 	const article = guides.find((g) => g[0] === topic);
 	if (topic && !article) error(404, 'Unknown compiler guide');
-	const entries = loadConformance().entries;
+	const entries = [
+		...samples.map(({ id, source, title }) => ({
+			id: 'spice-' + id,
+			source,
+			title,
+			bounds: 'auto' as const,
+			labels: undefined,
+			standard: undefined,
+			doc: 'spice'
+		})),
+		...loadConformance().entries
+	];
 	const entry =
 		entries.find((e) => e.id === id) ??
 		entries.find(

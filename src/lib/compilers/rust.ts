@@ -4,10 +4,16 @@ export type Diagram = Pick<WorkspaceQueryState, 'source' | 'title' | 'labels' | 
 	bounds?: 'auto' | { width: number; height: number };
 };
 export type Project = Record<string, string>;
-const literal = (s: string) =>
+const literal = (s: string, multiline = false) =>
 	'"' +
 	Array.from(s, (c) =>
-		c < ' ' ? '\\u{' + c.codePointAt(0)!.toString(16) + '}' : c === '"' || c === '\\' ? '\\' + c : c
+		c === '\n' && multiline
+			? c
+			: c < ' '
+				? '\\u{' + c.codePointAt(0)!.toString(16) + '}'
+				: c === '"' || c === '\\'
+					? '\\' + c
+					: c
 	).join('') +
 	'"';
 const decimal = (n: number) => (Number.isInteger(n) ? n + '.0' : String(n));
@@ -15,7 +21,7 @@ const color = (c: SchematicColor) =>
 	'Color::parse_dsl(' +
 	literal((c.kind === 'css' ? '' : '#') + c.value) +
 	').expect("validated color")';
-export function rustProject(d: Diagram, version: string): Project {
+export function rustProject(d: Diagram, version: string, inline = false): Project {
 	const dimensions =
 		d.bounds && d.bounds !== 'auto'
 			? 'Some((' + d.bounds.width + ', ' + d.bounds.height + '))'
@@ -25,7 +31,7 @@ export function rustProject(d: Diagram, version: string): Project {
 		'src/main.rs': `use schemd_core::{Compiler, Options, Palette};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let source = include_str!("../diagram.schemd");
+    let source = ${inline ? literal(d.source, true) : 'include_str!("../diagram.schemd")'};
     let options = Options {
         title: ${literal(d.title)},
         bounds: ${dimensions},

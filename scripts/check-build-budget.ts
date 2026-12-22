@@ -220,7 +220,9 @@ const MAX_COMPILER_JS_GZIP = 67 * 1024;
 // including the on-demand ZIP writer. Per-chunk and compiler limits are unchanged.
 // Includes native-worker glue, selection, local Cargo generation and the lazy
 // comparison dialog across all routes. No WebAssembly is bundled into JS.
-const MAX_DOCUMENT_JS_GZIP = 322 * 1024;
+// Package directory, linked circuit inspector and SPICE reader. The optional
+// local adapter stays in a worker. Keep the single-chunk limit unchanged.
+const MAX_DOCUMENT_JS_GZIP = 333 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -339,7 +341,8 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Shared Rust guide and project reader measured at 1,746.3 KiB total.
 // Compiler comparison and downloads measured 1,773 KiB excluding
 // content-addressed Wasm modules, which have separate bounds below.
-const MAX_CLIENT_OUTPUT = 1_785 * 1024;
+// Includes the styles and lazy chunks for the package guides and trace controls.
+const MAX_CLIENT_OUTPUT = 1_812 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
@@ -484,7 +487,7 @@ const modules = clientFiles.filter((file) => file.endsWith('.wasm'));
 for (const file of modules) {
 	const bytes = await readFile(file);
 	assertBudget(
-		/\/compilers\/[a-f0-9]{64}\.wasm$/.test(file.replaceAll('\\', '/')) &&
+		/\/compilers\/(?:local\/)?[a-f0-9]{64}\.wasm$/.test(file.replaceAll('\\', '/')) &&
 			bytes.length < 600 * 1024 &&
 			gzipSync(bytes).length < 220 * 1024,
 		'Unexpected or oversized Wasm module: ' + file

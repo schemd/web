@@ -64,6 +64,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		{ path: '/grammar', lastmod, priority: '0.8' },
 		{ path: '/templates', lastmod, priority: '0.8' },
 		{ path: '/packages', priority: '0.8' },
+		{ path: '/packages/spice', priority: '0.7' },
 		{ path: '/packages/core-rs', priority: '0.8' },
 		...rustTopics.map(({ path }) => ({ path, priority: '0.7' })),
 		{ path: '/packages/pipeline', priority: '0.7' },

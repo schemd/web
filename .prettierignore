@@ -5,6 +5,8 @@ yarn.lock
 bun.lock
 bun.lockb
 
+src/lib/spice/spice-local.json
+/integrations/spice/target/
 # Miscellaneous
 /static/
 /src/lib/server/ai-docs/
