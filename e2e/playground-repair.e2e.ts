@@ -9,13 +9,14 @@ test('historical example opens on the installed engine with its authored sheet',
 	await link.click();
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 	await expect(page.locator('#compiler-diagnostic')).toHaveCount(0);
+	await page.locator('#sheet-toggle').click();
 	await expect(page.getByLabel('Width', { exact: true })).toHaveValue('900');
 	await expect(page.getByLabel('Title', { exact: true })).toHaveValue(
 		'Rotated components with upright math'
 	);
 	expect(page.url()).not.toContain('/playground/1.0.');
 });
-test('offers an undoable bounds repair and preserves labels in the shared URL', async ({
+test('offers an undoable bounds repair and keeps the labels the link asked for', async ({
 	page
 }) => {
 	const code = Buffer.from('port:O5 "Z" at (800, 150) #emerald').toString('base64url');
@@ -23,8 +24,10 @@ test('offers an undoable bounds repair and preserves labels in the shared URL', 
 	await expect(page.locator('#compiler-diagnostic')).toContainText('O5');
 	await page.getByRole('button', { name: 'Fit sheet automatically' }).click();
 	await expect(page.locator('#compiler-diagnostic')).toHaveCount(0);
-	await expect.poll(() => new URL(page.url()).searchParams.get('w')).toBe('auto');
-	expect(new URL(page.url()).searchParams.get('l')).toBe('id');
+	await page.locator('#sheet-toggle').click();
+	const panel = page.locator('#parts-panel');
+	await expect(panel.getByRole('switch', { name: 'Auto sheet' })).toBeChecked();
+	await expect(panel.getByRole('combobox', { name: 'Labels' })).toHaveValue('id');
 	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
 	await expect(page.locator('#compiler-diagnostic')).toContainText('O5');
 });
@@ -71,9 +74,9 @@ test('dragging between terminals edits the source and resizing one sheet edge pr
 		'/playground/latest?code=' + Buffer.from(src).toString('base64url') + '&w=760&h=440'
 	);
 	const stage = page.getByRole('region', { name: 'Compiled schematic preview' });
-	const tool = page.getByLabel('Canvas tool');
+	const tools = page.getByRole('group', { name: 'Drawing controls' });
 	await expect(stage.locator('svg')).toBeVisible();
-	await tool.selectOption('wire');
+	await tools.getByRole('button', { name: 'Connect pins' }).click();
 	const pin = (id: string) =>
 		stage.locator('circle').filter({ has: page.locator('title', { hasText: id }) });
 	const from = await pin('R1.out').boundingBox(),
@@ -87,7 +90,7 @@ test('dragging between terminals edits the source and resizing one sheet edge pr
 		/R1\.out -> R2\.in #slate \[ortho\]/
 	);
 	await expect(stage.locator('[data-wire-source]')).toHaveCount(1);
-	await tool.selectOption('resize');
+	await tools.getByRole('button', { name: 'Resize sheet' }).click();
 	const edge = await stage.locator('svg').evaluate((el) => {
 		const matrix = (el as SVGSVGElement).getScreenCTM()!;
 		const a = new DOMPoint(758, 220).matrixTransform(matrix),
@@ -98,6 +101,7 @@ test('dragging between terminals edits the source and resizing one sheet edge pr
 	await page.mouse.down();
 	await page.mouse.move(edge.bx, edge.by, { steps: 4 });
 	await page.mouse.up();
+	await page.locator('#sheet-toggle').click();
 	await expect
 		.poll(async () =>
 			Math.abs(Number(await page.getByLabel('Width', { exact: true }).inputValue()) - 700)
@@ -182,7 +186,7 @@ test('fenced source, colour overrides and zoom stay independent of the downloade
 		['```schemd bounds="auto" title="Test diode" labels="id"', code, '```'].join('\n')
 	);
 	await expect(editor).toHaveValue(code);
-	await expect(page.locator('.canvas-foot')).toContainText('Test diode');
+	await expect(page.locator('.preview-stage svg > title')).toHaveText('Test diode');
 	await page.getByRole('button', { name: 'Zoom in' }).click();
 	await expect(page.locator('.zoom')).toContainText('125%');
 	await page.getByRole('button', { name: 'Export', exact: true }).click();

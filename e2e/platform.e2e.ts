@@ -134,7 +134,7 @@ test('Explode draws the compiler record on four plates and isolates a net', asyn
 	/* Scrubbing to Draft lifts the draft plate; route and ink are not made yet. */
 	await page
 		.getByRole('group', { name: 'Pipeline stages' })
-		.getByRole('button', { name: '2 · Draft' })
+		.getByRole('button', { name: 'Draft' })
 		.click();
 	await expect(page.locator('.plate-1')).toHaveAttribute('data-state', 'active');
 	await expect(page.locator('.plate-2')).toHaveAttribute('data-state', 'pending');
@@ -216,7 +216,7 @@ test('command palette traps focus and keyboard-navigates the versioned search in
 	await expect(page).toHaveURL(/\/docs\/0\.4\/component-reference$/);
 });
 
-test('playground opens valid, maps source to vector, preserves URI state, and exposes raw parity', async ({
+test('playground opens valid, maps source to vector, keeps the sheet across a reload and a release, and shows the SVG source', async ({
 	page
 }) => {
 	await page.goto('/playground/0.4.0');
@@ -228,22 +228,22 @@ test('playground opens valid, maps source to vector, preserves URI state, and ex
 
 	await capacitor.locator('[data-port-id="in"]').hover();
 	await expect(page.locator('.gutter-line').nth(4)).toHaveClass(/mapped/);
-	await page.getByRole('radio', { name: 'SVG source' }).click();
-	await expect(page.locator('.raw-view')).toContainText('<svg');
-	await expect(page.locator('.raw-view')).toContainText('data-orientation="down"');
-	await page.getByRole('radio', { name: 'Drawing' }).click();
-	await expect.poll(() => new URL(page.url()).searchParams.get('m')).toBe('full');
-	const workspaceUrl = new URL(page.url());
-	const sharedCode = workspaceUrl.searchParams.get('code');
-	expect(sharedCode).toBeTruthy();
+	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByLabel('First output').selectOption({ label: 'SVG source' });
+	const svgSource = page.getByRole('textbox', { name: 'SVG source' });
+	await expect(svgSource).toHaveValue(/<svg/);
+	await expect(svgSource).toHaveValue(/data-orientation="down"/);
+	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
+	const written = await editor.inputValue();
 
-	const sheet = page.getByRole('button', { name: 'Sheet', exact: true });
+	const sheet = page.locator('#sheet-toggle');
 	await sheet.click();
 	await page.getByRole('spinbutton', { name: 'width' }).fill('820');
 	await page.getByRole('spinbutton', { name: 'height' }).fill('500');
 	await page.getByRole('textbox', { name: 'title' }).fill('Shared laboratory');
 	await page.getByRole('radio', { name: 'embedded-css' }).click();
-	await expect.poll(() => new URL(page.url()).searchParams.get('m')).toBe('embedded-css');
+	await expect(page.locator('.draft-status')).toHaveText('Saved in this browser');
+	expect(new URL(page.url()).search).toBe('');
 	await page.reload();
 	await sheet.click();
 	await expect(page.getByRole('spinbutton', { name: 'width' })).toHaveValue('820');
@@ -256,13 +256,15 @@ test('playground opens valid, maps source to vector, preserves URI state, and ex
 	await expect(preview.locator('svg')).toBeVisible();
 
 	await page.getByRole('combobox', { name: 'Documentation version' }).selectOption('0.2.1');
-	await expect(page).toHaveURL(/\/playground\/0\.2\.1\?/);
-	const versionedUrl = new URL(page.url());
-	expect(versionedUrl.searchParams.get('code')).toBe(sharedCode);
-	expect(versionedUrl.searchParams.get('w')).toBe('820');
-	expect(versionedUrl.searchParams.get('h')).toBe('500');
-	expect(versionedUrl.searchParams.get('t')).toBe('Shared laboratory');
-	expect(versionedUrl.searchParams.get('m')).toBe('embedded-css');
+	await expect(page).toHaveURL(/\/playground\/0\.2\.1$/);
+	await expect(editor).toHaveValue(written);
+	await expect(page.getByRole('spinbutton', { name: 'width' })).toHaveValue('820');
+	await expect(page.getByRole('spinbutton', { name: 'height' })).toHaveValue('500');
+	await expect(page.getByRole('textbox', { name: 'title' })).toHaveValue('Shared laboratory');
+	await expect(page.getByRole('radio', { name: 'embedded-css' })).toHaveAttribute(
+		'aria-checked',
+		'true'
+	);
 });
 
 test('RC laboratory uses native primitives and updates derived physics without regenerating SVG', async ({

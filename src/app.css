@@ -1,4 +1,4 @@
-/* Shared paper, graphite and circuit inks. See DESIGN.md for usage. */
+/* Desk, panel and paper, with colour kept for nets and problems. See DESIGN.md for usage. */
 
 /* ---------- Type, measure, depth ---------- */
 :root {
@@ -47,9 +47,14 @@
 	--page-max: 1280px;
 	--sheet-max: 1360px;
 	--sheet-pad: clamp(1.25rem, 3.5vw, 2.5rem);
-	--terminal: #222421;
-	--terminal-ink: #faf6ed;
-	--terminal-accent: #ffb396;
+	--terminal: #20282b;
+	--terminal-ink: #eef3f2;
+	--terminal-accent: #a8c6dd;
+	/* Past nine nets a colour repeats with another stripe, so hue is never the only cue. */
+	--net-dash-0: 3.5 7.5;
+	--net-dash-1: 9 4;
+	--net-dash-2: 1.5 3.5;
+	--net-dash-3: 9 3 1.5 3;
 	--under-offset: 0px;
 	--measure: 70ch;
 
@@ -80,32 +85,32 @@
 :root,
 [data-blueprint='paper'] {
 	color-scheme: light;
-	--table: #faf9f5;
-	--vellum: #faf9f5;
-	--vellum-under: #ecebe5;
-	--bg: #fffffd;
-	--bg-raised: #ffffff;
-	--bg-panel: #fffffd;
-	--bg-inset: #f3f2ed;
-	--wash: #efefe9;
-	--ink: #21221f;
-	--ink-mute: #50524d;
-	--ink-faint: #60625b;
-	--line: #d8d8d0;
-	--line-strong: #b3b4ab;
-	--accent: #b43616;
+	--table: #dfe3e2;
+	--vellum: #dfe3e2;
+	--vellum-under: #d2d8d7;
+	--bg: #fdfefd;
+	--bg-raised: #fdfefd;
+	--bg-panel: #eff1f0;
+	--bg-inset: #f3f5f4;
+	--wash: #e7ebea;
+	--ink: #20282b;
+	--ink-mute: #4a5559;
+	--ink-faint: #505b5f;
+	--line: #c3cbca;
+	--line-strong: #8f9b9c;
+	--accent: #33536b;
 	--accent-ink: #ffffff;
-	--mark: #ffdfcb;
-	--mark-ink: #75220b;
-	--warn: #8a490d;
-	--danger: #b31f33;
-	--ok: #21694f;
-	--schematic-grid: #d9d9d1;
-	--schematic-color-amber: #984913;
+	--mark: #cddfec;
+	--mark-ink: #1d3a50;
+	--warn: #6f4b00;
+	--danger: #b3152c;
+	--ok: #1b6440;
+	--schematic-grid: #d5dbda;
+	--schematic-color-amber: #9a4a0c;
 	--schematic-color-blue: #245897;
 	--schematic-color-cyan: #076673;
 	--schematic-color-purple: #74478a;
-	--schematic-color-slate: #505b67;
+	--schematic-color-slate: #4b5659;
 	--schematic-color-emerald: #21694f;
 	--schematic-color-rose: #a32749;
 	--shiki: var(--shiki-paper);
@@ -137,31 +142,44 @@
 	--live-text: #045462;
 	--qubit: var(--schematic-color-purple);
 	--qubit-text: #5d3475;
+	--focus: #1d6fb8;
+	--warn-bg: #f6e7bf;
+	--net-0: #1a7f43;
+	--net-1: #d9530a;
+	--net-2: #1c5fd6;
+	--net-3: #8a34b5;
+	--net-4: #d3215a;
+	--net-5: #0a7f88;
+	--net-6: #7b4a21;
+	--net-7: #20282b;
+	--net-8: #6d7780;
+	--net-9: #c4488a;
+	--net-stripe: #ffffff;
 }
 
 [data-blueprint='negative'] {
 	color-scheme: dark;
-	--table: #191a18;
-	--vellum: #191a18;
-	--vellum-under: #141513;
-	--bg: #222320;
-	--bg-raised: #2a2b28;
-	--bg-panel: #222320;
-	--bg-inset: #1d1e1c;
-	--wash: #2b2c28;
-	--ink: #f5f3eb;
-	--ink-mute: #c5c5bc;
-	--ink-faint: #afb1a7;
-	--line: #41433c;
-	--line-strong: #686a61;
-	--accent: #ff9878;
-	--accent-ink: #29190e;
-	--mark: #64321e;
-	--mark-ink: #ffdcca;
-	--warn: #f0bd80;
-	--danger: #ff8991;
-	--ok: #83d2ae;
-	--schematic-grid: #40423c;
+	--table: #191f21;
+	--vellum: #191f21;
+	--vellum-under: #13181a;
+	--bg: #2c3437;
+	--bg-raised: #2c3437;
+	--bg-panel: #252c2f;
+	--bg-inset: #222a2c;
+	--wash: #364044;
+	--ink: #e6ebea;
+	--ink-mute: #bcc6c8;
+	--ink-faint: #b4bfc1;
+	--line: #465154;
+	--line-strong: #75858a;
+	--accent: #a8c6dd;
+	--accent-ink: #13212c;
+	--mark: #3b566a;
+	--mark-ink: #e4f0f9;
+	--warn: #f0c974;
+	--danger: #ffa3ab;
+	--ok: #86d9a9;
+	--schematic-grid: #465154;
 	--schematic-color-amber: #f5b66e;
 	--schematic-color-blue: #94beef;
 	--schematic-color-cyan: #78cbd4;
@@ -185,6 +203,30 @@
 	--live-text: #a1e3ed;
 	--qubit: var(--schematic-color-purple);
 	--qubit-text: #e2c6f3;
+	--focus: #7fbdf2;
+	--warn-bg: #4d3f1b;
+	--net-0: #4cc07b;
+	--net-1: #ff8a45;
+	--net-2: #6ea6ff;
+	--net-3: #c88bea;
+	--net-4: #ff7099;
+	--net-5: #3cc5ce;
+	--net-6: #c79460;
+	--net-7: #e6ebea;
+	--net-8: #a3adb1;
+	--net-9: #f093bf;
+	--net-stripe: #10181b;
+}
+
+:root,
+[data-blueprint] {
+	--schematic-quiet-amber: color-mix(in srgb, var(--schematic-color-amber) 26%, var(--ink));
+	--schematic-quiet-blue: color-mix(in srgb, var(--schematic-color-blue) 26%, var(--ink));
+	--schematic-quiet-cyan: color-mix(in srgb, var(--schematic-color-cyan) 26%, var(--ink));
+	--schematic-quiet-purple: color-mix(in srgb, var(--schematic-color-purple) 26%, var(--ink));
+	--schematic-quiet-slate: color-mix(in srgb, var(--schematic-color-slate) 26%, var(--ink));
+	--schematic-quiet-emerald: color-mix(in srgb, var(--schematic-color-emerald) 26%, var(--ink));
+	--schematic-quiet-rose: color-mix(in srgb, var(--schematic-color-rose) 26%, var(--ink));
 }
 
 /* ---------- Base ---------- */
@@ -255,7 +297,7 @@ textarea {
 }
 
 :focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus);
 	outline-offset: 2px;
 }
 
@@ -1306,4 +1348,32 @@ pre.codeblock span[style*='--shiki-'] {
 	display: block;
 	width: 100%;
 	overflow: hidden;
+}
+
+/* A drawing keeps the author's colours but steps back, so the followed net is the
+   one vivid thing on it. Exports read the original tokens from the document. */
+.quiet-ink {
+	--schematic-color-amber: var(--schematic-quiet-amber);
+	--schematic-color-blue: var(--schematic-quiet-blue);
+	--schematic-color-cyan: var(--schematic-quiet-cyan);
+	--schematic-color-purple: var(--schematic-quiet-purple);
+	--schematic-color-slate: var(--schematic-quiet-slate);
+	--schematic-color-emerald: var(--schematic-quiet-emerald);
+	--schematic-color-rose: var(--schematic-quiet-rose);
+}
+.net-layer path {
+	fill: none;
+	stroke-linejoin: round;
+}
+.net-layer .base {
+	stroke: var(--net);
+	stroke-width: 3.4;
+}
+.net-layer .on .base {
+	stroke-width: 5;
+}
+.net-layer .stripe {
+	stroke: var(--net-stripe);
+	stroke-width: 1.5;
+	stroke-dasharray: var(--net-dash);
 }

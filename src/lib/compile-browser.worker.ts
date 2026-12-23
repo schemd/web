@@ -17,12 +17,23 @@ import {
 	type FormatResult,
 	type CompileRequest
 } from '#lib/compile-contract.ts';
+import type { JsonRead, JsonWrite } from '#lib/json-studio.ts';
 import { plotterEvidence } from '#lib/plotter-evidence.ts';
 
 interface WorkerRequest {
 	readonly reference?: boolean;
 	readonly id: number;
-	readonly kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch' | 'export-csp';
+	readonly kind:
+		| 'compile'
+		| 'inspect'
+		| 'canonical'
+		| 'materialize'
+		| 'patch'
+		| 'export-csp'
+		| 'to-json'
+		| 'from-json';
+	/** The edited JSON document, for `from-json`. */
+	readonly document?: unknown;
 	readonly edit?: import('@schemd/core/format').SchematicSourceEdit;
 	readonly palette?: 'light' | 'dark';
 	readonly description?: string;
@@ -45,6 +56,8 @@ interface WorkerResponse {
 		| InspectionOutcome
 		| FormatResult
 		| { readonly ok: true; readonly svg: string }
+		| JsonRead
+		| JsonWrite
 		| undefined;
 }
 
@@ -57,6 +70,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 	const core = await corePromise;
 	if (!core) return { id: message.id, result: undefined };
+	if (message.kind === 'to-json' || message.kind === 'from-json') {
+		const { readJson, writeJson } = await import('#lib/continuity/json.ts');
+		return {
+			id: message.id,
+			result:
+				message.kind === 'to-json'
+					? readJson(message.request)
+					: writeJson(message.document, message.request)
+		};
+	}
 	const normalized = normalizeCompileRequest(message.request);
 	if (!normalized) return { id: message.id, result: MALFORMED_COMPILE_REQUEST };
 
@@ -173,7 +196,9 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 			value['kind'] !== 'patch' &&
 			value['kind'] !== 'canonical' &&
 			value['kind'] !== 'materialize' &&
-			value['kind'] !== 'export-csp') ||
+			value['kind'] !== 'export-csp' &&
+			value['kind'] !== 'to-json' &&
+			value['kind'] !== 'from-json') ||
 		!isRecord(value['request'])
 	) {
 		return;
@@ -182,6 +207,7 @@ globalThis.onmessage = (event: MessageEvent<unknown>): void => {
 		id: value['id'],
 		kind: value['kind'],
 		reference: value['reference'] === true,
+		document: value['document'],
 		edit: value.edit as WorkerRequest['edit'],
 		palette:
 			value['palette'] === 'dark' ? 'dark' : value['palette'] === 'light' ? 'light' : undefined,

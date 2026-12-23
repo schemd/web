@@ -6,25 +6,24 @@ test.beforeEach(async ({ page }) => {
 	});
 	page.on('console', (message) => {
 		if (message.type() !== 'error') return;
-		// A schema error is an expected 422 on /api/json. Check the actual response below.
-		if (message.location().url.endsWith('/api/json') && message.text().includes('422')) return;
 		throw new Error(message.text());
 	});
 	await page.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { value: '1' }));
 });
 
-test('JSON opens the active drawing, keeps the original draft separate and adopts its fence', async ({
-	page
-}) => {
+test('JSON is a view until it is edited, and its draft is applied on request', async ({ page }) => {
 	await page.goto('/playground/latest');
 	const mode = (name: string) => page.getByRole('radio', { name, exact: true });
 	const schemd = page.getByRole('textbox', { name: 'schemd source editor' });
 	const original = await schemd.inputValue();
+	const drafts = page.getByRole('region', { name: 'Draft' });
+	const apply = page.getByRole('button', { name: 'Apply to source' });
 	await mode('JSON').click();
 	const editor = page.getByRole('textbox', { name: 'JSON source' });
 	await expect(editor).toHaveValue(/"components"/);
 	await expect(editor).toHaveValue(/"VIN"/);
-	await expect(page.getByRole('button', { name: 'Adopt into schemd editor' })).toBeInViewport();
+	await expect(page.locator('.json-state')).toContainText('Read from your source');
+	await expect(drafts).toHaveCount(0);
 	expect(await editor.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 	const draft = JSON.stringify({
 		fence: { title: 'Ω stage', bounds: { width: 640, height: 350 }, standard: 'iec', labels: 'id' },
@@ -32,44 +31,40 @@ test('JSON opens the active drawing, keeps the original draft separate and adopt
 		connections: []
 	});
 	await editor.fill(draft);
-	const adopt = page.getByRole('button', { name: 'Adopt into schemd editor' });
-	await expect(adopt).toBeEnabled();
-	await page.locator('.studio-parts button').filter({ hasText: 'R7' }).click();
+	await expect(apply).toBeEnabled();
+	await expect(apply).toBeInViewport();
+	await expect(drafts).toContainText('Applying it changes: Connections, Parts');
+	/* The middle of a part can be bare paper; the page picks the part around the point. */
+	await page.locator('.preview-stage [data-node-id="R7"]').click({ force: true });
 	await expect(page.locator('.preview-stage [data-node-id="R7"].is-selected')).toHaveCount(1);
 	await mode('schemd').click();
 	await expect(schemd).toHaveValue(original);
 	await mode('JSON').click();
 	await expect(editor).toHaveValue(draft);
-	const rejected = page.waitForResponse(
-		(response) => response.url().endsWith('/api/json') && response.status() === 422
-	);
 	await editor.fill(draft.replace('resistor', 'imaginary'));
-	expect((await (await rejected).json()).issues[0].path).toBe('/components/0/kind');
 	await expect(editor).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('.json-state')).toContainText('/components/0/kind');
 	await expect(page.locator('.preview-stage svg')).toHaveCount(0);
-	await expect(adopt).toBeDisabled();
+	await expect(apply).toBeDisabled();
 	await editor.fill(draft);
 	await page.getByRole('button', { name: 'Format JSON' }).click();
 	const formatted = JSON.stringify(JSON.parse(draft), null, 2);
 	await expect(editor).toHaveValue(formatted);
-	await expect(page).toHaveURL(
-		(url) => url.searchParams.get('json') === Buffer.from(formatted).toString('base64url')
-	);
+	await expect(page.locator('.draft-status')).toHaveText('Saved in this browser');
 	await page.reload();
 	await expect(editor).toHaveValue(formatted);
-	await adopt.click();
+	await apply.click();
 	await expect(schemd).toHaveValue(/resistor:R7/);
-	await expect(page).toHaveURL(
-		(url) => url.searchParams.has('code') && !url.searchParams.has('json')
-	);
-	expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
-		w: '640',
-		h: '350',
-		l: 'id',
-		s: 'iec',
-		t: 'Ω stage'
-	});
+	await expect(page.locator('.preview-stage svg > title')).toHaveText('Ω stage');
+	await page.locator('#sheet-toggle').click();
+	const sheet = page.locator('#parts-panel');
+	await expect(sheet.getByLabel('Width', { exact: true })).toHaveValue('640');
+	await expect(sheet.getByLabel('Height', { exact: true })).toHaveValue('350');
+	await expect(sheet.getByRole('combobox', { name: 'Labels' })).toHaveValue('id');
+	await expect(sheet.getByRole('combobox', { name: 'Standard' })).toHaveValue('iec');
+	expect(new URL(page.url()).search).toBe('');
+	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await expect(schemd).toHaveValue(original);
 });
 
 test('the JSON package hands off the edited input, including unfinished JSON', async ({ page }) => {
@@ -105,14 +100,11 @@ test('TeX draft survives mode changes and invalid input clears the old drawing',
 	await expect(page.locator('.net-list')).toContainText('R1.');
 	await field.fill('\\begin{circuitikz}');
 	await expect(page.locator('.preview-stage svg')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Adopt into schemd editor' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Apply to source' })).toBeDisabled();
 	await page.getByRole('radio', { name: 'schemd', exact: true }).click();
 	await tex.click();
 	await expect(field).toHaveValue('\\begin{circuitikz}');
-	await expect(page).toHaveURL(
-		(url) =>
-			url.searchParams.get('tex') === Buffer.from('\\begin{circuitikz}').toString('base64url')
-	);
+	expect(new URL(page.url()).search).toBe('');
 });
 
 test('documentation source uses selectable numbered textareas with ordinary Tab navigation', async ({

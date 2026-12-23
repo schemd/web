@@ -16,7 +16,8 @@
 		playgroundJsonHref,
 		MAX_WORKSPACE_URL_CHARACTERS
 	} from '#lib/state-uri.ts';
-	import type { StudioPatch } from '#lib/json-studio.ts';
+	import { convertJson, type StudioPatch } from '#lib/json-studio.ts';
+	import { latestPlaygroundDraft } from '#lib/playground-draft.ts';
 	const { t, href } = useLanguage();
 	let { data }: PageProps = $props();
 	const active = $derived(data.active);
@@ -187,6 +188,24 @@
 	let jsonPreview = $derived<StudioPatch | undefined>(preset?.patch);
 	let jsonSvg = $derived(preset?.drawing?.html ?? '');
 	let jsonError = $state('');
+	let mineNote = $state('');
+	/** Put the circuit from the playground into this example. It never leaves the browser. */
+	async function useMyCircuit() {
+		const draft = latestPlaygroundDraft();
+		if (!draft) {
+			mineNote = 'No circuit is saved in this browser yet. Draw one in the playground first.';
+			return;
+		}
+		try {
+			const result = await convertJson(draft, new AbortController().signal);
+			if (!('document' in result)) return;
+			jsonText = JSON.stringify(result.document, null, 2);
+			variantState = { slug: 'json', id: 'mine' };
+			mineNote = 'This is a copy. Editing it here does not change your playground circuit.';
+		} catch (error) {
+			mineNote = error instanceof Error ? error.message : 'Conversion failed';
+		}
+	}
 	const jsonLink = $derived(playgroundJsonHref(data.latest, jsonText));
 	const jsonOutput = $derived(
 		jsonPreview
@@ -533,11 +552,20 @@
 									onclick={() => {
 										variantState = { slug: 'json', id: variant.id };
 										jsonText = variant.code;
+										mineNote = '';
 									}}
 								>
 									{t(variant.label)}
 								</button>
 							{/each}
+							<button
+								type="button"
+								class="btn"
+								aria-pressed={variantState?.id === 'mine'}
+								onclick={useMyCircuit}
+							>
+								{t('Use my circuit')}
+							</button>
 							<Copy text={jsonText} />
 						</div>
 						{#if jsonLink.length < MAX_WORKSPACE_URL_CHARACTERS}<a
@@ -547,6 +575,7 @@
 								{t('Edit JSON in playground')}
 							</a>{/if}
 					</div>
+					{#if mineNote}<p class="mine" role="status">{t(mineNote)}</p>{/if}
 					<div class="demo">
 						<JsonStudio
 							bind:draft={jsonText}
@@ -894,6 +923,13 @@
 </article>
 
 <style>
+	.mine {
+		margin: 0;
+		padding: 0.5rem 1rem;
+		font-size: var(--text-sm);
+		background: var(--mark);
+		color: var(--mark-ink);
+	}
 	.catalog {
 		padding-block: clamp(1rem, 2.3vw, 2rem) 4rem;
 		max-width: 1320px;

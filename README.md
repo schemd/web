@@ -56,16 +56,19 @@ The playground, live editors, inspector and viewer use a lazy compiler worker. T
 
 Opening an example from the docs preserves its fence title, bounds, symbol standard (`ieee` or `iec`) and label mode. Historical docs open the current playground. The toolbar identifies the installed compiler even on a link to an older release. A shared URL with source alone uses measured bounds. Explicit dimensions stay fixed until the author changes them.
 
-[Playground screenshot](docs/playground.png) · [Example gallery on mobile](docs/examples-mobile.png)
+[Playground screenshot](docs/playground.png) · [Playground on a phone](docs/playground-mobile.png) · [Example gallery on mobile](docs/examples-mobile.png)
 
-- Place the cursor in the schemd editor, then select **+** beside a part. A blank line takes the new declaration. At the start of a statement, the part goes above it. Inside a statement, it goes below to keep the statement intact. You can filter the parts list without losing your place.
-- Switch to **JSON** or **CircuiTikZ** to edit and preview a separate draft. **Adopt into schemd editor** applies the conversion. Until then, switching back restores the original schemd source.
+- The drawing is the largest pane. Source sits on its left, and **Show outputs** opens two of JSON, SVG source, Markdown fence, nets and checks underneath. Panes resize by drag or arrow keys, and **Maximize** gives the drawing the whole workspace. A phone shows Drawing, Source, Outputs or Inspect, one at a time.
+- Choose a net in the list, on a wire or in any text pane to follow it everywhere. It keeps its colour and pins when lines move or names change. If an edit splits, joins or removes it, the page says so and asks which net to follow. **Focus** draws a path for that net, **Continuity** for every net and **Clean** for none.
+- Open **Parts** and place the cursor in the schemd editor, then select **+** beside a part. A blank line takes the new declaration. At the start of a statement, the part goes above it. Inside a statement, it goes below to keep the statement intact. You can filter the parts list without losing your place.
+- **JSON** is a view of your source until you edit it. **CircuiTikZ** opens a TeX example or your own TeX. An edit in either starts a draft that lists what it would change. **Apply to source** replaces the source and can be undone, **Cancel draft** discards it and **Open as copy** puts it in a new tab. If the source changed after the draft began, review the draft again before applying it.
 - Click a diagnostic or press Command/Control + . to reach repairs. If a fixed sheet is too small, the dashed box marks its original edges. Fit, expand or move the part, then use **Undo workspace edit** to restore the prior state.
 - Select **Connect pins** to drag a wire or choose its two endpoints. Shift-drag a positioned part to snap it relative to a neighbour. Select a rotatable part and press R to rotate it.
-- Use **Probe net** to trace a connection. **Drawing inspection** exposes routing, clearance, unconnected pins and label collisions.
+- Use **Probe net** to trace a connection. The **Checks** output says what the compiler checked and what it did not, and marks routing, clearance, unconnected pins and label collisions on the drawing.
 - **Compare and import** keeps up to eight snapshots in this page session. It previews changes and reports connectivity before applying a replacement. The repair packet copies source and diagnostics to the clipboard. No AI service receives it automatically.
 - The built-in CircuiTikZ reader accepts numeric coordinates, short wires, ground nodes and R, C, L, D and V paths. It uses shared endpoints to reconstruct connections and drafts new positions. Unsupported syntax stops conversion. No TeX is executed.
 - **Export** includes a read-only interactive viewer at `/viewer/<release>`, a printable drawing, CSP-safe standalone SVG (`standalone: true` with explicit palette and `<desc>`), SVG and PNG colour settings, and pasteable Markdown and publishing snippets. Shared links and embeds contain encoded source that anyone with the URL can read.
+- Your circuit stays in this browser. The page saves it to local storage and never writes it to the address bar, so **Copy link** is the only thing that puts it in a URL. An opened link stays as it arrived until your first edit. CircuiTikZ is the one format converted on the site's own server (`POST /api/circuitikz`).
 
 ## Companion packages
 

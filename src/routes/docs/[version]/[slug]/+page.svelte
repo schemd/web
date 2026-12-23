@@ -195,6 +195,18 @@
 		}
 	}
 
+	/* A folded note's heading stays visible, so the browser follows a link to it
+	 * without opening it. Someone who asked for that note wants to read it. */
+	function openNote(id: string): void {
+		const note = prose?.querySelector('#' + CSS.escape(id))?.closest('details');
+		if (note) note.open = true;
+	}
+	$effect(() => {
+		void data.doc;
+		const id = page.url.hash.slice(1);
+		if (prose && id) openNote(decodeURIComponent(id));
+	});
+
 	$effect(() => {
 		const doc = data.doc;
 		const root = prose;
@@ -299,6 +311,23 @@
 	</p>
 {/if}
 
+{#snippet sectionLinks(sections: typeof data.doc.sections)}
+	{#each sections as section (section.id)}
+		<li>
+			<a
+				href={href(`#${section.id}`)}
+				class:active={section.id === activeSectionId}
+				onclick={() => {
+					mobileIndexOpen = false;
+					openNote(section.id);
+				}}
+			>
+				{t(section.title)}
+			</a>
+		</li>
+	{/each}
+{/snippet}
+
 <div
 	class="docs-shell"
 	class:reading
@@ -359,19 +388,19 @@
 									{t(pageMeta.label)}
 								</a>
 								{#if pageMeta.slug === data.meta.slug && data.doc.sections.length > 0}
+									{@const notes = data.doc.sections.filter((section) => section.release)}
 									<ol class="section-tree">
-										{#each data.doc.sections as section (section.id)}
-											<li>
-												<a
-													href={href(`#${section.id}`)}
-													class:active={section.id === activeSectionId}
-													onclick={() => (mobileIndexOpen = false)}
-												>
-													{t(section.title)}
-												</a>
-											</li>
-										{/each}
+										{@render sectionLinks(data.doc.sections.filter((section) => !section.release))}
 									</ol>
+									{#if notes.length}
+										<details
+											class="release-tree"
+											open={notes.some((note) => note.id === activeSectionId)}
+										>
+											<summary>{t('Release notes')}</summary>
+											<ol class="section-tree">{@render sectionLinks(notes)}</ol>
+										</details>
+									{/if}
 								{/if}
 							</li>
 						{/each}
@@ -396,12 +425,12 @@
 						{/each}
 						<li>
 							<a href={href('/packages/pipeline')} onclick={() => (mobileIndexOpen = false)}>
-								{t('Interactive pipeline')} →
+								{t('Interactive pipeline')}
 							</a>
 						</li>
 						<li>
 							<a href={href('/packages/compatibility')} onclick={() => (mobileIndexOpen = false)}>
-								{t('Compatibility matrix')} →
+								{t('Compatibility matrix')}
 							</a>
 						</li>
 					</ul>
@@ -500,7 +529,7 @@
 						<figcaption class="rail-caption">
 							{t(activeExample.title)}
 							{#if railEditing && railMs !== undefined}
-								· <span class="tabular">{t(railMs)} {t('ms')}</span>
+								<span class="tabular">{t(railMs)} {t('ms')}</span>
 							{/if}
 						</figcaption>
 					</figure>
@@ -547,13 +576,13 @@
 						class="btn"
 						href={href(
 							'/docs/rust/latest/getting-started' +
-								(data.version === data.latestDocLine
+								(data.version === data.latestDocLine && /-example-\d+$/.test(activeExample.id)
 									? '?example=' +
 										encodeURIComponent(activeExample.id.replace(/-example-(\d+)$/, '-$1'))
 									: '')
 						)}
 					>
-						Rust · schemd-core
+						{t('Rust guide')}
 					</a>
 				</div>
 			{/key}
@@ -574,6 +603,37 @@
 </div>
 
 <style>
+	.release-tree summary {
+		padding: 0.3rem 0.9rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.prose :global(.release-note) {
+		border-block-start: 1px solid var(--line);
+	}
+	.prose :global(.release-note > summary) {
+		display: flex;
+		align-items: baseline;
+		gap: 0.7rem;
+		cursor: pointer;
+	}
+	.prose :global(.release-note > summary::before) {
+		content: '';
+		flex: none;
+		inline-size: 0.5rem;
+		block-size: 0.5rem;
+		border-inline-end: 2px solid var(--ink-mute);
+		border-block-end: 2px solid var(--ink-mute);
+		rotate: -45deg;
+	}
+	.prose :global(.release-note[open] > summary::before) {
+		rotate: 45deg;
+	}
+	.prose :global(.release-note > summary h2) {
+		margin-block: 0.8rem;
+		font-size: 1.125rem;
+	}
 	.docs-shell {
 		display: grid;
 		grid-template-columns: clamp(190px, 16vw, 244px) minmax(0, 1fr) minmax(

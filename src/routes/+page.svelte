@@ -12,6 +12,7 @@
 	import type { PlotterEvidence } from '#lib/plotter-evidence.ts';
 	import { playgroundHref } from '#lib/state-uri.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
+	import FollowOneNet from '#lib/continuity/FollowOneNet.svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 
 	let { data }: PageProps = $props();
@@ -34,26 +35,26 @@
 	const STAGES = [
 		{
 			id: 0,
-			label: '1 · Source',
-			badge: 'Stage 01 · Parse',
+			label: 'Source',
+			badge: 'Parse',
 			detail: 'The parser reads each line and flags syntax errors.'
 		},
 		{
 			id: 1,
-			label: '2 · Draft',
-			badge: 'Stage 02 · Draft',
+			label: 'Draft',
+			badge: 'Draft',
 			detail: 'The compiler positions the parts and measures the sheet.'
 		},
 		{
 			id: 2,
-			label: '3 · Route',
-			badge: 'Stage 03 · Route',
+			label: 'Route',
+			badge: 'Route',
 			detail: 'The router connects the terminals and marks junctions and crossings.'
 		},
 		{
 			id: 3,
-			label: '4 · Ink',
-			badge: 'Stage 04 · Ink',
+			label: 'Ink',
+			badge: 'Ink',
 			detail: 'The guides disappear, leaving the finished SVG.'
 		}
 	] as const;
@@ -289,50 +290,67 @@ VS.negative -> GS.in #slate [ortho]`;
 </svelte:head>
 
 <article class="front page">
-	<section class="plotter-hero" aria-label={t('One circuit, three views')}>
-		<div class="margin-col">
-			<header class="margin-head">
-				<a class="release" href={href('/changelog')}>
-					<svg
-						viewBox="0 0 52 16"
-						width="52"
-						height="16"
-						aria-hidden="true"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.7"
-					>
-						<path d="M6 8H15L18 2L23 14L28 2L33 14L36 8H46" />
-						<circle cx="4" cy="8" r="2" /><circle cx="48" cy="8" r="2" />
-					</svg>
-					@schemd/core · v{data.latest}
-				</a>
-				<h1>{t('Schematics from plain text')}</h1>
-				<p class="lede">
-					{t(
-						'Write one part or one wire per line. schemd places the parts, routes the wires and draws the SVG.'
-					)}
-				</p>
-				<div class="tb-actions">
-					<a
-						class="btn btn-solid"
-						href={href(
-							playgroundHref(
-								data.latest,
-								view === 'live'
-									? { source: liveSource, title: liveTitle }
-									: { source: data.hero.source, title: data.hero.title, bounds: data.hero.sheet }
-							)
-						)}
-					>
-						{t('Open the playground')} <span aria-hidden="true">↗</span>
-					</a>
-					<a class="btn" href={href(`/docs/${data.latest}/overview`)}>
-						{t('Read the documentation')}
-					</a>
-				</div>
-			</header>
+	<header class="intro">
+		<div>
+			<h1>{t('Schematics from plain text')}</h1>
+			<p class="lede">
+				{t(
+					'Write one part or one wire per line. schemd places the parts, routes the wires and draws the SVG.'
+				)}
+			</p>
+		</div>
+		<div class="tb-actions">
+			<a
+				class="btn btn-solid"
+				href={href(
+					playgroundHref(data.latest, {
+						source: data.follow.source,
+						title: 'Voltage divider',
+						bounds: 'auto'
+					})
+				)}
+			>
+				{t('Open the playground')}
+			</a>
+			<a class="btn" href={href(`/docs/${data.latest}/overview`)}>
+				{t('Read the documentation')}
+			</a>
+		</div>
+	</header>
 
+	<FollowOneNet demo={data.follow} />
+
+	<section class="promises" aria-labelledby="promises">
+		<h2 id="promises">{t('What stays true while you work')}</h2>
+		<div>
+			<h3>{t('Looking never edits')}</h3>
+			<p>
+				{t(
+					'Open a circuit as JSON, SVG or a Markdown fence and your source stays as you wrote it. A change made in another format is a draft until you apply it.'
+				)}
+			</p>
+		</div>
+		<div>
+			<h3>{t('A net keeps its identity')}</h3>
+			<p>
+				{t(
+					'Rename it, move its parts or reorder the lines. The net you follow keeps its colour and its pins, and if an edit splits or removes it, the page tells you.'
+				)}
+			</p>
+		</div>
+		<div>
+			<h3>{t('A check says what it checked')}</h3>
+			<p>
+				{t(
+					'Compiled means every line was read, placed and wired. A conversion check compares connections pin by pin. Neither says the circuit will work.'
+				)}
+			</p>
+		</div>
+	</section>
+
+	<section class="plotter-hero" aria-labelledby="stages">
+		<h2 id="stages">{t('Watch it being drawn')}</h2>
+		<div class="margin-col">
 			{#if view === 'live'}
 				<div class="live-margin">
 					<div class="live-head">
@@ -611,12 +629,11 @@ VS.negative -> GS.in #slate [ortho]`;
 			<div class="bed-caption tabular">
 				<span>
 					{#if view === 'live' && liveStats}
-						{t(liveTitle)} · {t(liveStats.components)}
-						{t('parts')} · {t(liveStats.connections)}
-						{t('wires')} · {t('auto')}
-						{t(liveStats.width)}×{t(liveStats.height)}
+						{t(liveTitle)}: {t(liveStats.components)}
+						{t('parts')}, {t(liveStats.connections)}
+						{t('wires')}, {t(liveStats.width)}×{t(liveStats.height)}
 					{:else}
-						{t(data.hero.title)} · {t(data.hero.components)}
+						{t(data.hero.title)}: {t(data.hero.components)}
 						{t('parts on')}
 						{t(data.hero.nets.length)}
 						{t('nets')}
@@ -699,8 +716,8 @@ VS.negative -> GS.in #slate [ortho]`;
 			<div class="tb-foot tabular">
 				<span><Pronounce /></span>
 				<span class="tb-meta">
-					REV {t(data.latest)} · {t(data.evidence.kinds)}
-					{t('kinds')} · 0 {t('deps')}
+					{t(data.latest)}, {t(data.evidence.kinds)}
+					{t('kinds')}, 0 {t('deps')}
 				</span>
 			</div>
 		</div>
@@ -709,7 +726,7 @@ VS.negative -> GS.in #slate [ortho]`;
 	<section class="showcase" aria-labelledby="draws">
 		<header class="section-title">
 			<h2 id="draws">{t('What it draws')}</h2>
-			<a href={href('/examples')}>{t('Example gallery')} <span aria-hidden="true">→</span></a>
+			<a href={href('/examples')}>{t('Example gallery')}</a>
 		</header>
 		<div class="examples">
 			<div class="compact-choices">
@@ -719,7 +736,7 @@ VS.negative -> GS.in #slate [ortho]`;
 					onchange={() => (archived = false)}
 				>
 					{#each specimens as item, index (item.id)}
-						<option value={index}>{t(item.family)} · {t(item.title)}</option>
+						<option value={index}>{t(item.family)}: {t(item.title)}</option>
 					{/each}
 				</select>
 				{#each [-1, 1] as step}
@@ -745,9 +762,7 @@ VS.negative -> GS.in #slate [ortho]`;
 							archived = false;
 						}}
 					>
-						<span class="index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
 						<span><small>{t(item.family)}</small>{t(item.title)}</span>
-						<span aria-hidden="true" class="pick">→</span>
 					</button>
 				{/each}
 			</div>
@@ -847,7 +862,7 @@ VS.negative -> GS.in #slate [ortho]`;
 			<section aria-labelledby="ecosystem-heading">
 				<div class="section-title">
 					<h2 id="ecosystem-heading">{t('Companions')}</h2>
-					<a href={href('/packages')}>{t('Explore packages')} <span aria-hidden="true">→</span></a>
+					<a href={href('/packages')}>{t('Explore packages')}</a>
 				</div>
 				<ul class="packages">
 					{#each companions as pkg (pkg.slug)}
@@ -875,7 +890,7 @@ VS.negative -> GS.in #slate [ortho]`;
 						<rect x="1" y="1" width="6" height="6" /><rect x="23" y="9" width="6" height="6" /><path
 							d="M7 4H15V12H23"
 						/>
-					</svg>{t('Run pipeline')} <span aria-hidden="true">→</span>
+					</svg>{t('Run pipeline')}
 				</a>
 			</section>
 		{/if}
@@ -899,27 +914,51 @@ VS.negative -> GS.in #slate [ortho]`;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-7);
 	}
-	.release {
-		display: inline-flex;
-		gap: 0.75rem;
-		align-items: center;
-		font: 600 var(--text-xs) var(--font-mono);
-		color: var(--accent);
-		margin-bottom: 1.1rem;
+	.intro {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: 14px 40px;
+		padding-block-end: 22px;
 	}
-	.margin-head h1 {
-		font-size: clamp(2.65rem, 4.4vw, 4.1rem);
-		font-weight: 700;
-		letter-spacing: -0.052em;
-		line-height: 1.01;
-		text-wrap: balance;
+	.intro h1 {
+		margin: 0;
+		font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem);
+		line-height: 1.05;
+		letter-spacing: -0.025em;
 	}
 	.lede {
-		margin: 1rem 0 0;
-		font-size: 1.14rem;
-		max-width: 46ch;
-		line-height: 1.5;
+		max-inline-size: 58ch;
+		margin: 10px 0 0;
+		font-size: 1.0625rem;
 		color: var(--ink-mute);
+	}
+	.promises {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px 40px;
+		padding-block: 52px;
+	}
+	.promises h2 {
+		grid-column: 1 / -1;
+	}
+	.promises h3 {
+		margin: 8px 0 6px;
+		font-size: 1.0625rem;
+	}
+	.promises p {
+		margin: 0;
+		color: var(--ink-mute);
+	}
+	.plotter-hero > h2 {
+		grid-column: 1 / -1;
+		margin-block-end: -12px;
+	}
+	@media (max-width: 800px) {
+		.promises {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 	.source-plate {
 		overflow: hidden;
@@ -1351,7 +1390,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		font-size: 1.12rem;
 		line-height: 1.25;
 	}
-	.index,
 	.choices small,
 	.version,
 	.core-link span {
@@ -1368,22 +1406,12 @@ VS.negative -> GS.in #slate [ortho]`;
 	.choices button[aria-pressed='true'] {
 		box-shadow: inset 3px 0 var(--accent);
 	}
-	.choices button[aria-pressed='true'] .index,
 	.choices button[aria-pressed='true'] small {
 		color: var(--accent);
-	}
-	.index {
-		padding-inline-start: 0.55rem;
 	}
 	.pick {
 		font-size: 1.35rem;
 		color: var(--accent);
-	}
-	.choices .pick {
-		visibility: hidden;
-	}
-	.choices button:is(:hover, [aria-pressed='true']) .pick {
-		visibility: visible;
 	}
 	.specimen-plate {
 		margin: 0;
@@ -1601,7 +1629,7 @@ VS.negative -> GS.in #slate [ortho]`;
 		.margin-col {
 			display: contents;
 		}
-		.margin-head {
+		.plotter-hero > h2 {
 			order: -2;
 		}
 		.bed-col {
@@ -1612,9 +1640,6 @@ VS.negative -> GS.in #slate [ortho]`;
 		}
 	}
 	@media (max-width: 540px) {
-		.margin-head h1 {
-			font-size: clamp(2.1rem, 10.6vw, 2.65rem);
-		}
 		.lede {
 			font-size: 1.05rem;
 		}

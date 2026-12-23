@@ -3,10 +3,18 @@
 	import type { PageData } from './$types';
 	import { tick } from 'svelte';
 	const { t, href } = useLanguage();
-	let { data, insert }: { data: PageData; insert: (part: PageData['reference'][number]) => void } =
-		$props();
-	let query = $state('');
-	let family = $state('');
+	let {
+		data,
+		insert,
+		query = $bindable(''),
+		family = $bindable('')
+	}: {
+		data: PageData;
+		insert: (part: PageData['reference'][number]) => void;
+		/** Held by the page, so closing the panel does not lose a search. */
+		query?: string;
+		family?: string;
+	} = $props();
 	let expanded = $state('');
 	let list: HTMLDivElement;
 

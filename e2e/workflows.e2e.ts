@@ -31,7 +31,7 @@ test('a selected device follows a circuit between tools, Rust and the netlist', 
 	await page.getByRole('link', { name: /Import a deck/ }).click();
 	await expect(page.getByRole('heading', { name: 'Import a SPICE deck' })).toBeVisible();
 	await expect(page.getByLabel('Output circuit.schemd')).toHaveValue(/resistor:R2/);
-	await expect(page.getByText('Topology verified on import')).toBeVisible();
+	await expect(page.getByText('Connections checked against the deck')).toBeVisible();
 });
 
 test('SPICE stays read-only on public builds and computes edits only with the local adapter', async ({
@@ -64,6 +64,6 @@ test('SPICE stays read-only on public builds and computes edits only with the lo
 	await deck.fill((await deck.inputValue()).replace('10k', '15k'));
 	await page.getByRole('button', { name: 'circuit.schemd', exact: true }).click();
 	await expect(page.getByLabel('Output circuit.schemd')).toHaveValue(/15 k/);
-	await expect(page.getByText('Topology verified on import')).toBeVisible();
+	await expect(page.getByText('Connections checked against the deck')).toBeVisible();
 	expect(requests).toHaveLength(1);
 });

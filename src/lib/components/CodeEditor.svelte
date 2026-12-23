@@ -63,6 +63,8 @@
 		vocabulary?: CompletionVocabulary | undefined;
 		mappedLine?: number | undefined;
 		mappedLines?: ReadonlySet<number>;
+		/** Zero-based lines that belong to a net, with its colour and whether it is followed. */
+		lineNets?: ReadonlyMap<number, { readonly style: string; readonly on: boolean }>;
 		reveal?: number | undefined;
 		invalid?: boolean;
 		errorLine?: number | undefined;
@@ -96,6 +98,7 @@
 		vocabulary = undefined,
 		mappedLine = undefined,
 		mappedLines,
+		lineNets,
 		reveal,
 		errorLine = undefined,
 		invalid = false,
@@ -457,15 +460,18 @@
 
 	// Keep a linked drawing's selection visible without moving keyboard focus.
 	$effect(() => {
-		if (readonly && reveal !== undefined && reveal >= 0) revealOffset(reveal);
+		if (readonly && reveal !== undefined && reveal >= 0) revealOffset(reveal, true);
 	});
-	function revealOffset(offset: number): void {
+	/** Scroll to an offset only if it is out of view: to the nearest edge, or to the middle. */
+	function revealOffset(offset: number, middle = false): void {
 		const field = textarea;
 		if (!field) return;
 		const position = positionAtOffset(value, offset);
 		const top = position.line * measuredLineHeight;
 		const bottom = top + measuredLineHeight;
-		if (top < field.scrollTop) field.scrollTop = top;
+		if (middle && (top < field.scrollTop || bottom > field.scrollTop + field.clientHeight))
+			field.scrollTop = Math.max(0, top - field.clientHeight / 2);
+		else if (top < field.scrollTop) field.scrollTop = top;
 		else if (bottom > field.scrollTop + field.clientHeight) {
 			field.scrollTop = Math.max(0, bottom - field.clientHeight);
 		}
@@ -683,6 +689,9 @@
 				></span>{:else if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
 						class="code-line"
 						class:traced={lineIndex === mappedLine || mappedLines?.has(lineIndex)}
+						class:netted={lineNets?.has(lineIndex)}
+						class:net-on={lineNets?.get(lineIndex)?.on}
+						style={lineNets?.get(lineIndex)?.style}
 						>{#each line.tokens as token, tokenIndex (tokenIndex)}<span
 								class={token.cls ? `tok-${token.cls}` : undefined}>{token.text}</span
 							>{/each}</span
@@ -780,7 +789,11 @@
 		</ul>
 	{/if}
 
-	{#if !readonly && !compact}<div class="position" aria-hidden="true">
+	{#if !readonly && !compact}<div
+			class="position"
+			class:plain={!highlightingEnabled}
+			aria-hidden="true"
+		>
 			{t('Ln')}
 			{t(caretLine + 1)}{t(', Col')}
 			{t(caretColumn + 1)}{highlightingEnabled ? t('') : t(', plain large-file mode')}
@@ -850,6 +863,15 @@
 	.code-line.traced {
 		/* Preserve token contrast in both themes. The solid marker belongs in the gutter. */
 		background: color-mix(in srgb, var(--mark) 10%, transparent);
+	}
+	/* The underline carries the net's colour; the fill marks the one being followed. */
+	.code-line.netted {
+		padding-block-end: 1px;
+		box-shadow: inset 0 -2px color-mix(in srgb, var(--net) 60%, transparent);
+	}
+	.code-line.net-on {
+		background: color-mix(in srgb, var(--net) 13%, transparent);
+		box-shadow: inset 0 -2px var(--net);
 	}
 	.highlight :global(span[style*='--shiki-']) {
 		color: var(--shiki);
@@ -1084,6 +1106,11 @@
 		border: 1px solid var(--line);
 		font-size: var(--text-2xs);
 		pointer-events: none;
+	}
+
+	/* Where the caret is matters while typing. Otherwise it only covers the source. */
+	.editor:not(:focus-within) .position:not(.plain) {
+		display: none;
 	}
 
 	@media (max-width: 560px) {

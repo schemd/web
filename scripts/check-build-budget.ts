@@ -20,7 +20,9 @@ const MANIFEST_PATH = join(CLIENT_ROOT, '.vite/manifest.json');
  * under Svelte 5.57.2 to 24.09 KiB gzip (24,671 B, 64.39 kB raw) with no added
  * application code.
  */
-const MAX_SINGLE_JS_GZIP = 25 * 1024;
+/* Raised to 25.5 KiB for the Continuity redesign: the page's extra bindings keep 0.17 KiB
+ * more of that same Svelte chunk, measured 25.07 KiB. The playground's own chunk is 24.1. */
+const MAX_SINGLE_JS_GZIP = 25.5 * 1024;
 /*
  * The compiler is the one chunk allowed to be large, because it is the one
  * chunk nobody downloads unless they start an authoring surface. It runs in a
@@ -92,7 +94,9 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
 // gzip), reflecting IEC 60617 drafting standards, switch glyphs, standalone/palette CSP rendering
 // and the `export-csp` worker action. Stays off every document's eager path.
 // Optional geometry snapshots for cross-compiler comparison measured 66.1 KiB.
-const MAX_COMPILER_JS_GZIP = 67 * 1024;
+// Raised to 72 KiB, measured 71.0: the worker now also reads and writes `@schemd/json`,
+// so a private circuit viewed as JSON is converted in the browser instead of on the server.
+const MAX_COMPILER_JS_GZIP = 72 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -222,7 +226,10 @@ const MAX_COMPILER_JS_GZIP = 67 * 1024;
 // comparison dialog across all routes. No WebAssembly is bundled into JS.
 // Package directory, linked circuit inspector and SPICE reader. The optional
 // local adapter stays in a worker. Keep the single-chunk limit unchanged.
-const MAX_DOCUMENT_JS_GZIP = 333 * 1024;
+// Raised to 350 KiB for the Continuity redesign, measured 347.5 across all routes combined:
+// net identity and paths, drafts with a review, the outputs pane and the home page's
+// followed net. Outputs, Parts, Sheet, the draft bar and the command palette load on demand.
+const MAX_DOCUMENT_JS_GZIP = 350 * 1024;
 /* Exactly the sum of the two ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
 /*
@@ -342,7 +349,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Compiler comparison and downloads measured 1,773 KiB excluding
 // content-addressed Wasm modules, which have separate bounds below.
 // Includes the styles and lazy chunks for the package guides and trace controls.
-const MAX_CLIENT_OUTPUT = 1_812 * 1024;
+// Raised to 1,880 KiB for the Continuity redesign, measured 1,870.6: the JSON reader in the
+// worker, the lazy playground panes and their scoped styles.
+const MAX_CLIENT_OUTPUT = 1_880 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;

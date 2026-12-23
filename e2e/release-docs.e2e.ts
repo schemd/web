@@ -130,7 +130,7 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		await expect(page.locator('h1')).toContainText('1.9.0');
 		await expect(page.locator('#inductors-and-transformer')).toBeVisible();
 		const contract = 'https://github.com/schemd/core/releases/download/v1.9.0/schemd-contract.json';
-		const section = page.locator('#inductors-and-transformer ~ ul').first();
+		const section = page.locator('details:has(#inductors-and-transformer) ul').first();
 		await expect(section.locator(`a[href="${contract}"]`)).toBeVisible();
 		await expect(section.locator(`a[href="${contract}.sha256"]`)).toBeVisible();
 		await expect(section).toContainText('primary-in');

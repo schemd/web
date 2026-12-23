@@ -28,6 +28,8 @@ import { describedDiagram } from './schemd-figure';
 export interface DocSection {
 	readonly id: string;
 	readonly title: string;
+	/** A release note: folded on the page and grouped in the contents. */
+	readonly release?: boolean;
 }
 
 /** One compiled `schemd` fence, keyed to the section that contains it. */
@@ -289,7 +291,7 @@ export function scanDocSections(source: string): readonly DocSection[] {
 	while ((match = SECTION.exec(source)) !== null) {
 		const attrs = parseAttrs(match[1]!);
 		const id = attrs.id ?? `section-${sections.length + 1}`;
-		sections.push({ id, title: attrs.title ?? id });
+		sections.push({ id, title: attrs.title ?? id, ...(attrs.release ? { release: true } : {}) });
 	}
 	return sections;
 }
@@ -368,6 +370,37 @@ function extractSchemdFences(
 	return { markdown, examples, figures };
 }
 
+/**
+ * The drawing a complete `js` file makes, for the rail.
+ *
+ * It is compiled from the file itself, so the two cannot drift, and it is no
+ * `schemd` fence: the conformance suite identifies documented drawings by their
+ * number, and one more would change the reference every other compiler matches.
+ */
+function fileExample(
+	body: string,
+	docSlug: string,
+	sectionId: string,
+	title: string
+): DocExample | undefined {
+	const source = /```js\n[\s\S]*?const source = `([^`]+)`/.exec(body)?.[1];
+	if (!source) return undefined;
+	const id = `${docSlug}-${sectionId}`;
+	const fence = { title, bounds: 'auto' as const };
+	const compiled = compileSchematic(source, { ...fence, mode: 'embedded-css', idPrefix: id });
+	return {
+		id,
+		sectionId,
+		title,
+		fenceTitle: title,
+		bounds: 'auto',
+		source,
+		sourceHtml: highlightSourceHtml(source),
+		svg: describedDiagram(compiled),
+		evidence: plotterEvidence(core, compiled, fence)
+	};
+}
+
 /** Render prose to HTML, then swap fence placeholders for their figures. */
 function renderProse(markdown: string, figures: Map<string, string>): string {
 	let html = marked.parse(markdown, { async: false });
@@ -388,6 +421,7 @@ export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc 
 	const sections: DocSection[] = [];
 	const examples: DocExample[] = [];
 	const out: string[] = [];
+	const notes: string[] = [];
 	const counter = { value: 0 };
 
 	/* Preamble: any prose between the header and the first section is intro. */
@@ -413,7 +447,8 @@ export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc 
 		const attrs = parseAttrs(match[1]!);
 		const id = attrs.id ?? `section-${sections.length + 1}`;
 		const title = attrs.title ?? id;
-		sections.push({ id, title });
+		const release = Boolean(attrs.release);
+		sections.push({ id, title, ...(release ? { release } : {}) });
 
 		const {
 			markdown,
@@ -422,11 +457,32 @@ export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc 
 		} = extractSchemdFences(match[2]!, docSlug, id, attrs['example-title'] ?? title, counter);
 		examples.push(...exs);
 
-		out.push(`<h2 id="${id}">${escapeHtml(title)}</h2>`);
-		out.push(renderProse(markdown, figures));
+		if (attrs.draws === 'js') {
+			const file = fileExample(match[2]!, docSlug, id, attrs['example-title'] ?? title);
+			if (file) examples.push(file);
+		}
+
+		const heading = `<h2 id="${id}">${escapeHtml(title)}</h2>`;
+		const body = renderProse(markdown, figures);
+		if (release)
+			notes.unshift(
+				`<details class="release-note"><summary>${heading}</summary>`,
+				body,
+				'</details>'
+			);
+		else out.push(heading, body);
 	}
 
-	return { html: out.join('\n'), sections, examples };
+	/* Notes stay in release order in the file, because the conformance suite numbers
+	 * drawings by their place in it. A reader gets the page first, then the newest note. */
+	return {
+		html: [...out, ...notes].join('\n'),
+		sections: [
+			...sections.filter((section) => !section.release),
+			...sections.filter((section) => section.release).reverse()
+		],
+		examples
+	};
 }
 
 export { SchematicSyntaxError };

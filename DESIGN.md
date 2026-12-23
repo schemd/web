@@ -1,19 +1,30 @@
-# The schematic workspace
+# Continuity
 
-The home page pairs one working circuit with its source. Hover or focus a line to see what it draws. Switch views above the drawing, run the plotter below it, or open the same example in the playground. The stage slider explains one step at a time. Motion starts on request.
+One circuit is written, drawn and exported in several forms. The design keeps them visibly the same circuit. Follow a net and its lines, wires and pins carry the same colour in every form.
+
+Three rules decide what the interface may do:
+
+1. **Looking never edits.** Opening another format cannot change the source. A change made there is a draft with its own Apply, Cancel and Open as copy. A draft older than the source has to be reviewed first.
+2. **A net keeps its identity.** Its key and colour survive reordered lines, moved parts, new names and a reload. When an edit splits, joins or removes it, say so and ask. Do not pick a replacement.
+3. **A check says what it checked.** Write "Connections checked: 3 nets", not "Verified". Say what was not checked when a reader could assume it was.
+
+The home page follows one recorded voltage divider through source, drawing, SPICE and JSON before anything else. The drawing bench comes after it. Motion starts on request.
 
 ## Color and hierarchy
 
 Use the tokens in [src/app.css](src/app.css) in both themes. The page, header and navigation share one continuous surface. Draw a boundary around an interactive tool or a figure when it helps the reader see which controls belong to it.
 
-| Role           | Tokens                                              | Use                                                            |
-| -------------- | --------------------------------------------------- | -------------------------------------------------------------- |
-| Text and rules | `--ink`, `--ink-mute`, `--line`                     | Headings, reading text, secondary details and separators       |
-| Action         | `--accent`, `--accent-ink`                          | Primary buttons, links, keyboard focus and the active tab rule |
-| Selection      | `--mark`, `--mark-ink`                              | Selected rows, highlighted text and traced elements            |
-| State          | `--ok`, `--warn`, `--danger`                        | Status with a label, including compile results and diagnostics |
-| Diagram        | `--schematic-color-*`                               | Circuit elements and corresponding source tokens               |
-| Command line   | `--terminal`, `--terminal-ink`, `--terminal-accent` | Fixed dark surfaces in either theme                            |
+| Role           | Tokens                                                 | Use                                                            |
+| -------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
+| Text and rules | `--ink`, `--ink-mute`, `--line`                        | Headings, reading text, secondary details and separators       |
+| Action         | `--accent`, `--accent-ink`                             | Primary buttons, links, keyboard focus and the active tab rule |
+| Selection      | `--mark`, `--mark-ink`                                 | Selected rows, highlighted text and traced elements            |
+| State          | `--ok`, `--warn`, `--danger`                           | Status with a label, including compile results and diagnostics |
+| Net            | `--net-0` to `--net-9`, `--net-stripe`, `--net-dash-*` | A net's lines, wires, pins and path. Nothing else uses these   |
+| Diagram        | `--schematic-color-*`                                  | Circuit elements and corresponding source tokens               |
+| Command line   | `--terminal`, `--terminal-ink`, `--terminal-accent`    | Fixed dark surfaces in either theme                            |
+
+Keep the surface quiet. In the workspace a vivid colour means a net or a problem. After ten nets the colours repeat with a stripe, so colour is never the only difference, and every relation a path shows is also in the net list and the marked lines.
 
 Use an underline, shape or label to distinguish states without relying on hue. Check text against the surface directly behind it, including tinted selection backgrounds. Check the [mark and wordmark](src/lib/assets/brand/README.md) at favicon size.
 
@@ -23,19 +34,29 @@ Use Atkinson Hyperlegible Next for reading and controls. Reserve the mono face f
 
 Give the most common destinations a direct link in the header. Keep secondary tools together and preserve every destination in search when moving links. The footer groups reading, tools, packages and release information. Keep its registry status visible even when npm is offline.
 
-The home page pairs the selected example with a large drawing and its source. Examples and Templates share a gallery. Clicking a drawing opens the playground. The expand button opens a preview, where the arrow keys follow the current filters and Escape returns to the button. Leave the arrow keys to the editor when its source has focus.
+Examples and Templates share a gallery. Clicking a drawing opens the playground. The expand button opens a preview, where the arrow keys follow the current filters and Escape returns to the button. Leave the arrow keys to the editor when its source has focus.
 
 ## Playground
 
-The playground separates the parts library, editable source and drawing with resizable panes. The same compiler declarations supply the parts icons and insertions. A dotted background surrounds the sheet, while a solid surface shows the drawing at its actual aspect ratio. Zoom changes the view only. A dashed red rectangle identifies an invalid fixed sheet, and the author chooses a repair before the source or dimensions change.
+The drawing comes first and takes whatever space is left. Source sits beside it and the net list stands between them. Outputs stay folded until asked for. Parts and Sheet float over the drawing's edge and close without losing a search. Pane sizes are remembered in the browser.
 
-On narrow screens the editor comes first and the library starts collapsed. The command palette, terminal selectors, numeric size fields and export menu keep pointer gestures optional. See [the playground guide](README.md#playground) for the interactions.
+Net paths have three settings. Focus is the default and draws the followed net. Continuity draws every net, up to twelve. Clean draws none and restores the colours the author wrote. Names and marked lines remain in all three.
+
+The sheet shows at its actual aspect ratio, and 100% fits it to the pane. Zoom changes the view only. A dashed red rectangle identifies an invalid fixed sheet, and the author chooses a repair before the source or dimensions change.
+
+Below 860 px the workspace shows one pane at a time: Drawing, Source, Outputs or Inspect. The command palette, terminal selectors, numeric size fields and export menu keep pointer gestures optional. See [the playground guide](README.md#playground) for the interactions.
+
+Drafts stay in local storage. Sharing is an explicit action, and the address bar never holds a circuit the visitor did not open from a link.
 
 ## Packages
 
 The header switcher follows the active package. Core links to the home page. The [package directory](src/routes/packages) shows how the companions connect and builds an install command with the required peers. Identify packages by name and symbol, and label their availability separately.
 
-Keep examples editable in the same source view as the playground. Use the package’s supported formats and preserve the source and sheet options when handing off an example.
+Keep examples editable in the same source view as the playground. Use the package’s supported formats and preserve the source and sheet options when handing off an example. **Use my circuit** brings in a copy of the visitor's own drawing where the package can read it.
+
+## Documentation
+
+A quickstart opens with one complete file to run and the drawing it makes. Release notes fold up at the end of the page, newest first, and a link to one opens it.
 
 ## Review
 

@@ -30,8 +30,7 @@
 		draft,
 		onDraft,
 		onPreview,
-		onAdopt,
-		canAdopt = true,
+		embedded = false,
 		onHighlightLine
 	}: {
 		initial?: Pick<CircuitikzConversion, 'sourceMap' | 'diagnostics'> &
@@ -41,8 +40,8 @@
 		draft?: Draft;
 		onDraft?: (draft: Required<Draft>) => void;
 		onPreview?: (patch: Preview | undefined) => void;
-		canAdopt?: boolean;
-		onAdopt?: (patch: Preview) => void;
+		/** Inside the playground, which draws the preview and applies the draft itself. */
+		embedded?: boolean;
 		onHighlightLine?: (line: number) => void;
 	} = $props();
 	import { untrack } from 'svelte';
@@ -208,8 +207,8 @@
 
 <section
 	class="ctkz-studio"
-	class:docked={!!onAdopt}
-	aria-label={onAdopt ? t('CircuiTikZ Studio') : t('Interactive CircuiTikZ converter')}
+	class:docked={embedded}
+	aria-label={embedded ? t('CircuiTikZ Studio') : t('Interactive CircuiTikZ converter')}
 >
 	<div class="studio-head">
 		<select
@@ -258,16 +257,16 @@
 	<div class="studio-grid">
 		<div class="pane input-pane">
 			<div class="pane-bar">
-				<strong>{onAdopt ? 'LaTeX' : 'CircuiTikZ LaTeX'}</strong>
+				<strong>{embedded ? 'LaTeX' : 'CircuiTikZ LaTeX'}</strong>
 				<div class="bar-actions">
 					{#if busy}
 						<span class="status-pill busy">{t('Converting…')}</span>
 					{:else if ok}
 						<span class="status-pill ok">
-							✓ {t('{0} nets verified', [connectivity.length])}
-							{#if warningCount > 0}
-								· {t('{0} warnings', [warningCount])}
-							{/if}
+							{t('Connections checked: {0} nets', [connectivity.length])}{#if warningCount > 0}, {t(
+									'{0} warnings',
+									[warningCount]
+								)}{/if}
 						</span>
 					{:else}
 						<span class="status-pill err">
@@ -283,7 +282,7 @@
 				bind:field={editorEl}
 				bind:value={tex}
 				maxLength={131072}
-				ariaLabel={onAdopt ? 'CircuiTikZ LaTeX source' : 'CircuiTikZ LaTeX input'}
+				ariaLabel={embedded ? 'CircuiTikZ LaTeX source' : 'CircuiTikZ LaTeX input'}
 				errorLine={firstError?.line ? firstError.line - 1 : undefined}
 			/>
 			{#if diagnostics.length > 0}
@@ -308,7 +307,7 @@
 		<div class="pane output-pane">
 			<div class="pane-bar">
 				<div class="chan-tabs" role="tablist" aria-label={t('Converter output view')}>
-					{#if !onAdopt}
+					{#if !embedded}
 						<button
 							type="button"
 							role="tab"
@@ -343,15 +342,7 @@
 					</button>
 				</div>
 				<div class="bar-links">
-					{#if onAdopt}
-						<button
-							class="btn btn-solid"
-							disabled={!canAdopt || !ok || busy}
-							onclick={() => onAdopt?.({ source, title, labels })}
-						>
-							{t('Adopt into schemd editor')}
-						</button>
-					{:else}
+					{#if !embedded}
 						{#if ok && playgroundLink.length < MAX_WORKSPACE_URL_CHARACTERS}<a
 								class="link-quiet"
 								href={href(playgroundLink)}

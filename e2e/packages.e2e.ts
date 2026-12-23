@@ -328,14 +328,14 @@ test('circuitikz package studio, API docs, subset explorer and playground Circui
 		.getByRole('combobox', { name: 'CircuiTikZ presets' })
 		.selectOption({ label: 'Zener regulator' });
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
-	await page.getByRole('button', { name: /Adopt into schemd editor/ }).click();
+	await page.getByRole('button', { name: 'Apply to source' }).click();
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	await expect(editor).toHaveValue(/diode:D1/);
 	await expect(editor).toHaveValue(/type=zener/);
-	await page.getByRole('button', { name: 'Sheet', exact: true }).click();
-	await expect(
-		page.locator('.sheet-settings').getByRole('combobox', { name: 'Labels' })
-	).toHaveValue('value');
+	await page.locator('#sheet-toggle').click();
+	await expect(page.locator('#parts-panel').getByRole('combobox', { name: 'Labels' })).toHaveValue(
+		'value'
+	);
 });
 
 test('CircuiTikZ source conventions work in both editors', async ({ page }) => {

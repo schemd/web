@@ -9,7 +9,7 @@ test('switch engines on one drawing, compare, export and restore a link', async 
 	});
 	await page.goto('/playground/latest');
 	const picker = page.getByLabel('Compiler', { exact: true });
-	const editor = page.locator('.editor-pane > .editor textarea').first();
+	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 	const before = await editor.inputValue();
 	expect(fetched).toBe(0);
@@ -60,10 +60,13 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 	await expect(picker).toHaveValue('rust');
 	await page.getByRole('radio', { name: 'JSON', exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'JSON source' })).toHaveValue(/"components"/);
-	await expect(page).toHaveURL(/json=.*engine=rust/);
+	/* The opened link stays as it arrived. Looking at it as JSON writes nothing into it. */
+	await expect(page).toHaveURL(/\?code=.*engine=rust/);
+	expect(new URL(page.url()).searchParams.has('json')).toBe(false);
 	await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
 	await expect(picker).toHaveValue('rust');
-	await expect(page).toHaveURL(/tex=.*engine=rust/);
+	expect(new URL(page.url()).searchParams.has('tex')).toBe(false);
+	await expect(page).toHaveURL(/engine=rust/);
 	await picker.selectOption('typescript');
 	await picker.selectOption('rust');
 	await page.goto('/docs/latest/math-labels');

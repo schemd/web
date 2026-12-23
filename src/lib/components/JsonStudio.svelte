@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import CodeEditor from './CodeEditor.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { convertJson, jsonPatch, type StudioPatch } from '#lib/json-studio.ts';
@@ -9,24 +10,33 @@
 		initial,
 		seed,
 		onpreview,
-		onadopt,
-		canAdopt = true,
-		version
+		version,
+		lineNets,
+		text = $bindable(''),
+		ontrace,
+		onpick
 	}: {
+		/** Edited text. Undefined shows `seed` as JSON and follows it as it changes. */
 		draft?: string;
 		initial?: StudioPatch;
 		seed?: WorkspaceQueryState;
 		onpreview: (patch: StudioPatch | undefined) => void;
-		onadopt?: (patch: StudioPatch) => void;
-		canAdopt?: boolean;
 		version?: string;
+		lineNets?: ComponentProps<typeof CodeEditor>['lineNets'];
+		/** What the editor shows, draft or not. */
+		text?: string;
+		ontrace?: (line: number | undefined) => void;
+		onpick?: (line: number) => void;
 	} = $props();
+	let view = $state('');
+	$effect(() => {
+		text = draft ?? view;
+	});
 	let patch = $derived(initial);
 	let issues = $state<readonly { path: string; message: string }[]>([]);
 	let busy = $derived(!initial);
 	let syntaxLine = $state<number>();
 	let api = $state<{ focusLine: (line: number) => void }>();
-	let reload = $state(0);
 	$effect(() => {
 		if (initial) {
 			patch = initial;
@@ -37,7 +47,6 @@
 			return;
 		}
 		const input = draft ?? seed;
-		void reload;
 		const control = new AbortController();
 		const { signal } = control;
 		busy = true;
@@ -49,7 +58,7 @@
 			async () => {
 				try {
 					if (input === undefined) return;
-					const result = await convertJson(input, signal);
+					const result = await convertJson(input, signal, seed);
 					if (signal.aborted) return;
 					if (!result.ok) {
 						issues = result.issues;
@@ -59,7 +68,7 @@
 						const text = JSON.stringify(result.document, null, 2);
 						if (text.length > MAX_WORKSPACE_STATE_CHARACTERS)
 							throw new Error(t('File exceeds the playground limit.'));
-						draft = text;
+						view = text;
 						return;
 					}
 					patch = jsonPatch(result);
@@ -99,16 +108,6 @@
 	<div class="json-tools">
 		<strong>{version ? '@schemd/json ' + version : t('JSON source')}</strong>
 		<div>
-			{#if seed}<button
-					type="button"
-					class="btn"
-					onclick={() => {
-						draft = undefined;
-						reload++;
-					}}
-				>
-					{t('Load from schemd')}
-				</button>{/if}
 			<button type="button" class="btn" disabled={!draft || busy} onclick={format}>
 				{t('Format JSON')}
 			</button>
@@ -119,7 +118,10 @@
 			language="json"
 			compact
 			ariaLabel="JSON source"
-			bind:value={() => draft ?? '', (next) => (draft = next)}
+			bind:value={() => draft ?? view, (next) => (draft = next)}
+			{lineNets}
+			{ontrace}
+			{onpick}
 			onready={(next) => (api = next)}
 			maxLength={MAX_WORKSPACE_STATE_CHARACTERS}
 			invalid={issues.length > 0}
@@ -135,27 +137,17 @@
 					</li>{/each}
 			</ul>
 		{:else if busy}<span>{t('Converting…')}</span>
+		{:else if draft === undefined && seed}
+			<span>{t('Read from your source. Edit it to start a draft.')}</span>
 		{:else if patch}
 			<span>
-				{t('Valid JSON')} · {patch.standard.toUpperCase()} · {patch.autoBounds
+				{t('Valid JSON')}, {patch.standard.toUpperCase()}, {patch.autoBounds
 					? 'auto'
 					: patch.width + ' × ' + patch.height}
 			</span>
 		{/if}
-		{#if onadopt}
-			<button
-				type="button"
-				class="btn btn-solid"
-				disabled={!canAdopt || !patch || busy}
-				onclick={() => {
-					if (patch) onadopt?.(patch);
-				}}
-			>
-				{t('Adopt into schemd editor')}
-			</button>
-		{/if}
 	</div>
-	{#if patch && onadopt}
+	{#if patch && seed}
 		<details>
 			<summary>{t('Generated schemd')}</summary>
 			<CodeEditor fit compact readonly value={patch.source} ariaLabel="Generated schemd" />

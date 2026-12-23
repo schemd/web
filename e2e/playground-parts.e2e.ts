@@ -6,6 +6,7 @@ test.beforeEach(({ page }) => failOnClientErrors(page));
 test('inspect pins independently of inserting consecutive parts', async ({ page }) => {
 	await page.goto('/playground/latest');
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
+	await page.locator('#parts-toggle').click();
 	const panel = page.locator('#parts-panel');
 	const inspect = panel.getByRole('button', { name: 'resistor', exact: true });
 	const before = await inspect.boundingBox();
@@ -29,13 +30,14 @@ test('part filters survive sheet edits and can be cleared from an empty result',
 	page
 }) => {
 	await page.goto('/playground/latest');
+	await page.locator('#parts-toggle').click();
 	const panel = page.locator('#parts-panel');
 	const search = panel.getByRole('searchbox');
 	const family = panel.getByRole('combobox', { name: 'Component family' });
 	await family.selectOption('electrical');
 	await search.fill('positive');
 	await expect(panel.getByRole('button', { name: 'source', exact: true })).toBeVisible();
-	await panel.getByRole('button', { name: 'Sheet', exact: true }).click();
+	await page.locator('#sheet-toggle').click();
 	const width = panel.getByLabel('Width', { exact: true });
 	await width.fill('900');
 	const auto = panel.getByRole('switch', { name: 'Auto sheet' });
@@ -44,7 +46,7 @@ test('part filters survive sheet edits and can be cleared from an empty result',
 	await expect(panel.locator('.measured')).toBeVisible();
 	await auto.click();
 	await expect(width).toHaveValue('900');
-	await panel.getByRole('button', { name: 'Parts', exact: true }).click();
+	await page.locator('#parts-toggle').click();
 	await expect(search).toHaveValue('positive');
 	await expect(family).toHaveValue('electrical');
 	await search.fill('not-a-part');
@@ -56,13 +58,13 @@ test('part filters survive sheet edits and can be cleared from an empty result',
 test('parts and sheet settings are reachable on a phone', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/playground/latest');
-	const toggle = page.locator('.mobile-parts');
-	await toggle.click();
+	const panes = page.getByRole('navigation', { name: 'Workspace panes' });
+	await panes.getByRole('button', { name: 'Inspect' }).click();
 	const panel = page.locator('#parts-panel');
 	await expect(panel.getByRole('searchbox')).toBeInViewport();
 	await panel.getByRole('button', { name: 'Sheet', exact: true }).click();
 	await expect(panel.getByLabel('Title', { exact: true })).toBeInViewport();
-	await toggle.click();
+	await panes.getByRole('button', { name: 'Drawing' }).click();
 	await expect(panel).toBeHidden();
 });
 
@@ -77,6 +79,7 @@ test('the plus button inserts consecutive parts at the last caret and preserves 
 	expect(offset).toBeGreaterThan(0);
 	await field.focus();
 	await field.evaluate((el: HTMLTextAreaElement, i) => el.setSelectionRange(i, i), offset);
+	await page.locator('#parts-toggle').click();
 	const panel = page.locator('#parts-panel');
 	await panel.getByRole('searchbox').fill('resistor');
 	const add = panel.getByRole('button', { name: 'Insert resistor', exact: true });

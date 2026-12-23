@@ -89,12 +89,9 @@ test('diagnostics navigate to source and the local command palette executes IDE 
 	await page.keyboard.press('F1');
 	const palette = page.getByRole('dialog', { name: 'playground commands' });
 	await expect(palette).toBeVisible();
-	await palette.getByRole('combobox').fill('rendered preview');
-	await palette.getByRole('option', { name: /Show rendered preview/ }).click();
-	await expect(page.getByRole('radio', { name: 'Drawing' })).toHaveAttribute(
-		'aria-checked',
-		'true'
-	);
+	await palette.getByRole('combobox').fill('net paths');
+	await palette.getByRole('option', { name: /Net paths: Clean/ }).click();
+	await expect(page.getByRole('radio', { name: 'Clean' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('draft recovery survives a clean URL and the workspace remains usable on mobile', async ({
@@ -158,8 +155,8 @@ test('oversized local documents never become brittle mega share or embed URLs', 
 	await page.keyboard.press('Escape');
 
 	await editor.fill('port:A "A" at (80, 80) #blue');
-	await expect(page).toHaveURL(/[?&]code=/);
 	await expect(page.getByRole('button', { name: 'Copy link' })).toBeEnabled();
+	await expect(page).not.toHaveURL(/[?&]code=/);
 	await page.getByRole('button', { name: 'Export' }).click();
 	await expect(page.getByRole('button', { name: 'Copy embed code' })).toBeEnabled();
 });

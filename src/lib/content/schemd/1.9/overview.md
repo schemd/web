@@ -2,13 +2,49 @@
 
 Draw IEC 60617 fixed inductors and isolated four-terminal transformers alongside existing 1.x drafting standards and deferred SVG rendering. [See what is new in 1.9.0](/docs/1.9/overview#inductors-and-transformer).
 
-<!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Microphone preamplifier; example-summary=A coupling capacitor, a bias resistor and a non-inverting amplifier with a gain of about 46. -->
+<!-- schemd-section: id=first-file; draws=js; title=Run one file first; example-title=Voltage divider -->
 
-The compiler is installed from npm and given a string. It needs no DOM and no font file, so it runs during a build or inside a request handler. A browser worker or a test can call it as well.
+Install the compiler, save this as `draw.mjs` and run it with Node.js 24 or newer. It writes `divider.svg`, which opens in any browser.
 
 ```sh
 npm i @schemd/core
 ```
+
+```js
+// draw.mjs
+import { writeFileSync } from 'node:fs';
+import { compileSchematic } from '@schemd/core';
+
+const source = `source:V1 "5 V" at (90, 160) #blue [type=voltage-dc orientation=up label-pos=left]
+resistor:R1 "4.7 kΩ" at (250, 80) #amber
+resistor:R2 "1 kΩ" at (410, 160) #cyan [orientation=down label-pos=right]
+ground:G1 at (250, 300) #slate [labels=none]
+
+V1.positive -> R1.in #amber [ortho net=vin]
+R1.out -> R2.in #cyan [ortho net=vout]
+R2.out -> G1.in #slate [ortho]
+V1.negative -> G1.in #slate [ortho]`;
+
+const { svg } = compileSchematic(source, {
+	title: 'Voltage divider',
+	bounds: 'auto',
+	standalone: true,
+	palette: 'light'
+});
+writeFileSync('divider.svg', svg);
+```
+
+```sh
+node draw.mjs
+```
+
+Each line declares one part or one wire. Change `4.7 kΩ`, run it again and the drawing follows. If a line cannot be drawn, the error names that line and no file is written.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Microphone preamplifier; example-summary=A coupling capacitor, a bias resistor and a non-inverting amplifier with a gain of about 46. -->
+
+The compiler is installed from npm and given a string. It needs no DOM and no font file, so it runs during a build or inside a request handler. A browser worker or a test can call it as well.
 
 ```ts
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
@@ -57,7 +93,7 @@ The two junctions, `NB` and `NF`, carry no labels, so each shows only its name. 
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=migrate; eyebrow=02 / Migration; title=Move to the 1.3 schema; example-title=Two-pole RC ladder; example-summary=Two RC sections in series; the junctions and the ground carry no label. -->
+<!-- schemd-section: id=migrate; release=true; eyebrow=02 / Migration; title=Move to the 1.3 schema; example-title=Two-pole RC ladder; example-summary=Two RC sections in series; the junctions and the ground carry no label. -->
 
 1.3.0 added no syntax and changed no drawing. The 1.3.1 patch below corrects source polarity symbols. In 1.3.0, every 1.2 document compiled to the same bytes: the compiler's 270-document corpus was byte-identical to 1.2.0, and the compile path kept its size.
 
@@ -103,7 +139,7 @@ Both junctions and the ground are declared without labels. The values that matte
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=draft-and-auto; title=1.4: measured sheets and draft placement; example-title=Drafted RC low-pass filter; example-summary=Neither canvas bounds nor component coordinates are written; the compiler drafts every part from its wires and measures the sheet around them. -->
+<!-- schemd-section: id=draft-and-auto; release=true; title=1.4: measured sheets and draft placement; example-title=Drafted RC low-pass filter; example-summary=Neither canvas bounds nor component coordinates are written; the compiler drafts every part from its wires and measures the sheet around them. -->
 
 Version 1.4.0 removes two kinds of boilerplate from a sketch. The first is the canvas. When `bounds` is left out of a fence (`schemd title="..."`) or an options object, or is given as `bounds="auto"`, the wires route on an open canvas and `compileSchematic` returns `sheet: { x, y, width, height }`, measured with a 24-unit margin around every part, label, trace and wire label.
 
@@ -125,7 +161,7 @@ A document that states explicit `bounds` and coordinates compiles to the same by
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=labels-and-math; title=1.5: declarative labels and expanded math; example-title=Divided reference with selective labels; example-summary=Fence-level labels="value" suppresses default designators across the sheet; individual parts override visibility and side placement alongside expanded TeX-style math. -->
+<!-- schemd-section: id=labels-and-math; release=true; title=1.5: declarative labels and expanded math; example-title=Divided reference with selective labels; example-summary=Fence-level labels="value" suppresses default designators across the sheet; individual parts override visibility and side placement alongside expanded TeX-style math. -->
 
 Version 1.5.0 lets authors control which texts a non-UML component draws and where they sit. Setting `labels="value"` on a `schemd` fence (or `labels: 'value'` in compiler options) applies across the whole sheet, choosing from `both`, `value`, `id` and `none`. Individual non-UML parts can override that default with `[labels=...]` and move their visible text with `[label-pos=auto|top|bottom|left|right]`. UML kinds reject both options, and `@schemd/core/schema` lists them on every non-UML schema. Hidden labels skip text measurement, reserve no router keep-out space, tighten `bounds="auto"` sheets and emit no `<text>` elements.
 
@@ -151,7 +187,7 @@ Here `R1` opts back into `labels=both`, the junction and ground hide all text wi
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-5-1; title=1.5.1: faster routing and a third smaller npm package -->
+<!-- schemd-section: id=patch-1-5-1; release=true; title=1.5.1: faster routing and a third smaller npm package -->
 
 Version **1.5.1** is a pure performance, build-output and packaging patch over 1.5.0. Grammar, public APIs, emitted SVG bytes, routing reports, source maps and schemas are unchanged, so every 1.5.0 document compiles identically and this patch shares the 1.5 documentation.
 
@@ -163,7 +199,7 @@ Full bundle and warm-median figures are on the [Performance](/docs/1.9/performan
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=machine-subpaths; title=1.6: opt-in grammar, structured diagnostics and canonical formatting; example-title=Audited Sallen-Key low-pass stage; example-summary=A drafted, single-supply active filter whose label positions and canonical formatting can be audited without adding a byte to the compile bundle. -->
+<!-- schemd-section: id=machine-subpaths; release=true; title=1.6: opt-in grammar, structured diagnostics and canonical formatting; example-title=Audited Sallen-Key low-pass stage; example-summary=A drafted, single-supply active filter whose label positions and canonical formatting can be audited without adding a byte to the compile bundle. -->
 
 Version **1.6.0** keeps the minified root compiler, package and schema bundles at **+0 B** (plus a linear-time `subcircuit` header regex fix in `src/parser.ts` that leaves accepted syntax and corpus SVGs byte-identical), and exports three standalone subpaths for tooling and automated workflows:
 
@@ -200,7 +236,7 @@ See [Machine interfaces](/docs/1.9/machine-interfaces) for full API usage, HTTP 
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-6-1; title=1.6.1: spatial indexing, L-shot routing and smaller bundles -->
+<!-- schemd-section: id=patch-1-6-1; release=true; title=1.6.1: spatial indexing, L-shot routing and smaller bundles -->
 
 Version **1.6.1** is a pure performance, registry-deduplication and chunk-consolidation patch over 1.6.0. Grammar, public APIs, emitted SVG bytes, routing reports, source maps and schemas are unchanged, so every 1.6.0 document compiles identically (`270/270` corpus documents and `380/380` extended parity hashes match byte-for-byte) and this patch shares the 1.6 documentation.
 
@@ -212,7 +248,7 @@ Full bundle and warm-median figures are on the [Performance](/docs/1.9/performan
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=iec-and-csp; title=1.7: IEC 60617 standards, switch glyphs and CSP-safe standalone SVG; example-title=IEC interlock with push-button and closed switch; example-summary=A sheet-wide IEC 60617 schematic combining rectangular resistors, a normally-closed push-button, a closed SPST switch and an IEC logic gate. -->
+<!-- schemd-section: id=iec-and-csp; release=true; title=1.7: IEC 60617 standards, switch glyphs and CSP-safe standalone SVG; example-title=IEC interlock with push-button and closed switch; example-summary=A sheet-wide IEC 60617 schematic combining rectangular resistors, a normally-closed push-button, a closed SPST switch and an IEC logic gate. -->
 
 Version **1.7.0** brings international drafting conventions and strict-CSP self-contained exports into the core compiler while keeping zero runtime dependencies:
 
@@ -243,7 +279,7 @@ See [Output modes](/docs/1.9/output-modes#standalone-csp) for `standalone`, `pal
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-7-1; title=1.7.1: leaner A* routing and smaller compiler bundle -->
+<!-- schemd-section: id=patch-1-7-1; release=true; title=1.7.1: leaner A* routing and smaller compiler bundle -->
 
 Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Grammar, public APIs, emitted SVG bytes and TypeScript declarations are unchanged (`270/270` corpus documents and `30,000/30,000` seeded routing layouts match 1.7.0 byte-for-byte), so this patch shares the 1.7 documentation.
 
@@ -253,7 +289,7 @@ Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Gramma
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-8-1; title=1.8.1: portable release contracts, grammar parity and smaller package -->
+<!-- schemd-section: id=patch-1-8-1; release=true; title=1.8.1: portable release contracts, grammar parity and smaller package -->
 
 To check another implementation against **1.8.1**, download [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) and its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). The contract covers 114 component kinds, 277 terminal examples (220 with aliases) and 14 test cases covering connectivity and all eight diagnostic categories.
 
@@ -264,7 +300,7 @@ The unpacked npm package shrank from 248,177 to 240,524 bytes. All 16 public ent
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-8-2; title=1.8.2: faster parsing, spatial queries and layout checks -->
+<!-- schemd-section: id=patch-1-8-2; release=true; title=1.8.2: faster parsing, spatial queries and layout checks -->
 
 Version **1.8.2** is a pure performance patch over 1.8.1. Compiled SVG output, diagnostics, public entry points and bundle-size budgets are unchanged.
 
@@ -276,7 +312,7 @@ On `darwin-arm64` (Node `v26.13.1`, interleaved A/B medians vs `1.8.1` with byte
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=inductors-and-transformer; title=1.9: IEC 60617 fixed inductors and four-terminal transformer; example-title=Isolated IEC filter with two-winding transformer; example-summary=Sheet-wide IEC 60617 drafting turns fixed inductor L1 into a filled bar while L2 keeps an explicit IEEE override and transformer T1 isolates primary and secondary windings. -->
+<!-- schemd-section: id=inductors-and-transformer; release=true; title=1.9: IEC 60617 fixed inductors and four-terminal transformer; example-title=Isolated IEC filter with two-winding transformer; example-summary=Sheet-wide IEC 60617 drafting turns fixed inductor L1 into a filled bar while L2 keeps an explicit IEEE override and transformer T1 isolates primary and secondary windings. -->
 
 Version **1.9.0** adds IEC 60617 fixed inductors and a dedicated four-terminal two-winding `transformer` while keeping legacy two-terminal `inductor [type=coupled|transformer]` declarations unchanged:
 

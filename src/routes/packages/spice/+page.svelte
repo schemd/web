@@ -11,6 +11,7 @@
 	import { downloadBlob } from '#lib/export-svg.ts';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import { spiceModule } from '#lib/spice/local.ts';
+	import { latestPlaygroundDraft } from '#lib/playground-draft.ts';
 	import type { Conversion, Settings } from '#lib/spice/convert.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -90,6 +91,15 @@
 		{ title: 'Rust API', path: '#api' },
 		{ title: 'Command line', path: '#cli' }
 	]);
+	let mineNote = $state('');
+	function useMyCircuit() {
+		const draft = latestPlaygroundDraft();
+		if (draft) {
+			input = draft.source;
+			editing = true;
+			mineNote = 'This is a copy. Editing it here does not change your playground circuit.';
+		} else mineNote = 'No circuit is saved in this browser yet. Draw one in the playground first.';
+	}
 	let worker: Worker | undefined;
 	let nonce = 0;
 	onMount(() => {
@@ -206,8 +216,8 @@
 		<a href="https://docs.rs/schemd-spice/0.1.0/schemd_spice/">API reference ↗</a>
 		<a href="https://crates.io/crates/schemd-spice/0.1.0">crates.io ↗</a>
 		<a href="https://github.com/schemd/core-rs/tree/spice-v0.1.0/crates/schemd-spice">Source ↗</a>
-		<a href={href('/packages/core-rs?example=spice-' + entry.id)}>schemd-core →</a>
-		<a href={href('/packages/json?example=' + entry.id)}>JSON interchange →</a>
+		<a href={href('/packages/core-rs?example=spice-' + entry.id)}>schemd-core</a>
+		<a href={href('/packages/json?example=' + entry.id)}>JSON interchange</a>
 	{/snippet}
 	<div class="bar">
 		<label>
@@ -221,6 +231,10 @@
 				{#each data.examples as item (item.id)}<option value={item.id}>{item.title}</option>{/each}
 			</select>
 		</label>
+		{#if spiceModule && !reverse}
+			<button type="button" class="btn" onclick={useMyCircuit}>{t('Use my circuit')}</button>
+			{#if mineNote}<span role="status">{t(mineNote)}</span>{/if}
+		{/if}
 		{#if source && play.length < 16000}<a class="btn" href={href(play)}>
 				{t('Open in playground')} ↗
 			</a>{/if}
@@ -235,10 +249,10 @@
 			{#snippet foot()}
 				{#if reverse}<span>
 						{result?.verified
-							? 'Topology verified on import'
+							? 'Connections checked against the deck'
 							: pending
-								? 'Checking topology…'
-								: 'Topology unverified'}
+								? 'Checking connections…'
+								: 'Connections not checked'}
 					</span>
 				{:else}<span>{t('Trace node')}</span>
 					<div class="nets">
