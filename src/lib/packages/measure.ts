@@ -52,6 +52,14 @@ export function spiceNumber(text: string | undefined): number {
 	return found ? Number(found[1]) * (SCALE[(found[2] ?? '').toLowerCase()] ?? 1) : NaN;
 }
 
+/** Only a new source clause or the end of the card can stand in for an omitted phase. */
+function acPhase(token: string | undefined): number {
+	if (token === undefined || /^(?:DC|DISTOF[12])$/i.test(token)) return 0;
+	if (/^(?:SIN|PULSE|PWL|EXP|SFFM|AM|TRNOISE|TRRANDOM)(?:\(|$)/i.test(token)) return 0;
+	/* Reduce degrees before multiplying by π, even for very large finite values. */
+	return spiceNumber(token) % 360;
+}
+
 type Element =
 	| {
 			readonly type: 'R' | 'C' | 'L';
@@ -105,15 +113,13 @@ export function measure(deck: string): Measurement {
 			if (!(value > 0)) return refuse('This part has no numeric value.', name);
 			elements.push({ type, a: node(first), b: node(second), value });
 		} else if (type === 'V') {
-			const place = (key: string) => rest.findIndex((word) => word.toUpperCase() === key);
-			const read = (key: string) =>
-				place(key) < 0 ? undefined : spiceNumber(rest[place(key) + 1]);
-			const ac = read('AC') ?? 0;
-			/* The level may be followed by a phase, or by another keyword or a waveform. */
-			const after = place('AC') < 0 ? undefined : rest[place('AC') + 2];
-			const phase = after && !/^[a-z]/i.test(after) ? spiceNumber(after) : 0;
-			const dc = read('DC') ?? (ac ? 0 : spiceNumber(rest[0]));
-			if ([ac, phase, dc].some(Number.isNaN))
+			const acIndex = rest.findIndex((word) => word.toUpperCase() === 'AC');
+			const dcIndex = rest.findIndex((word) => word.toUpperCase() === 'DC');
+			const read = (index: number) => (index < 0 ? undefined : spiceNumber(rest[index + 1]));
+			const ac = read(acIndex) ?? 0;
+			const phase = acIndex < 0 ? 0 : acPhase(rest[acIndex + 2]);
+			const dc = read(dcIndex) ?? (ac ? 0 : spiceNumber(rest[0]));
+			if (![ac, phase, dc].every(Number.isFinite))
 				return refuse('This source has no numeric value.', name);
 			if (ac) source ??= name;
 			elements.push({ type, a: node(first), b: node(second), ac, phase, dc });

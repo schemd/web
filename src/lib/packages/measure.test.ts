@@ -97,16 +97,24 @@ describe('circuit measurements', () => {
 			['AC 1 0', 'AC 1 90', Math.SQRT1_2],
 			['AC 1 0', 'AC 1 -90', Math.SQRT1_2],
 			['AC 1 0', 'AC 1 180', 0],
+			['AC 1 0', 'AC 1 -540', 0],
+			['AC 1 1e308', 'AC 1 1e308', 1],
 			['AC 1 90', 'AC 1 270', 0],
 			['AC 2 45', 'AC 2 45', 1],
 			/* What follows the level may be something else. */
 			['AC 1 DC 3', 'DC 180 AC 1', 1],
+			['AC 1 pulse (0 1 0 1n 1n 5u 10u)', 'AC 1', 1],
 			['AC 1 SIN(0 1 1k)', 'ac 1 180', 0]
 		] as const)
 			for (const value of middle(left, right))
 				expect(value, left + ' and ' + right).toBeCloseTo(share, 6);
-		expect(measure('V1 a 0 AC 1 9x9\nR1 a 0 1k')).toMatchObject({ kind: 'none', part: 'V1' });
 	});
+	it.each(['AC 1 9x9', 'AC 1 typo', 'AC 1 SINtypo', 'AC 1 1e309', 'AC 1e309', 'DC -1e309 AC 1'])(
+		'declines an invalid source before plotting it (%s)',
+		(spec) => {
+			expect(measure(`V1 a 0 ${spec}\nR1 a 0 1k`)).toMatchObject({ kind: 'none', part: 'V1' });
+		}
+	);
 	it('gives no voltage to a node that nothing ties to ground', () => {
 		expect(measure('V1 a b DC 5\nR1 a mid 1k\nR2 mid b 1k')).toEqual({
 			kind: 'none',
