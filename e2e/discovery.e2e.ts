@@ -107,4 +107,18 @@ test('only document state excludes a workspace from search', async ({ page, requ
 	}
 	expect((await request.get('/sitemap-unknown.xml')).status()).toBe(404);
 	expect((await request.get('/docs/latest/overview', { maxRedirects: 0 })).status()).toBe(307);
+
+	const docsLine = xml.match(/<loc>https?:\/\/[^/]+\/docs\/(\d+\.\d+)\/overview<\/loc>/)![1]!;
+	const docsXml = await (await request.get('/sitemap-docs.xml')).text();
+	expect(docsXml).toContain(`/docs/${docsLine}/overview</loc>`);
+	expect(docsXml).not.toContain('/docs/0.4/');
+	expect(docsXml).not.toContain('/docs/1.8/');
+	await page.goto('/docs/1.8/overview');
+	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
+	await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+		'href',
+		origin + '/docs/1.8/overview'
+	);
+	await page.goto(`/docs/${docsLine}/overview`);
+	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index,/);
 });

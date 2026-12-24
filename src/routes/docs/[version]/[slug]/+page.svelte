@@ -202,6 +202,7 @@
 		: t('{0} · schemd v{1} docs', [data.meta.title, data.version])}
 	description={t(data.meta.summary)}
 	canonicalPath={path}
+	noindex={data.version !== data.latestDocLine}
 	type="article"
 	{jsonLd}
 />
