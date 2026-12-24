@@ -1,6 +1,27 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { DEFAULT_LOCALE, hasLocalizedDocs, LANGUAGES } from '../src/lib/i18n/locales.ts';
 import { PACKAGES } from '../src/lib/packages/catalog.ts';
+import { RUST_GUIDES } from '../src/lib/server/rust-topics.ts';
 import { readSitemaps } from './sitemap';
+
+const CURRENT_DOC_LINE = readdirSync('src/lib/content/schemd', { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && /^\d+\.\d+$/.test(entry.name))
+	.map((entry) => entry.name)
+	.sort((left, right) =>
+		right.localeCompare(left, undefined, { numeric: true, sensitivity: 'base' })
+	)[0]!;
+const RUST_DOC_LINE = (
+	JSON.parse(readFileSync('src/lib/server/port-snapshot.json', 'utf8')) as {
+		repo: string;
+		version: string;
+	}[]
+)
+	.find((entry) => entry.repo === 'schemd/core-rs')!
+	.version.split('.')
+	.slice(0, 2)
+	.join('.');
 
 test.use({ javaScriptEnabled: false });
 
@@ -107,18 +128,45 @@ test('only document state excludes a workspace from search', async ({ page, requ
 	}
 	expect((await request.get('/sitemap-unknown.xml')).status()).toBe(404);
 	expect((await request.get('/docs/latest/overview', { maxRedirects: 0 })).status()).toBe(307);
+});
 
-	const docsLine = xml.match(/<loc>https?:\/\/[^/]+\/docs\/(\d+\.\d+)\/overview<\/loc>/)![1]!;
-	const docsXml = await (await request.get('/sitemap-docs.xml')).text();
-	expect(docsXml).toContain(`/docs/${docsLine}/overview</loc>`);
-	expect(docsXml).not.toContain('/docs/0.4/');
-	expect(docsXml).not.toContain('/docs/1.8/');
+test('docs sitemap lists only the current documentation line and all Rust guides', async ({
+	page,
+	request
+}) => {
+	const response = await request.get('/sitemap-docs.xml');
+	expect(response.status()).toBe(200);
+	const origin = new URL(response.url()).origin;
+	const docsXml = await response.text();
+	const actual = Array.from(
+		docsXml.matchAll(/<loc>([^<]+)<\/loc>/g),
+		(match) => new URL(match[1]!).pathname
+	).sort();
+	const slugs = readdirSync(join('src/lib/content/schemd', CURRENT_DOC_LINE))
+		.filter((name) => name.endsWith('.md'))
+		.map((name) => name.slice(0, -3));
+	const expected = [
+		...slugs.flatMap((slug) =>
+			LANGUAGES.filter(({ code }) => hasLocalizedDocs(code, CURRENT_DOC_LINE)).map(({ code }) => {
+				const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
+				return `${prefix}/docs/${CURRENT_DOC_LINE}/${slug}`;
+			})
+		),
+		...RUST_GUIDES.flatMap(([slug]) =>
+			LANGUAGES.map(({ code }) => {
+				const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
+				return `${prefix}/docs/rust/${RUST_DOC_LINE}/${slug}`;
+			})
+		)
+	].sort();
+	expect(actual).toEqual(expected);
+
 	await page.goto('/docs/1.8/overview');
 	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
 	await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
 		'href',
 		origin + '/docs/1.8/overview'
 	);
-	await page.goto(`/docs/${docsLine}/overview`);
+	await page.goto(`/docs/${CURRENT_DOC_LINE}/overview`);
 	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index,/);
 });
