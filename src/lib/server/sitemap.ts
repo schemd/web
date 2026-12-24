@@ -7,7 +7,7 @@ import { docManifest } from './docs';
 import { getRegistry } from './registry';
 import { rustTopics } from './rust-guide';
 import { SIM_ENVIRONMENTS } from './simulations';
-import { DOCUMENTED_VERSIONS } from './versions';
+import { LATEST_DOCUMENTED_VERSION } from './versions';
 import { recipes } from './recipes';
 
 interface Entry {
@@ -26,9 +26,9 @@ const sections: Record<string, () => Entry[] | Promise<Entry[]>> = {
 		].map((path) => ({ path })),
 	docs: () => [
 		...rustTopics.map(({ path }) => ({ path })),
-		...DOCUMENTED_VERSIONS.flatMap((line) =>
-			docManifest(line).map(({ slug }) => ({ path: `/docs/${line}/${slug}` }))
-		)
+		...docManifest(LATEST_DOCUMENTED_VERSION).map(({ slug }) => ({
+			path: `/docs/${LATEST_DOCUMENTED_VERSION}/${slug}`
+		}))
 	],
 	components: () => [
 		{ path: '/components' },

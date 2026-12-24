@@ -142,6 +142,7 @@ for (const [code, title, track, after] of [
 
 test('sitemap includes datasheets, templates and multilingual alternates', async ({ request }) => {
 	const { xml } = await readSitemaps(request);
+	const currentLine = xml.match(/<loc>https?:\/\/[^/]+\/docs\/(\d+\.\d+)\/overview<\/loc>/)![1]!;
 	for (const path of [
 		'/components',
 		'/components/lifeline',
@@ -149,16 +150,17 @@ test('sitemap includes datasheets, templates and multilingual alternates', async
 		'/es/templates',
 		'/de/templates',
 		'/fr/templates',
-		'/es/docs/1.2/fit',
-		'/es/docs/1.3/overview',
-		'/de/docs/1.7/overview',
-		'/fr/docs/1.7/overview'
+		`/es/docs/${currentLine}/fit`,
+		`/es/docs/${currentLine}/overview`,
+		`/de/docs/${currentLine}/overview`,
+		`/fr/docs/${currentLine}/overview`
 	])
 		expect(xml).toContain(path + '</loc>');
 	for (const code of ['es', 'de', 'fr']) expect(xml).toContain(`hreflang="${code}"`);
 	expect(xml).not.toContain('/es/docs/0.4/');
 	expect(xml).not.toContain('/de/docs/1.6/');
 	expect(xml).not.toContain('/fr/docs/1.6/');
+	expect(xml).not.toContain('/docs/1.7/');
 });
 
 test('English, Spanish, German, and French SSR catalogs stay isolated', async ({ request }) => {

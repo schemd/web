@@ -284,8 +284,9 @@ test('release timeline and sitemap expose current and historical platform contex
 	expect(noted).toBeGreaterThanOrEqual(10);
 
 	const { xml } = await readSitemaps(request);
-	expect(xml).toContain('/docs/0.4/component-reference');
-	expect(xml).toContain('/docs/0.2/component-reference');
+	expect(xml).toContain(`/docs/${CURRENT_LINE}/component-reference`);
+	expect(xml).not.toContain('/docs/0.4/component-reference');
+	expect(xml).not.toContain('/docs/0.2/component-reference');
 	expect(xml).toContain(`/simulations/${CURRENT_ENGINE}/rc`);
 });
 
@@ -329,14 +330,22 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 		/\/brand\/social-card\.jpg$/
 	);
 
-	/* Each documented line is genuinely different prose, so each is its own page. */
+	/* Historical documentation lines stay reachable with a self-canonical, but stay out
+	 * of the search index so they do not compete with the current line. */
 	for (const line of ['0.2', '0.3', '0.4']) {
 		await page.goto(`/docs/${line}/overview`);
 		await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
 			'href',
 			new RegExp(`/docs/${line.replace('.', '\\.')}/overview$`)
 		);
+		await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex, follow$/);
 	}
+	await page.goto(`/docs/${CURRENT_LINE}/overview`);
+	await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+		'href',
+		new RegExp(`/docs/${CURRENT_LINE.replace('.', '\\.')}/overview$`)
+	);
+	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index, follow/);
 
 	const { xml, origin } = await readSitemaps(request);
 	const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
@@ -356,8 +365,14 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 		expectedPlaygrounds.sort()
 	);
 	expect(xml).toContain('<lastmod>');
-	expect(xml).toContain('/docs/0.2/component-reference');
-	expect(xml).toContain('/docs/0.4/component-reference');
+	expect(
+		locations
+			.filter((url) => /\/docs\/\d+\.\d+\//.test(url))
+			.every((url) => url.includes(`/docs/${CURRENT_LINE}/`))
+	).toBe(true);
+	expect(xml).toContain(`/docs/${CURRENT_LINE}/component-reference`);
+	expect(xml).not.toContain('/docs/0.2/component-reference');
+	expect(xml).not.toContain('/docs/0.4/component-reference');
 
 	const robots = await request.get('/robots.txt');
 	expect(await robots.text()).toContain(

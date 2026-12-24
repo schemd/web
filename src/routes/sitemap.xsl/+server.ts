@@ -247,11 +247,9 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 
 					<footer>
 						<p>
-							One URL per distinct page, not one per routable URL. The playground and the
-							laboratories exist once per published release; only the newest is submitted,
-							while historical URLs stay reachable and carry a canonical pointing at their
-							current equivalent. Documentation is the opposite case — every documented
-							release line teaches with its own prose, so each line is submitted in full.
+							One URL per distinct page, not one per routable URL. The playground, laboratories,
+							and documentation exist across published releases; only the latest release and
+							documentation line are submitted here, while historical URLs stay reachable.
 						</p>
 						<p>
 							<a href="/">Home</a> · <a href="/docs">Documentation</a> ·

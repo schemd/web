@@ -1,5 +1,8 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { readSitemaps } from './sitemap';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { DEFAULT_LOCALE, hasLocalizedDocs, LANGUAGES } from '../src/lib/i18n/locales.ts';
 
 /**
  * Interaction fuzzer.
@@ -327,14 +330,49 @@ test('fuzz language selections settle before another selection or return navigat
 	await expect(page.getByRole('combobox', { name: 'Idioma', exact: true })).toHaveValue('es');
 });
 
+function archivedDocPaths(): string[] {
+	const root = 'src/lib/content/schemd';
+	const lines = readdirSync(root, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && /^\d+\.\d+$/.test(entry.name))
+		.map((entry) => entry.name)
+		.sort((left, right) =>
+			right.localeCompare(left, undefined, { numeric: true, sensitivity: 'base' })
+		)
+		.slice(1);
+	const paths: string[] = [];
+	for (const line of lines) {
+		const slugs = readdirSync(join(root, line))
+			.filter((name) => name.endsWith('.md'))
+			.map((name) => name.slice(0, -3));
+		for (const slug of slugs) {
+			for (const { code } of LANGUAGES) {
+				if (!hasLocalizedDocs(code, line)) continue;
+				const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
+				paths.push(`${prefix}/docs/${line}/${slug}`);
+			}
+		}
+	}
+	return paths;
+}
+
+const ARCHIVED_DOC_PATHS = archivedDocPaths();
+
 async function sitemapPaths(page: Page): Promise<string[]> {
 	const { xml } = await readSitemaps(page.request);
 	const paths = Array.from(
 		xml.matchAll(/<loc>([^<]+)<\/loc>/g),
 		(match) => new URL(match[1]!).pathname
 	);
-	return [...new Set([...paths, ...EXTRA_PATHS])].sort();
+	return [...new Set([...paths, ...ARCHIVED_DOC_PATHS, ...EXTRA_PATHS])].sort();
 }
+
+test('full fuzz inventory retains archived documentation routes outside the sitemap', async ({
+	page
+}) => {
+	const paths = await sitemapPaths(page);
+	expect(paths).toContain('/docs/0.4/overview');
+	expect(paths).toContain('/fr/docs/1.8/overview');
+});
 
 for (let shard = 0; shard < SHARDS; shard += 1) {
 	test(`interaction fuzz, shard ${shard + 1} of ${SHARDS}`, async ({ page }) => {
