@@ -106,7 +106,7 @@
 </script>
 
 <Seo
-	title={t('Pipeline · schemd')}
+	title={t('Circuit diagram conversion pipeline · schemd')}
 	description={t(
 		'Follow one circuit through the packages. Each step takes what the last returned.'
 	)}

@@ -197,7 +197,9 @@
 </script>
 
 <Seo
-	title={t('{0} · schemd v{1} docs', [data.meta.title, data.version])}
+	title={data.meta.slug === 'overview'
+		? t('Circuit diagrams with @schemd/core · v{0} documentation', [data.version])
+		: t('{0} · schemd v{1} docs', [data.meta.title, data.version])}
 	description={t(data.meta.summary)}
 	canonicalPath={path}
 	type="article"
@@ -246,6 +248,12 @@
 			<!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered from the docs corpus -->
 			{@html data.doc.html}
 		</div>
+		{#if data.version === data.latestDocLine}
+			<p>
+				<a href={href('/packages/core')}>@schemd/core</a> ·
+				<a href={href('/guides')}>{t('Circuit guides')}</a>
+			</p>
+		{/if}
 		<nav class="pager" aria-label={t('Adjacent documentation')}>
 			{#each [[before, 'Previous'], [after, 'Next']] as const as [entry, label] (label)}
 				{#if entry}

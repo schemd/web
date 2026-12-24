@@ -21,7 +21,7 @@
 </script>
 
 <Seo
-	title={t('Parts · schemd')}
+	title={t('Circuit symbols and component reference · schemd')}
 	description={t(
 		'Datasheets for all {0} schemd component kinds: their options, the values and ranges each accepts, their defaults and their pins, generated from the compiler.',
 		[data.total]

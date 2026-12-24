@@ -14,7 +14,7 @@
 </script>
 
 <Seo
-	title={t('Examples · schemd')}
+	title={t('Circuit diagram examples · schemd')}
 	description={t(
 		'Every schemd documentation example compiled to accessible SVG and ready to open in the playground: circuits, logic, quantum and UML.'
 	)}

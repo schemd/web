@@ -1,6 +1,8 @@
 <script lang="ts">
 	/** Say what this is, and let one net be followed before anything else. */
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
+	import { packageHref } from '#lib/package-href.ts';
 	import { untrack } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import CheckNote from '#lib/continuity/CheckNote.svelte';
@@ -76,28 +78,22 @@
 	const jsonLd = $derived(
 		JSON.stringify({
 			'@context': 'https://schema.org',
-			'@type': 'SoftwareApplication',
-			name: '@schemd/core',
-			alternateName: 'schemd',
-			description:
-				'A text-to-schematic compiler. It turns lines of text into SVG drawings of electrical, digital, quantum and UML diagrams, and carries the same circuit into SPICE, KiCad and JSON.',
-			applicationCategory: 'DeveloperApplication',
-			operatingSystem: 'Node.js 24+',
-			softwareVersion: data.latest,
-			offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-			author: {
-				'@type': 'Person',
-				name: 'John Owolabi Idogun',
-				url: 'https://www.johnowolabiidogun.dev'
-			}
+			'@type': 'ItemList',
+			name: t('Packages'),
+			itemListElement: PACKAGES.map(({ name, slug }, index) => ({
+				'@type': 'ListItem',
+				position: index + 1,
+				name,
+				url: page.url.origin + href(packageHref(slug))
+			}))
 		})
 	);
 </script>
 
 <Seo
-	title={t('schemd: write a circuit once, follow it into every file')}
+	title={t('schemd · Circuit diagrams and schematics as code')}
 	description={t(
-		'schemd (pronounced "skemd") turns a few lines of text into a schematic, and carries the same circuit into SPICE, KiCad, JSON and SVG. Eight packages for TypeScript, Rust, LaTeX and AI agents.'
+		'Draw circuits from text with @schemd/core for TypeScript or schemd-core for Rust. Try the online editor and export SVG, JSON, SPICE or KiCad netlists.'
 	)}
 	canonicalPath="/"
 	{jsonLd}
@@ -177,6 +173,7 @@
 			{t('Open this in the playground')}
 		</a>
 		<a class="btn" href={href(`/docs/${data.docLines[0]}/overview`)}>{t('Start with the docs')}</a>
+		<a class="btn" href={href('/guides')}>{t('Circuit guides')}</a>
 	</div>
 
 	<section aria-labelledby="promises">
@@ -208,7 +205,7 @@
 		<ul>
 			{#each PACKAGES as entry (entry.slug)}
 				<li>
-					<a href={href('/packages/' + entry.slug)}>
+					<a href={href(packageHref(entry.slug))}>
 						<b>{t(entry.task)}</b>
 						<span>{entry.name}</span>
 					</a>

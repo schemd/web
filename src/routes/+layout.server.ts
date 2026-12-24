@@ -65,6 +65,7 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 			{ title: 'Packages', hint: 'Page', href: '/packages' },
 			{ title: 'Parts', hint: 'Page', href: '/components' },
 			{ title: 'Labs', hint: 'Page', href: `/simulations/${latest}` },
+			{ title: 'Circuit guides', hint: 'Page', href: '/guides' },
 			{ title: 'Examples', hint: 'Page', href: '/examples' },
 			{ title: 'Showcase', hint: 'Page', href: '/showcase' },
 			{ title: 'Tools', hint: 'Page', href: '/tools' },

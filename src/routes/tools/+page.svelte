@@ -8,7 +8,7 @@
 </script>
 
 <Seo
-	title={t('Tools · schemd')}
+	title={t('Circuit design tools · schemd')}
 	description={t(
 		'Inspect a circuit, compare compiler releases, read the grammar and find package versions that work together.'
 	)}

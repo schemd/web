@@ -128,7 +128,8 @@ selector, sitemap, and fence compiler discover it.
 - `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents
 - `/examples`, `/coverage`, `/conformance`, `/downloads`, and `/changelog` — compiled corpus, vocabulary coverage, design-rule audit, live install telemetry, and revision ledger
 - `/api/compile`, `/api/verify`, `/api/format`, and `/api/grammar` — bounded compile fallback, structured verification, formatting/patching, and raw grammar exports
-- `/sitemap.xml` — generated route inventory
+- `/sitemap.xml` — sitemap index for packages, documentation, components and other pages. Submit the index to Search Console. Each child map can be checked separately. Only the release ledger uses npm publication dates. The clean current editor and inspector are public, while shared workspaces are excluded.
+- `/guides` — runnable circuit examples. Add a task in `src/lib/server/recipes.ts` and reuse a circuit from the gallery. The index, package links, home page and sitemap share that list.
 
 Do not derive the engine version from editorial release notes. Server routes read the installed
 `@schemd/core` package manifest; documentation versions are discovered separately from content

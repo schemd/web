@@ -1,3 +1,4 @@
+import { readSitemaps } from './sitemap';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -327,8 +328,7 @@ test('fuzz language selections settle before another selection or return navigat
 });
 
 async function sitemapPaths(page: Page): Promise<string[]> {
-	const response = await page.request.get('/sitemap.xml');
-	const xml = await response.text();
+	const { xml } = await readSitemaps(page.request);
 	const paths = Array.from(
 		xml.matchAll(/<loc>([^<]+)<\/loc>/g),
 		(match) => new URL(match[1]!).pathname

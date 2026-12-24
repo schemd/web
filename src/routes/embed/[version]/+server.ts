@@ -66,6 +66,7 @@ function svgResponse(body: string, status = 200): Response {
 	return new Response(body, {
 		status,
 		headers: {
+			'x-robots-tag': 'noindex',
 			'content-type': 'image/svg+xml; charset=utf-8',
 			'cache-control': 'public, max-age=3600',
 			'x-content-type-options': 'nosniff'

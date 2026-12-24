@@ -9,6 +9,8 @@
  * Pass `--check` to verify that committed files match the generator output
  * byte-for-byte and that every `schemd` fence inside them compiles cleanly.
  */
+import { PACKAGES } from '../src/lib/packages/catalog.ts';
+import { packageHref } from '../src/lib/package-href.ts';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -267,6 +269,10 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		'',
 		'## Interactive tools',
 		'',
+		`- [Circuit guides](${SITE}/guides): Runnable examples for SVG, Markdown, SPICE, web applications and CI.`,
+		...PACKAGES.map(
+			({ slug, name, subject }) => `- [${name}](${SITE}${packageHref(slug)}): ${subject}.`
+		),
 		`- [Packages & pipeline](${SITE}/packages): Interactive multi-package directory, live CircuiTikZ → JSON IR → Layout → Core → SVG pipeline, peer compatibility solver, and release comparisons.`,
 		`- [Playground](${SITE}/playground): Live browser compiler running \`@schemd/core\` in a Web Worker.`,
 		`- [Inspector](${SITE}/inspector/${coreVersion}): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.`,

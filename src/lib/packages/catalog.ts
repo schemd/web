@@ -18,6 +18,7 @@ export interface PackageFunction {
 export interface PackageEntry {
 	readonly slug: string;
 	readonly name: string;
+	readonly subject: string;
 	readonly registry: 'npm' | 'crates.io';
 	/** What a person wants when this is the package they need. */
 	readonly task: string;
@@ -39,6 +40,7 @@ const tool = (id: string, what: string): PackageFunction => ({ id, signature: id
 export const PACKAGES: readonly PackageEntry[] = [
 	{
 		slug: 'core',
+		subject: 'TypeScript circuit diagram compiler',
 		name: '@schemd/core',
 		registry: 'npm',
 		task: 'Turn text into an SVG',
@@ -88,6 +90,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'layout',
+		subject: 'Automatic circuit layout',
 		name: '@schemd/layout',
 		registry: 'npm',
 		task: 'Place the parts for me',
@@ -117,6 +120,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'json',
+		subject: 'JSON Schema for circuit diagrams',
 		name: '@schemd/json',
 		registry: 'npm',
 		task: 'Read or write JSON',
@@ -151,6 +155,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'circuitikz',
+		subject: 'CircuiTikZ to schemd converter',
 		name: '@schemd/circuitikz',
 		registry: 'npm',
 		task: 'Convert CircuiTikZ from LaTeX',
@@ -189,6 +194,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'mcp',
+		subject: 'MCP server for circuit diagrams',
 		name: '@schemd/mcp',
 		registry: 'npm',
 		task: 'Let an AI agent check circuits',
@@ -216,6 +222,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'core-rs',
+		subject: 'Rust circuit diagram compiler',
 		name: 'schemd-core',
 		registry: 'crates.io',
 		task: 'Compile from Rust',
@@ -251,6 +258,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'spice',
+		subject: 'SPICE netlist import and export',
 		name: 'schemd-spice',
 		registry: 'crates.io',
 		task: 'Export a SPICE netlist',
@@ -291,6 +299,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 	},
 	{
 		slug: 'kicad',
+		subject: 'KiCad schematic import and netlist export',
 		name: 'schemd-kicad',
 		registry: 'crates.io',
 		task: 'Read or write KiCad files',

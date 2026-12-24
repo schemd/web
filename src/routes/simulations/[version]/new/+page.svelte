@@ -88,7 +88,8 @@
 	description={t(
 		'Compose a schemd simulation laboratory as a manifest: a compiled diagram, a whitelisted model, and declarative bindings from signals onto nodes and wires.'
 	)}
-	canonicalPath={`/simulations/${data.version}/new`}
+	canonicalPath={`/simulations/${data.latest}/new`}
+	stateKeys={['lab']}
 />
 
 <article>

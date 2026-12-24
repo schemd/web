@@ -65,6 +65,15 @@ VIN.negative -> GND.in #slate [ortho]
 
 ## Interactive tools
 
+- [Circuit guides](https://schemd.johnowolabiidogun.dev/guides): Runnable examples for SVG, Markdown, SPICE, web applications and CI.
+- [@schemd/core](https://schemd.johnowolabiidogun.dev/packages/core): TypeScript circuit diagram compiler.
+- [@schemd/layout](https://schemd.johnowolabiidogun.dev/packages/layout): Automatic circuit layout.
+- [@schemd/json](https://schemd.johnowolabiidogun.dev/packages/json): JSON Schema for circuit diagrams.
+- [@schemd/circuitikz](https://schemd.johnowolabiidogun.dev/packages/circuitikz): CircuiTikZ to schemd converter.
+- [@schemd/mcp](https://schemd.johnowolabiidogun.dev/packages/mcp): MCP server for circuit diagrams.
+- [schemd-core](https://schemd.johnowolabiidogun.dev/packages/core-rs): Rust circuit diagram compiler.
+- [schemd-spice](https://schemd.johnowolabiidogun.dev/packages/spice): SPICE netlist import and export.
+- [schemd-kicad](https://schemd.johnowolabiidogun.dev/packages/kicad): KiCad schematic import and netlist export.
 - [Packages & pipeline](https://schemd.johnowolabiidogun.dev/packages): Interactive multi-package directory, live CircuiTikZ → JSON IR → Layout → Core → SVG pipeline, peer compatibility solver, and release comparisons.
 - [Playground](https://schemd.johnowolabiidogun.dev/playground): Live browser compiler running `@schemd/core` in a Web Worker.
 - [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.9.0): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.

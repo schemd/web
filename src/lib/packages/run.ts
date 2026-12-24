@@ -156,8 +156,9 @@ export async function prepare(circuit: Circuit, tools: NativeTools): Promise<Pre
 	if (from === 'tex') {
 		const { convertCircuitikz } = await import('@schemd/circuitikz');
 		const result = convertCircuitikz(text, { title });
-		if (!result.ok || !result.source) throw new Error(result.diagnostics[0]?.message);
-		return { ...done(result.source), spans: result.sourceMap };
+		if (!result.ok || !result.source || !result.fence)
+			throw new Error(result.diagnostics[0]?.message);
+		return { ...done(result.source, result.fence), spans: result.sourceMap };
 	}
 	if (from === 'json') {
 		const { jsonToSchemd } = await import('@schemd/json');

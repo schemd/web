@@ -30,7 +30,7 @@
 </script>
 
 <Seo
-	title={t('Showcase · schemd')}
+	title={t('Circuit conversion examples · schemd')}
 	description={t(
 		'Real circuits that arrived as CircuiTikZ, SPICE, KiCad or JSON and left as something else, converted in the page.'
 	)}

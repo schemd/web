@@ -71,7 +71,9 @@
 </script>
 
 <Seo
-	title={t('Compiler inspector')}
+	title={t('Circuit diagram compiler inspector · schemd')}
+	canonicalPath={'/inspector/' + data.latest}
+	stateKeys={['code']}
 	description={t(
 		'Follow a schemd compilation one stage at a time: tokens, AST, resolved placement, routing and congestion, design rules, emitted bytes and derived prose.'
 	)}

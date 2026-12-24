@@ -29,6 +29,7 @@
 			heading: 'Learn',
 			links: [
 				{ label: 'Quickstart', href: `/docs/${docLine}/overview` },
+				{ label: 'Circuit guides', href: '/guides' },
 				{ label: 'Grammar', href: `/docs/${docLine}/grammar` },
 				{ label: 'Component API', href: `/docs/${docLine}/component-reference` },
 				{ label: 'Rust guides', href: '/docs/rust/latest/getting-started' },
