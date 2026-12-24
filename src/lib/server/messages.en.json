@@ -558,9 +558,6 @@
 	"A synchronous step-down converter with a continuous-time L–C state solver and switching-ripple reconstruction. Sweep duty cycle, source voltage, load, inductance, capacitance, and carrier frequency; the laboratory identifies conduction mode, efficiency, ripple, and transient settling in real time.": [
 		"simulations"
 	],
-	"A text-to-schematic compiler. It turns lines of text into SVG drawings of electrical, digital, quantum and UML diagrams, and carries the same circuit into SPICE, KiCad and JSON.": [
-		"home"
-	],
 	"A traffic-signal controller drawn as a UML state machine with an initial pseudostate, three states and four guarded transitions. Firing an event (or letting the timer run) moves a live token: the active state glows, the taken transition pulses, and an event-trace log records the run. The diagram *is* the machine.": [
 		"simulations"
 	],
@@ -713,6 +710,7 @@
 	"API reference": ["docs", "packages"],
 	"application/json; charset=utf-8": ["api"],
 	"application/schema+json; charset=utf-8": ["api"],
+	"application/xml; charset=utf-8": ["global"],
 	"Applied": ["simulations"],
 	"Apply": ["global"],
 	"Apply changes": ["simulations"],
@@ -778,6 +776,7 @@
 	"Auto-run active.": ["simulations"],
 	"Auto-run paused.": ["simulations"],
 	"Auto-run uses the causal stage delay configured in the timeline above.": ["simulations"],
+	"Automatic circuit layout": ["home", "packages", "playground", "showcase"],
 	"average of {0} bits": ["simulations"],
 	"Average the bitstream": ["simulations"],
 	"awaiting sample": ["simulations"],
@@ -847,11 +846,17 @@
 	"Buck-converter animation": ["simulations"],
 	"buck-converter waveform and switching animation": ["simulations"],
 	"Build a simulation lab · schemd": ["simulations"],
+	"Build a standalone SVG of an RC filter with schemd-core. Start a binary project with Rust 1.85 or later, then save the files inside it.": [
+		"guides"
+	],
 	"Build the circuit in Rust, with no text to parse. This is the same circuit written that way.": [
 		"home",
 		"packages",
 		"playground",
 		"showcase"
+	],
+	"Build the diagram once with Node.js 24 or later. Serve the SVG as an image so the compiler stays out of the browser bundle.": [
+		"guides"
 	],
 	"Build your own lab": ["simulations"],
 	"Builds on:": ["simulations"],
@@ -932,7 +937,11 @@
 	"Cheap RC clock (+6 %)": ["simulations"],
 	"Check": ["packages"],
 	"Check a circuit": ["global"],
+	"Check circuit diagrams in CI": ["guides", "packages"],
 	"Check it": ["global"],
+	"Check the 1 kΩ link between the two branches. Layout can change. Unsupported TeX stops conversion before an incomplete drawing is saved.": [
+		"guides"
+	],
 	"Check the stop bit and parity": ["simulations"],
 	"Check versions": ["packages"],
 	"Check your own diagrams": ["conformance"],
@@ -963,6 +972,9 @@
 	"Choose a part": ["playground"],
 	"Choose a release to go to its notes.": ["changelog"],
 	"Choose a target and apply one Grover round.": ["simulations"],
+	"Choose a task to get a working circuit, the code that renders it and an editable example.": [
+		"guides"
+	],
 	"Choose Palette::Light or Palette::Dark before rasterizing. The archive writes a light standalone image. The diagram below shows the interactive web representation.": [
 		"docs"
 	],
@@ -981,11 +993,24 @@
 	"CHSH witness S ∈ [0, 2√2]": ["simulations"],
 	"CIN": ["simulations"],
 	"Circuit": ["docs", "packages"],
+	"Circuit conversion examples · schemd": ["showcase"],
+	"Circuit design tools · schemd": ["tools"],
+	"Circuit diagram compiler inspector · schemd": ["inspector"],
+	"Circuit diagram conversion pipeline · schemd": ["packages"],
+	"Circuit diagram examples · schemd": ["examples"],
+	"Circuit diagram guides · schemd": ["guides"],
+	"Circuit diagram packages for TypeScript and Rust · schemd": ["packages"],
+	"Circuit diagram syntax and grammar · schemd": ["grammar"],
+	"Circuit diagram templates · schemd": ["templates"],
+	"Circuit diagrams with @schemd/core · v{0} documentation": ["docs"],
+	"Circuit guides": ["docs", "global", "guides", "home", "packages"],
+	"Circuit symbols and component reference · schemd": ["components"],
 	"CircuiTikZ": ["global", "home", "packages", "playground", "showcase"],
 	"CircuiTikZ LaTeX source": ["global"],
 	"CircuiTikZ presets": ["global"],
 	"CircuiTikZ source of the bridge": ["showcase"],
 	"CircuiTikZ syntax": ["packages"],
+	"CircuiTikZ to schemd converter": ["home", "packages", "playground", "showcase"],
 	"Circuits that arrived in one format and left in another": ["showcase"],
 	"Class-D amplifier": ["simulations"],
 	"Class-D Amplifier You Can Hear": ["simulations"],
@@ -1072,6 +1097,9 @@
 	"Commit before the explanation appears. This is a prediction, not a quiz score.": ["simulations"],
 	"Commit Cₒᵤₜ and Σ": ["simulations"],
 	"Commit hypothesis and reveal answer": ["simulations"],
+	"Commit the SVG with the README so relative links work in a fresh checkout. The image description should explain what the two outputs mean.": [
+		"guides"
+	],
 	"Common symbols from Device, power, Transistor, Amplifier_Operational, Switch and Simulation_SPICE become schemd parts.": [
 		"home",
 		"packages",
@@ -1110,7 +1138,13 @@
 	"Compilation failed.": ["embed", "playground"],
 	"Compilation stages": ["inspector"],
 	"Compile a text schematic into SVG and inspect its connections.": ["packages"],
+	"Compile a voltage divider to SVG with @schemd/core and Node.js 24 or later. Save both files in the same directory.": [
+		"guides"
+	],
 	"Compile again with new values": ["showcase"],
+	"Compile electrical, digital and quantum circuit diagrams to SVG with @schemd/core. Install the TypeScript package, try the API and inspect the netlist.": [
+		"packages"
+	],
 	"Compile endpoint unreachable.": ["playground"],
 	"Compile from Rust": ["home", "packages", "playground", "showcase"],
 	"Compile it with Rust": ["docs"],
@@ -1129,7 +1163,6 @@
 	"Compiled schematic preview": ["playground"],
 	"Compiler": ["global"],
 	"Compiler diagnostics": ["playground"],
-	"Compiler inspector": ["inspector"],
 	"Compiler is at capacity. Retry shortly.": ["api"],
 	"Compiler mode": ["playground"],
 	"Compiler not available": ["global"],
@@ -1223,7 +1256,11 @@
 	"Conversion took too long.": ["global"],
 	"Conversion took too long. Try a smaller circuit.": ["global"],
 	"Convert a CircuiTikZ environment into schemd while preserving connectivity.": ["packages"],
+	"Convert a LaTeX bridge circuit with @schemd/circuitikz, then render the checked connections with @schemd/core in Node.js 24 or later.": [
+		"guides"
+	],
 	"Convert CircuiTikZ from LaTeX": ["home", "packages", "playground", "showcase"],
+	"Convert CircuiTikZ to SVG": ["guides", "packages"],
 	"Convert to JSON and back": ["packages"],
 	"convertCircuitikz(tex, options)": ["home", "packages", "playground", "showcase"],
 	"Converter diagnostics": ["global"],
@@ -1243,6 +1280,9 @@
 	"Copy {0}": ["global"],
 	"Copy a file that runs": ["packages"],
 	"Copy bounds, title, and source": ["playground"],
+	"Copy diagram.svg to static/ for SvelteKit or public/ for Vite React, Astro and Next.js. Use the image tag inside your component. Adjust the URL if the app runs under a subpath.": [
+		"guides"
+	],
 	"Copy embed code": ["playground"],
 	"Copy fence": ["playground"],
 	"Copy for a model to repair": ["playground"],
@@ -1386,7 +1426,6 @@
 	"detune the two-qubit gate": ["simulations"],
 	"Detune the two-qubit gate": ["simulations"],
 	"detuning {0} against a hold range of {1}": ["simulations"],
-	"DeveloperApplication": ["home"],
 	"Diagnose a converter that lost its resolution.": ["simulations"],
 	"Diagnose a correction that targets the wrong rail.": ["simulations"],
 	"Diagnose a far end that answers wrongly.": ["simulations"],
@@ -1471,7 +1510,7 @@
 	"Document": ["inspector"],
 	"Document could not be compiled.": ["api"],
 	"Document is too large for a reliable URL": ["playground"],
-	"Documentation": ["docs", "global"],
+	"Documentation": ["docs", "global", "guides"],
 	"Documentation deploy interaction": ["components", "docs", "examples"],
 	"Documentation version": ["global"],
 	"Documented usages of each component family, across the docs corpus and the canonical catalog.": [
@@ -1515,6 +1554,11 @@
 	],
 	"Drag φ on the controlled-phase gate and choose the target state. Step the timeline to follow the control; click a gate to read it.": [
 		"simulations"
+	],
+	"Draw a circuit diagram with TypeScript": ["guides", "packages"],
+	"Draw a quantum circuit from JSON": ["guides", "packages"],
+	"Draw circuits from text with @schemd/core for TypeScript or schemd-core for Rust. Try the online editor and export SVG, JSON, SPICE or KiCad netlists.": [
+		"home"
 	],
 	"Drawing": ["global", "packages"],
 	"Drawing controls": ["playground", "viewer"],
@@ -1680,7 +1724,6 @@
 	"example": ["global"],
 	"Example": ["docs", "global", "packages"],
 	"Examples": ["examples", "global", "packages"],
-	"Examples · schemd": ["examples"],
 	"Examples by family": ["coverage"],
 	"Executable state machine": ["simulations"],
 	"Executable UML traffic-signal state machine": ["simulations"],
@@ -1698,6 +1741,9 @@
 	"Export": ["playground"],
 	"Export a SPICE netlist": ["home", "packages", "playground", "showcase"],
 	"Export snippet copied.": ["playground"],
+	"Export the voltage divider with the schemd-spice CLI in strict mode. Save the source and compare the resulting deck with the drawing.": [
+		"guides"
+	],
 	"export_source(source, &options)": ["home", "packages", "playground", "showcase"],
 	"Exports a drawing as a SPICE netlist you can simulate, and draws a netlist you already have.": [
 		"home",
@@ -1726,6 +1772,9 @@
 	"f_sw 20–500 kHz": ["simulations"],
 	"f₀ from RC": ["simulations"],
 	"F8": ["playground"],
+	"Fail a build when a schematic is invalid or its SVG is stale. Run the setup once with Node.js 24 or later and commit the input, script, SVG and npm manifests.": [
+		"guides"
+	],
 	"FAR": ["simulations"],
 	"far end": ["simulations"],
 	"Fault injection": ["simulations"],
@@ -1808,6 +1857,9 @@
 		"packages"
 	],
 	"Follow one circuit through the packages. Each step takes what the last returned.": ["packages"],
+	"Follow the middle wire through both controlled gates. The drawing shows gate order. Use a quantum simulator for measurement probabilities.": [
+		"guides"
+	],
 	"Follow the releases": ["global"],
 	"follows the previous observation": ["simulations"],
 	"For": ["packages"],
@@ -1862,7 +1914,9 @@
 	"gain-set resistor open (latch-up)": ["simulations"],
 	"Gain-set resistor open (latch-up)": ["simulations"],
 	"gained {0}": ["global"],
+	"Generate a SPICE netlist from code": ["guides", "packages"],
 	"Generate deterministic plain-English connectivity descriptions.": ["packages"],
+	"Generate electrical schematics in Rust": ["guides", "packages"],
 	"Generated schemd": ["global"],
 	"Geometry limit": ["packages"],
 	"GitHub": ["global"],
@@ -1898,6 +1952,9 @@
 		"packages",
 		"playground",
 		"showcase"
+	],
+	"Ground is node 0. Check that both resistors share the output node, then add an operating point analysis in your simulator to check the 3 V output.": [
+		"guides"
 	],
 	"Group": ["global"],
 	"Grover 3-Qubit Search": ["simulations"],
@@ -2155,6 +2212,7 @@
 	"Inspection failed unexpectedly.": ["global"],
 	"Inspector": ["changelog", "global", "inspector"],
 	"Inspector document": ["inspector"],
+	"Install and run": ["guides"],
 	"Install size": ["changelog"],
 	"Install telemetry · schemd": ["downloads"],
 	"Install the CLI with the cli feature enabled. Check the source before producing a file. The commands below read diagram.schemd from the downloaded example.": [
@@ -2239,13 +2297,13 @@
 	"It rises, because a bigger capacitor stores more ripple.": ["simulations"],
 	"It used a part name that does not exist and guessed a pin.": ["showcase"],
 	"Item and limit": ["packages"],
-	"ItemList": ["simulations"],
+	"ItemList": ["home", "simulations"],
 	"items must be an integer ≥ 2.": ["simulations"],
 	"Iterative structured-diagnostic and label-overlap repair prompt.": ["packages"],
 	"Its name and colour follow its pins, whatever row it is on. If it splits or disappears, you are told and asked which part to follow.": [
 		"home"
 	],
-	"John Owolabi Idogun": ["docs", "global", "home"],
+	"John Owolabi Idogun": ["docs", "global"],
 	"JSON": ["global", "home", "packages", "playground", "showcase"],
 	"JSON and schemd text": ["home", "packages", "playground", "showcase"],
 	"JSON answers and SVG": ["home", "packages", "playground", "showcase"],
@@ -2256,6 +2314,7 @@
 		"showcase"
 	],
 	"JSON Schema": ["grammar"],
+	"JSON Schema for circuit diagrams": ["home", "packages", "playground", "showcase"],
 	"JSON source": ["global"],
 	"Jump automatically to the initial state.": ["simulations"],
 	"Just past $3$, the phase portrait blooms from a point into a closed loop: oscillation born from noise. This birth-of-a-cycle is the Hopf bifurcation.": [
@@ -2292,6 +2351,7 @@
 	"KiCad netlists": ["docs"],
 	"KiCad netlists (.net) and schemd text": ["home", "packages", "playground", "showcase"],
 	"KiCad schematic": ["home", "packages", "playground", "showcase"],
+	"KiCad schematic import and netlist export": ["home", "packages", "playground", "showcase"],
 	"KiCad schematics": ["docs"],
 	"KiCad schematics (.kicad_sch, versions 6 to 9)": ["home", "packages", "playground", "showcase"],
 	"KiCad uses two files, and only one goes each way": ["playground"],
@@ -2395,7 +2455,7 @@
 	"Listen (plays sound)": ["simulations"],
 	"Listen at the speaker": ["simulations"],
 	"Listen before the filter": ["simulations"],
-	"ListItem": ["simulations"],
+	"ListItem": ["home", "simulations"],
 	"Literal search in source": ["playground"],
 	"Live basis-state probability distribution": ["simulations"],
 	"Live circuit": ["simulations"],
@@ -2468,7 +2528,6 @@
 	"m₂ = 0 → identity": ["simulations"],
 	"m₂ = 1 → flip": ["simulations"],
 	"Machine grammar": ["global", "grammar", "packages"],
-	"Machine grammar · schemd": ["grammar"],
 	"Machine interfaces": ["global", "packages"],
 	"magnitude {0}, {1} decibels": ["simulations"],
 	"majority-vote decoder": ["simulations"],
@@ -2512,6 +2571,7 @@
 	"Maximize": ["playground"],
 	"MCP client": ["packages"],
 	"MCP client configuration": ["packages"],
+	"MCP server for circuit diagrams": ["home", "packages", "playground", "showcase"],
 	"mdBook preprocessor": ["docs"],
 	"Mean": ["simulations"],
 	"Mean ⟨a⟩": ["simulations"],
@@ -2678,7 +2738,6 @@
 	"No stable npm release yet.": ["packages"],
 	"No wires reach this part.": ["playground"],
 	"No. The state graph can split into shorter cycles.": ["simulations"],
-	"Node.js 24+": ["home"],
 	"node[ground]{} (right after a point)": ["packages"],
 	"Noise at the op-amp input is the seed; loop gain decides whether it grows.": ["simulations"],
 	"nominal": ["simulations"],
@@ -2732,7 +2791,6 @@
 	"of": ["simulations"],
 	"off": ["simulations"],
 	"OFF": ["simulations"],
-	"Offer": ["home"],
 	"Offset": ["simulations"],
 	"Older": ["changelog"],
 	"Older than your text": ["playground"],
@@ -2764,6 +2822,7 @@
 		"simulations"
 	],
 	"one-third magnitude": ["simulations"],
+	"Online circuit diagram editor · schemd v{0}": ["playground"],
 	"Only": ["components", "playground"],
 	"Only $00$ and $11$ ever appear, roughly half each. The outcomes are perfectly correlated, yet the state had no definite value beforehand.": [
 		"simulations"
@@ -2781,7 +2840,18 @@
 	"Open an example": ["playground"],
 	"Open as copy": ["playground"],
 	"Open circuit": ["global"],
-	"Open in the playground": ["components", "conformance", "docs", "global", "packages", "showcase"],
+	"Open diagram.svg and trace the output to the junction between R1 and R2. Changing a resistor redraws its label. Recalculate the output voltage separately.": [
+		"guides"
+	],
+	"Open in the playground": [
+		"components",
+		"conformance",
+		"docs",
+		"global",
+		"guides",
+		"packages",
+		"showcase"
+	],
 	"Open one circuit and read every part, port, route and timing the compiler reports.": ["global"],
 	"Open the {0} primitive in the playground": ["coverage"],
 	"Open the playground": ["global"],
@@ -2853,10 +2923,10 @@
 	],
 	"Package": ["packages"],
 	"Package manager": ["packages"],
+	"Package reference": ["guides"],
 	"Package release histories": ["packages"],
 	"Package releases": ["global"],
-	"Packages": ["docs", "global", "packages"],
-	"Packages · schemd": ["packages"],
+	"Packages": ["docs", "global", "home", "packages"],
 	"Page": ["global"],
 	"Panels": ["playground"],
 	"parallel $K_p,\\ K_i/s,\\ K_d s$ paths": ["simulations"],
@@ -2873,7 +2943,6 @@
 	"Part options": ["global"],
 	"Part reading": ["simulations"],
 	"Parts": ["components", "global", "simulations"],
-	"Parts · schemd": ["components"],
 	"parts and": ["simulations"],
 	"Parts arranged. Undo puts them back.": ["playground"],
 	"passband tracking": ["simulations"],
@@ -2897,7 +2966,7 @@
 	"period $2^4-1=15$": ["simulations"],
 	"period 2⁴ − 1 = 15": ["simulations"],
 	"Persist this workspace in this browser": ["playground"],
-	"Person": ["docs", "global", "home"],
+	"Person": ["docs", "global"],
 	"phase": ["simulations"],
 	"phase {0} degrees": ["simulations"],
 	"Phase & temperature stage": ["global"],
@@ -2948,12 +3017,11 @@
 	"Pinned {0} at ({1}, {2}).": ["playground"],
 	"Pins": ["components", "playground"],
 	"Pipeline": ["global", "packages"],
-	"Pipeline · schemd": ["packages"],
 	"Pipeline steps": ["packages"],
 	"Place an LC cutoff between the audio band and the PWM carrier.": ["simulations"],
 	"Place every part again with @schemd/layout": ["playground"],
 	"Place the parts for me": ["home", "packages", "playground", "showcase"],
-	"Placement": ["inspector"],
+	"Placement": ["inspector", "packages"],
 	"Placement relations": ["grammar"],
 	"Places the parts for you. Write what connects to what, leave out every coordinate, and get back source with positions that is ready to compile.": [
 		"home",
@@ -2966,7 +3034,6 @@
 	"Play tour": ["global"],
 	"Playback controls": ["simulations"],
 	"Playground": ["changelog", "global", "packages", "playground"],
-	"Playground · schemd v{0}": ["playground"],
 	"Playground commands": ["playground"],
 	"Playground commands (F1 or Command/Control Shift P)": ["playground"],
 	"Playground schematic": ["global", "playground"],
@@ -3079,9 +3146,12 @@
 	"public, max-age=300": ["api"],
 	"public, max-age=300, must-revalidate": ["api"],
 	"public, max-age=300, s-maxage=900, stale-while-revalidate=86400": ["badge"],
-	"public, max-age=3600": ["SKILL.md", "api", "embed", "llms-full.txt", "llms.txt", "sitemap.xml"],
+	"public, max-age=3600": ["SKILL.md", "api", "embed", "global", "llms-full.txt", "llms.txt"],
 	"public, max-age=86400": ["parts.svg", "sitemap.xsl"],
 	"Publication not confirmed": ["changelog"],
+	"Publish a half adder in a README without a Markdown plugin. Generate the SVG alongside the Markdown file with Node.js 24 or later.": [
+		"guides"
+	],
 	"Publish date not in the seed": ["changelog"],
 	"Published before drawings were compared.": ["changelog"],
 	"pulse in flight…": ["simulations"],
@@ -3245,6 +3315,7 @@
 	"Remove repeated": ["global"],
 	"Removed, since the compiler draws upright text": ["packages"],
 	"Rename declaration to": ["global"],
+	"Render circuit diagrams in Markdown": ["guides", "packages"],
 	"Repair": ["inspector"],
 	"Repeat the change you undid": ["playground"],
 	"Repeated Zener diodes": ["components", "docs", "examples"],
@@ -3363,6 +3434,7 @@
 	"Run cargo run from the unpacked project directory. The compiler reads the diagram at build time, then writes diagram.svg in the working directory. Edit a value and run again to update it.": [
 		"docs"
 	],
+	"Run in CI": ["guides"],
 	"Run it here to see what the Rust compiler writes.": ["global"],
 	"run state machine": ["simulations"],
 	"Run state machine automatically": ["simulations"],
@@ -3374,7 +3446,11 @@
 	],
 	"run the protocol": ["simulations"],
 	"Run the source to refresh these results.": ["inspector"],
+	"Run these checks in a clean checkout. A compiler error stops the script. A changed SVG produces a Git diff for review.": [
+		"guides"
+	],
 	"Rust": ["global"],
+	"Rust circuit diagram compiler": ["home", "packages", "playground", "showcase"],
 	"Rust guides": ["global", "packages"],
 	"RX": ["simulations"],
 	"RX clock": ["simulations"],
@@ -3398,6 +3474,7 @@
 	"Save a self-describing .schemd.md file": ["playground"],
 	"Save a standalone themed vector": ["playground"],
 	"Save recovery draft": ["playground"],
+	"Save these files": ["guides"],
 	"Saved in this browser only.": ["playground"],
 	"Saving…": ["playground"],
 	"Say in words what the circuit contains.": ["home", "packages", "playground", "showcase"],
@@ -3405,9 +3482,7 @@
 	"SchematicFence": ["packages"],
 	"schemd --check --warn-overlaps circuit.schemd": ["home", "packages", "playground", "showcase"],
 	"schemd --emit json circuit.schemd": ["home", "packages", "playground", "showcase"],
-	"schemd (pronounced \"skemd\") turns a few lines of text into a schematic, and carries the same circuit into SPICE, KiCad, JSON and SVG. Eight packages for TypeScript, Rust, LaTeX and AI agents.": [
-		"home"
-	],
+	"schemd · Circuit diagrams and schematics as code": ["home"],
 	"schemd bounds=\"{0}x{1}\" title=\"{2}\"": ["simulations"],
 	"schemd bounds=\"680x340\" title=\"Benchmark workload\"": ["changelog"],
 	"schemd conformance": ["badge"],
@@ -3468,7 +3543,6 @@
 	"schemd, CircuiTikZ, JSON, SPICE or a KiCad schematic": ["playground"],
 	"schemd, the vector schematic compiler": ["global"],
 	"schemd: schematics compiled from plain text": ["global"],
-	"schemd: write a circuit once, follow it into every file": ["home"],
 	"schemdToJson(source, fence)": ["home", "packages", "playground", "showcase"],
 	"Schottky freewheel diode": ["simulations"],
 	"Scroll together": ["diff"],
@@ -3569,7 +3643,6 @@
 	"Show the source": ["global"],
 	"Show the SVG": ["inspector"],
 	"Showcase": ["global"],
-	"Showcase · schemd": ["showcase"],
 	"Shown to break a rule, {0}": ["conformance"],
 	"shunt capacitor $C$": ["simulations"],
 	"shunt capacitor C": ["simulations"],
@@ -3603,7 +3676,7 @@
 	"Slow the carrier down. With less room between the two, no single cutoff can pass the audio and block the carrier: the cleanliness readout drops.": [
 		"simulations"
 	],
-	"SoftwareApplication": ["docs", "home"],
+	"SoftwareApplication": ["docs"],
 	"Something in it could not be read. Check the link or start again.": ["global"],
 	"Something went wrong": ["global"],
 	"Sorts the pins in each net, removes repeats and puts the nets in a fixed order.": ["packages"],
@@ -3671,6 +3744,7 @@
 		"global"
 	],
 	"SPICE netlist": ["home", "packages", "playground", "showcase"],
+	"SPICE netlist import and export": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist of the ladder": ["showcase"],
 	"SPICE netlists": ["docs"],
 	"SPICE netlists and schemd text": ["home", "packages", "playground", "showcase"],
@@ -3702,7 +3776,6 @@
 	"Start with the docs": ["home"],
 	"Started again. Undo brings back what you had.": ["playground"],
 	"Starter templates": ["global", "templates"],
-	"Starter templates · schemd": ["templates"],
 	"Starts a Model Context Protocol server over standard input and output. It uses @schemd/core, @schemd/layout and @schemd/json, and limits how much one request can compile.": [
 		"packages"
 	],
@@ -3932,6 +4005,9 @@
 	"The compiler failed in a way it does not have a diagnostic for.": ["inspector"],
 	"The compiler read every line, placed each part and connected each wire to a named pin. It does not simulate the circuit or check its ratings.": [
 		"playground"
+	],
+	"The compiler reads diagram.schemd at build time. Run Cargo again after editing the circuit. The light palette gives diagram.svg explicit colors for rasterizers.": [
+		"guides"
 	],
 	"The connections without the drawing: every wire and the net it belongs to.": [
 		"home",
@@ -4354,7 +4430,6 @@
 	"Tool": ["global"],
 	"Tool calls from an AI client": ["home", "packages", "playground", "showcase"],
 	"Tools": ["global", "packages", "tools"],
-	"Tools · schemd": ["tools"],
 	"top": ["global"],
 	"TOUT": ["simulations"],
 	"Trace a carry dependency through a combinational gate network.": ["simulations"],
@@ -4430,6 +4505,7 @@
 	"Type two numbers and watch the front move.": ["simulations"],
 	"Typed builder": ["docs"],
 	"TypeScript": ["global"],
+	"TypeScript circuit diagram compiler": ["home", "packages", "playground", "showcase"],
 	"TypeScript drawing": ["global"],
 	"Typst and mdBook": ["docs"],
 	"Typst plugin": ["docs"],
@@ -4465,6 +4541,7 @@
 	"Unknown release.": ["viewer"],
 	"Unknown schemd-core documentation line": ["docs"],
 	"Unknown simulation environment: {0}": ["simulations"],
+	"Unknown sitemap": ["global"],
 	"unpacked": ["changelog"],
 	"Unpacked install footprint per @schemd/core release.": ["changelog"],
 	"Unpacked size": ["packages"],
@@ -4481,16 +4558,19 @@
 	"Upgrade from version": ["changelog"],
 	"Upgrade to version": ["changelog"],
 	"usages": ["coverage"],
-	"USD": ["home"],
 	"Use": ["global"],
 	"Use --emit snapshot for geometry tests or --emit json for a machine-readable document. Add --warn-overlaps during review. The CLI defaults to standalone SVG.": [
 		"docs"
 	],
 	"Use {0}": ["packages"],
+	"Use @schemd/json to validate three qubits, a Hadamard gate and two controlled gates. Generate the GHZ circuit as SVG with Node.js 24 or later.": [
+		"guides"
+	],
 	"Use an equivalent from the table above, or pass strict: false so that presentation keys give warnings.": [
 		"packages"
 	],
 	"Use auto sheet bounds": ["playground"],
+	"Use circuit SVGs in React, SvelteKit, Astro and Next.js": ["guides", "packages"],
 	"Use compiler.diagnose to collect independent errors in a single pass. Each diagnostic carries a category, a subcode, a source location and an optional repair hint.": [
 		"docs"
 	],

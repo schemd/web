@@ -46,6 +46,10 @@ export default defineConfig({
 				remoteFunctions: true
 			},
 			compilerOptions: {
+				// Retain Svelte's full scope hash. The prefix repeats on every scoped element and selector.
+				cssHash: (input) =>
+					's-' +
+					input.hash(input.filename && input.filename !== '(unknown)' ? input.filename : input.css),
 				runes: true,
 				experimental: {
 					async: true

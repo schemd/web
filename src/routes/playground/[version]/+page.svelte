@@ -2455,12 +2455,12 @@
 />
 
 <Seo
-	title={t('Playground · schemd v{0}', [data.version])}
+	title={t('Online circuit diagram editor · schemd v{0}', [data.version])}
 	description={t(
 		'Compile schemd source to SVG live: three output modes, a raw markup view, and shareable workspace links.'
 	)}
 	canonicalPath={`/playground/${data.latest}`}
-	noindex
+	noindex={data.version !== data.latest || !!page.url.search}
 />
 
 <div class="desk">

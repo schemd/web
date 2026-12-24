@@ -15,6 +15,7 @@ function group(file: string): string {
 		return 'simulations';
 	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
 		return 'packages';
+	if (file.endsWith('/server/recipes.ts')) return 'guides';
 	if (file.endsWith('/server/rust-topics.ts')) return 'docs';
 	if (/\/server\/components\.ts$/.test(file)) return 'components';
 	if (/\/server\/templates\.ts$/.test(file)) return 'templates';
@@ -51,6 +52,15 @@ function add(value: string, file: string, required = false): void {
 function javascript(source: string, file: string): void {
 	const ast = ts.createSourceFile(file + '.ts', source, ts.ScriptTarget.Latest, true);
 	function visit(node: ts.Node): void {
+		// Package pages link to the guides by title, but never display the full instructions.
+		if (
+			file.endsWith('/server/recipes.ts') &&
+			ts.isPropertyAssignment(node) &&
+			node.name.getText(ast) === 'title' &&
+			ts.isStringLiteral(node.initializer)
+		) {
+			add(node.initializer.text, 'src/routes/packages/+page.svelte');
+		}
 		// Raw text is example input: TeX, netlists and code. Treating it as translated copy
 		// also decodes the backslash in the environment name as a backspace.
 		if (ts.isTaggedTemplateExpression(node) && node.tag.getText(ast) === 'String.raw') return;
@@ -81,6 +91,8 @@ function scan(directory: string): void {
 			!/(?:test|\.d)\.ts$/.test(file) &&
 			!file.includes('/message-catalog.ts') &&
 			// These contain Rust source templates and separately versioned guide content.
+			!file.endsWith('/guides/[[slug]]/+page.server.ts') &&
+			!file.endsWith('/render-script.server.ts') &&
 			!file.endsWith('/compilers/rust.ts') &&
 			!file.endsWith('/server/rust-guide.ts') &&
 			!file.endsWith('/server/companion-guide.ts') &&

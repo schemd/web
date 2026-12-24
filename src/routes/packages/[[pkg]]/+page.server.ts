@@ -1,3 +1,4 @@
+import { guideLinks } from '#lib/server/recipes.ts';
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { PACKAGES, packageEntry } from '#lib/packages/catalog.ts';
@@ -35,6 +36,17 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		published,
 		found,
 		slug: params.pkg,
+		guides: guideLinks(params.pkg),
+		links: {
+			repo:
+				found?.repoUrl ??
+				'https://github.com/schemd/' + (entry?.registry === 'npm' ? entry.slug : 'core-rs'),
+			registry:
+				found?.npmUrl ??
+				(entry?.registry === 'npm'
+					? 'https://www.npmjs.com/package/'
+					: 'https://crates.io/crates/') + entry?.name
+		},
 		demo: entry
 			? await demonstration(entry.slug, url.searchParams.get('fn'), url.searchParams.get('example'))
 			: undefined,

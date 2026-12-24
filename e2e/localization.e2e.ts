@@ -1,3 +1,4 @@
+import { readSitemaps } from './sitemap';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { failOnClientErrors } from './support';
@@ -140,8 +141,7 @@ for (const [code, title, track, after] of [
 	});
 
 test('sitemap includes datasheets, templates and multilingual alternates', async ({ request }) => {
-	const response = await request.get('/sitemap.xml');
-	const xml = await response.text();
+	const { xml } = await readSitemaps(request);
 	for (const path of [
 		'/components',
 		'/components/lifeline',

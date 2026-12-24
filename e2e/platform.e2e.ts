@@ -1,3 +1,4 @@
+import { readSitemaps } from './sitemap';
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_LOCALE, LANGUAGES } from '../src/lib/i18n/locales.ts';
@@ -56,7 +57,7 @@ test('landing page is SSR-valid, stable, and proves rotated native geometry', as
 	);
 
 	/* Two blocks now: the site-wide `WebSite` graph and the page's own
-	 * `SoftwareApplication`. Both must parse — a malformed one is silently
+	 * `ItemList`. Both must parse — a malformed one is silently
 	 * dropped by every consumer, which is the worst way for it to fail. */
 	const graphs = await page.locator('script[type="application/ld+json"]').allTextContents();
 	expect(graphs.length).toBeGreaterThanOrEqual(2);
@@ -65,7 +66,7 @@ test('landing page is SSR-valid, stable, and proves rotated native geometry', as
 		return (JSON.parse(graph) as { '@type': string })['@type'];
 	});
 	expect(types).toContain('WebSite');
-	expect(types).toContain('SoftwareApplication');
+	expect(types).toContain('ItemList');
 	await page.waitForTimeout(700);
 	const cumulativeShift = await page.evaluate(() =>
 		((window as Window & { __schemdLayoutShifts?: number[] }).__schemdLayoutShifts ?? []).reduce(
@@ -282,9 +283,7 @@ test('release timeline and sitemap expose current and historical platform contex
 		.evaluateAll((rows) => rows.filter((row) => (row.textContent ?? '').length > 400).length);
 	expect(noted).toBeGreaterThanOrEqual(10);
 
-	const sitemap = await request.get('/sitemap.xml');
-	expect(sitemap.status()).toBe(200);
-	const xml = await sitemap.text();
+	const { xml } = await readSitemaps(request);
 	expect(xml).toContain('/docs/0.4/component-reference');
 	expect(xml).toContain('/docs/0.2/component-reference');
 	expect(xml).toContain(`/simulations/${CURRENT_ENGINE}/rc`);
@@ -339,9 +338,7 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 		);
 	}
 
-	const sitemap = await request.get('/sitemap.xml');
-	expect(sitemap.status()).toBe(200);
-	const xml = await sitemap.text();
+	const { xml, origin } = await readSitemaps(request);
 	const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
 	expect(new Set(locations).size).toBe(locations.length);
 	/* Only the latest release is submitted for the per-release surfaces. */
@@ -350,7 +347,7 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 			.filter((url) => url.includes('/simulations/'))
 			.every((url) => url.includes(`/${CURRENT_ENGINE}/`) || url.endsWith(`/${CURRENT_ENGINE}`))
 	).toBe(true);
-	const origin = new URL(sitemap.url()).origin;
+
 	const expectedPlaygrounds = LANGUAGES.map(({ code }) => {
 		const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
 		return `${origin}${prefix}/playground/${CURRENT_ENGINE}`;

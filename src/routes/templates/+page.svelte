@@ -8,7 +8,7 @@
 </script>
 
 <Seo
-	title="Starter templates · schemd"
+	title="Circuit diagram templates · schemd"
 	description="Editable electrical, digital, quantum and UML diagrams. Choose a template and edit its source in the schemd playground."
 	canonicalPath="/templates"
 />

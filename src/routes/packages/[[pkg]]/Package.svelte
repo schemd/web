@@ -27,7 +27,11 @@
 		data,
 		entry,
 		demo
-	}: { data: PageData; entry: PackageEntry; demo: NonNullable<PageData['demo']> } = $props();
+	}: {
+		data: Extract<PageData, { links: unknown }>;
+		entry: PackageEntry;
+		demo: NonNullable<PageData['demo']>;
+	} = $props();
 
 	const MAX_FILE = 256 * 1024;
 
@@ -163,19 +167,27 @@
 			<dt>{t('Version')}</dt>
 			<dd class="links">
 				<span>{released?.latest ?? t('Not published')}</span>
-				{#if entry.registry === 'npm'}
-					<a href={'https://www.npmjs.com/package/' + entry.name}>npm</a>
-				{:else}
-					<a href={'https://crates.io/crates/' + entry.name}>crates.io</a>
+				<a href={data.links.registry}>{entry.registry}</a>
+				{#if entry.registry === 'crates.io'}
 					<a href={'https://docs.rs/' + entry.name}>docs.rs</a>
 				{/if}
-				<a
-					href={data.found?.repoUrl ??
-						'https://github.com/schemd/core-rs' +
-							(entry.slug === 'core-rs' ? '' : '/tree/main/integrations')}
-				>
-					GitHub
-				</a>
+				<a href={data.links.repo}>GitHub</a>
+			</dd>
+			<dt>{t('Circuit guides')}</dt>
+			<dd class="links">
+				{#each data.guides as guide (guide.slug)}
+					<a href={href('/guides/' + guide.slug)}>{t(guide.title)}</a>
+				{:else}
+					{#if entry.slug === 'kicad'}
+						<a href={href('/docs/rust/latest/kicad')}>{t('Read or write KiCad files')}</a>
+					{:else if entry.slug === 'layout'}
+						<a href={href('/docs/' + data.docLines[0] + '/placement')}>{t('Placement')}</a>
+					{:else}
+						<a href={href('/docs/' + data.docLines[0] + '/machine-interfaces')}>
+							{t('Machine interfaces')}
+						</a>
+					{/if}
+				{/each}
 			</dd>
 		</dl>
 

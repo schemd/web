@@ -15,7 +15,7 @@
 </script>
 
 <Seo
-	title={t('Machine grammar · schemd')}
+	title={t('Circuit diagram syntax and grammar · schemd')}
 	description={t(
 		'Live EBNF, GBNF constrained-decoding grammar, Draft 2020-12 JSON IR schema, diagnostic sub-codes, and all 96 math commands generated directly from @schemd/core/grammar.'
 	)}

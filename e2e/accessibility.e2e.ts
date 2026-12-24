@@ -114,6 +114,8 @@ const ROUTES = [
 	'/simulations/0.4.0/sigmadelta',
 	'/simulations/0.4.0/uart',
 	'/simulations/0.4.0/kickback',
+	'/guides',
+	'/guides/typescript-circuit-diagrams',
 	'/examples',
 	'/coverage',
 	'/changelog'

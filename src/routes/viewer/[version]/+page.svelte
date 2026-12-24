@@ -53,7 +53,9 @@
 	});
 </script>
 
-<svelte:head><title>{data.workspace.title}</title></svelte:head>
+<svelte:head>
+	<meta name="robots" content="noindex, follow" /><title>{data.workspace.title}</title>
+</svelte:head>
 <main>
 	<nav aria-label={t('Drawing controls')}>
 		<button

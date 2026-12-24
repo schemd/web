@@ -21,7 +21,7 @@ test('the chooser covers every package, npm and Rust, and installs the one that 
 	request,
 	context
 }) => {
-	const sitemap = await (await request.get('/sitemap.xml')).text();
+	const sitemap = await (await request.get('/sitemap-packages.xml')).text();
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/packages');
 	const tasks = page.getByRole('navigation', { name: 'Tasks' });

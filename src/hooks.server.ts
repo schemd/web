@@ -79,7 +79,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (legacy !== undefined) redirect(308, `${localized(legacy, locale)}${search}`);
 
 	const canonical = canonicalDocsTarget(pathname);
-	if (canonical !== undefined) redirect(308, `${localized(canonical, locale)}${search}`);
+	if (canonical !== undefined)
+		redirect(
+			pathname.startsWith('/docs/latest/') || pathname === '/docs/latest' ? 307 : 308,
+			`${localized(canonical, locale)}${search}`
+		);
 
 	for (const section of VERSIONED_SECTIONS) {
 		if (pathname === section || pathname === `${section}/`) {

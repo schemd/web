@@ -95,32 +95,6 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 						border-radius: 3px;
 						padding: 0.05rem 0.3rem;
 					}
-					.band {
-						display: grid;
-						grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-						gap: 1px;
-						background: var(--line);
-						border: 1px solid var(--line);
-						border-radius: 5px;
-						overflow: hidden;
-						margin: 1.75rem 0;
-					}
-					.stat { background: var(--bg-panel); padding: 0.875rem 1rem; }
-					.stat dt {
-						font-family: var(--font-mono);
-						font-size: 0.6875rem;
-						letter-spacing: 0.14em;
-						text-transform: uppercase;
-						color: var(--ink-faint);
-						margin: 0 0 0.35rem;
-					}
-					.stat dd {
-						margin: 0;
-						font-family: var(--font-mono);
-						font-size: 1.375rem;
-						color: var(--ink);
-						font-variant-numeric: tabular-nums;
-					}
 					.tablewrap {
 						border: 1px solid var(--line);
 						border-radius: 5px;
@@ -185,27 +159,6 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 						font-variant-numeric: tabular-nums;
 						white-space: nowrap;
 					}
-					.prio { width: 9rem; }
-					.meter {
-						display: flex;
-						align-items: center;
-						gap: 0.5rem;
-						font-family: var(--font-mono);
-						font-variant-numeric: tabular-nums;
-						color: var(--ink-mute);
-					}
-					.track {
-						flex: 1;
-						height: 3px;
-						background: var(--bg-inset);
-						border-radius: 2px;
-						overflow: hidden;
-						min-width: 40px;
-					}
-					/* The display declaration is load-bearing: .fill is a span, and an
-					   inline box ignores height, so without it every bar renders as a
-					   zero-height line and the meter reads identically at 1.0 and 0.4. */
-					.fill { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 					footer {
 						margin-top: 2rem;
 						color: var(--ink-faint);
@@ -215,7 +168,7 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 					footer a { color: var(--accent); text-decoration: none; }
 					footer a:hover { text-decoration: underline; }
 					@media (max-width: 640px) {
-						.prio, .idx { display: none; }
+						.idx { display: none; }
 						body { padding: 1.5rem 0.875rem 3rem; }
 						/* The section column is tight at 390px and PLAYGROUND is the
 						   longest label; without this it overruns the table edge. */
@@ -230,31 +183,9 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 						<p class="eyebrow">schemd · machine index</p>
 						<h1>XML sitemap</h1>
 						<p class="lede">
-							Every distinct page submitted to crawlers, generated from the release registry
-							on request. This table is an XSLT view of <code>/sitemap.xml</code> — the bytes
-							a crawler reads are unchanged, and priorities are relative to this site only,
-							never an absolute ranking claim.
+							Explore the <a href="/sitemap.xml">sitemap index</a> and its sections. Dates appear only where a publication date is known.
 						</p>
 					</header>
-
-					<dl class="band">
-						<div class="stat">
-							<dt>Total URLs</dt>
-							<dd><xsl:value-of select="count(sm:urlset/sm:url)" /></dd>
-						</div>
-						<div class="stat">
-							<dt>Documentation</dt>
-							<dd><xsl:value-of select="count(sm:urlset/sm:url[contains(sm:loc, '/docs/')])" /></dd>
-						</div>
-						<div class="stat">
-							<dt>Laboratories</dt>
-							<dd><xsl:value-of select="count(sm:urlset/sm:url[contains(sm:loc, '/simulations/')])" /></dd>
-						</div>
-						<div class="stat">
-							<dt>Last modified</dt>
-							<dd><xsl:value-of select="sm:urlset/sm:url/sm:lastmod[1]" /></dd>
-						</div>
-					</dl>
 
 					<div class="tablewrap">
 						<table>
@@ -264,11 +195,10 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 									<th>Location</th>
 									<th>Section</th>
 									<th>Modified</th>
-									<th class="prio">Priority</th>
 								</tr>
 							</thead>
 							<tbody>
-								<xsl:for-each select="sm:urlset/sm:url">
+								<xsl:for-each select="sm:urlset/sm:url | sm:sitemapindex/sm:sitemap">
 									<tr>
 										<td class="idx"><xsl:value-of select="position()" /></td>
 										<td class="loc">
@@ -283,6 +213,10 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 										</td>
 										<td>
 											<xsl:choose>
+												<xsl:when test="self::sm:sitemap"><span class="tag">Sitemap</span></xsl:when>
+												<xsl:when test="contains(sm:loc, '/packages/')"><span class="tag">Packages</span></xsl:when>
+												<xsl:when test="contains(sm:loc, '/components/')"><span class="tag">Components</span></xsl:when>
+												<xsl:when test="contains(sm:loc, '/guides/')"><span class="tag">Guides</span></xsl:when>
 												<xsl:when test="contains(sm:loc, '/docs/')">
 													<span class="tag tag-docs">Docs</span>
 												</xsl:when>
@@ -293,7 +227,7 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 													<span class="tag tag-play">Playground</span>
 												</xsl:when>
 												<xsl:otherwise>
-													<span class="tag">Core</span>
+													<span class="tag">Site</span>
 												</xsl:otherwise>
 											</xsl:choose>
 										</td>
@@ -302,14 +236,6 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 												<xsl:when test="sm:lastmod"><xsl:value-of select="sm:lastmod" /></xsl:when>
 												<xsl:otherwise>&#8212;</xsl:otherwise>
 											</xsl:choose>
-										</td>
-										<td class="prio">
-											<div class="meter">
-												<span class="track">
-													<span class="fill" style="width:{sm:priority * 100}%"></span>
-												</span>
-												<span><xsl:value-of select="sm:priority" /></span>
-											</div>
 										</td>
 									</tr>
 								</xsl:for-each>
