@@ -1,122 +1,49 @@
 <script lang="ts">
-	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, href } = useLanguage();
-
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
-	import { onMount } from 'svelte';
-	import { playSuccess } from '#lib/audio.ts';
-	import { setAudio, ui } from '#lib/ui.svelte.ts';
-	import {
-		SIMULATION_PROGRESS_EVENT,
-		browserSimulationProgressStorage,
-		completedLabCount,
-		emptySimulationProgress,
-		isLabComplete,
-		readSimulationProgress,
-		type SimulationProgress
-	} from '#lib/simulation-progress.ts';
-	import CurriculumMap, { type MapLab } from '#lib/components/sims/CurriculumMap.svelte';
+	import { useLanguage } from '#lib/i18n/index.ts';
+	import LabMap from '#lib/labs/ui/LabMap.svelte';
+	import { LabMemory } from '#lib/labs/memory.svelte.ts';
+	const { t, href } = useLanguage();
 
 	let { data }: PageProps = $props();
-
-	const environments = $derived(data.environments);
-	const environmentIds = $derived(environments.map((environment) => environment.id));
-	let progress = $state<SimulationProgress>(emptySimulationProgress());
-	const completionCount = $derived(completedLabCount(progress, environmentIds));
-
-	function titleFor(id: string): string {
-		return environments.find((environment) => environment.id === id)?.title ?? id;
-	}
-
+	const { labs, version } = $derived(data);
+	let memory = $state.raw<LabMemory>();
 	onMount(() => {
-		const storage = browserSimulationProgressStorage();
-		progress = readSimulationProgress(storage, data.version);
-		const refresh = (event: Event): void => {
-			if (event instanceof StorageEvent && event.key && !event.key.endsWith(`:${data.version}`)) {
-				return;
-			}
-			progress = readSimulationProgress(storage, data.version);
-		};
-		window.addEventListener('storage', refresh);
-		window.addEventListener(SIMULATION_PROGRESS_EVENT, refresh);
-		return () => {
-			window.removeEventListener('storage', refresh);
-			window.removeEventListener(SIMULATION_PROGRESS_EVENT, refresh);
-		};
+		memory = new LabMemory();
 	});
-
+	/** Finished means that every step was read and at least one fault was found. */
+	const finished = (id: string): boolean => {
+		const saved = memory?.of(id);
+		const lab = labs.find((item) => item.id === id)!;
+		return Boolean(saved && saved.steps.length >= lab.steps && saved.found.length);
+	};
+	const done = $derived(labs.filter((lab) => finished(lab.id)).length);
+	const next = $derived(
+		labs.find((lab) => !finished(lab.id) && lab.after.every((id) => finished(id)))
+	);
+	const titleOf = (id: string) => labs.find((lab) => lab.id === id)!.title;
 	const jsonLd = $derived(
 		JSON.stringify({
 			'@context': 'https://schema.org',
 			'@type': 'ItemList',
-			name: 'schemd simulation laboratory',
-			itemListElement: environments.map((environment, index) => ({
+			name: t('Labs'),
+			itemListElement: labs.map((lab, index) => ({
 				'@type': 'ListItem',
 				position: index + 1,
-				name: environment.title,
-				url: `/simulations/${data.version}/${environment.id}`
+				name: lab.title,
+				url: `/simulations/${version}/${lab.id}`
 			}))
 		})
 	);
-
-	/* ---------- The map ---------- */
-	const mapLabs = $derived<MapLab[]>(
-		data.map
-			? environments.flatMap((environment) => {
-					const node = data.map!.nodes[environment.id];
-					return node
-						? [
-								{
-									id: environment.id,
-									node,
-									title: environment.title,
-									objective: environment.curriculum.objective,
-									href: `/simulations/${data.version}/${environment.id}`,
-									done: isLabComplete(progress, environment.id)
-								}
-							]
-						: [];
-				})
-			: []
-	);
-	/* Next: the first lab, in curriculum order, not done but whose prerequisites are. */
-	const nextLab = $derived(
-		[...environments]
-			.sort((a, b) => a.curriculum.order - b.curriculum.order)
-			.find(
-				(environment) =>
-					!isLabComplete(progress, environment.id) &&
-					environment.curriculum.prerequisites.every((id) => isLabComplete(progress, id))
-			)?.id
-	);
-
-	/* ---------- The list ---------- */
-	const TRACKS = [
-		['Digital', /digital/i],
-		['Quantum', /quantum/i],
-		['Analog', /./]
-	] as const;
-	/** A lab belongs to the track its first prerequisite is on. */
-	function trackOf(id: string): string {
-		const lab = environments.find((environment) => environment.id === id)!;
-		const parent = lab.curriculum.prerequisites[0];
-		return parent ? trackOf(parent) : TRACKS.find(([, domain]) => domain.test(lab.domain))![0];
-	}
-	const inOrder = $derived(
-		[...environments].sort((a, b) => a.curriculum.order - b.curriculum.order)
-	);
-	function toggleSound(event: Event & { currentTarget: HTMLInputElement }): void {
-		setAudio(event.currentTarget.checked);
-		if (event.currentTarget.checked) playSuccess();
-	}
 </script>
 
 <Seo
-	title={t('Labs · schemd {0}', [data.version])}
+	title={t('Labs · schemd {0}', [version])}
 	description={t(
-		'{0} interactive circuit laboratories spanning digital logic, analog filters, quantum protocols, error correction and power electronics. Each one is compiled from schemd source and instrumented with fault injection.',
-		[environments.length]
+		'{0} circuits to run, change and repair, from an RC filter to quantum error correction. The source, the nets and the equations of each one are always in view.',
+		[labs.length]
 	)}
 	canonicalPath={`/simulations/${data.latest}`}
 	{jsonLd}
@@ -125,50 +52,55 @@
 <header class="phead">
 	<h1>{t('Labs')}</h1>
 	<p class="lead">
-		{t('{0} working experiments. Predict, change the circuit, then find the fault.', [
-			environments.length
-		])}
+		{t(
+			'{0} circuits that run from their own source. Change a line and the voltages, bits or states change with it.',
+			[labs.length]
+		)}
 	</p>
 </header>
 <div class="bar">
-	{#if nextLab}
-		<a class="btn primary" href={href(`/simulations/${data.version}/${nextLab}`)}>
-			{completionCount
-				? t('Continue with {0}', [t(titleFor(nextLab))])
-				: t('Start with {0}', [t(titleFor(nextLab))])}
+	{#if next}
+		<a class="btn primary" href={href(`/simulations/${version}/${next.id}`)}>
+			{done ? t('Continue with {0}', [next.title]) : t('Start with {0}', [next.title])}
 		</a>
 	{/if}
-	<a class="btn" href={href(`/simulations/${data.version}/new`)}>{t('Build your own lab')}</a>
-	<a class="btn" href="#list">{t('See them as a list')}</a>
-	<p role="status">
-		{completionCount
-			? t('{0} of {1} finished on this device.', [completionCount, environments.length])
-			: t('None finished on this device yet.')}
-	</p>
-	<label class="sound">
-		<input type="checkbox" checked={ui.audio} onchange={toggleSound} />
-		{t('Sounds')}
-	</label>
+	<a class="btn" href={href(`/simulations/${version}/new`)}>{t('Run your own circuit')}</a>
+	{#if done}
+		<p role="status">{t('{0} of {1} finished in this browser.', [done, labs.length])}</p>
+	{/if}
 </div>
-{#if data.map}<CurriculumMap svg={data.map.svg} labs={mapLabs} next={nextLab} />{/if}
+{#if data.map}
+	<LabMap
+		svg={data.map.svg}
+		next={next?.id}
+		labs={labs.map((lab) => ({
+			id: lab.id,
+			node: data.map!.nodes[lab.id]!,
+			title: lab.title,
+			question: lab.question,
+			href: `/simulations/${version}/${lab.id}`,
+			done: finished(lab.id)
+		}))}
+	/>
+{/if}
 
 <div id="list" tabindex="-1">
-	{#each ['Digital', 'Analog', 'Quantum'] as track (track)}
+	{#each ['Digital', 'Analogue', 'Quantum'] as const as track (track)}
 		<section aria-labelledby={'track-' + track}>
 			<h2 id={'track-' + track}>{t(track)}</h2>
 			<ul>
-				{#each inOrder.filter((lab) => trackOf(lab.id) === track) as lab (lab.id)}
-					{@const done = isLabComplete(progress, lab.id)}
+				{#each labs.filter((lab) => lab.track === track) as lab (lab.id)}
 					<li>
-						<a href={href(`/simulations/${data.version}/${lab.id}`)}>
-							<b>{t(lab.title)}</b>
-							<span>{t(lab.tagline)}</span>
-							<small class:done>
-								{#if done}{t('Finished')}
-								{:else if lab.curriculum.prerequisites.length}
-									{t('After {0}', [
-										lab.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')
-									])}
+						<a href={href(`/simulations/${version}/${lab.id}`)}>
+							<b>{lab.title}</b>
+							<span>{lab.question}</span>
+							<small class:done={finished(lab.id)}>
+								{#if finished(lab.id)}{t('Finished')}
+								{:else}
+									{lab.track === 'Quantum'
+										? t('{0} parts, {1} qubits', [lab.parts, lab.nets])
+										: t('{0} parts, {1} nets', [lab.parts, lab.nets])}{#if lab.after.length}<br
+										/>{t('After {0}', [lab.after.map(titleOf).join(', ')])}{/if}
 								{/if}
 							</small>
 						</a>
@@ -189,13 +121,6 @@
 	}
 	.bar p {
 		margin: 0 8px;
-	}
-	.sound {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-block-size: 36px;
-		margin-inline-start: auto;
 	}
 	section {
 		display: grid;
@@ -232,15 +157,12 @@
 	b {
 		font-weight: 600;
 	}
-	li span,
-	small {
-		color: var(--ink-mute);
-	}
-	li a:hover :is(span, small) {
-		color: var(--ink);
-	}
 	small {
 		font-size: var(--text-sm);
+		color: var(--ink-mute);
+	}
+	li a:hover small {
+		color: var(--ink);
 	}
 	small.done {
 		color: var(--ok);

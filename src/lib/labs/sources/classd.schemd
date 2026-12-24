@@ -1,0 +1,46 @@
+//! run 2 ms step 100 ns
+//# Compare the sound with a triangle
+source:AUDIO "1 V 1 kHz" at (100,420) #blue [type=voltage-ac orientation=up label-pos=left]
+ground:G1 at (100,540) #slate [labels=none]
+source:TRI "4 V 200 kHz triangle on -2 V" at (220,260) #emerald [type=voltage-pulse orientation=up label-pos=left]
+ground:G2 at (220,380) #slate [labels=none]
+amplifier:U1 "±12 V" at (420,300) #violet [type=comparator]
+//# Gate drive
+resistor:RG "1 Ω" at (560,300) #violet
+junction:GATE at (660,300) #violet [label-pos=bottom]
+capacitor:CG "100 pF" at (660,420) #violet [orientation=down label-pos=left]
+ground:G3 at (660,540) #slate [labels=none]
+//# Half bridge
+power:PP "12 V" at (866,60) #red [orientation=up label-pos=right]
+transistor:QH "50 mΩ" at (932,180) #red [type=pmos orientation=left label-pos=top]
+junction:SW at (866,300) #orange
+transistor:QL "50 mΩ" at (800,420) #cyan [type=nmos label-pos=bottom]
+power:PN "-12 V" at (866,540) #blue [orientation=down label-pos=right]
+//# Filter
+inductor:L1 "47 µH" at (1000,300) #orange
+junction:OUT at (1100,300) #cyan
+capacitor:C1 "1 µF" at (1100,420) #cyan [orientation=down label-pos=right]
+ground:G4 at (1100,540) #slate [labels=none]
+//# Loudspeaker
+load:SPK "8 Ω" at (1240,420) #cyan [type=speaker orientation=down label-pos=right]
+ground:G5 at (1240,540) #slate [labels=none]
+AUDIO.negative -> G1.in #slate [ortho net=GND]
+TRI.negative -> G2.in #slate [ortho net=GND]
+TRI.positive -> U1.positive #emerald [ortho net=TRI]
+AUDIO.positive -> U1.negative #blue [ortho net=AUDIO]
+U1.out -> RG.in #violet [ortho net=PWM]
+RG.out -> GATE.node #rose [ortho net=GATE]
+GATE.node -> CG.in #rose [ortho net=GATE]
+CG.out -> G3.in #slate [ortho net=GND]
+GATE.node -> QH.gate #rose [ortho net=GATE]
+GATE.node -> QL.gate #rose [ortho net=GATE]
+PP.in -> QH.source #red [ortho net=VPOS]
+QH.drain -> SW.node #orange [ortho net=SW]
+SW.node -> QL.drain #orange [ortho net=SW]
+QL.source -> PN.in #amber [ortho net=VNEG]
+SW.node -> L1.in #orange [ortho net=SW]
+L1.out -> OUT.node #cyan [ortho net=OUT]
+OUT.node -> C1.in #cyan [ortho net=OUT]
+C1.out -> G4.in #slate [ortho net=GND]
+OUT.node -> SPK.in #cyan [ortho net=OUT]
+SPK.out -> G5.in #slate [ortho net=GND]

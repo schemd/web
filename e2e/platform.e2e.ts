@@ -222,40 +222,6 @@ test('playground opens valid, maps source to vector, keeps the sheet across a re
 	);
 });
 
-test('RC laboratory uses native primitives and updates derived physics without regenerating SVG', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/rc');
-	const schematic = page.locator('.sim-stage [data-schematic] svg');
-	await expect(schematic).toBeVisible();
-	await expect(schematic.locator('[data-node-id="VIN"]')).toBeVisible();
-	await expect(schematic.locator('[data-node-id="VOUT"]')).toBeVisible();
-	await expect(schematic.locator('[data-node-id="OUT"]')).toBeVisible();
-	await expect(schematic.locator('[data-node-id="C1"]')).toHaveAttribute(
-		'data-orientation',
-		'down'
-	);
-	const svgHandle = await schematic.elementHandle();
-	expect(svgHandle).not.toBeNull();
-
-	/*
-	 * The frequency-response plot is derived physics, not compiler output: moving
-	 * the stimulus must move its operating point along the response curve while
-	 * the schematic SVG stays the same element. (This used to read a stroke width
-	 * off `.cutoff-overlay .bode-curve`, which the lab no longer renders.)
-	 */
-	const operatingPoint = page.locator('.response-plot .operating-point');
-	await expect(page.locator('.response-plot .response-curve')).toHaveAttribute('d', /^M/);
-	const before = await operatingPoint.getAttribute('cx');
-	await page.getByRole('slider', { name: /Stimulus frequency/ }).fill('5');
-	await expect(page.locator('[data-math-id="rc.readout.h"]')).not.toHaveAttribute(
-		'aria-label',
-		/magnitude 0\.847/
-	);
-	await expect(operatingPoint).not.toHaveAttribute('cx', before ?? '');
-	expect(await svgHandle?.evaluate((element) => element.isConnected)).toBe(true);
-});
-
 test('release timeline and sitemap expose current and historical platform contexts', async ({
 	page,
 	request

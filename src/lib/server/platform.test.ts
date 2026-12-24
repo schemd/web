@@ -10,7 +10,6 @@ import {
 } from '@schemd/core';
 import { decodeWorkspaceState } from '#lib/state-uri.ts';
 import { _PLAYGROUND_SAMPLE } from '../../routes/playground/[version]/+page.server';
-import { timelineFor } from '#lib/simulation-timelines.ts';
 import { docManifest, docSearchIndex, loadDoc } from './docs';
 import { loadGallery } from './gallery';
 import {
@@ -33,12 +32,6 @@ import {
 } from './versions';
 import { languageCoverage } from './coverage';
 import { COMPONENT_CATALOG } from './component-catalog';
-import {
-	getSimulation,
-	getSimulationSource,
-	listSimulationEnvironments,
-	RC_SOURCE
-} from './simulations';
 
 const registry: SchemdRegistry = {
 	releases: [WEBSITE_CORE_VERSION, '0.2.1'].map((version) => ({
@@ -356,7 +349,7 @@ describe('language coverage is a genuine 100%', () => {
 	});
 });
 
-describe('versioned simulation source and compilation', () => {
+describe('playground sample', () => {
 	test('opens the canonical playground sample as a valid full-mode schematic', () => {
 		const result = compileSchematic(_PLAYGROUND_SAMPLE, {
 			bounds: 'auto',
@@ -366,64 +359,5 @@ describe('versioned simulation source and compilation', () => {
 		});
 		expect(result.svg).toContain('data-node-id="C1"');
 		expect(result.svg).toContain('data-orientation="down"');
-	});
-
-	test('uses the native first-order RC topology with no probe/junction workaround', () => {
-		expect(RC_SOURCE).toContain('source:VIN');
-		expect(RC_SOURCE).toContain('junction:VOUT');
-		expect(RC_SOURCE).toContain('port:OUT');
-		expect(RC_SOURCE).toContain('capacitor:C1');
-		expect(RC_SOURCE).toContain('orientation=down');
-		expect(RC_SOURCE).not.toContain('testpoint:');
-		expect(RC_SOURCE).not.toContain('RETURN_NODE');
-		expect(RC_SOURCE).not.toContain('initial:');
-	});
-
-	test('compiles every laboratory once with full semantic hooks', () => {
-		const environments = listSimulationEnvironments();
-		expect(environments).toHaveLength(18);
-		for (const environment of environments) {
-			expect(getSimulationSource(environment.id)).toBeDefined();
-			expect(environment.formulaHtml).toContain('katex');
-			expect(environment.formulaHtml).not.toContain('katex-error');
-			/* Every environment carries a rendered, error-free "aha" teaching layer. */
-			expect(environment.pedagogy.aha.length).toBeGreaterThan(0);
-			expect(environment.pedagogy.ahaHtml).not.toContain('katex-error');
-			expect(environment.pedagogy.principleHtml).toContain('katex');
-			expect(environment.pedagogy.principleHtml).not.toContain('katex-error');
-			expect(environment.pedagogy.steps.length).toBeGreaterThanOrEqual(3);
-			for (const step of environment.pedagogy.steps) {
-				expect(step.labelHtml).not.toContain('$');
-				expect(step.detailHtml).not.toContain('$');
-				expect(step.detailHtml).not.toContain('katex-error');
-			}
-			const simulation = getSimulation(environment.id);
-			expect(simulation).toBeDefined();
-			expect(simulation?.components).toBeGreaterThan(0);
-			expect(simulation?.connections).toBeGreaterThan(0);
-			const wireSources = new Set(
-				[...(simulation?.svg.matchAll(/data-wire-source="([^"]+)"/g) ?? [])].map(
-					(match) => match[1]!
-				)
-			);
-			const nodeIds = new Set(
-				[...(simulation?.svg.matchAll(/data-node-id="([^"]+)"/g) ?? [])].map((match) => match[1]!)
-			);
-			for (const frame of timelineFor(environment.id)) {
-				for (const node of [...frame.nodes, ...(frame.highNodes ?? [])]) {
-					expect(nodeIds.has(node), `${environment.id}: missing timeline node ${node}`).toBe(true);
-				}
-				for (const source of [...frame.wires, ...(frame.highWires ?? [])]) {
-					expect(
-						wireSources.has(source),
-						`${environment.id}: missing timeline wire ${source}`
-					).toBe(true);
-				}
-			}
-			expect(simulation?.svg).toContain('data-schematic');
-			expect(simulation?.svg).toContain('data-node-id');
-		}
-		expect(getSimulation('missing')).toBeUndefined();
-		expect(getSimulationSource('missing')).toBeUndefined();
 	});
 });

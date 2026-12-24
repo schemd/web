@@ -1,0 +1,15 @@
+//! run 60 s
+//! events button at 3 s, button at 22 s
+//# Cars move
+initial:START "on" at (60,140) #slate
+state:GREEN "Cars go" at (280,140) #emerald
+state:AMBER "Cars stop soon" at (640,140) #amber
+//# People cross
+state:RED "All wait" at (640,360) #f2555a
+state:WALK "People cross" at (280,360) #cyan
+START.right -> GREEN.left #slate [ortho marker-end=arrow]
+GREEN.top -> GREEN.left #slate [ortho label="button / set asked" marker-end=arrow]
+GREEN.right -> AMBER.left #slate [ortho label="after 10 s [asked]" marker-end=arrow]
+AMBER.bottom -> RED.top #slate [ortho label="after 3 s" marker-end=arrow]
+RED.left -> WALK.right #slate [ortho label="after 2 s [asked] / clear asked" marker-end=arrow]
+WALK.top -> GREEN.bottom #slate [ortho label="after 8 s" marker-end=arrow]

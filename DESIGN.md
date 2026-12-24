@@ -57,6 +57,14 @@ Keep examples editable in the same source view as the playground. Use the packag
 
 A quickstart opens with one complete file to run and the drawing it makes. Release notes fold up at the end of the page, newest first, and a link to one opens it.
 
+## Labs
+
+A lab puts the source, the nets and the drawing side by side, and no control hides one of them. A net keeps one colour in the text, on the wires and in the traces, and a line joins the three when a reader follows it. The nets with a trace choose their colours first, because colours repeat after eight nets.
+
+The drawing opens at the section that the step teaches, so a circuit of 80 parts is read a few parts at a time. Values stand beside the source line that they belong to. A change in a lesson is always shown as the lines that it replaces.
+
+On a phone the lesson, the source and the circuit are three panes, and the nets stay above the drawing. Motion starts only when a reader presses Play.
+
 ## Review
 
 Check the homepage, documentation, package directory, playground and a simulation in both themes. Verify keyboard focus, reduced motion, translated controls and narrow screens. Run `bun run test:e2e` for browser and accessibility coverage and `bun run test:budget` for the production size limits.

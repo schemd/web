@@ -86,7 +86,7 @@
 	} from '#lib/state-uri.ts';
 	import { playError, playSuccess } from '#lib/audio.ts';
 	import { trackInteraction } from '#lib/telemetry.ts';
-	import { ui } from '#lib/ui.svelte.ts';
+	import { setAudio, ui } from '#lib/ui.svelte.ts';
 	import {
 		isPlaygroundWorkspaceId,
 		parsePlaygroundDraft,
@@ -2192,6 +2192,12 @@
 					keepVersion();
 					panelOpen = lastPanel = 'versions';
 				}
+			},
+			{
+				id: 'sounds',
+				label: ui.audio ? 'Turn sounds off' : 'Turn sounds on',
+				detail: 'A short tone when a check passes or fails',
+				run: () => setAudio(!ui.audio)
 			},
 			{
 				id: 'repair-packet',

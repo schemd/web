@@ -1,0 +1,95 @@
+//! run 30 ns step 10 ps
+//# Pulse source
+source:VS "2 V after 2 ns rise 1 ns" at (100,240) #blue [type=voltage-pulse orientation=up label-pos=left]
+ground:G0 at (100,360) #slate [labels=none]
+resistor:RS "50 Ω" at (240,100) #blue
+junction:NEAR at (360,100) #cyan
+//# Ten slices of cable
+inductor:L1 "25 nH" at (430,100) #emerald
+junction:N1 at (500,100) #emerald
+capacitor:C1 "10 pF" at (500,220) #emerald [orientation=down label-pos=left]
+ground:G1 at (500,340) #slate [labels=none]
+inductor:L2 "25 nH" at (570,100) #amber
+junction:N2 at (640,100) #amber
+capacitor:C2 "10 pF" at (640,220) #amber [orientation=down label-pos=left]
+ground:G2 at (640,340) #slate [labels=none]
+inductor:L3 "25 nH" at (710,100) #rose
+junction:N3 at (780,100) #rose
+capacitor:C3 "10 pF" at (780,220) #rose [orientation=down label-pos=left]
+ground:G3 at (780,340) #slate [labels=none]
+inductor:L4 "25 nH" at (850,100) #violet
+junction:N4 at (920,100) #violet
+capacitor:C4 "10 pF" at (920,220) #violet [orientation=down label-pos=left]
+ground:G4 at (920,340) #slate [labels=none]
+inductor:L5 "25 nH" at (990,100) #blue
+junction:N5 at (1060,100) #blue
+capacitor:C5 "10 pF" at (1060,220) #blue [orientation=down label-pos=left]
+ground:G5 at (1060,340) #slate [labels=none]
+inductor:L6 "25 nH" at (1130,100) #cyan
+junction:N6 at (1200,100) #cyan
+capacitor:C6 "10 pF" at (1200,220) #cyan [orientation=down label-pos=left]
+ground:G6 at (1200,340) #slate [labels=none]
+inductor:L7 "25 nH" at (1270,100) #emerald
+junction:N7 at (1340,100) #emerald
+capacitor:C7 "10 pF" at (1340,220) #emerald [orientation=down label-pos=left]
+ground:G7 at (1340,340) #slate [labels=none]
+inductor:L8 "25 nH" at (1410,100) #amber
+junction:N8 at (1480,100) #amber
+capacitor:C8 "10 pF" at (1480,220) #amber [orientation=down label-pos=left]
+ground:G8 at (1480,340) #slate [labels=none]
+inductor:L9 "25 nH" at (1550,100) #rose
+junction:N9 at (1620,100) #rose
+capacitor:C9 "10 pF" at (1620,220) #rose [orientation=down label-pos=left]
+ground:G9 at (1620,340) #slate [labels=none]
+inductor:L10 "25 nH" at (1690,100) #violet
+junction:FAR at (1760,100) #violet
+capacitor:C10 "10 pF" at (1760,220) #violet [orientation=down label-pos=left]
+ground:G10 at (1760,340) #slate [labels=none]
+//# Far end
+resistor:RL "50 Ω" at (1900,220) #rose [orientation=down label-pos=right]
+ground:GL at (1900,340) #slate [labels=none]
+VS.positive -> RS.in #blue [ortho net=STEP]
+VS.negative -> G0.in #slate [ortho net=GND]
+RS.out -> NEAR.node #cyan [ortho net=NEAR]
+NEAR.node -> L1.in #cyan [ortho net=NEAR]
+L1.out -> N1.node #emerald [ortho net=N1]
+N1.node -> C1.in #emerald [ortho net=N1]
+C1.out -> G1.in #slate [ortho net=GND]
+N1.node -> L2.in #emerald [ortho net=N1]
+L2.out -> N2.node #amber [ortho net=N2]
+N2.node -> C2.in #amber [ortho net=N2]
+C2.out -> G2.in #slate [ortho net=GND]
+N2.node -> L3.in #amber [ortho net=N2]
+L3.out -> N3.node #rose [ortho net=N3]
+N3.node -> C3.in #rose [ortho net=N3]
+C3.out -> G3.in #slate [ortho net=GND]
+N3.node -> L4.in #rose [ortho net=N3]
+L4.out -> N4.node #violet [ortho net=N4]
+N4.node -> C4.in #violet [ortho net=N4]
+C4.out -> G4.in #slate [ortho net=GND]
+N4.node -> L5.in #violet [ortho net=N4]
+L5.out -> N5.node #blue [ortho net=N5]
+N5.node -> C5.in #blue [ortho net=N5]
+C5.out -> G5.in #slate [ortho net=GND]
+N5.node -> L6.in #blue [ortho net=N5]
+L6.out -> N6.node #cyan [ortho net=N6]
+N6.node -> C6.in #cyan [ortho net=N6]
+C6.out -> G6.in #slate [ortho net=GND]
+N6.node -> L7.in #cyan [ortho net=N6]
+L7.out -> N7.node #emerald [ortho net=N7]
+N7.node -> C7.in #emerald [ortho net=N7]
+C7.out -> G7.in #slate [ortho net=GND]
+N7.node -> L8.in #emerald [ortho net=N7]
+L8.out -> N8.node #amber [ortho net=N8]
+N8.node -> C8.in #amber [ortho net=N8]
+C8.out -> G8.in #slate [ortho net=GND]
+N8.node -> L9.in #amber [ortho net=N8]
+L9.out -> N9.node #rose [ortho net=N9]
+N9.node -> C9.in #rose [ortho net=N9]
+C9.out -> G9.in #slate [ortho net=GND]
+N9.node -> L10.in #rose [ortho net=N9]
+L10.out -> FAR.node #violet [ortho net=FAR]
+FAR.node -> C10.in #violet [ortho net=FAR]
+C10.out -> G10.in #slate [ortho net=GND]
+FAR.node -> RL.in #violet [ortho net=FAR]
+RL.out -> GL.in #slate [ortho net=GND]

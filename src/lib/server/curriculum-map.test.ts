@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { curriculumMap } from './curriculum-map';
-import { listSimulationEnvironments } from './simulations';
+import { listLabs } from './labs/index';
 
 describe('curriculum map', () => {
-	const environments = listSimulationEnvironments();
-	const map = curriculumMap(environments);
+	const environments = listLabs('en');
+	const map = curriculumMap(environments, 'en');
 
 	it('draws every laboratory as a part, numbered by its lab index', () => {
 		expect(map).not.toBeNull();
@@ -19,13 +19,11 @@ describe('curriculum map', () => {
 		for (const environment of environments) {
 			const root = map!.tracks[environment.id]!;
 			const rootLab = environments.find((candidate) => candidate.id === root)!;
-			expect(rootLab.curriculum.prerequisites).toEqual([]);
+			expect(rootLab.after).toEqual([]);
 			/* Walk the first-prerequisite chain: it must end at this track's root. */
 			let walker = environment;
-			while (walker.curriculum.prerequisites.length) {
-				walker = environments.find(
-					(candidate) => candidate.id === walker.curriculum.prerequisites[0]
-				)!;
+			while (walker.after.length) {
+				walker = environments.find((candidate) => candidate.id === walker.after[0])!;
 			}
 			expect(walker.id).toBe(root);
 		}
@@ -43,7 +41,8 @@ describe('curriculum map', () => {
 		expect(map!.tracks.sigmadelta).toBe('rc');
 	});
 
-	it('compiles once per process', () => {
-		expect(curriculumMap(environments)).toBe(map);
+	it('compiles once for each language', () => {
+		expect(curriculumMap(environments, 'en')).toBe(map);
+		expect(curriculumMap(environments, 'de')!.svg).not.toBe(map!.svg);
 	});
 });

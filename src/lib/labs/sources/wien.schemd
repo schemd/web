@@ -1,0 +1,50 @@
+//! run 25 ms step 2 us
+//! start C2 20 mV
+//# Frequency network
+resistor:R1 "10 kΩ" at (560,100) #cyan [orientation=left]
+capacitor:C1 "10 nF" at (400,100) #cyan [orientation=left]
+junction:PLUS at (260,227) #cyan
+resistor:R2 "10 kΩ" at (260,350) #cyan [orientation=down label-pos=right]
+capacitor:C2 "10 nF" at (120,350) #cyan [orientation=down label-pos=right]
+ground:G1 at (260,470) #slate [labels=none]
+ground:G2 at (120,470) #slate [labels=none]
+//# Amplifier
+amplifier:U1 "±12 V" at (560,240) #blue [type=opamp]
+junction:OUT at (880,240) #blue
+port:VOUT "sine out" at (1010,240) #blue
+//# Gain and limiter
+junction:MINUS at (430,380) #amber
+resistor:RG "10 kΩ" at (430,490) #amber [orientation=down label-pos=right]
+ground:G3 at (430,610) #slate [labels=none]
+resistor:RF "15 kΩ" at (540,380) #amber
+junction:MID at (650,380) #rose
+resistor:RD "10 kΩ" at (760,380) #rose
+junction:T1 at (880,380) #blue [labels=none]
+junction:T2 at (880,480) #blue [labels=none]
+junction:T3 at (650,480) #rose [labels=none]
+diode:D1 "0.6 V" at (760,480) #rose
+diode:D2 "0.6 V" at (760,570) #rose [orientation=left]
+OUT.node -> R1.in #blue [ortho net=OUT]
+R1.out -> C1.in #emerald [ortho net=RC]
+C1.out -> PLUS.node #cyan [ortho net=PLUS]
+PLUS.node -> R2.in #cyan [ortho net=PLUS]
+PLUS.node -> C2.in #cyan [ortho net=PLUS]
+R2.out -> G1.in #slate [ortho net=GND]
+C2.out -> G2.in #slate [ortho net=GND]
+PLUS.node -> U1.positive #cyan [ortho net=PLUS]
+MINUS.node -> U1.negative #amber [ortho net=MINUS]
+U1.out -> OUT.node #blue [ortho net=OUT]
+OUT.node -> T1.node #blue [ortho net=OUT]
+T1.node -> T2.node #blue [ortho net=OUT]
+OUT.node -> VOUT.in #blue [ortho net=OUT]
+MINUS.node -> RG.in #amber [ortho net=MINUS]
+RG.out -> G3.in #slate [ortho net=GND]
+MINUS.node -> RF.in #amber [ortho net=MINUS]
+RF.out -> MID.node #rose [ortho net=MID]
+MID.node -> RD.in #rose [ortho net=MID]
+RD.out -> T1.node #blue [ortho net=OUT]
+MID.node -> T3.node #rose [ortho net=MID]
+T3.node -> D1.anode #rose [ortho net=MID]
+D1.cathode -> T2.node #blue [ortho net=OUT]
+T3.node -> D2.cathode #rose [ortho net=MID]
+D2.anode -> T2.node #blue [ortho net=OUT]

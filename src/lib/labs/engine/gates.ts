@@ -1,0 +1,134 @@
+/**
+ * What each digital part does, written once for the logic engine and for the digital parts inside
+ * an analogue circuit. A level is 0, 1 or 2, where 2 means nobody can say.
+ */
+import type { SchematicComponent } from '@schemd/core';
+import { variantOf } from './run.ts';
+
+export type Level = 0 | 1 | 2;
+export interface Gate {
+	readonly inputs: readonly string[];
+	readonly outputs: readonly string[];
+	/** Message keys: what it does. */
+	readonly law: string;
+	/** Has a clock or a memory, so its outputs also depend on the past. */
+	readonly keeps: boolean;
+	/** New outputs from the inputs now, the inputs before, and the stored bit. */
+	readonly next: (now: readonly Level[], before: readonly Level[], stored: Level) => Level[];
+}
+
+const not = (a: Level): Level => (a === 2 ? 2 : a ? 0 : 1);
+const and = (all: readonly Level[]): Level => (all.includes(0) ? 0 : all.includes(2) ? 2 : 1);
+const or = (all: readonly Level[]): Level => (all.includes(1) ? 1 : all.includes(2) ? 2 : 0);
+const xor = (all: readonly Level[]): Level =>
+	all.includes(2) ? 2 : ((all.reduce<number>((sum, bit) => sum + bit, 0) % 2) as Level);
+
+const COMBINE: Record<string, readonly [(all: readonly Level[]) => Level, string]> = {
+	and: [and, 'High only while every input is high'],
+	nand: [(all) => not(and(all)), 'Low only while every input is high'],
+	or: [or, 'High while any input is high'],
+	nor: [(all) => not(or(all)), 'Low while any input is high'],
+	xor: [xor, 'High while an odd number of inputs are high'],
+	xnor: [(all) => not(xor(all)), 'High while an even number of inputs are high'],
+	not: [([a]) => not(a!), 'The opposite of its input'],
+	buffer: [([a]) => a!, 'Repeats its input']
+};
+
+/** What a stored bit does on a clock edge. Preset wins over clear, and clear over the clock. */
+function flipflop(
+	names: readonly string[],
+	law: string,
+	take: (data: readonly Level[], stored: Level) => Level,
+	open?: 'level'
+): Gate {
+	const inputs = [...names, 'clock', 'preset', 'clear'];
+	const n = names.length;
+	return {
+		inputs,
+		outputs: ['q', 'nq'],
+		law,
+		keeps: true,
+		next: (now, before, stored) => {
+			let bit = stored;
+			const [clock, preset, clear] = [now[n]!, now[n + 1]!, now[n + 2]!];
+			/* A flip-flop takes the data that was there before the edge. */
+			if (open === 'level') {
+				if (clock === 1) bit = take(now, stored);
+			} else if (clock === 1 && before[n] === 0) bit = take(before, stored);
+			if (clear === 1) bit = 0;
+			if (preset === 1) bit = 1;
+			return [bit, not(bit)];
+		}
+	};
+}
+
+const KEEPS: Record<string, Gate> = {
+	d: flipflop(['d'], 'Copies d to q on each rising clock edge', ([d]) => d!),
+	t: flipflop(['t'], 'Changes state on a rising clock edge while t is high', ([t], stored) =>
+		xor([t!, stored])
+	),
+	jk: flipflop(
+		['j', 'k'],
+		'On a rising clock edge j sets it, k resets it, and both together change it',
+		([j, k], stored) => (j === 1 && k === 1 ? not(stored) : j === 1 ? 1 : k === 1 ? 0 : stored)
+	),
+	'sr-latch': {
+		inputs: ['s', 'r'],
+		outputs: ['q', 'nq'],
+		law: 's sets it, r resets it, and it holds while both are low',
+		keeps: true,
+		next: ([s, r], _before, stored) => {
+			const bit = s === 1 && r === 1 ? 0 : s === 1 ? 1 : r === 1 ? 0 : stored;
+			return [bit, not(bit)];
+		}
+	},
+	'd-latch': {
+		inputs: ['d', 'enable'],
+		outputs: ['q', 'nq'],
+		law: 'Follows d while enable is high, then holds',
+		keeps: true,
+		next: ([d, enable], _before, stored) => {
+			const bit = enable === 1 ? d! : stored;
+			return [bit, not(bit)];
+		}
+	}
+};
+
+/** The behaviour of a digital part, or undefined when this one has none here. */
+export function gateFor(part: SchematicComponent, pins: readonly string[]): Gate | undefined {
+	const kind = part.kind as string;
+	const variant = variantOf(part);
+	if (kind === 'flipflop') return KEEPS[variant];
+	if (kind === 'mux' && variant !== 'demux' && !pins.includes('in3'))
+		return {
+			inputs: ['in1', 'in2', 'select'],
+			outputs: ['out1'],
+			law: 'Passes in1 while select is low and in2 while it is high',
+			keeps: false,
+			next: ([a, b, select]) => [select === 2 ? (a === b ? a! : 2) : select ? b! : a!]
+		};
+	if (kind === 'adder') {
+		const inputs = pins.filter((pin) => pin.startsWith('in'));
+		return {
+			inputs,
+			outputs: ['out1', 'out2'],
+			law: 'Counts its high inputs: out1 is the sum bit and out2 the carry',
+			keeps: false,
+			next: (now) => {
+				if (now.includes(2)) return [2, 2];
+				const total = now.reduce<number>((sum, bit) => sum + bit, 0);
+				return [(total % 2) as Level, total > 1 ? 1 : 0];
+			}
+		};
+	}
+	const found = COMBINE[kind];
+	if (!found || (kind === 'buffer' && variant.startsWith('tristate'))) return undefined;
+	const [combine, law] = variant.endsWith('inverter') ? COMBINE['not']! : found;
+	return {
+		inputs: pins.filter((pin) => pin.startsWith('in')),
+		outputs: ['out1'],
+		law,
+		keeps: false,
+		next: (now) => [combine(now)]
+	};
+}

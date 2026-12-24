@@ -1,0 +1,110 @@
+//! shot 1
+//# Every answer at once
+prepare:Q0 "|0⟩" at (90,100) #blue
+prepare:Q1 "|0⟩" at (90,220) #violet
+prepare:Q2 "|0⟩" at (90,340) #cyan
+hadamard:H0 "H" at (240,100) #blue
+hadamard:H1 "H" at (240,220) #violet
+hadamard:H2 "H" at (240,340) #cyan
+//# Round 1: mark 101
+xgate:MX1 "X" at (420,220) #violet
+hadamard:MH1 "H" at (420,340) #cyan
+toffoli:MT1 at (580,220) #cyan
+xgate:MY1 "X" at (740,220) #violet
+hadamard:MK1 "H" at (740,340) #cyan
+//# Round 1: turn about the average
+hadamard:A10 "H" at (920,100) #blue
+hadamard:A11 "H" at (920,220) #violet
+hadamard:A12 "H" at (920,340) #cyan
+xgate:B10 "X" at (1060,100) #blue
+xgate:B11 "X" at (1060,220) #violet
+xgate:B12 "X" at (1060,340) #cyan
+hadamard:DH1 "H" at (1200,340) #cyan
+toffoli:DT1 at (1360,220) #cyan
+hadamard:DK1 "H" at (1520,340) #cyan
+xgate:C10 "X" at (1660,100) #blue
+xgate:C11 "X" at (1660,220) #violet
+xgate:C12 "X" at (1660,340) #cyan
+hadamard:E10 "H" at (1800,100) #blue
+hadamard:E11 "H" at (1800,220) #violet
+hadamard:E12 "H" at (1800,340) #cyan
+//# Round 2: mark 101
+xgate:MX2 "X" at (1980,220) #violet
+hadamard:MH2 "H" at (1980,340) #cyan
+toffoli:MT2 at (2140,220) #cyan
+xgate:MY2 "X" at (2300,220) #violet
+hadamard:MK2 "H" at (2300,340) #cyan
+//# Round 2: turn about the average
+hadamard:A20 "H" at (2480,100) #blue
+hadamard:A21 "H" at (2480,220) #violet
+hadamard:A22 "H" at (2480,340) #cyan
+xgate:B20 "X" at (2620,100) #blue
+xgate:B21 "X" at (2620,220) #violet
+xgate:B22 "X" at (2620,340) #cyan
+hadamard:DH2 "H" at (2760,340) #cyan
+toffoli:DT2 at (2920,220) #cyan
+hadamard:DK2 "H" at (3080,340) #cyan
+xgate:C20 "X" at (3220,100) #blue
+xgate:C21 "X" at (3220,220) #violet
+xgate:C22 "X" at (3220,340) #cyan
+hadamard:E20 "H" at (3360,100) #blue
+hadamard:E21 "H" at (3360,220) #violet
+hadamard:E22 "H" at (3360,340) #cyan
+//# Read
+measure:M0 at (3540,100) #blue
+measure:M1 at (3540,220) #violet
+measure:M2 at (3540,340) #cyan
+Q0.out -> H0.in #blue [quantum ortho]
+Q1.out -> H1.in #violet [quantum ortho]
+Q2.out -> H2.in #cyan [quantum ortho]
+H1.out -> MX1.in #violet [quantum ortho]
+H2.out -> MH1.in #cyan [quantum ortho]
+H0.out -> MT1.in1 #blue [quantum ortho]
+MX1.out -> MT1.in2 #violet [quantum ortho]
+MH1.out -> MT1.in3 #cyan [quantum ortho]
+MT1.out2 -> MY1.in #violet [quantum ortho]
+MT1.out3 -> MK1.in #cyan [quantum ortho]
+MT1.out1 -> A10.in #blue [quantum ortho]
+MY1.out -> A11.in #violet [quantum ortho]
+MK1.out -> A12.in #cyan [quantum ortho]
+A10.out -> B10.in #blue [quantum ortho]
+A11.out -> B11.in #violet [quantum ortho]
+A12.out -> B12.in #cyan [quantum ortho]
+B12.out -> DH1.in #cyan [quantum ortho]
+B10.out -> DT1.in1 #blue [quantum ortho]
+B11.out -> DT1.in2 #violet [quantum ortho]
+DH1.out -> DT1.in3 #cyan [quantum ortho]
+DT1.out3 -> DK1.in #cyan [quantum ortho]
+DT1.out1 -> C10.in #blue [quantum ortho]
+DT1.out2 -> C11.in #violet [quantum ortho]
+DK1.out -> C12.in #cyan [quantum ortho]
+C10.out -> E10.in #blue [quantum ortho]
+C11.out -> E11.in #violet [quantum ortho]
+C12.out -> E12.in #cyan [quantum ortho]
+E11.out -> MX2.in #violet [quantum ortho]
+E12.out -> MH2.in #cyan [quantum ortho]
+E10.out -> MT2.in1 #blue [quantum ortho]
+MX2.out -> MT2.in2 #violet [quantum ortho]
+MH2.out -> MT2.in3 #cyan [quantum ortho]
+MT2.out2 -> MY2.in #violet [quantum ortho]
+MT2.out3 -> MK2.in #cyan [quantum ortho]
+MT2.out1 -> A20.in #blue [quantum ortho]
+MY2.out -> A21.in #violet [quantum ortho]
+MK2.out -> A22.in #cyan [quantum ortho]
+A20.out -> B20.in #blue [quantum ortho]
+A21.out -> B21.in #violet [quantum ortho]
+A22.out -> B22.in #cyan [quantum ortho]
+B22.out -> DH2.in #cyan [quantum ortho]
+B20.out -> DT2.in1 #blue [quantum ortho]
+B21.out -> DT2.in2 #violet [quantum ortho]
+DH2.out -> DT2.in3 #cyan [quantum ortho]
+DT2.out3 -> DK2.in #cyan [quantum ortho]
+DT2.out1 -> C20.in #blue [quantum ortho]
+DT2.out2 -> C21.in #violet [quantum ortho]
+DK2.out -> C22.in #cyan [quantum ortho]
+C20.out -> E20.in #blue [quantum ortho]
+C21.out -> E21.in #violet [quantum ortho]
+C22.out -> E22.in #cyan [quantum ortho]
+E20.out -> M0.in #blue [quantum ortho]
+E21.out -> M1.in #violet [quantum ortho]
+E22.out -> M2.in #cyan [quantum ortho]

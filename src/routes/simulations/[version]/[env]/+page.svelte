@@ -1,275 +1,121 @@
 <script lang="ts">
-	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, href, locale } = useLanguage();
-
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
-	import { setContext, type Component } from 'svelte';
-	import SimulationPedagogy from '#lib/components/SimulationPedagogy.svelte';
-	import SimulationTimeline from '#lib/components/sims/SimulationTimeline.svelte';
-	import DeclarativeLab from '#lib/components/sims/DeclarativeLab.svelte';
-	import { provideSimulationTimelineModel } from '#lib/components/sims/simulation-timeline.svelte.ts';
+	import { useLanguage } from '#lib/i18n/index.ts';
+	import Lab from '#lib/labs/ui/Lab.svelte';
+	import { encodeWorkspaceState } from '#lib/state-uri.ts';
 	import 'katex/dist/katex.min.css';
-	import { SIMULATION_MATH_CONTEXT, type SimulationMathContext } from '#lib/simulation-math.ts';
+	const { t, href, locale } = useLanguage();
 
 	let { data }: PageProps = $props();
-	setContext<SimulationMathContext>(SIMULATION_MATH_CONTEXT, () => data.math);
-	const timelineModel = provideSimulationTimelineModel();
-
-	// Each lab has one lazy entry, either a component or a manifest.
-	type SimulationComponent = Component<{ svg: string }>;
-	type SimulationModule = { default: SimulationComponent };
-	const COMPONENT_LOADERS: Readonly<Record<string, () => Promise<SimulationModule>>> = {
-		adder: () => import('#lib/components/sims/AdderSim.svelte'),
-		rc: () => import('#lib/components/sims/RcSim.svelte'),
-		bell: () => import('#lib/components/sims/BellSim.svelte'),
-		timer: () => import('#lib/components/sims/TimerSim.svelte'),
-		teleport: () => import('#lib/components/sims/TeleportSim.svelte'),
-		buck: () => import('#lib/components/sims/BuckSim.svelte'),
-		statechart: () => import('#lib/components/sims/StatechartSim.svelte'),
-		qec: () => import('#lib/components/sims/QecSim.svelte'),
-		wien: () => import('#lib/components/sims/WienSim.svelte'),
-		grover: () => import('#lib/components/sims/GroverSim.svelte'),
-		tdr: () => import('#lib/components/sims/TdrSim.svelte'),
-		pll: () => import('#lib/components/sims/PllSim.svelte'),
-		classd: () => import('#lib/components/sims/ClassDSim.svelte'),
-		pid: () => import('#lib/components/sims/PidSim.svelte'),
-		sigmadelta: () => import('#lib/components/sims/SigmaDeltaSim.svelte'),
-		uart: () => import('#lib/components/sims/UartSim.svelte'),
-		kickback: () => import('#lib/components/sims/KickbackSim.svelte')
-	};
-	const loadedComponents = Object.create(null) as Record<
-		string,
-		Promise<SimulationComponent> | undefined
-	>;
-
-	function loadComponent(id: string): Promise<SimulationComponent> {
-		const cached = loadedComponents[id];
-		if (cached) return cached;
-		const loader = COMPONENT_LOADERS[id];
-		const pending = loader
-			? loader().then((module) => module.default)
-			: Promise.reject(new Error(`No simulation component registered for ${id}.`));
-		loadedComponents[id] = pending;
-		return pending;
-	}
-
-	const sim = $derived(data.simulation);
-	const timeline = $derived(data.timeline);
-	let simulationHost = $state<HTMLElement | undefined>();
-	let interactionHost = $state<HTMLElement | undefined>();
-
-	/* Cyclic prev/next across the environment registry. */
-	const here = $derived(data.environments.findIndex((environment) => environment.id === sim.id));
-	const count = $derived(data.environments.length);
-	const previous = $derived(data.environments[(here - 1 + count) % count]!);
-	const next = $derived(data.environments[(here + 1) % count]!);
-	const prerequisites = $derived(
-		sim.curriculum.prerequisites.flatMap((id) => {
-			const prerequisite = data.environments.find((environment) => environment.id === id);
-			return prerequisite ? [{ id: prerequisite.id, title: prerequisite.title }] : [];
-		})
-	);
-	const curriculumNext = $derived(
-		data.environments.find(
-			(environment) => environment.curriculum.order === sim.curriculum.order + 1
-		)
-	);
-
+	const { lab, labs, version } = $derived(data);
+	const here = $derived(labs.findIndex((item) => item.id === lab.id));
+	const previous = $derived(labs[here - 1]);
+	const next = $derived(labs[here + 1]);
+	const before = $derived(labs.filter((item) => labs[here]!.after.includes(item.id)));
 	const jsonLd = $derived(
 		JSON.stringify({
 			'@context': 'https://schema.org',
-			'@type': 'TechArticle',
-			headline: t('{0} · schemd simulation lab', [t(sim.title)]),
+			'@type': 'LearningResource',
+			name: lab.title,
+			learningResourceType: 'Laboratory',
 			inLanguage: locale(),
-			about: t(sim.domain),
-			description: t(sim.summary)
+			description: labs[here]!.summary
 		})
 	);
 </script>
 
 <Seo
-	title={t('{0} · schemd simulation lab', [t(sim.title)])}
-	description={t(sim.summary)}
-	canonicalPath={`/simulations/${data.latest}/${sim.id}`}
+	title={t('{0}, a schemd lab', [lab.title])}
+	description={lab.question + ' ' + labs[here]!.summary}
+	canonicalPath={`/simulations/${data.latest}/${lab.id}`}
 	type="article"
 	{jsonLd}
 />
 
-<div class="lab-page">
-	<header class="phead">
-		<h1>{t(sim.title)}</h1>
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- maths rendered on the server -->
-		<p class="lead">{@html sim.summaryHtml}</p>
-		<p class="actions">
-			<a class="btn" href="#notebook">{t('Predict first')}</a>
-			<a class="btn" href={href(`/simulations/${data.version}`)}>{t('All labs')}</a>
-		</p>
-	</header>
-
-	<div id="live-laboratory" class="laboratory-interaction" bind:this={interactionHost}>
-		<div class="simulation-host" bind:this={simulationHost}>
-			{#key sim.id}
-				{#if sim.id === 'lfsr'}
-					{@const { lfsrLab } = await import('#lib/labs/lfsr.ts')}
-					<DeclarativeLab manifest={lfsrLab} svg={sim.svg} />
-				{:else}
-					{@const SimComponent = await loadComponent(sim.id)}
-					<SimComponent svg={sim.svg} />
-				{/if}
-			{/key}
-		</div>
-		<SimulationTimeline
-			simulationId={sim.id}
-			stages={timeline}
-			host={simulationHost}
-			model={timelineModel}
-		/>
-	</div>
-
-	<section class="notebook" id="notebook" aria-labelledby="notebook-title">
-		<h2 id="notebook-title">{t('Notebook')}</h2>
-		<p>
-			{t(sim.components)}
-			{t('parts and')}
-			{t(sim.connections)}
-			{t('wires, modelled as')}
-			{@html sim.modelHtml}
-		</p>
-		<div class="notebook-grid">
-			<SimulationPedagogy
-				id={sim.id}
-				title={t(sim.title)}
-				version={data.version}
-				fault={sim.fault}
-				pedagogy={sim.pedagogy}
-				curriculum={sim.curriculum}
-				{prerequisites}
-				next={curriculumNext}
-				host={interactionHost}
-				total={count}
-			/>
-			<div class="lab-model">
-				<div class="model-card">
-					<h3>{t('Governing model')}</h3>
-					<!-- Keyboard focus exposes horizontally overflowing equations to Safari users. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<div class="lab-formula" role="region" aria-label={t('Governing model')} tabindex="0">
-						{@html sim.formulaHtml}
-					</div>
-				</div>
-				<div class="spec-group">
-					<h3>{t('Parts')}</h3>
-					<ul class="chips">
-						{#each sim.inventoryHtml as item, index (sim.inventory[index])}
-							<li>{@html item}</li>
-						{/each}
-					</ul>
-				</div>
-				<div class="spec-group">
-					<h3>{t('Limits of the model')}</h3>
-					<ul class="bounds">
-						{#each sim.boundariesHtml as bound, index (sim.boundaries[index])}
-							<li>{@html bound}</li>
-						{/each}
-					</ul>
-				</div>
-				<div class="spec-group">
-					<h3>{t('Diagnosis challenge')}</h3>
-					<span class="fault-note">
-						{t('The fault is hidden. Work it out from the changed outputs first.')}
-					</span>
-				</div>
-			</div>
-		</div>
+<header>
+	<h1>{lab.title}</h1>
+	<p>{lab.question}</p>
+	<nav aria-label={t('This lab')}>
+		<a href={href(`/playground/${version}?code=${encodeWorkspaceState(lab.source)}`)}>
+			{t('Open the source in the playground')}
+		</a>
+		<a href={href(`/simulations/${version}`)}>{t('All labs')}</a>
+	</nav>
+</header>
+{#key lab}<Lab page={lab} />{/key}
+<div class="after">
+	<section>
+		<h2>{t('What this model leaves out')}</h2>
+		{#each lab.limits as limit, index (index)}<p>{limit}</p>{/each}
 	</section>
-
-	<nav class="pager" aria-label={t('Neighbouring labs')}>
-		<a class="btn" rel="prev" href={href(`/simulations/${data.version}/${previous.id}`)}>
-			{t(previous.title)}
-		</a>
-		<a class="btn" rel="next" href={href(`/simulations/${data.version}/${next.id}`)}>
-			{t(next.title)}
-		</a>
+	<nav aria-label={t('Other labs')}>
+		{#each [[t('Before this lab'), before], [t('Previous lab'), previous ? [previous] : []], [t('Next lab'), next ? [next] : []]] as const as [name, list] (name)}
+			{#if list.length}
+				<p>
+					<span>{name}</span>
+					{#each list as item (item.id)}
+						<a href={href(`/simulations/${version}/${item.id}`)}>{item.title}</a>
+					{/each}
+				</p>
+			{/if}
+		{/each}
 	</nav>
 </div>
 
 <style>
-	.lab-page {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 8px;
-	}
-	.actions {
-		display: flex;
-		gap: 8px;
-		margin-block-start: 14px;
-	}
-	.phead {
-		margin-block-end: 8px;
-	}
-	.lead {
-		max-inline-size: 90ch;
-	}
-	.simulation-host {
-		min-inline-size: 0;
-	}
-	.laboratory-interaction {
-		display: grid;
-		gap: 8px;
-		min-inline-size: 0;
-		scroll-margin-block-start: calc(var(--header-h) + 12px);
-	}
-	.notebook {
-		margin-block-start: 36px;
-		scroll-margin-block-start: calc(var(--header-h) + 12px);
-
-		& > p {
-			margin: 4px 0 18px;
-			color: var(--ink-mute);
-		}
-	}
-	.notebook-grid {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 32px;
-	}
-	@media (min-width: 1100px) {
-		.notebook-grid {
-			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-			align-items: start;
-		}
-	}
-	.lab-model {
-		display: grid;
-		gap: 20px;
-		min-inline-size: 0;
-	}
-	h3 {
-		margin: 0;
-		font-size: 1rem;
-	}
-	.model-card {
-		padding: 14px;
-		border-radius: var(--radius-md);
-		background: var(--bg-panel);
-	}
-	.lab-formula {
-		overflow-x: auto;
-		padding-block: 8px;
-	}
-	ul {
+	header {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 18px;
-		margin: 6px 0 0;
-		padding: 0;
-		list-style: none;
+		align-items: baseline;
+		gap: 2px 18px;
+		margin-block-end: 10px;
 	}
-	.bounds {
-		display: grid;
+	h1 {
+		font-size: 1.5rem;
+		line-height: 1.2;
 	}
-	.fault-note {
+	header p {
+		margin: 0;
+		font-size: 1.0625rem;
 		color: var(--ink-mute);
+	}
+	header nav {
+		display: flex;
+		gap: 18px;
+		margin-inline-start: auto;
+	}
+	.after {
+		display: grid;
+		grid-template-columns: minmax(0, 68ch) minmax(0, 24rem);
+		justify-content: space-between;
+		gap: 24px 48px;
+		margin-block-start: 28px;
+	}
+	h2 {
+		margin-block-end: 6px;
+		font-size: 1.125rem;
+	}
+	section p {
+		margin: 0 0 8px;
+	}
+	.after nav p {
+		display: grid;
+		grid-template-columns: 9rem minmax(0, 1fr);
+		margin: 0 0 6px;
+	}
+	.after nav a {
+		grid-column: 2;
+	}
+	.after nav span {
+		color: var(--ink-mute);
+	}
+	@media (max-width: 860px) {
+		.after {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		header nav {
+			margin: 0;
+		}
 	}
 </style>

@@ -26,6 +26,8 @@ export type SourceLanguage =
 	| 'shell'
 	| 'html'
 	| 'grammar'
+	| 'verilog'
+	| 'qasm'
 	| 'text';
 
 // Match a control sequence before a comment so \% is literal and \\% starts
@@ -220,6 +222,32 @@ const RULES: Readonly<Record<string, readonly Rule[]>> = {
 		[/::=|=/y, 'punct'],
 		numeral,
 		[/[\w-]+/y],
+		mark
+	],
+	verilog: [
+		space,
+		[/\/\/[^\n]*|`[^\n]*/y, 'comment'],
+		[/\d*'[bdh][\da-fxzA-F]+/y, 'number'],
+		[
+			words('module|endmodule|reg|wire|assign|initial|always|begin|end|forever|if|else|or|posedge'),
+			'color'
+		],
+		[words('and|nand|nor|xor|xnor|not|buf'), 'kind'],
+		[/#\d*(?:\.\d+)?/y, 'option'],
+		numeral,
+		[/[A-Za-z_]\w*/y, 'id'],
+		[/<=/y, 'arrow'],
+		mark
+	],
+	qasm: [
+		space,
+		[/\/\/[^\n]*/y, 'comment'],
+		quoted,
+		[words('OPENQASM|include|qubit|bit|measure'), 'color'],
+		[words('h|x|y|z|s|sdg|t|tdg|p|rx|ry|rz|cx|cz|cp|ccx|swap'), 'kind'],
+		numeral,
+		[words('pi'), 'number'],
+		[/[A-Za-z_]\w*/y, 'id'],
 		mark
 	],
 	text: [

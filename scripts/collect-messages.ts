@@ -11,8 +11,9 @@ const inventory = new Map<string, Set<string>>();
 function group(file: string): string {
 	const route = /^src\/routes\/([^/]+)/.exec(file)?.[1];
 	if (route) return route.startsWith('+') ? 'home' : route;
-	if (/\/sims\/|\/labs\/|simulation|lab-manifest|lab-model|curriculum-map/i.test(file))
-		return 'simulations';
+	// Lessons are translated on the server, so the browser never receives their messages.
+	if (file.includes('/server/labs/')) return 'lab-text';
+	if (/\/labs\/|curriculum-map/.test(file)) return 'simulations';
 	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
 		return 'packages';
 	if (file.endsWith('/server/recipes.ts')) return 'guides';
@@ -32,7 +33,12 @@ function add(value: string, file: string, required = false): void {
 	)
 		return;
 	// Files and markup that code writes, and lists of words a scanner looks for, are not copy.
-	if (!required && /^(?:\(kicad|<|\* |\[package|use |viewBox|function |import |M\d+ )/.test(source))
+	if (
+		!required &&
+		/^(?:\(kicad|<|\* |\[package|use |viewBox|function |import |M\d+ |PULSE\(|PWL\(|SIN\(|LearningResource|\{0\}\{1\})/.test(
+			source
+		)
+	)
 		return;
 	if (!required && !source.includes(' ') && !/^[A-Z][a-zA-Z]+[.!?:]?$/.test(source)) return;
 	const groups = inventory.get(source) ?? new Set<string>();
@@ -64,13 +70,26 @@ function javascript(source: string, file: string): void {
 		// Raw text is example input: TeX, netlists and code. Treating it as translated copy
 		// also decodes the backslash in the environment name as a backspace.
 		if (ts.isTaggedTemplateExpression(node) && node.tag.getText(ast) === 'String.raw') return;
+		// In a lesson these hold source, names of nets and other things that no language changes.
+		if (
+			file.includes('/server/labs/') &&
+			ts.isPropertyAssignment(node) &&
+			/^(?:find|put|of|to|take|part|unit|scale|follow|lanes|views?|along|spectrum|after)$/.test(
+				node.name.getText(ast)
+			)
+		)
+			return;
 		if (
 			ts.isPropertyAssignment(node) &&
 			node.name.getText(ast) === 'task' &&
 			ts.isStringLiteral(node.initializer)
 		)
 			add(node.initializer.text, 'src/routes/+layout.ts');
-		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) add(node.text, file);
+		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+			for (const paragraph of file.includes('/server/labs/')
+				? node.text.split('\n\n')
+				: [node.text])
+				add(paragraph, file);
 		else if (ts.isTemplateExpression(node))
 			add(
 				node.head.text +
@@ -99,7 +118,9 @@ function scan(directory: string): void {
 			!file.endsWith('/server/rust-guide.ts') &&
 			!file.endsWith('/server/companion-guide.ts') &&
 			!/\/(?:source|script)-tokens\.ts$/.test(file) &&
-			!/\/packages\/(?:run|runnable|pipeline)\.ts$/.test(file)
+			!/\/packages\/(?:run|runnable|pipeline)\.ts$/.test(file) &&
+			// These write SPICE, Verilog and OpenQASM.
+			!/\/labs\/engine\/(?:spice|verilog|qasm)\.ts$/.test(file)
 		) {
 			const source = readFileSync(file, 'utf8');
 			if (file.endsWith('.svelte')) {
@@ -179,8 +200,14 @@ export async function collectMessages(): Promise<void> {
 		))
 			for (const page of ['examples', 'docs', 'components'])
 				add(title, `src/routes/${page}/+page.svelte`, true);
-	// This simulation domain is a hyphenated label, which the single-word filter skips.
-	add('Mixed-signal', 'src/lib/server/simulations.ts', true);
+	// The sections of a lab are comments in its source, and the page translates them.
+	const labs = 'src/lib/labs/sources';
+	for (const file of readdirSync(labs))
+		for (const [, name] of readFileSync(join(labs, file), 'utf8').matchAll(/^\/\/# (.+)$/gm))
+			add(name!, 'src/lib/server/labs/index.ts', true);
+	// These labels of the lab map are hyphenated, which the single-word filter skips.
+	for (const label of ['Class-D', 'Sigma-delta'])
+		add(label, 'src/lib/server/curriculum-map.ts', true);
 	// A collision must fail the build, never silently display an unrelated message.
 	const keys = new Map<string, string>();
 	for (const source of inventory.keys()) {

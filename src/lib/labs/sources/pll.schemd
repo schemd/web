@@ -1,0 +1,59 @@
+//! run 20 ms step 2 us
+//# Compare the phases
+clock:REF "2 kHz" at (100,120) #blue
+xor:PD at (300,132) #rose
+//# Smooth the answer
+resistor:R1 "10 kΩ" at (440,132) #rose
+junction:VC at (560,132) #cyan
+resistor:R2 "4.7 kΩ" at (560,240) #cyan [orientation=down label-pos=left]
+capacitor:C1 "100 nF" at (560,360) #cyan [orientation=down label-pos=left]
+ground:G1 at (560,480) #slate [labels=none]
+//# Oscillator: ramp
+resistor:R3 "100 kΩ" at (740,200) #cyan
+junction:HALF at (850,200) #violet
+resistor:R4 "100 kΩ" at (960,200) #violet
+ground:G2 at (1060,250) #slate [labels=none]
+resistor:R5 "100 kΩ" at (740,373) #cyan
+junction:NI at (850,373) #amber [labels=none]
+amplifier:U1 "±12 V" at (980,360) #amber [type=opamp label-pos=bottom]
+capacitor:C2 "1 nF" at (980,470) #amber
+junction:RAMP at (1120,360) #amber
+//# Oscillator: change direction
+resistor:R6 "49.9 kΩ" at (850,560) #amber [orientation=down label-pos=right]
+transistor:M1 "10 Ω" at (784,680) #emerald [type=nmos label-pos=bottom]
+ground:G3 at (850,790) #slate [labels=none]
+power:P1 "2.5 V" at (1140,140) #red [orientation=up label-pos=right]
+resistor:R7 "10 kΩ" at (1220,240) #violet
+junction:TH at (1330,240) #violet
+amplifier:U2 "5 V" at (1440,347) #emerald [type=comparator label-pos=bottom]
+resistor:R8 "10 kΩ" at (1440,240) #violet
+junction:VCO at (1560,347) #emerald
+REF.out -> PD.in1 #blue [ortho net=REF]
+PD.out -> R1.in #rose [ortho net=PHASE]
+R1.out -> VC.node #cyan [ortho net=VC]
+VC.node -> R2.in #cyan [ortho net=VC]
+R2.out -> C1.in #slate [ortho net=LEAD]
+C1.out -> G1.in #slate [ortho net=GND]
+VC.node -> R3.in #cyan [ortho net=VC]
+R3.out -> HALF.node #violet [ortho net=HALF]
+HALF.node -> R4.in #violet [ortho net=HALF]
+R4.out -> G2.in #slate [ortho net=GND]
+HALF.node -> U1.positive #violet [ortho net=HALF]
+VC.node -> R5.in #cyan [ortho net=VC]
+R5.out -> NI.node #orange [ortho net=NI]
+NI.node -> U1.negative #orange [ortho net=NI]
+NI.node -> C2.in #orange [ortho net=NI]
+C2.out -> RAMP.node #amber [ortho net=RAMP]
+U1.out -> RAMP.node #amber [ortho net=RAMP]
+NI.node -> R6.in #orange [ortho net=NI]
+R6.out -> M1.drain #blue [ortho net=PULL]
+M1.source -> G3.in #slate [ortho net=GND]
+RAMP.node -> U2.negative #amber [ortho net=RAMP]
+P1.in -> R7.in #red [ortho net=MID]
+R7.out -> TH.node #violet [ortho net=TH]
+TH.node -> U2.positive #violet [ortho net=TH]
+TH.node -> R8.in #violet [ortho net=TH]
+R8.out -> VCO.node #emerald [ortho net=VCO]
+U2.out -> VCO.node #emerald [ortho net=VCO]
+VCO.node -> M1.gate #emerald [ortho net=VCO]
+VCO.node -> PD.in2 #emerald [ortho net=VCO]

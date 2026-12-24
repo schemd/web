@@ -1,7 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { SIM_ENVIRONMENTS } from '../src/lib/server/simulations.ts';
 
 interface ManifestEntry {
 	readonly file: string;
@@ -109,6 +108,12 @@ const MAX_COMPILER_JS_GZIP = 76 * 1024;
  */
 const PACKAGES_WORKER = /\/workers\/packages\.worker-[^/]+\.js$/;
 const MAX_PACKAGES_JS_GZIP = 108 * 1024;
+/*
+ * The third worker holds the four engines of the labs beside the compiler that reads their source.
+ * Only a lab page starts it. Measured 68.3 KiB.
+ */
+const LAB_WORKER = /\/workers\/lab\.worker-[^/]+\.js$/;
+const MAX_LAB_WORKER_JS_GZIP = 72 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -241,32 +246,14 @@ const MAX_PACKAGES_JS_GZIP = 108 * 1024;
 // Raised to 350 KiB for the Continuity redesign, measured 347.5 across all routes combined:
 // net identity and paths, drafts with a review, the outputs pane and the home page's
 // followed net. Outputs, Parts, Sheet, the draft bar and the command palette load on demand.
-const MAX_DOCUMENT_JS_GZIP = 350 * 1024;
-/* Exactly the sum of the three ceilings above, as the compiler note says. */
-const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP + MAX_PACKAGES_JS_GZIP;
-/*
- * Prediction, evidence validation, progression, and the selected lab's async
- * loader are SSR-critical shell code. Keep the hard raw ceiling tight enough
- * to catch accidental model bundling without pretending that pedagogy is free.
- *
- * Raised from 27 KiB alongside the JavaScript ceilings above: the shell holds
- * one static registry entry per environment, so thirteen laboratories cost
- * more shell than five did. The models themselves stay in their own chunks —
- * the `isDynamicEntry` assertion below is what actually guards that.
- *
- * Raised from 38 KiB to 44 for the manifest interpreter, measured at 42.1 KiB.
- * `DeclarativeLab` is shell code by the same argument as `SimulationTimeline`
- * beside it: it is the machinery every migrated laboratory runs on, not one
- * laboratory's implementation. Keeping it lazy would buy a visitor opening a
- * not-yet-migrated lab about four kilobytes, at the price of a fourteenth
- * dynamic import that would make the count assertion above ambiguous — and the
- * saving shrinks to nothing as the remaining nine migrate. The per-lab
- * manifests *are* lazy, which is the part that actually scales.
- *
- * Lowered from 44 KiB to 42 with the two retired laboratories, which took their
- * registry entries out of the shell; measured 40.4 KiB.
- */
-const MAX_SIMULATION_SHELL_RAW = 42 * 1024;
+// Lowered to 290 when the eighteen lab components and their models gave way to one page that runs
+// the source in a worker; measured 280.1.
+const MAX_DOCUMENT_JS_GZIP = 290 * 1024;
+/* Exactly the sum of the four ceilings above, as the compiler note says. */
+const MAX_ALL_JS_GZIP =
+	MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP + MAX_PACKAGES_JS_GZIP + MAX_LAB_WORKER_JS_GZIP;
+/* One page component runs all the labs. The engines and the lesson text must stay out of it. */
+const MAX_LAB_PAGE_RAW = 62 * 1024;
 const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /*
  * Raw bytes of everything shipped, fonts and CSS included. Raised from 1,100
@@ -366,17 +353,6 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Raised to 2,040 KiB for the full redesign, measured 2,025.6: the packages worker and its chunks
 // (every companion package) are the rise. No page loads them until a package runs.
 const MAX_CLIENT_OUTPUT = 2_040 * 1024;
-// The 18 labs each have one lazy entry. Reference manifests for
-// bespoke labs are test fixtures and should never produce additional entries.
-const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
-const LAZY_LAB_PREFIXES = ['src/lib/components/sims/', 'src/lib/labs/'] as const;
-
-function lazyLabImports(entry: ManifestEntry): readonly string[] {
-	return (entry.dynamicImports ?? []).filter((source) =>
-		LAZY_LAB_PREFIXES.some((prefix) => source.startsWith(prefix))
-	);
-}
-
 function assertBudget(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(`Build budget failed: ${message}`);
 }
@@ -425,11 +401,20 @@ const packagesWorkers = javascript.filter((file) =>
 	PACKAGES_WORKER.test(`/${relative(CLIENT_ROOT, file).replaceAll('\\', '/')}`)
 );
 assertBudget(packagesWorkers.length === 1, 'expected one packages worker');
+const labWorkers = javascript.filter((file) =>
+	LAB_WORKER.test(`/${relative(CLIENT_ROOT, file).replaceAll('\\', '/')}`)
+);
+assertBudget(labWorkers.length === 1, 'expected one lab worker');
 const compilerGraph = await workerGraph(compilerWorker);
 const packagesGraph = await workerGraph(packagesWorkers[0]!);
+const labGraph = await workerGraph(labWorkers[0]!);
 assertBudget(
 	![...packagesGraph].some((file) => compilerGraph.has(file)),
 	'the two workers share a chunk, so starting one would load part of the other'
+);
+assertBudget(
+	![...labGraph].some((file) => compilerGraph.has(file) || packagesGraph.has(file)),
+	'the lab worker shares a chunk with another worker'
 );
 const compilerFacade = Object.values(manifest).find((entry) => entry.name === 'compile-client');
 assertBudget(compilerFacade, 'the compiler worker facade is missing from the client manifest');
@@ -448,6 +433,7 @@ let allJavascriptGzip = 0;
 let documentJavascriptGzip = 0;
 let compilerGzip = 0;
 let packagesGzip = 0;
+let labWorkerGzip = 0;
 let largestDocumentJavascript = { file: '', gzip: 0 };
 const compilerReferences: string[] = [];
 for (const file of javascript) {
@@ -457,6 +443,10 @@ for (const file of javascript) {
 	allJavascriptGzip += compressed;
 	if (compilerGraph.has(file)) {
 		compilerGzip += compressed;
+		continue;
+	}
+	if (labGraph.has(file)) {
+		labWorkerGzip += compressed;
 		continue;
 	}
 	if (packagesGraph.has(file)) {
@@ -490,6 +480,10 @@ assertBudget(
 	`the lazily loaded packages worker is ${kib(packagesGzip)} gzip; limit ${kib(MAX_PACKAGES_JS_GZIP)}`
 );
 assertBudget(
+	labWorkerGzip <= MAX_LAB_WORKER_JS_GZIP,
+	`the lab worker is ${kib(labWorkerGzip)} gzip; limit ${kib(MAX_LAB_WORKER_JS_GZIP)}`
+);
+assertBudget(
 	documentJavascriptGzip <= MAX_DOCUMENT_JS_GZIP,
 	`document JavaScript is ${kib(documentJavascriptGzip)} gzip; limit ${kib(MAX_DOCUMENT_JS_GZIP)}`
 );
@@ -498,33 +492,20 @@ assertBudget(
 	`all client JavaScript is ${kib(allJavascriptGzip)} gzip; limit ${kib(MAX_ALL_JS_GZIP)}`
 );
 
-const simulationShell = Object.values(manifest).find(
-	(entry) => lazyLabImports(entry).length === EXPECTED_SIMULATIONS
-);
+/* Each lab is text on the server and one shared page here, so opening a lab costs this once. The
+   engines run in the worker, and their source is fetched when a reader asks to see it. */
+const labPage = Object.values(manifest).find((entry) => entry.name === 'Lab');
+assertBudget(labPage, 'the shared lab page is missing from the client manifest');
+const labPageRaw = (await stat(join(CLIENT_ROOT, labPage.file))).size;
 assertBudget(
-	simulationShell,
-	`simulation route lost its explicit lazy-load registry; expected ${EXPECTED_SIMULATIONS} lazily loaded laboratories across ${LAZY_LAB_PREFIXES.join(' and ')}`
+	labPageRaw <= MAX_LAB_PAGE_RAW,
+	`the shared lab page is ${kib(labPageRaw)} raw; limit ${kib(MAX_LAB_PAGE_RAW)}`
 );
-const simulationImports = lazyLabImports(simulationShell);
-assertBudget(
-	(await stat(join(CLIENT_ROOT, simulationShell.file))).size <= MAX_SIMULATION_SHELL_RAW,
-	`simulation shell exceeds ${kib(MAX_SIMULATION_SHELL_RAW)} raw`
-);
-// ClassDSim.svelte → classd, lfsr.ts → lfsr. A duplicate cannot mask a
-// missing entry even when the total chunk count stays the same.
-const labIds = simulationImports.map((source) =>
-	source
-		.split('/')
-		.pop()!
-		.replace(/(?:Sim\.svelte|\.ts)$/, '')
-		.toLowerCase()
-);
-for (const { id } of SIM_ENVIRONMENTS) {
-	assertBudget(labIds.includes(id), 'missing lazy laboratory entry for ' + id);
-}
-for (const source of simulationImports) {
-	assertBudget(manifest[source]?.isDynamicEntry, `${source} is no longer a dynamic entry`);
-}
+for (const engine of ['circuit', 'logic', 'quantum', 'states'])
+	assertBudget(
+		labPage.dynamicImports?.includes(`src/lib/labs/engine/${engine}.ts?raw`),
+		`the source of the ${engine} engine is no longer loaded on request`
+	);
 
 const legacyMathFonts = clientFiles.filter((file) => /KaTeX_.+\.(?:woff|ttf)$/.test(file));
 assertBudget(
@@ -572,7 +553,7 @@ console.info(
 		`${kib(largestDocumentJavascript.gzip)} largest document JS chunk`,
 		`${kib(compilerGzip)} lazy compiler worker`,
 		`${kib(packagesGzip)} lazy packages worker`,
-		`${simulationImports.length} lazy simulation chunks`,
+		`${kib(labWorkerGzip)} lazy lab worker, ${kib(labPageRaw)} raw lab page`,
 		`${kib(modernMathFontBytes)} WOFF2 math fonts`
 	].join(' · ')
 );

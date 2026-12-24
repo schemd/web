@@ -1,0 +1,78 @@
+//! shot 1
+//# Qubits
+prepare:S0 "|0⟩" at (90,100) #amber
+prepare:S1 "|0⟩" at (90,220) #orange
+prepare:D0 "|0⟩" at (90,340) #blue
+prepare:D1 "|0⟩" at (90,460) #violet
+prepare:D2 "|0⟩" at (90,580) #cyan
+//# One qubit spread over three
+ry:RY1 "60°" at (240,340) #blue
+cnot:CX1 at (400,400) #violet
+cnot:CX2 at (560,460) #cyan
+//# Noise
+rx:E0 "0°" at (740,340) #blue
+rx:E1 "180°" at (740,460) #violet
+rx:E2 "0°" at (740,580) #cyan
+//# Two parity questions
+hadamard:H1 "H" at (740,100) #amber
+hadamard:H2 "H" at (740,220) #orange
+cz:P1 at (920,220) #blue
+cz:P2 at (1080,280) #violet
+cz:P3 at (1240,340) #violet
+cz:P4 at (1400,400) #cyan
+hadamard:H3 "H" at (1560,100) #amber
+hadamard:H4 "H" at (1560,220) #orange
+measure:MS0 at (1720,100) #amber
+measure:MS1 at (1720,220) #orange
+//# Correction
+toffoli:T1 at (1900,260) #violet
+xgate:X1 "X" at (2060,220) #orange
+toffoli:T0 at (2220,220) #blue
+xgate:X2 "X" at (2380,220) #orange
+xgate:X3 "X" at (2380,100) #amber
+toffoli:T2 at (2560,300) #cyan
+//# Decode and check
+cnot:CX3 at (2740,460) #cyan
+cnot:CX4 at (2900,400) #violet
+ry:RY2 "-60°" at (3060,340) #blue
+measure:MD at (3220,340) #blue
+D0.out -> RY1.in #blue [quantum ortho]
+RY1.out -> CX1.in1 #blue [quantum ortho]
+D1.out -> CX1.in2 #violet [quantum ortho]
+CX1.out1 -> CX2.in1 #blue [quantum ortho]
+D2.out -> CX2.in2 #cyan [quantum ortho]
+CX2.out1 -> E0.in #blue [quantum ortho]
+CX1.out2 -> E1.in #violet [quantum ortho]
+CX2.out2 -> E2.in #cyan [quantum ortho]
+S0.out -> H1.in #amber [quantum ortho]
+S1.out -> H2.in #orange [quantum ortho]
+H1.out -> P1.in1 #amber [quantum ortho]
+E0.out -> P1.in2 #blue [quantum ortho]
+P1.out1 -> P2.in1 #amber [quantum ortho]
+E1.out -> P2.in2 #violet [quantum ortho]
+H2.out -> P3.in1 #orange [quantum ortho]
+P2.out2 -> P3.in2 #violet [quantum ortho]
+P3.out1 -> P4.in1 #orange [quantum ortho]
+E2.out -> P4.in2 #cyan [quantum ortho]
+P2.out1 -> H3.in #amber [quantum ortho]
+P4.out1 -> H4.in #orange [quantum ortho]
+H3.out -> MS0.in #amber [quantum ortho]
+H4.out -> MS1.in #orange [quantum ortho]
+MS0.out -> T1.in1 #amber [quantum ortho]
+MS1.out -> T1.in2 #orange [quantum ortho]
+P3.out2 -> T1.in3 #violet [quantum ortho]
+T1.out2 -> X1.in #orange [quantum ortho]
+T1.out1 -> T0.in1 #amber [quantum ortho]
+X1.out -> T0.in2 #orange [quantum ortho]
+P1.out2 -> T0.in3 #blue [quantum ortho]
+T0.out2 -> X2.in #orange [quantum ortho]
+T0.out1 -> X3.in #amber [quantum ortho]
+X3.out -> T2.in1 #amber [quantum ortho]
+X2.out -> T2.in2 #orange [quantum ortho]
+P4.out2 -> T2.in3 #cyan [quantum ortho]
+T0.out3 -> CX3.in1 #blue [quantum ortho]
+T2.out3 -> CX3.in2 #cyan [quantum ortho]
+CX3.out1 -> CX4.in1 #blue [quantum ortho]
+T1.out3 -> CX4.in2 #violet [quantum ortho]
+CX4.out1 -> RY2.in #blue [quantum ortho]
+RY2.out -> MD.in #blue [quantum ortho]

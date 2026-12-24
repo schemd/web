@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { messagesFor } from './message-catalog';
 import { translator } from '#lib/i18n/index.ts';
-import { getSimulation, listSimulationEnvironments } from './simulations';
-import { renderSimulationTimeline } from './simulation-math';
-import { timelineFor } from '#lib/simulation-timelines.ts';
+import { lessonOf } from './labs/index';
 
 describe('localized server content', () => {
 	it('keeps dictionaries isolated by language and section', () => {
@@ -31,31 +29,9 @@ describe('localized server content', () => {
 			'Entier de 1 à 16'
 		);
 	});
-	for (const locale of ['es', 'de', 'fr'] as const) {
-		it(`renders every ${locale} laboratory without corrupting mathematical notation`, () => {
-			for (const environment of listSimulationEnvironments(locale)) {
-				const simulation = getSimulation(environment.id, locale)!;
-				const html = JSON.stringify([
-					environment.pedagogy,
-					simulation.modelHtml,
-					simulation.summaryHtml,
-					simulation.inventoryHtml,
-					simulation.boundariesHtml,
-					renderSimulationTimeline(timelineFor(environment.id), locale)
-				]);
-				expect(html, `${locale}:${environment.id}`).not.toContain('katex-error');
-				expect(html, `${locale}:${environment.id}`).not.toContain('undefined');
-			}
-		});
-	}
-	it('translates teaching prose before rendering its markup', () => {
-		const english = getSimulation('rc')!;
-		for (const locale of ['es', 'de', 'fr'] as const) {
-			const localized = getSimulation('rc', locale)!;
-			expect(localized.pedagogy.prediction.promptHtml, locale).not.toBe(
-				english.pedagogy.prediction.promptHtml
-			);
-			expect(localized.svg, locale).toBe(english.svg);
-		}
+	it('sends no lesson text to the browser', () => {
+		const lesson = lessonOf('rc').steps[0]!.title;
+		expect(translator(messagesFor('/lab-text', 'de'))(lesson)).not.toBe(lesson);
+		expect(translator(messagesFor('/simulations/1.9.0/rc', 'de'))(lesson)).toBe(lesson);
 	});
 });

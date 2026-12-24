@@ -1,0 +1,59 @@
+//! run 60 ms step 5 us
+//# Timing parts
+power:P1 "5 V" at (260,60) #red [orientation=up label-pos=right]
+resistor:RA "10 kΩ" at (260,180) #amber [orientation=down label-pos=right]
+junction:DIS at (260,280) #amber [labels=none]
+resistor:RB "47 kΩ" at (260,370) #amber [orientation=down label-pos=left]
+junction:CAP at (260,466) #cyan [label-pos=left]
+capacitor:CT "100 nF" at (260,560) #cyan [orientation=down label-pos=left]
+ground:G1 at (260,680) #slate [labels=none]
+//# Two reference voltages
+power:P2 "5 V" at (460,60) #red [orientation=up label-pos=right]
+resistor:R1 "5 kΩ" at (460,160) #violet [orientation=down label-pos=right]
+junction:HIGH at (460,250) #violet
+resistor:R2 "5 kΩ" at (460,345) #violet [orientation=down label-pos=right]
+junction:LOW at (460,440) #violet
+resistor:R3 "5 kΩ" at (460,560) #violet [orientation=down label-pos=right]
+ground:G2 at (460,680) #slate [labels=none]
+//# Two comparators
+amplifier:U1 "5 V" at (700,237) #blue [type=comparator]
+amplifier:U2 "5 V" at (700,453) #blue [type=comparator]
+junction:TAP at (590,466) #cyan [labels=none]
+//# Memory
+flipflop:LATCH at (900,345) #emerald [type=sr-latch]
+//# Output
+buffer:BUF at (1080,334) #emerald
+junction:OUT at (1180,334) #emerald
+resistor:RL "330 Ω" at (1180,440) #emerald [orientation=down label-pos=right]
+diode:LED "2 V" at (1180,560) #red [type=led orientation=down label-pos=right]
+ground:G3 at (1180,680) #slate [labels=none]
+//# Discharge switch
+transistor:M1 "10 Ω" at (120,302) #rose [type=nmos]
+ground:G4 at (162,420) #slate [labels=none]
+P1.in -> RA.in #red [ortho net=VCC]
+RA.out -> DIS.node #amber [ortho net=DIS]
+DIS.node -> RB.in #amber [ortho net=DIS]
+RB.out -> CAP.node #cyan [ortho net=CAP]
+CAP.node -> CT.in #cyan [ortho net=CAP]
+CT.out -> G1.in #slate [ortho net=GND]
+P2.in -> R1.in #red [ortho net=VCC]
+R1.out -> HIGH.node #violet [ortho net=HIGH]
+HIGH.node -> R2.in #violet [ortho net=HIGH]
+R2.out -> LOW.node #rose [ortho net=LOW]
+LOW.node -> R3.in #rose [ortho net=LOW]
+R3.out -> G2.in #slate [ortho net=GND]
+CAP.node -> TAP.node #cyan [ortho net=CAP]
+TAP.node -> U1.positive #cyan [ortho net=CAP]
+HIGH.node -> U1.negative #violet [ortho net=HIGH]
+LOW.node -> U2.positive #rose [ortho net=LOW]
+TAP.node -> U2.negative #cyan [ortho net=CAP]
+U1.out -> LATCH.r #blue [ortho net=RESET]
+U2.out -> LATCH.s #emerald [ortho net=SET]
+LATCH.q -> BUF.in1 #emerald [ortho net=Q]
+BUF.out1 -> OUT.node #emerald [ortho net=OUT]
+OUT.node -> RL.in #emerald [ortho net=OUT]
+RL.out -> LED.anode #red [ortho net=LED]
+LED.cathode -> G3.in #slate [ortho net=GND]
+LATCH.nq -> M1.gate #orange [ortho net=NQ]
+M1.drain -> DIS.node #amber [ortho net=DIS]
+M1.source -> G4.in #slate [ortho net=GND]

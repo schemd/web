@@ -1,0 +1,16 @@
+//! run 25 ms step 5 us
+//# Source
+source:V1 "1 V 160 Hz" at (100,220) #blue [type=voltage-ac orientation=up label-pos=left]
+ground:G1 at (100,340) #slate [labels=none]
+//# Filter
+resistor:R1 "10 kΩ" at (260,100) #amber
+junction:OUT at (420,100) #cyan
+capacitor:C1 "100 nF" at (420,220) #cyan [orientation=down label-pos=right]
+ground:G2 at (420,340) #slate [labels=none]
+port:VOUT "to the next stage" at (580,100) #cyan
+V1.positive -> R1.in #blue [ortho net=IN]
+V1.negative -> G1.in #slate [ortho net=GND]
+R1.out -> OUT.node #cyan [ortho net=OUT]
+OUT.node -> C1.in #cyan [ortho net=OUT]
+OUT.node -> VOUT.in #cyan [ortho net=OUT]
+C1.out -> G2.in #slate [ortho net=GND]

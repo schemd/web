@@ -69,6 +69,8 @@
 		mappedLines?: ReadonlySet<number>;
 		/** Zero-based lines that belong to a net, with its colour and whether it is followed. */
 		lineNets?: ReadonlyMap<number, { readonly style: string; readonly on: boolean }>;
+		/** A short remark after a zero-based line, such as the voltage on the wire it describes. */
+		lineNotes?: ReadonlyMap<number, string>;
 		reveal?: number | undefined;
 		invalid?: boolean;
 		errorLine?: number | undefined;
@@ -102,6 +104,7 @@
 		mappedLine = undefined,
 		mappedLines,
 		lineNets,
+		lineNotes,
 		reveal,
 		errorLine = undefined,
 		invalid = false,
@@ -690,6 +693,7 @@
 						class:netted={lineNets?.has(lineIndex)}
 						class:net-on={lineNets?.get(lineIndex)?.on}
 						style={lineNets?.get(lineIndex)?.style}
+						data-note={lineNotes?.get(lineIndex)}
 						>{#each line.tokens as token, tokenIndex (tokenIndex)}<span
 								class={token.cls ? `tok-${token.cls}` : undefined}>{token.text}</span
 							>{/each}</span
@@ -870,6 +874,16 @@
 	.code-line.net-on {
 		background: color-mix(in srgb, var(--net) 13%, transparent);
 		box-shadow: inset 0 -2px var(--net);
+	}
+	/* Generated text, so that copying or selecting the source never picks a value up. */
+	.code-line[data-note]::after {
+		content: attr(data-note);
+		margin-inline-start: 1.5ch;
+		padding-inline: 0.7ch;
+		border-radius: 3px;
+		background: color-mix(in srgb, var(--net, var(--line-strong)) 16%, var(--bg-inset));
+		color: var(--ink);
+		font-weight: 600;
 	}
 	textarea::placeholder {
 		color: var(--ink-mute);

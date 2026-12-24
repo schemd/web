@@ -1,0 +1,19 @@
+//! shot 1
+//# Make the pair
+prepare:Q0 "|0⟩" at (80,120) #blue
+prepare:Q1 "|0⟩" at (80,280) #violet
+hadamard:H1 "H" at (220,120) #blue
+cnot:CX1 "CX" at (380,200) #violet
+//# Choose the angles
+ry:ALICE "0°" at (560,120) #blue
+ry:BOB "45°" at (560,280) #violet
+//# Measure
+measure:MA "a" at (720,120) #blue
+measure:MB "b" at (720,280) #violet
+Q0.out -> H1.in #blue [quantum ortho]
+H1.out -> CX1.in1 #blue [quantum ortho]
+Q1.out -> CX1.in2 #violet [quantum ortho]
+CX1.out1 -> ALICE.in #blue [quantum ortho]
+CX1.out2 -> BOB.in #violet [quantum ortho]
+ALICE.out -> MA.in #blue [quantum ortho]
+BOB.out -> MB.in #violet [quantum ortho]

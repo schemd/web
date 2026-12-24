@@ -10,11 +10,9 @@
 	 * enhancement layered on top: where the Web Speech API is missing or refused,
 	 * every control still works and the text still advances.
 	 *
-	 * Highlighting goes through `setPropagationFrame`, the same delegated
-	 * `data-*` path the simulations use, so this never draws or mutates SVG.
+	 * Highlighting only sets classes on the compiled parts, so this never draws or changes the SVG.
 	 */
 	import { onDestroy } from 'svelte';
-	import { clearPropagationFrame, setPropagationFrame } from '#lib/sim-dom.ts';
 	import type { DiagramTour } from '#lib/server/diagram-tour.ts';
 
 	let {
@@ -44,10 +42,17 @@
 	function paint() {
 		if (!host) return;
 		if (!current) {
-			clearPropagationFrame(host);
+			light();
 			return;
 		}
-		setPropagationFrame(host, { nodes: current.nodes, highNodes: current.nodes });
+		light(current.nodes);
+	}
+
+	/** Mark the parts that the sentence names, and leave the others fainter. */
+	function light(nodes: readonly string[] = []) {
+		host?.classList.toggle('touring', nodes.length > 0);
+		for (const part of host?.querySelectorAll('[data-node-id]') ?? [])
+			part.classList.toggle('told', nodes.includes(part.getAttribute('data-node-id')!));
 	}
 
 	function stopSpeech() {
@@ -120,7 +125,7 @@
 
 	onDestroy(() => {
 		stopSpeech();
-		if (host) clearPropagationFrame(host);
+		light();
 	});
 </script>
 
@@ -182,6 +187,9 @@
 </section>
 
 <style>
+	:global(.touring [data-node-id]:not(.told)) {
+		opacity: 0.35;
+	}
 	.tour {
 		border-radius: var(--radius-md);
 		background: var(--bg-panel);

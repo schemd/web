@@ -822,37 +822,6 @@ input.field {
 	}
 }
 
-/* ---------- Net-topology signal optics ----------
-   Full-mode drawings carrying `data-net-id` start muted inside `.net-optics`;
-   simulations raise nets and nodes with `.net-active`, `.net-high-signal` and
-   `.is-active`. */
-.net-optics {
-	& [data-net-id],
-	& [data-node-id] {
-		opacity: 0.35;
-		transition: opacity var(--dur-med) var(--ease-precise);
-	}
-
-	& [data-net-id].net-active,
-	& [data-node-id].is-active {
-		opacity: 1;
-	}
-
-	& [data-net-id].net-high-signal {
-		opacity: 1;
-
-		& path {
-			stroke: var(--live);
-			stroke-width: var(--schematic-interactive-stroke-width, 2.25);
-		}
-	}
-
-	& [data-net-id].is-degraded,
-	& [data-node-id].is-degraded {
-		opacity: 0.18 !important;
-	}
-}
-
 /* The full-mode surface and grid rects inherit `stroke="currentColor"`; both
    are fills, and an inherited stroke draws a frame around the sheet. */
 .schematic-surface,
