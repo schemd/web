@@ -64,6 +64,8 @@ type Element =
 			readonly a: number;
 			readonly b: number;
 			readonly ac: number;
+			/** Degrees by which its sweep leads. */
+			readonly phase: number;
 			readonly dc: number;
 	  }
 	| {
@@ -103,16 +105,18 @@ export function measure(deck: string): Measurement {
 			if (!(value > 0)) return refuse('This part has no numeric value.', name);
 			elements.push({ type, a: node(first), b: node(second), value });
 		} else if (type === 'V') {
-			const read = (key: string) => {
-				const at = rest.findIndex((word) => word.toUpperCase() === key);
-				return at < 0 ? undefined : spiceNumber(rest[at + 1]);
-			};
+			const place = (key: string) => rest.findIndex((word) => word.toUpperCase() === key);
+			const read = (key: string) =>
+				place(key) < 0 ? undefined : spiceNumber(rest[place(key) + 1]);
 			const ac = read('AC') ?? 0;
+			/* The level may be followed by a phase, or by another keyword or a waveform. */
+			const after = place('AC') < 0 ? undefined : rest[place('AC') + 2];
+			const phase = after && !/^[a-z]/i.test(after) ? spiceNumber(after) : 0;
 			const dc = read('DC') ?? (ac ? 0 : spiceNumber(rest[0]));
-			if (Number.isNaN(ac) || Number.isNaN(dc))
+			if ([ac, phase, dc].some(Number.isNaN))
 				return refuse('This source has no numeric value.', name);
 			if (ac) source ??= name;
-			elements.push({ type, a: node(first), b: node(second), ac, dc });
+			elements.push({ type, a: node(first), b: node(second), ac, phase, dc });
 		} else if (type === 'X' && rest[0] === 'SCHEMD_OPAMP') {
 			models.push(name);
 			const stage = node('#' + name);
@@ -187,8 +191,11 @@ export function measure(deck: string): Measurement {
 			const b = place(item.b);
 			add(b, row, -1);
 			add(row, b, -1);
-			if (item.type === 'V') B[2 * row] = sweep ? item.ac : item.dc;
-			else add(row, row, 0, -omega * item.value);
+			if (item.type === 'V') {
+				const turn = (item.phase * Math.PI) / 180;
+				B[2 * row] = sweep ? item.ac * Math.cos(turn) : item.dc;
+				if (sweep) B[2 * row + 1] = item.ac * Math.sin(turn);
+			} else add(row, row, 0, -omega * item.value);
 		}
 		return solve(A, B, total);
 	};

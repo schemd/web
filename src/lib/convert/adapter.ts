@@ -1,7 +1,6 @@
 /** Calls into the module built from `integrations/convert`: schemd-spice and schemd-kicad. */
 
-import { mergedNodes } from '../continuity/spice-cards.ts';
-import { mergedMessage } from './refusal.ts';
+import { refusal } from './refusal.ts';
 
 export const OPERATIONS = ['to-spice', 'from-spice', 'from-kicad', 'to-kicad'] as const;
 export type Operation = (typeof OPERATIONS)[number];
@@ -67,9 +66,8 @@ export function adapter(module: WebAssembly.Module): Convert {
 		}
 		const [text, details = '', ...warnings] = fields;
 		if (!text) throw new Error(details || 'The converter returned nothing.');
-		/* The crate keeps names that differ only in case apart, but whatever reads its netlist does not. */
-		const merged = operation === 'to-spice' ? mergedNodes(text, details) : undefined;
-		if (merged) throw new Error(mergedMessage(merged));
+		const refused = operation === 'to-spice' && refusal(text, details);
+		if (refused) throw new Error(refused);
 		return {
 			text,
 			pins: operation === 'to-spice' ? details : '',

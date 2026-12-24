@@ -6,7 +6,7 @@
  */
 import type { SchematicComponent } from '@schemd/core';
 import type { TracedNet } from './nets.ts';
-import { spiceCards, spiceNode } from './spice-cards.ts';
+import { mergedDevices, spiceCards, spiceNode } from './spice-cards.ts';
 
 export interface PinCheck {
 	readonly compared: number;
@@ -145,7 +145,8 @@ export function checkSpice(
 	const cards = new Map(spiceCards(deck).flatMap((card) => (card ? [[card.ref, card]] : [])));
 	const joins = new Map<string, Set<string>>();
 	const used = new Set<string>();
-	let same = true;
+	/* Two cards that SPICE reads under one name are not two devices. */
+	let same = !mergedDevices(deck);
 	for (const part of parts) {
 		/* A supply rail is written as a source only when it has a voltage and nothing else drives it. */
 		const rail = part.kind === 'power';

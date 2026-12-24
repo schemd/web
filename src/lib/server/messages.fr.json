@@ -3047,5 +3047,6 @@
 	"Not defined": "Non définie",
 	"Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.": "Rien ne relie ce circuit à la masse, ses tensions n’ont donc pas de référence. Ajoutez un symbole de masse.",
 	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": "SPICE ne tient pas compte de la casse des noms et lit GND comme le nœud 0 ; les réseaux « {0} » et « {1} » n’en formeraient donc qu’un. Renommez l’un d’eux.",
-	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": "Ce circuit n’a pas ici de réponse unique. Cherchez des sources de tension en boucle ou des valeurs extrêmement éloignées."
+	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": "Ce circuit n’a pas ici de réponse unique. Cherchez des sources de tension en boucle ou des valeurs extrêmement éloignées.",
+	"SPICE ignores the case of names, so the parts \"{0}\" and \"{1}\" would have the same one. Rename one of them.": "SPICE ne tient pas compte de la casse des noms ; les composants « {0} » et « {1} » porteraient donc le même. Renommez l’un d’eux."
 }

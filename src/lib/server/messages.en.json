@@ -3667,6 +3667,9 @@
 	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": [
 		"global"
 	],
+	"SPICE ignores the case of names, so the parts \"{0}\" and \"{1}\" would have the same one. Rename one of them.": [
+		"global"
+	],
 	"SPICE netlist": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist of the ladder": ["showcase"],
 	"SPICE netlists": ["docs"],

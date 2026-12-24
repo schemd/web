@@ -86,6 +86,27 @@ describe('circuit measurements', () => {
 			volts: [{ volts: 5 }, { node: 'a', volts: 0 }, {}]
 		});
 	});
+	it('turns each source by its phase', () => {
+		const middle = (left: string, right: string) => {
+			const { curves } = ac(`V1 a 0 ${left}\nR1 a out 1k\nR2 out b 1k\nV2 b 0 ${right}`);
+			return curves.find((curve) => curve.node === 'out')!.level.map((level) => 10 ** (level / 20));
+		};
+		for (const [left, right, share] of [
+			['AC 1', 'AC 1', 1],
+			['AC 1 0', 'AC 1 0', 1],
+			['AC 1 0', 'AC 1 90', Math.SQRT1_2],
+			['AC 1 0', 'AC 1 -90', Math.SQRT1_2],
+			['AC 1 0', 'AC 1 180', 0],
+			['AC 1 90', 'AC 1 270', 0],
+			['AC 2 45', 'AC 2 45', 1],
+			/* What follows the level may be something else. */
+			['AC 1 DC 3', 'DC 180 AC 1', 1],
+			['AC 1 SIN(0 1 1k)', 'ac 1 180', 0]
+		] as const)
+			for (const value of middle(left, right))
+				expect(value, left + ' and ' + right).toBeCloseTo(share, 6);
+		expect(measure('V1 a 0 AC 1 9x9\nR1 a 0 1k')).toMatchObject({ kind: 'none', part: 'V1' });
+	});
 	it('gives no voltage to a node that nothing ties to ground', () => {
 		expect(measure('V1 a b DC 5\nR1 a mid 1k\nR2 mid b 1k')).toEqual({
 			kind: 'none',

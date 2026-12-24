@@ -268,7 +268,7 @@ test('an output older than the draft says so and cannot be copied', async ({ pag
 	await outdated();
 });
 
-test('nets that SPICE would join are refused, not checked or measured', async ({ page }) => {
+test('names that SPICE would join are refused, not checked or measured', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	const slot = page.locator('.slot[data-view="spice"]');
@@ -278,7 +278,8 @@ test('nets that SPICE would join are refused, not checked or measured', async ({
 	await expect(answer).toContainText('5 V');
 	for (const [text, first, second] of [
 		[FILTER.replace('net=mid', 'net=GND'), '0', 'GND'],
-		[FILTER.replace('net=mid', 'net=VOUT'), 'VOUT', 'vout']
+		[FILTER.replace('net=mid', 'net=VOUT'), 'VOUT', 'vout'],
+		[FILTER.replaceAll('R2', 'r1'), 'R1', 'r1']
 	] as const) {
 		await source(page).fill(text);
 		for (const pane of [slot, answer]) {

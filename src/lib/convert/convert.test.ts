@@ -157,6 +157,22 @@ V1.negative -> G1.in #slate [ortho]`;
 		expect(joined(back.text)).toEqual(joined(renamed));
 		expect(spiceCheck(renamed)).toMatchObject({ same: true, compared: 8 });
 	});
+	it('refuses two parts whose names differ only in case, and no others', () => {
+		const pair = filter.replaceAll('R2', 'r1');
+		for (const options of [{ strict: true }, { strict: false }, { strict: true, ltspice: true }])
+			expect(() => convert('to-spice', pair, options)).toThrow(
+				'SPICE ignores the case of names, so the parts "R1" and "r1" would have the same one. Rename one of them.'
+			);
+		expect(spiceCheck(filter.replaceAll('R2', 'r2'))).toMatchObject({ same: true, compared: 8 });
+		/* GND is a name for a node, so a part may have it beside the ground, whose node is 0. */
+		const named = filter.replaceAll('R2', 'R0').replaceAll('C1', 'GND');
+		expect(spiceCheck(named)).toMatchObject({ same: true, compared: 8 });
+		/* A deck that was written all the same is not certified. */
+		const deck = convert('to-spice', filter.replaceAll('R2', 'r2'), { strict: true }).text;
+		expect(checkSpice(deck.replace(/^r2/m, 'r1'), parse(pair).components, netsOf(pair)).same).toBe(
+			false
+		);
+	});
 	it('takes a net named GND as the ground when nothing else is', () => {
 		const source = filter
 			.replace(/^ground.*\n/m, '')
