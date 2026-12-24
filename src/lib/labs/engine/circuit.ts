@@ -9,9 +9,11 @@
  * modelled.
  */
 import type { SchematicComponent } from '@schemd/core';
-import { quantity, say } from '../bench.ts';
-import { gateFor, type Gate, type Level } from './gates.ts';
+import { plainNumber, quantities, quantity, say } from '../bench.ts';
+import { gateFor, openPins, unusedPins, type Gate, type Level } from './gates.ts';
 import {
+	blank,
+	isWhole,
 	netTracks,
 	pinNets,
 	variantOf,
@@ -145,6 +147,8 @@ export interface Lowered {
 	readonly size: number;
 	readonly logic: number;
 	readonly node: (part: string, pin: string) => number;
+	/** Parts that the engine could not read or has no model for. */
+	readonly gaps: readonly string[];
 }
 
 /** Turn each part into the few laws the solver knows. */
@@ -164,6 +168,7 @@ export function lower(circuit: Circuit): Lowered {
 	const starts = bench.settings.get('start')?.text ?? '';
 	const ports = new Map(netlist.nodes.map((item) => [item.id, item.ports]));
 	const motors = new Map<string, readonly [number, number]>();
+	const gaps: string[] = [];
 	if (!grounds.size)
 		problems.push({ says: 'Add a ground symbol. Every voltage is measured from it.' });
 
@@ -178,7 +183,7 @@ export function lower(circuit: Circuit): Lowered {
 		return grounds.has(net) ? -1 : index.get(net)!;
 	};
 	const order = (part: SchematicComponent) => (part.label?.toLowerCase().includes('tacho') ? 1 : 0);
-	for (const part of [...document.components].sort((a, b) => order(a) - order(b))) {
+	const add = (part: SchematicComponent): void => {
 		const { id } = part;
 		const kind = part.kind as string;
 		const label = part.label ?? '';
@@ -193,15 +198,29 @@ export function lower(circuit: Circuit): Lowered {
 			problems.push({ line, part: id, says });
 			return NaN;
 		};
+		/** A value that the label may leave out. One that is written must make sense. */
+		const other = (unit: string, fallback: number, after?: string): number => {
+			const value = quantity(label, unit, after);
+			if (value === undefined) return fallback;
+			if (value > 0) return value;
+			problems.push({ line, part: id, says: 'The values of {0} must be above zero.' });
+			return fallback;
+		};
+		const late = (word: string): number => {
+			const value = quantity(label, 's', word) ?? 0;
+			if (value < 0) problems.push({ line, part: id, says: 'A time of {0} is below zero.' });
+			return Math.max(0, value);
+		};
 		const rails = (supply: number): readonly [Rail, Rail] => {
-			const both = /±\s*(\d+(?:\.\d+)?)/.exec(label)?.[1];
-			const one = quantity(label, 'V');
-			const high = both ? Number(both) : (one ?? supply);
+			const found = quantities(label).find((item) => item.unit === 'V');
+			const both = Boolean(found && /±\s*$/.test(label.slice(0, found.from)));
+			const one = found?.value;
+			const high = one ?? supply;
 			return [
 				netOf(id, 'v+') ? { node: pin('v+') } : { volts: high },
 				netOf(id, 'v-')
 					? { node: pin('v-') }
-					: { volts: both || (!one && supply === 12) ? -high : 0 }
+					: { volts: both || (one === undefined && supply === 12) ? -high : 0 }
 			];
 		};
 		const limits = ([high, low]: readonly [Rail, Rail]) =>
@@ -210,7 +229,7 @@ export function lower(circuit: Circuit): Lowered {
 				'volts' in high ? say(high.volts, 'V') : 'v+'
 			] as const;
 
-		if (['ground', 'junction', 'testpoint', 'port', 'connector'].includes(kind)) continue;
+		if (['ground', 'junction', 'testpoint', 'port', 'connector'].includes(kind)) return;
 		if (kind === 'resistor') {
 			const ohms = need('Ω', '{0} needs a resistance in its label, such as "10 kΩ".');
 			elements.push({ type: 'R', part: id, a: pin('in'), b: pin('out'), ohms });
@@ -243,7 +262,13 @@ export function lower(circuit: Circuit): Lowered {
 			const current = variant.startsWith('current');
 			const unit = current ? 'A' : 'V';
 			if (variant === 'vcvs') {
-				const gain = Number(/[\d.]+/.exec(label)?.[0] ?? 1);
+				const gain = plainNumber(label) ?? (/\d/.test(label) ? NaN : 1);
+				if (!Number.isFinite(gain))
+					problems.push({
+						line,
+						part: id,
+						says: '{0} needs a plain number as its gain, such as "2.5".'
+					});
 				elements.push({
 					type: 'E',
 					part: id,
@@ -254,21 +279,38 @@ export function lower(circuit: Circuit): Lowered {
 					gain
 				});
 				model('Holds {0} times the voltage between its control pins', String(gain));
-				continue;
+				return;
 			}
 			if (['vccs', 'ccvs', 'cccs'].includes(variant)) {
 				problems.push({ line, part: id, says: 'The circuit engine has no model for {0}.' });
-				continue;
+				return;
 			}
 			const size = quantity(label, unit) ?? NaN;
 			if (!Number.isFinite(size))
 				problems.push({ line, part: id, says: '{0} needs a voltage or a current in its label.' });
 			const base = quantity(label, unit, 'on') ?? 0;
-			const hertz = quantity(label, 'Hz') ?? 0;
-			const after = quantity(label, 's', 'after') ?? 0;
-			const rise = quantity(label, 's', 'rise') ?? 0;
-			const duty = (quantity(label, '%') ?? 50) / 100;
+			const [after, rise] = [late('after'), late('rise')];
+			const share = quantity(label, '%');
+			const duty = (share ?? 50) / 100;
 			const triangle = /triangle/i.test(label);
+			/* One step needs no frequency. Everything that repeats does. */
+			const repeats =
+				variant.endsWith('ac') ||
+				(variant.endsWith('pulse') &&
+					(triangle || share !== undefined || quantity(label, 'Hz') !== undefined));
+			const hertz = repeats
+				? need(
+						'Hz',
+						'{0} repeats, so it needs a frequency above zero in its label, such as "1 kHz".'
+					)
+				: 0;
+			if (!(duty > 0 && duty < 1))
+				problems.push({
+					line,
+					part: id,
+					says: 'The share of time for {0} must be between 0 % and 100 %.'
+				});
+			if (!Number.isFinite(size) || !Number.isFinite(hertz)) return;
 			let wave: Wave = () => size;
 			let card = 'DC ' + figure(size);
 			if (variant.endsWith('ac')) {
@@ -339,7 +381,7 @@ export function lower(circuit: Circuit): Lowered {
 			/* Several supply symbols on one net are one supply. */
 			if (wired) {
 				model('Holds {0}', say(volts, 'V'));
-				continue;
+				return;
 			}
 			elements.push({
 				type: 'V',
@@ -354,9 +396,9 @@ export function lower(circuit: Circuit): Lowered {
 			const drops: Record<string, number> = { schottky: 0.35, led: 1.9, standard: 0.7 };
 			if (!(variant in drops)) {
 				problems.push({ line, part: id, says: 'The circuit engine has no model for {0}.' });
-				continue;
+				return;
 			}
-			const drop = quantity(label, 'V') ?? drops[variant]!;
+			const drop = other('V', drops[variant]!);
 			const ohms = variant === 'led' ? 10 : 0.1;
 			elements.push({
 				type: 'D',
@@ -371,7 +413,7 @@ export function lower(circuit: Circuit): Lowered {
 		} else if (kind === 'transistor') {
 			if (variant === 'nmos' || variant === 'pmos') {
 				const sign = variant === 'nmos' ? 1 : -1;
-				const ohms = quantity(label, 'Ω') ?? 0.05;
+				const ohms = other('Ω', 0.05);
 				const threshold = 2;
 				const [drain, source] = [pin('drain'), pin('source')];
 				elements.push(
@@ -440,7 +482,7 @@ export function lower(circuit: Circuit): Lowered {
 				elements.push({ type: 'K', ...shared });
 				model('Goes to {1} while + is above −, and to {0} otherwise', ...limits(ends));
 			} else {
-				const speed = quantity(label, 'Hz') ?? 3e6;
+				const speed = other('Hz', 3e6);
 				elements.push({ type: 'A', ...shared, speed });
 				model(
 					'dv/dt = 2π · {2} · (v₊ − v₋), held between {0} and {1}',
@@ -466,10 +508,10 @@ export function lower(circuit: Circuit): Lowered {
 					model('Gives the voltage that the speed of {0} generates', shaft);
 				}
 			} else if (variant === 'motor') {
-				const ohms = quantity(label, 'Ω') ?? 2;
-				const settle = quantity(label, 's') ?? 0.08;
+				const ohms = other('Ω', 2);
+				const settle = other('s', 0.08);
 				const brake = quantity(label, 'A') ?? 0;
-				const after = quantity(label, 's', 'after') ?? 0;
+				const after = late('after');
 				const speed = size++;
 				const back = pin('out');
 				motors.set(id, [speed, back]);
@@ -494,15 +536,14 @@ export function lower(circuit: Circuit): Lowered {
 					say(settle, 's')
 				);
 			} else {
-				const ohms = quantity(label, 'Ω') ?? 8;
+				const ohms = other('Ω', 8);
 				elements.push({ type: 'R', part: id, a: pin('in'), b: pin('out'), ohms });
 				model('i = v / R, with R = {0}', say(ohms, 'Ω'));
 			}
 		} else if (kind === 'logic' || kind === 'clock') {
-			const hertz = quantity(label, 'Hz') ?? 0;
+			const hertz = kind === 'clock' ? need('Hz', '{0} needs a frequency in its label.') : 0;
 			const high = variant === 'high' ? logic : 0;
-			if (kind === 'clock' && !hertz)
-				problems.push({ line, part: id, says: '{0} needs a frequency in its label.' });
+			if (!Number.isFinite(hertz)) return;
 			elements.push({
 				type: 'V',
 				part: id,
@@ -527,8 +568,23 @@ export function lower(circuit: Circuit): Lowered {
 			const gate = gateFor(part, ports.get(id) ?? []);
 			if (!gate) {
 				problems.push({ line, part: id, says: 'The circuit engine has no model for {0}.' });
-				continue;
+				return;
 			}
+			const names = ports.get(id) ?? [];
+			const wired = (name: string) => netOf(id, name) !== undefined;
+			for (const name of unusedPins(gate, names, wired))
+				problems.push({
+					line,
+					part: id + '.' + name,
+					says: 'The model of this part does not read the pin {0}.'
+				});
+			for (const name of openPins(gate, names, wired))
+				problems.push({
+					line,
+					part: id + '.' + name,
+					says: 'No wire reaches {0}, so it counts as 0.',
+					note: true
+				});
 			elements.push({
 				type: 'G',
 				part: id,
@@ -539,9 +595,17 @@ export function lower(circuit: Circuit): Lowered {
 			});
 			models.push({ part: id, line, law: gate.law, values: [] });
 		}
+	};
+	for (const part of [...document.components].sort((a, b) => order(a) - order(b))) {
+		const [parts, said] = [elements.length, problems.length];
+		add(part);
+		/* A part with a problem is left out whole, so no invalid number reaches a table or a deck. */
+		if (problems.slice(said).every((problem) => problem.note)) continue;
+		elements.length = parts;
+		gaps.push(part.id);
 	}
 	models.sort((a, b) => a.line - b.line);
-	return { elements, models, problems, nodes, size, logic, node };
+	return { elements, models, problems, nodes, size, logic, node, gaps };
 }
 
 /** Split a matrix once, then solve it for many right-hand sides. */
@@ -599,7 +663,8 @@ export function runCircuit(circuit: Circuit): Run {
 	if (time / asked > MAX_STEPS + 1)
 		problems.push({
 			line: circuit.bench.settings.get('run')?.line,
-			says: 'This run has too many steps, so each step was made longer.'
+			says: 'This run has too many steps, so each step was made longer.',
+			note: true
 		});
 	const branches = elements.filter((item) => ['V', 'A', 'E'].includes(item.type));
 	const rowOf = new Map(branches.map((item, i) => [item, found.size + i]));
@@ -614,24 +679,32 @@ export function runCircuit(circuit: Circuit): Run {
 			['R', 'C', 'L', 'V', 'I', 'D', 'M', 'Q', 'S'].includes(item.type)
 		)
 			currents[item.part] ??= new Float32Array(count + 1);
-	const answer = (): Run => ({
+	/** The run up to a number of moments. What was never solved has no value. */
+	const answer = (solved = count + 1): Run => ({
 		engine: 'circuit',
 		unit: 's',
-		at,
+		at: at.subarray(0, solved),
 		tracks,
 		values: Object.fromEntries([
 			...tracks
 				.filter((track) => track.ground)
-				.map((track) => [track.id, new Float32Array(count + 1)]),
-			...nodes.map((id, i) => [id, traces[i]!])
+				.map((track) => [track.id, new Float32Array(solved)]),
+			...nodes.map((id, i) => [id, traces[i]!.subarray(0, solved)])
 		]) as Record<string, Float32Array>,
-		currents,
+		currents: Object.fromEntries(
+			Object.entries(currents).map(([id, trace]) => [id, trace.subarray(0, solved)])
+		),
 		events,
 		models: found.models,
 		problems,
 		form: writeSpice(circuit, found, time, dt)
 	});
-	if (problems.some((problem) => problem.part) || !elements.length) return answer();
+	const halt = (moment: number, says: string): Run => {
+		problems.push({ says });
+		return moment ? answer(moment) : blank(answer());
+	};
+	const first = answer();
+	if (!isWhole(first) || !elements.length) return blank(first);
 
 	/* What each part remembers between steps. */
 	const held = elements.map((item) => ({
@@ -885,11 +958,13 @@ export function runCircuit(circuit: Circuit): Run {
 				}
 			}
 			if (!gear) {
-				problems.push({
-					says: 'These equations have no single answer. Look for two voltage sources in a loop.'
-				});
-				return answer();
+				return halt(
+					moment,
+					'These equations have no single answer. Look for two voltage sources in a loop.'
+				);
 			}
+			if (!x.every(Number.isFinite))
+				return halt(moment, 'The numbers grew without limit. Try a shorter step in the run line.');
 			left -= taken;
 			record(moment, (moment - left / PARTS) * dt, gear);
 			let moved = false;
@@ -902,7 +977,5 @@ export function runCircuit(circuit: Circuit): Run {
 			digital(moment);
 		}
 	}
-	if (!x.every(Number.isFinite))
-		problems.push({ says: 'The numbers grew without limit. Try a shorter step in the run line.' });
 	return answer();
 }

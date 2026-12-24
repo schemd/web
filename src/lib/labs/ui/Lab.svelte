@@ -14,8 +14,10 @@
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import {
 		applyChanges,
+		changedLines,
 		labelOf,
 		quantity,
+		reverse,
 		say,
 		setQuantity,
 		setSetting,
@@ -42,7 +44,8 @@
 	/** The source as it stands, for a page that wants to copy it. */
 	export const currentSource = (): string => session.source;
 	let memory = $state.raw<LabMemory>();
-	const saved = $derived(memory?.of(page.id));
+	const place = $derived(page.linked ?? page.id);
+	const saved = $derived(memory?.of(place));
 
 	let root = $state<HTMLElement>();
 	let paper = $state<'source' | 'form' | 'parts' | 'engine'>('source');
@@ -52,8 +55,14 @@
 	/** The fault that is in the source now, while the reader looks for it. */
 	let hunting = $state<number>();
 	let told = $state(false);
-	/** The source from before the last step, fault or reset. */
-	let before = $state<string>();
+	/** The reader's own source, while an example stands in the editor. */
+	let aside = $state<string>();
+	/** A source that was replaced as a whole, and what replaced it. */
+	let replaced = $state<{ from: string; to: string }>();
+	/** What the reader made of a shared circuit on an earlier visit. */
+	let earlier = $state<string>();
+	/** What the editor held at first. A message about the link goes away with the first edit. */
+	let opening = $state(untrack(() => page.source));
 	/** The drawing takes the place of the results, for a circuit that needs the height. */
 	let tall = $state(false);
 	/** What small screens show. */
@@ -72,7 +81,7 @@
 	const notes = $derived.by(() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- built fresh, never changed later
 		const found = new Map<number, string>();
-		if (!session.live || session.source !== shownSource) return found;
+		if (session.state !== 'current') return found;
 		for (const net of session.nets) {
 			const text = session.say(net);
 			if (!text) continue;
@@ -84,12 +93,6 @@
 			if (amps !== undefined) found.set(part.line - 1, say(Math.abs(amps) < 1e-9 ? 0 : amps, 'A'));
 		}
 		return found;
-	});
-	/** The source that the present run came from. */
-	let shownSource = $state(untrack(() => page.source));
-	$effect(() => {
-		void session.lab;
-		shownSource = untrack(() => (session.failure ? shownSource : session.source));
 	});
 
 	/** What fits between the panes: the nets of the section, and those with a trace before others. */
@@ -116,7 +119,7 @@
 
 	const buses = $derived(new Map(session.lab.buses.map((bus) => [bus.name, bus.nets])));
 	const results = $derived(
-		page.readings.map((reading) => (session.live ? read(session.run, reading, buses) : undefined))
+		page.readings.map((reading) => (session.whole ? read(session.run, reading, buses) : undefined))
 	);
 
 	const engines = {
@@ -136,34 +139,48 @@
 		answer = undefined;
 		const next = page.steps[index]!;
 		session.section = next.section ?? '';
+		session.overview = false;
 		session.view = next.view ?? page.views[0]!;
 		session.followName(next.follow);
 		session.playing = false;
 		session.show(next.at, next.window);
 	}
 	function move(index: number): void {
-		memory?.keep(page.id, { steps: [...new Set([...(saved?.steps ?? []), current, index])] });
+		memory?.keep(place, { steps: [...new Set([...(saved?.steps ?? []), current, index])] });
 		enter(index);
 	}
-	function edit(changes: readonly Change[]): void {
-		before = session.source;
-		session.write(applyChanges(session.source, changes) ?? applyChanges(page.source, changes)!);
+	/* Every change is made to the source as it stands, and taken back the same way. */
+	const forth = $derived(step.change && applyChanges(session.source, step.change.edits));
+	const back = $derived(step.change && applyChanges(session.source, reverse(step.change.edits)));
+	function edit(source: string, changes: readonly Change[]): void {
+		session.write(source);
 		paper = 'source';
-		void showFirst(changes);
+		const at = source.indexOf(changes[0]?.put ?? '');
+		if (at >= 0) point(source.slice(0, at).split('\n').length);
 	}
-	async function showFirst(changes: readonly Change[]): Promise<void> {
-		await tick();
-		const at = session.source.indexOf(changes[0]?.put ?? '');
-		if (at >= 0) showLine(session.source.slice(0, at).split('\n').length);
+	/** Put an example in the editor and keep the reader's own source until they come back. */
+	function example(source: string): void {
+		aside ??= session.source;
+		session.write(source);
 	}
-	const applied = $derived(
-		Boolean(step.change?.edits.every(({ put }) => session.source.includes(put)))
-	);
+	function leaveExample(): void {
+		hunting = undefined;
+		if (aside === undefined) return;
+		replaced = { from: session.source, to: aside };
+		session.write(aside);
+		aside = undefined;
+	}
+	/** Replace the whole source, and keep what the reader would miss. */
+	function replace(source: string): void {
+		replaced = { from: aside ?? session.source, to: source };
+		aside = undefined;
+		hunting = undefined;
+		session.write(source);
+	}
 	function hunt(index: number): void {
-		before = page.source;
+		example(applyChanges(page.source, page.faults[index]!.edits)!);
 		hunting = index;
 		told = false;
-		session.write(applyChanges(page.source, page.faults[index]!.edits)!);
 	}
 	/* The hunt ends when none of the wrong text is left in the source. */
 	const repaired = $derived(
@@ -173,15 +190,11 @@
 		if (!repaired || hunting === undefined || told) return;
 		untrack(() => {
 			told = true;
-			memory?.keep(page.id, { found: [...new Set([...(saved?.found ?? []), hunting!])] });
+			memory?.keep(place, { found: [...new Set([...(saved?.found ?? []), hunting!])] });
+			/* Without a source of their own to go back to, the reader may go on from here. */
+			if (aside === page.source) aside = undefined;
 		});
 	});
-	function reset(): void {
-		before = session.source;
-		hunting = undefined;
-		session.write(page.source);
-	}
-
 	const RANGE = 400;
 	const shareOf = ({ from, to, scale }: Knob, value: number) =>
 		(scale === 'ratio'
@@ -209,11 +222,31 @@
 		session.part = id;
 		showLine(part.line);
 	}
-	function showLine(line: number): void {
+	/** Mark a one-based line, and leave the reader where they are. */
+	function point(line: number): void {
 		paper = 'source';
 		void tick().then(() => {
 			reveal(line - 1);
 			pointed = line - 1;
+		});
+	}
+	/** Take the reader to a one-based line. On a small screen the source may be out of sight. */
+	let touch = false;
+	function showLine(line: number): void {
+		pane = 'source';
+		point(line);
+		void tick().then(() => {
+			const field = root?.querySelector<HTMLTextAreaElement>('.source textarea');
+			if (!field) return;
+			field.closest('.source')!.scrollIntoView({ block: 'nearest' });
+			/* Focus would open the keyboard of a phone over the line. */
+			if (touch) return;
+			const start = field.value
+				.split('\n')
+				.slice(0, line - 1)
+				.join('\n').length;
+			field.focus({ preventScroll: true });
+			field.setSelectionRange(start + Number(line > 1), start + Number(line > 1));
 		});
 	}
 	/** Scroll to a zero-based line, unless it shows already. */
@@ -243,14 +276,21 @@
 		[lastNet, lastSection] = [followed, section];
 		if (wanted !== undefined) void tick().then(() => reveal(wanted!));
 	});
+	/** What stops the run comes before what is only a remark. */
+	const said = $derived(
+		[...session.run.problems]
+			.sort((a, b) => Number(Boolean(a.note)) - Number(Boolean(b.note)))
+			.slice(0, 3)
+	);
 	const kept = $derived(saved?.notes ?? []);
 	function keep(): void {
+		if (!session.keeps) return;
 		const note: Note = {
 			source: session.source,
 			changes: changesOf(page.source, session.source, session.changed),
 			values: results
 		};
-		memory?.keep(page.id, { notes: [...kept, note].slice(-12) });
+		memory?.keep(place, { notes: [...kept, note].slice(-12) });
 		session.view = 'notes';
 	}
 	function another(): void {
@@ -266,8 +306,21 @@
 		along: 'Along the cable',
 		notes: 'Notebook'
 	};
+	const has = (name: string) => session.run.tracks.some((track) => track.name === name);
+	const knobs = $derived(
+		page.knobs.flatMap((knob, index) =>
+			quantity(labelOf(session.source, knob.part) ?? '', knob.unit) === undefined ? [] : [index]
+		)
+	);
+	/** A view shows only when the circuit in the editor has something to put in it. */
+	const OPEN: Partial<Record<LabView, () => boolean>> = {
+		state: () => session.run.engine === 'quantum',
+		sweep: () => knobs.length > 0 && page.readings.length > 0,
+		spectrum: () => has(page.spectrum?.net ?? ''),
+		along: () => (page.along ?? []).some(has)
+	};
 	const views = $derived<LabView[]>([
-		...page.views.filter((view) => view !== 'state' || session.run.engine === 'quantum'),
+		...page.views.filter((view) => OPEN[view]?.() ?? true),
 		'notes'
 	]);
 	/** A pasted circuit can take away the view that was open. */
@@ -288,18 +341,40 @@
 
 	onMount(() => {
 		memory = new LabMemory();
-		const { source } = memory.of(page.id);
-		if (source) session.source = source;
+		const { source } = memory.of(place);
+		/* A link shows what it holds. The reader's changes to it wait behind a button. */
+		if (source && page.linked) earlier = source;
+		else if (source) session.source = source;
+		opening = session.source;
 		enter(0);
 		void session.start();
-		return () => session.stop();
+		addEventListener('pagehide', store);
+		return () => {
+			removeEventListener('pagehide', store);
+			store();
+			session.stop();
+		};
 	});
 	/* A changed source waits here for the reader's next visit. It never leaves this browser. */
+	function store(): void {
+		if (!memory) return;
+		const own = aside ?? session.source;
+		const source = own === page.source ? undefined : own;
+		const old = memory.of(place);
+		if (old.source === source) return;
+		if (earlier === undefined || old.source !== earlier) return memory.keep(place, { source });
+		/* The version from the earlier visit moves to the notebook before another takes its place. */
+		if (source === undefined) return;
+		const changes = changesOf(page.source, earlier, changedLines(page.source, earlier));
+		memory.keep(place, {
+			source,
+			notes: [...old.notes, { source: earlier, changes, values: [] }].slice(-12)
+		});
+	}
 	$effect(() => {
-		const { source } = session;
-		if (!memory || hunting !== undefined) return;
-		const keepSource = source === page.source ? undefined : source;
-		const timer = setTimeout(() => memory?.keep(page.id, { source: keepSource }), 600);
+		void [session.source, aside];
+		if (!memory) return;
+		const timer = setTimeout(store, 600);
 		return () => clearTimeout(timer);
 	});
 </script>
@@ -313,12 +388,38 @@
 	</div>
 {/snippet}
 
+{#snippet problems()}
+	{#if session.failure}
+		<p>
+			{#if session.failure.line}<button
+					type="button"
+					onclick={() => showLine(session.failure!.line!)}
+				>
+					{t('Line {0}', [session.failure.line])}
+				</button>{/if}
+			{t(session.failure.message)}
+		</p>
+	{:else}
+		{#each said as problem, index (index)}
+			<p>
+				{#if problem.line}<button type="button" onclick={() => showLine(problem.line!)}>
+						{t('Line {0}', [problem.line])}
+					</button>{/if}
+				{t(problem.says, [problem.part ?? ''])}
+			</p>
+		{/each}
+	{/if}
+{/snippet}
+
 <div
 	class="bench"
 	bind:this={root}
 	data-pane={pane}
 	data-lab={page.id}
 	data-live={session.live}
+	data-state={session.state}
+	onpointerdowncapture={(event) => (touch = event.pointerType === 'touch')}
+	onkeydowncapture={() => (touch = false)}
 	class:tall
 >
 	<div class="panes" role="group" aria-label={t('Parts of the lab')}>
@@ -331,7 +432,14 @@
 
 	<section class="guide" aria-label={t('Lesson')}>
 		<div class="tabs">
-			<button type="button" aria-pressed={guide === 'lesson'} onclick={() => (guide = 'lesson')}>
+			<button
+				type="button"
+				aria-pressed={guide === 'lesson'}
+				onclick={() => {
+					guide = 'lesson';
+					if (hunting !== undefined) leaveExample();
+				}}
+			>
 				{t('Lesson')}
 			</button>
 			{#if page.faults.length}
@@ -385,14 +493,28 @@
 				{/if}
 				{#if step.change}
 					{@render diff(step.change.edits)}
-					<button
-						type="button"
-						class="btn primary"
-						onclick={() =>
-							applied ? session.write(before ?? page.source) : edit(step.change!.edits)}
-					>
-						{applied ? t('Put the line back') : step.change.label}
-					</button>
+					{#if back !== undefined}
+						<button type="button" class="btn primary" onclick={() => session.write(back!)}>
+							{t('Put the line back')}
+						</button>
+					{:else if forth !== undefined}
+						<button
+							type="button"
+							class="btn primary"
+							onclick={() => edit(forth!, step.change!.edits)}
+						>
+							{step.change.label}
+						</button>
+					{:else}
+						<p>{t('Your source no longer has the text that this change replaces.')}</p>
+						<button
+							type="button"
+							class="btn"
+							onclick={() => example(applyChanges(page.source, step.change!.edits)!)}
+						>
+							{t('Show it on the source of this lab')}
+						</button>
+					{/if}
 				{/if}
 			{:else}
 				<p>
@@ -418,7 +540,16 @@
 								</p>
 								{@render diff(item.edits)}
 								{#if !repaired}
-									<button type="button" class="btn" onclick={reset}>{t('Repair it')}</button>
+									<button
+										type="button"
+										class="btn"
+										onclick={() =>
+											session.write(
+												applyChanges(session.source, reverse(item.edits)) ?? page.source
+											)}
+									>
+										{t('Repair it')}
+									</button>
 								{/if}
 							{:else}
 								<button type="button" class="btn" onclick={() => (told = true)}>
@@ -442,19 +573,48 @@
 			<button type="button" aria-pressed={paper === 'source'} onclick={() => (paper = 'source')}>
 				schemd
 			</button>
-			<button type="button" aria-pressed={paper === 'form'} onclick={() => (paper = 'form')}>
-				{t(form.name)}
-			</button>
-			<button type="button" aria-pressed={paper === 'parts'} onclick={() => (paper = 'parts')}>
-				{t('Part by part')}
-			</button>
-			<button type="button" aria-pressed={paper === 'engine'} onclick={openEngine}>
-				{t('Engine')}
-			</button>
-			{#if session.source !== page.source && !hidden}
-				<button type="button" class="reset" onclick={reset}>{t('Reset')}</button>
+			{#if !session.empty}
+				<button type="button" aria-pressed={paper === 'form'} onclick={() => (paper = 'form')}>
+					{t(form.name)}
+				</button>
+				<button type="button" aria-pressed={paper === 'parts'} onclick={() => (paper = 'parts')}>
+					{t('Part by part')}
+				</button>
+				<button type="button" aria-pressed={paper === 'engine'} onclick={openEngine}>
+					{t('Engine')}
+				</button>
+			{/if}
+			{#if replaced && replaced.from !== replaced.to && session.source === replaced.to}
+				<button type="button" class="reset" onclick={() => replace(replaced!.from)}>
+					{t('Undo')}
+				</button>
+			{:else if session.source !== page.source && hunting === undefined}
+				<button type="button" class="reset" onclick={() => replace(page.source)}>
+					{t('Reset')}
+				</button>
 			{/if}
 		</div>
+		{#if aside !== undefined && aside !== page.source}
+			<p class="aside" role="status">
+				{t('This is an example. Your own source is kept.')}
+				<button type="button" onclick={leaveExample}>{t('Back to your source')}</button>
+			</p>
+		{:else if earlier !== undefined && earlier !== session.source}
+			<p class="aside" role="status">
+				{t('You changed this circuit on an earlier visit.')}
+				<button
+					type="button"
+					onclick={() => {
+						replace(earlier!);
+						earlier = undefined;
+					}}
+				>
+					{t('Open your version')}
+				</button>
+			</p>
+		{:else if page.notice && session.source === opening}
+			<p class="aside" role="status">{page.notice}</p>
+		{/if}
 		<div class="text">
 			{#if paper === 'source'}
 				<CodeEditor
@@ -473,6 +633,11 @@
 					ontrace={(line) => (follow.hovered = follow.onLine(session.lines, line))}
 				/>
 			{:else if paper === 'form'}
+				{#if form.gaps.length}
+					<p class="gap">
+						{t('This text is not the whole circuit. It leaves out {0}.', [form.gaps.join(', ')])}
+					</p>
+				{/if}
 				<CodeEditor
 					value={form.text}
 					readonly
@@ -511,19 +676,8 @@
 				<CodeEditor value={engine} readonly compact language="ts" ariaLabel={t('Engine')} />
 			{/if}
 		</div>
-		{#if session.failure}
-			<p class="problem" role="alert">{t(session.failure.message)}</p>
-		{:else if session.run.problems.length}
-			<div class="problem" role="alert">
-				{#each session.run.problems.slice(0, 3) as problem, index (index)}
-					<p>
-						{#if problem.line}<button type="button" onclick={() => showLine(problem.line!)}>
-								{t('Line {0}', [problem.line])}
-							</button>{/if}
-						{t(problem.says, [problem.part ?? ''])}
-					</p>
-				{/each}
-			</div>
+		{#if session.failure || said.length}
+			<div class="problem" role="alert">{@render problems()}</div>
 		{/if}
 		{#if page.knobs.length || inputs.length}
 			<div class="knobs" role="group" aria-label={t('Values you can change')}>
@@ -562,6 +716,9 @@
 		{/if}
 	</section>
 
+	{#if pane !== 'source' && (session.failure || said.length)}
+		<div class="problem elsewhere" role="alert">{@render problems()}</div>
+	{/if}
 	<div class="nets">
 		<NetStrip
 			nets={strip}
@@ -573,7 +730,25 @@
 	</div>
 
 	<section class="drawing" aria-label={t('Circuit')} data-cable-side="drawing">
-		<Stage {session} {onpart} bind:tall />
+		{#if session.live && (session.state === 'failed' || session.slow)}
+			<p class="aside" role="status">
+				{session.state === 'failed'
+					? t('This source does not run. Below is the last one that did.')
+					: t('Running. Below is the last source that ran.')}
+			</p>
+		{/if}
+		{#if session.empty}
+			<div class="waiting">
+				<p>
+					{session.failure
+						? t('This source does not run yet, so there is no drawing.')
+						: t('The drawing appears after your browser has run this source.')}
+				</p>
+				<noscript><p>{t('A circuit from a link needs JavaScript to run.')}</p></noscript>
+			</div>
+		{:else}
+			<Stage {session} {onpart} bind:tall />
+		{/if}
 	</section>
 	<div class="time"><Transport {session} online={showLine} /></div>
 	<section
@@ -588,7 +763,8 @@
 					{t(VIEWS[view])}{view === 'notes' && kept.length ? ` (${kept.length})` : ''}
 				</button>
 			{/each}
-			<dl>
+			{#if page.readings.length}<span class="over" id="over-run">{t('Whole run')}</span>{/if}
+			<dl aria-labelledby={page.readings.length ? 'over-run' : undefined}>
 				{#each page.readings as reading, index (index)}
 					<div>
 						<dt>{reading.name}</dt>
@@ -596,7 +772,7 @@
 					</div>
 				{/each}
 			</dl>
-			<button type="button" class="btn" disabled={!session.live} onclick={keep}>
+			<button type="button" class="btn" disabled={!session.keeps} onclick={keep}>
 				{t('Keep this run')}
 			</button>
 		</div>
@@ -606,7 +782,7 @@
 			{:else if shown === 'state'}
 				<Quantum {session} onshot={another} />
 			{:else if shown === 'sweep'}
-				<Sweep {session} />
+				<Sweep {session} {knobs} />
 			{:else if shown === 'spectrum'}
 				{#if tones.length}
 					<div class="chart">
@@ -659,13 +835,13 @@
 											<td>{sayReading(note.values[index], reading.unit)}</td>
 										{/each}
 										<td>
-											<button type="button" onclick={() => session.write(note.source)}>
+											<button type="button" onclick={() => replace(note.source)}>
 												{t('Open')}
 											</button>
 											<button
 												type="button"
 												onclick={() =>
-													memory?.keep(page.id, {
+													memory?.keep(place, {
 														notes: kept.filter((_, index) => index !== row)
 													})}
 											>
@@ -910,6 +1086,40 @@
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
+	.elsewhere {
+		display: none;
+	}
+	.aside,
+	.gap {
+		flex: none;
+		margin: 0;
+		padding: 6px 14px;
+		background: color-mix(in srgb, var(--mark) 12%, var(--bg-panel));
+		font-size: 0.8125rem;
+	}
+	.aside button {
+		margin-inline-start: 6px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	.waiting {
+		margin: auto;
+		padding: 24px;
+		text-align: center;
+		color: var(--ink-mute);
+	}
+	.waiting p {
+		margin: 0 0 6px;
+	}
+	.text:has(.gap) {
+		display: flex;
+		flex-direction: column;
+	}
+	/* What stands here came from another source than the one in the editor. */
+	.bench[data-state='failed'] :is(.drawing > :global(.stage), .time, .lens dl, .lens .body, .nets) {
+		opacity: 0.55;
+	}
 	.knobs {
 		flex: none;
 		max-block-size: 11rem;
@@ -956,11 +1166,17 @@
 		min-block-size: 30px;
 		font-size: 0.8125rem;
 	}
+	.over {
+		margin-inline-start: auto;
+		color: var(--ink-mute);
+		font-size: 0.8125rem;
+	}
+	.over::after {
+		content: ':';
+	}
 	dl {
 		display: flex;
-		flex: 1;
 		flex-wrap: wrap;
-		justify-content: end;
 		gap: 2px 18px;
 		margin: 0;
 		padding-inline: 10px;
@@ -1083,6 +1299,12 @@
 		}
 		.source {
 			block-size: 30rem;
+			scroll-margin-block-start: calc(var(--header-h) + 52px);
+		}
+		.elsewhere {
+			display: block;
+			order: 1;
+			border-radius: var(--radius-md);
 		}
 		.drawing {
 			block-size: 24rem;

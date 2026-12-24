@@ -114,7 +114,11 @@ the lab worker, and total client output.
 
 ## Labs
 
-A lab has two files. `src/lib/labs/sources/<id>.schemd` is the circuit, and the worker compiles and runs exactly this text. `src/lib/server/labs/{digital,analogue,quantum}.ts` holds the lesson: its steps, the changes they offer, the faults and the readings. A value is a label (`"10 kΩ"`), and these comments configure the run:
+A lab has two files. `src/lib/labs/sources/<id>.schemd` is the circuit, and the worker compiles and runs exactly this text. `src/lib/server/labs/{digital,analogue,quantum}.ts` holds the lesson: its steps, the changes they offer, the faults and the readings. A value is a label (`"10 kΩ"`), and these comments configure the run. A number has a unit and no separators, as in `4700 Ω`, `4.7 kΩ` or `4.7e3 Ω`. A value that cannot be read stops the run and names its line.
+
+The tests in `src/lib/labs/engine/forms.test.ts` read the generated SPICE, Verilog and OpenQASM back and compare them with the run.
+
+The comments are:
 
 | Comment                    | Meaning                                           |
 | -------------------------- | ------------------------------------------------- |

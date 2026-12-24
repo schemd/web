@@ -22,6 +22,8 @@ export interface Problem {
 	/** A message key. `part` fills {0}. */
 	readonly says: string;
 	readonly part?: string;
+	/** Only a remark: the run is complete and its numbers hold. */
+	readonly note?: true;
 }
 /** How the engine treats one part. */
 export interface PartModel {
@@ -39,6 +41,8 @@ export interface OtherForm {
 	readonly text: string;
 	/** Zero-based lines that mention each net, by track id. */
 	readonly lines: Readonly<Record<string, readonly number[]>>;
+	/** Parts that this text leaves out, so it is not the whole circuit. */
+	readonly gaps: readonly string[];
 }
 /** A line of the drawing that keeps one identity: a net, a qubit or a state. */
 export interface Track {
@@ -79,6 +83,39 @@ export interface Run {
 	readonly quantum?: QuantumRun;
 	/** Names of the values a state machine keeps besides its state. */
 	readonly flags?: Readonly<Record<string, Float32Array>>;
+}
+
+/** Whether every number of a run may be read, compared and kept. */
+export const isWhole = (run: Run): boolean => run.problems.every((problem) => problem.note);
+
+/** A run that never began. It has no numbers, so nothing can take them for results. */
+export const blank = (run: Run): Run => ({
+	...run,
+	at: Float64Array.of(0),
+	values: {},
+	currents: {},
+	events: [],
+	steps: undefined,
+	quantum: undefined,
+	flags: undefined
+});
+
+/**
+ * Give out names that another language accepts, each of them once. `fold` is for a language that
+ * reads capitals and small letters alike.
+ */
+export function namer(reserved: readonly string[], prefix: string, fold = false) {
+	const key = (name: string) => (fold ? name.toLowerCase() : name);
+	const taken = new Set(reserved.map(key));
+	const used = new Set(taken);
+	return (wanted: string): string => {
+		const clean = wanted.replace(/\W/g, '_') || 'n';
+		const base = /^\d/.test(clean) || taken.has(key(clean)) ? prefix + clean : clean;
+		let name = base;
+		for (let n = 2; used.has(key(name)); n += 1) name = base + '_' + n;
+		used.add(key(name));
+		return name;
+	};
 }
 
 /** A compiled lab, as every engine reads it. */

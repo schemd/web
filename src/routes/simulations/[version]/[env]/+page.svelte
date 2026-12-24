@@ -3,12 +3,20 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import Lab from '#lib/labs/ui/Lab.svelte';
-	import { encodeWorkspaceState } from '#lib/state-uri.ts';
+	import { MAX_WORKSPACE_URL_CHARACTERS, encodeWorkspaceState } from '#lib/state-uri.ts';
 	import 'katex/dist/katex.min.css';
 	const { t, href, locale } = useLanguage();
 
 	let { data }: PageProps = $props();
 	const { lab, labs, version } = $derived(data);
+	let bench = $state<ReturnType<typeof Lab>>();
+	/** The playground gets what the editor holds now, unless it is too long for an address. */
+	const playground = $derived.by(() => {
+		const code = encodeWorkspaceState(bench?.currentSource() ?? lab.source);
+		return code.length < MAX_WORKSPACE_URL_CHARACTERS - 200
+			? href(`/playground/${version}?code=${code}`)
+			: undefined;
+	});
 	const here = $derived(labs.findIndex((item) => item.id === lab.id));
 	const previous = $derived(labs[here - 1]);
 	const next = $derived(labs[here + 1]);
@@ -37,13 +45,18 @@
 	<h1>{lab.title}</h1>
 	<p>{lab.question}</p>
 	<nav aria-label={t('This lab')}>
-		<a href={href(`/playground/${version}?code=${encodeWorkspaceState(lab.source)}`)}>
-			{t('Open the source in the playground')}
-		</a>
+		<!-- Nothing is fetched before the click, because the address holds the reader's source. -->
+		{#if playground}
+			<a href={playground} data-sveltekit-preload-data="off">
+				{t('Open the source in the playground')}
+			</a>
+		{:else}
+			<span>{t('This source is too long for a link to the playground.')}</span>
+		{/if}
 		<a href={href(`/simulations/${version}`)}>{t('All labs')}</a>
 	</nav>
 </header>
-{#key lab}<Lab page={lab} />{/key}
+{#key lab}<Lab bind:this={bench} page={lab} />{/key}
 <div class="after">
 	<section>
 		<h2>{t('What this model leaves out')}</h2>

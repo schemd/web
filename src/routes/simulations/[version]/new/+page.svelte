@@ -40,6 +40,9 @@
 	<h1>{data.lab.title}</h1>
 	<p role="status">{told}</p>
 	<button type="button" class="btn" onclick={copy}>{t('Copy a link to this circuit')}</button>
+	{#if data.lab.linked}
+		<a href={href(`/simulations/${data.version}/new`)}>{t('Run your own circuit')}</a>
+	{/if}
 	<a href={href(`/simulations/${data.version}`)}>{t('All labs')}</a>
 </header>
 {#key data.lab}<Lab bind:this={board} page={data.lab} />{/key}

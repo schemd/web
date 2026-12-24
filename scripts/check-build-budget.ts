@@ -253,7 +253,9 @@ const MAX_DOCUMENT_JS_GZIP = 290 * 1024;
 const MAX_ALL_JS_GZIP =
 	MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP + MAX_PACKAGES_JS_GZIP + MAX_LAB_WORKER_JS_GZIP;
 /* One page component runs all the labs. The engines and the lesson text must stay out of it. */
-const MAX_LAB_PAGE_RAW = 62 * 1024;
+// Raised to 68 KiB, measured 66.2: panning by finger and key, the small map of a dense drawing, and
+// changes that can be taken back without losing the reader's own edits.
+const MAX_LAB_PAGE_RAW = 68 * 1024;
 const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /*
  * Raw bytes of everything shipped, fonts and CSS included. Raised from 1,100
@@ -352,7 +354,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // worker, the lazy playground panes and their scoped styles.
 // Raised to 2,040 KiB for the full redesign, measured 2,025.6: the packages worker and its chunks
 // (every companion package) are the rise. No page loads them until a package runs.
-const MAX_CLIENT_OUTPUT = 2_040 * 1024;
+// Raised to 2,070 KiB, measured 2,062.2: the lab engines check every value and pin, write memory
+// cells to SPICE and Verilog, and each is also served as text for the reader. Only a lab loads them.
+const MAX_CLIENT_OUTPUT = 2_070 * 1024;
 function assertBudget(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(`Build budget failed: ${message}`);
 }

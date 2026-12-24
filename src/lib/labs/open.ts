@@ -9,7 +9,7 @@ import type { SchematicComponent, SchematicNetlist } from '@schemd/core';
 import { HOST_COMPILER_LIMITS } from '../compile-contract.ts';
 import { readBench, type Section } from './bench.ts';
 import { runLab } from './engine/index.ts';
-import { variantOf, type Run } from './engine/run.ts';
+import { blank, variantOf, type Run } from './engine/run.ts';
 
 export interface Box {
 	readonly x: number;
@@ -76,6 +76,25 @@ function withText(
 	};
 }
 
+/** A lab that has not run yet, for a source that only the reader's browser may run. */
+export const unopened: OpenLab = {
+	svg: '',
+	sheet: { x: 0, y: 0, width: 600, height: 300 },
+	parts: [],
+	wires: [],
+	netlist: { nodes: [], nets: [], edges: [] },
+	sections: [],
+	buses: [],
+	run: blank({
+		engine: 'circuit',
+		unit: 's',
+		tracks: [],
+		models: [],
+		problems: [],
+		form: { name: 'SPICE', language: 'spice', text: '', lines: {}, gaps: [] }
+	} as unknown as Run)
+};
+
 export function openLab(core: Core, source: string, title: string): LabOutcome {
 	try {
 		const fence = { bounds: 'auto' as const, title, limits: HOST_COMPILER_LIMITS };
@@ -86,7 +105,8 @@ export function openLab(core: Core, source: string, title: string): LabOutcome {
 		const routes = core.validateSchematicGeometry(document, fence).routes;
 		return {
 			ok: true,
-			svg: compiled.svg,
+			/* Hundreds of wires would be as many tab stops. The net strip does their work. */
+			svg: compiled.svg.replaceAll(' tabindex="0"', ''),
 			sheet: { x: sheet.x, y: sheet.y, width: sheet.width, height: sheet.height },
 			parts: document.components.map((part) => {
 				const box = core.componentObstacleRectangle(part);
@@ -118,7 +138,12 @@ export function openLab(core: Core, source: string, title: string): LabOutcome {
 		};
 	} catch (failure) {
 		if (failure instanceof core.SchematicSyntaxError)
-			return { ok: false, message: failure.message, line: failure.line };
+			/* The page writes the line in the reader's language, before the message. */
+			return {
+				ok: false,
+				message: failure.message.replace(/^Line \d+: /, ''),
+				line: failure.line
+			};
 		throw failure;
 	}
 }

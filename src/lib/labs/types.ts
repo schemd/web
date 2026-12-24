@@ -59,4 +59,8 @@ export interface LabPage {
 	readonly faults: readonly LabFault[];
 	readonly limits: readonly string[];
 	readonly opened: OpenLab;
+	/** Set for a circuit from a link: where this browser keeps the reader's changes to it. */
+	readonly linked?: string;
+	/** A message about how the link was read. */
+	readonly notice?: string;
 }

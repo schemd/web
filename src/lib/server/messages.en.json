@@ -105,6 +105,7 @@
 	"{0} names a motor that is not here.": ["simulations"],
 	"{0} needs a capacitance in its label, such as \"100 nF\".": ["simulations"],
 	"{0} needs a frequency in its label.": ["simulations"],
+	"{0} needs a plain number as its gain, such as \"2.5\".": ["simulations"],
 	"{0} needs a resistance in its label, such as \"10 kΩ\".": ["simulations"],
 	"{0} needs a voltage or a current in its label.": ["simulations"],
 	"{0} needs an angle in its label, such as \"90°\".": ["simulations"],
@@ -127,6 +128,9 @@
 	"{0} reads 1 in this shot": ["simulations"],
 	"{0} relabelled": ["global"],
 	"{0} releases": ["changelog"],
+	"{0} repeats, so it needs a frequency above zero in its label, such as \"1 kHz\".": [
+		"simulations"
+	],
 	"{0} requires {1} {2}": ["packages"],
 	"{0} responded {1}": ["global"],
 	"{0} shown": ["global"],
@@ -273,6 +277,7 @@
 		"lab-text"
 	],
 	"A check says what it checked": ["home"],
+	"A circuit from a link needs JavaScript to run.": ["simulations"],
 	"A column with a carry": ["lab-text"],
 	"A comparator makes the pulses": ["lab-text"],
 	"A comparator, a half bridge and a filter that turn pulses into sound.": ["lab-text"],
@@ -405,6 +410,7 @@
 	"A switch of {0}, closed while the gate is {1} below the source, with a diode across it": [
 		"simulations"
 	],
+	"A time of {0} is below zero.": ["simulations"],
 	"A triangle from {0} to {1} at {2}": ["simulations"],
 	"A two-qubit CNOT gate is aligned with both input wires, which enter at different heights; the compiler computes the gate span from those connections.": [
 		"templates"
@@ -551,6 +557,7 @@
 	"at ({0}, {1})": ["global"],
 	"at (0, 0)": ["components", "playground"],
 	"at (X, Y)": ["components", "global", "playground"],
+	"At {0}": ["simulations"],
 	"At 1.2 s a brake begins to load the motor. All three branches then answer in their own way.": [
 		"lab-text"
 	],
@@ -570,7 +577,7 @@
 	"Automatic circuit layout": ["home", "packages", "playground", "showcase"],
 	"Average the bits": ["lab-text"],
 	"Back": ["global"],
-	"Back to your source": ["playground"],
+	"Back to your source": ["playground", "simulations"],
 	"Backspace": ["global"],
 	"Batch counter datapath": ["components", "docs", "examples"],
 	"battery, battery1, battery2": ["packages"],
@@ -1060,6 +1067,9 @@
 	"Draw the curve": ["lab-text"],
 	"Drawing": ["global", "packages"],
 	"Drawing controls": ["playground", "viewer"],
+	"Drawing of the circuit. The arrow keys move it, plus and minus change its size, and 0 shows all of it.": [
+		"simulations"
+	],
 	"Drawing only": ["simulations"],
 	"Drawing sheet": ["playground"],
 	"Drawings": ["packages"],
@@ -1244,6 +1254,7 @@
 	"Filter playground commands": ["playground"],
 	"Filter releases": ["changelog"],
 	"Filter these tables": ["packages"],
+	"Final byte": ["lab-text"],
 	"Find": ["global", "playground"],
 	"Find a diagram or rule": ["conformance"],
 	"Find a part": ["components", "coverage"],
@@ -1293,7 +1304,7 @@
 		"guides"
 	],
 	"Follow the releases": ["global"],
-	"Follows d while enable is high, then holds": ["simulations"],
+	"Follows d while clock is high, then holds": ["simulations"],
 	"For": ["packages"],
 	"For a KiCad board": ["playground"],
 	"For inverted sources use V, invert, l=$E$ or I, invert, l=$J$": ["packages"],
@@ -1395,6 +1406,7 @@
 	"Hide": ["playground"],
 	"Hide outputs": ["playground"],
 	"Hide parts": ["playground"],
+	"Hide the map": ["simulations"],
 	"Hide the source and the outputs": ["playground"],
 	"High only while every input is high": ["simulations"],
 	"High while an even number of inputs are high": ["simulations"],
@@ -1840,6 +1852,7 @@
 	"No run gave this reading. Choose another one.": ["simulations"],
 	"No simulation release named {0}.": ["simulations"],
 	"No stable npm release yet.": ["packages"],
+	"No wire reaches {0}, so it counts as 0.": ["simulations"],
 	"No wires reach this part.": ["playground"],
 	"No, B is useless until the two bits arrive": ["lab-text"],
 	"No, whatever the values are": ["lab-text"],
@@ -1959,6 +1972,7 @@
 	"Open your circuit as SPICE or JSON and your source keeps every character, position and undo step. An edit to generated text waits as a draft until you apply it.": [
 		"home"
 	],
+	"Open your version": ["simulations"],
 	"Opened from a link. Your first change saves a copy here.": ["playground"],
 	"Opens at {0}": ["simulations"],
 	"Opt-in subpaths": ["packages"],
@@ -2190,7 +2204,6 @@
 	"Real noise turns a qubit by a small angle. The question about equality forces a decision: afterwards the qubit is either untouched or flipped completely, and both cases can be repaired. The sweep turns `E1` from 0° to 180°, and the state is recovered at every angle.": [
 		"lab-text"
 	],
-	"Received": ["lab-text"],
 	"Receiver: collect the bits": ["lab-text"],
 	"Receiver: count to the middle of a bit": ["lab-text"],
 	"Receiver: find the start": ["lab-text"],
@@ -2323,6 +2336,7 @@
 	"Run your own circuit": ["simulations"],
 	"Run your own circuit, a schemd lab": ["simulations"],
 	"Running": ["simulations"],
+	"Running. Below is the last source that ran.": ["simulations"],
 	"Rust": ["global"],
 	"Rust circuit diagram compiler": ["home", "packages", "playground", "showcase"],
 	"Rust guides": ["global", "packages"],
@@ -2454,6 +2468,7 @@
 	"Show fixes for line {0}": ["global"],
 	"Show in text": ["playground"],
 	"Show it as JSON": ["playground"],
+	"Show it on the source of this lab": ["simulations"],
 	"Show label collisions": ["playground"],
 	"Show less time": ["simulations"],
 	"Show me the line": ["simulations"],
@@ -2465,6 +2480,7 @@
 	"Show routing congestion and clearance": ["playground"],
 	"Show the drawing": ["global"],
 	"Show the KiCad netlist": ["playground"],
+	"Show the map of all labs": ["simulations"],
 	"Show the source": ["global"],
 	"Show the SVG": ["inspector"],
 	"Showcase": ["global"],
@@ -2549,7 +2565,7 @@
 	"Speed": ["changelog", "global"],
 	"Speed before the load": ["lab-text"],
 	"SPEED races away in the wrong direction and ignores the wanted value.": ["lab-text"],
-	"SPICE": ["global", "home", "playground"],
+	"SPICE": ["global", "home", "playground", "simulations"],
 	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": [
 		"global"
 	],
@@ -2693,6 +2709,7 @@
 	"The answers are the same for 010 and for 101, so they reveal the error and nothing about the state.": [
 		"lab-text"
 	],
+	"The arrow \"{0}\" needs a time, such as \"after 5 s\".": ["simulations"],
 	"The arrow from `GREEN` back to itself waits for `button`. It changes nothing that a driver could see. It only sets `asked`, one bit that says somebody is waiting.": [
 		"lab-text"
 	],
@@ -2821,6 +2838,7 @@
 	"The discharge switch was driven by the wrong output of the latch. It was closed exactly while the capacitor had to charge.": [
 		"lab-text"
 	],
+	"The drawing appears after your browser has run this source.": ["simulations"],
 	"The drawing appears once the source compiles.": ["inspector"],
 	"The drawing appears when the source is valid.": ["playground"],
 	"The EBNF, JSON Schema, GBNF and Lark forms of the language.": ["global"],
@@ -2840,6 +2858,7 @@
 	"The error drives everything": ["lab-text"],
 	"The error goes where it can be removed": ["lab-text"],
 	"The error is zero and the motor runs. Where does the drive come from?": ["lab-text"],
+	"The event \"{0}\" needs a name and a time, such as \"button at 2 s\".": ["simulations"],
 	"The exporter says: {0}": ["playground"],
 	"The falling edge wakes the receiver": ["lab-text"],
 	"The far end was a short circuit. Its echo is as large as the step and has the opposite sign.": [
@@ -2939,6 +2958,9 @@
 	"The letter A is the number 65, or `01000001`. Its bits stand at the inputs `D7` to `D0`. The sender adds a 0 in front and a 1 behind, so ten bits leave through a single wire.": [
 		"lab-text"
 	],
+	"The line {0} needs a value above zero with its unit, such as \"5 ms\" or \"5 V\".": [
+		"simulations"
+	],
 	"The logic engine has no model for {0}.": ["simulations"],
 	"The loop closes": ["lab-text"],
 	"The loop still locks, but VC rests near 0.5 V where 2 V was expected.": ["lab-text"],
@@ -2964,6 +2986,7 @@
 	"The middle resistor of the divider was ten times too large. The two reference voltages moved apart, so the capacitor had further to travel.": [
 		"lab-text"
 	],
+	"The model of this part does not read the pin {0}.": ["simulations"],
 	"The motor is a winding and a rotating mass. Its inductance and the friction of a standing motor are left out.": [
 		"lab-text"
 	],
@@ -3030,6 +3053,9 @@
 	"The results are wrong as if B had never met A.": ["lab-text"],
 	"The right number from the start": ["lab-text"],
 	"The run starts with 20 mV on `C2`, as a trace of noise would.": ["lab-text"],
+	"The run stopped at {0} because it has too many changes. Ask for a shorter time in the run line.": [
+		"simulations"
+	],
 	"The Rust compiler could not run here. This drawing is from @schemd/core {0}.": ["docs"],
 	"The Rust compiler is not available.": ["global"],
 	"The Rust compiler returned no drawing.": ["docs"],
@@ -3073,6 +3099,7 @@
 		"showcase"
 	],
 	"The share of ones equals the input divided by 5 V, and 1.25 V is one quarter.": ["lab-text"],
+	"The share of time for {0} must be between 0 % and 100 %.": ["simulations"],
 	"The shared pair is perfect. A noisy pair would deliver a noisy message.": ["lab-text"],
 	"The site made a mistake": ["global"],
 	"The size settles where the average gain over one period is three. Follow the two diode currents: each diode works near one of the peaks.": [
@@ -3145,9 +3172,11 @@
 		"packages"
 	],
 	"The upper half of the sine is much larger than the lower half.": ["lab-text"],
+	"The value \"{0}\" cannot be read.": ["simulations"],
 	"The value of a part is its label, such as `\"10 kΩ\"` or `\"5 V 1 kHz\"`. Everything stays in this browser unless you copy a link.": [
 		"lab-text"
 	],
+	"The values of {0} must be above zero.": ["simulations"],
 	"The voltage at each point of the cable at {0}.": ["simulations"],
 	"The voltage sets the speed": ["lab-text"],
 	"The whole language for a parser, a constrained decoder or a schema check, generated from @schemd/core {0}: {1} parts, {2} maths commands and {3} problem codes.": [
@@ -3207,6 +3236,7 @@
 		"packages"
 	],
 	"This is an example, {0}. Your own circuit is untouched.": ["packages"],
+	"This is an example. Your own source is kept.": ["simulations"],
 	"This is the last drawing that compiled. Fix the source to update it.": ["playground"],
 	"This is the line.": ["simulations"],
 	"This is the use of a state diagram: a missing case is a missing arrow, and you can see it.": [
@@ -3214,6 +3244,8 @@
 	],
 	"This kind has no pins; it is drawn but not wired.": ["components"],
 	"This lab": ["simulations"],
+	"This link comes from the earlier lab builder. Only its circuit is kept here.": ["lab-text"],
+	"This link does not hold a circuit that can be read, so the lab shows its own.": ["lab-text"],
 	"This loop has one integrator. Converters for sound use several, and they push the error out of the way much harder.": [
 		"lab-text"
 	],
@@ -3227,9 +3259,13 @@
 	"This server compiled this circuit nine times with {0}. The middle time was {1} ms, the fastest {2} ms and the slowest {3} ms, for {4} bytes of SVG.": [
 		"changelog"
 	],
+	"This source does not run yet, so there is no drawing.": ["simulations"],
+	"This source does not run. Below is the last one that did.": ["simulations"],
 	"This source has no numeric value.": ["global"],
+	"This source is too long for a link to the playground.": ["simulations"],
 	"This stage runs once the source compiles.": ["inspector"],
 	"This SVG output carries no pin names, so nets cannot be followed here.": ["playground"],
+	"This text is not the whole circuit. It leaves out {0}.": ["simulations"],
 	"This took too long. Try a smaller circuit.": ["global"],
 	"Three equal resistors stand between the supply and ground. They divide 5 V into `HIGH`, at two thirds, and `LOW`, at one third. The name 555 is often linked to these three 5 kΩ resistors.": [
 		"lab-text"
@@ -3342,7 +3378,7 @@
 	"uml": ["global"],
 	"UML": ["components", "playground"],
 	"Unbalanced bridge": ["global"],
-	"Undo": ["playground"],
+	"Undo": ["playground", "simulations"],
 	"Undo brings back what you had": ["playground"],
 	"Undo the preparation": ["lab-text"],
 	"Unexpected compiler imports": ["global"],
@@ -3496,6 +3532,7 @@
 	],
 	"Whole circuit": ["simulations"],
 	"Whole number from {0} to {1}": ["components", "playground"],
+	"Whole run": ["simulations"],
 	"Why does a capacitor weaken a fast signal and leave a slow one alone?": ["lab-text"],
 	"Why does a computer need time to add 7 and 1?": ["lab-text"],
 	"Width": ["playground"],
@@ -3544,6 +3581,7 @@
 	"Yes, with a large CT": ["lab-text"],
 	"Yes, with a large RB": ["lab-text"],
 	"You are reading documentation for version {0}. The latest line is {1}.": ["docs"],
+	"You changed this circuit on an earlier visit.": ["simulations"],
 	"Your own": ["global"],
 	"Your own circuit": ["lab-text"],
 	"Your request was fine and the server failed. Try again in a moment.": ["global"],
@@ -3554,6 +3592,7 @@
 		"playground"
 	],
 	"Your source is unchanged. It does not compile, so the changes cannot be listed.": ["playground"],
+	"Your source no longer has the text that this change replaces.": ["simulations"],
 	"Your source stays as it is until you apply a change": ["playground"],
 	"Zener reference": ["templates"],
 	"Zener regulator": ["global"],

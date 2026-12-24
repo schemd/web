@@ -27,17 +27,39 @@ const PREFIX: Record<string, number> = {
 	n: 1e-9,
 	p: 1e-12
 };
-const QUANTITY =
-	/([+-]?\d+(?:\.\d+)?)\s*(?:([TGMkmuµμnp])?(Ω|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z])|(%|°))/g;
+const UNIT = String.raw`(?:([TGMkmu\u00b5\u03bcnp])?(\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|(%|°))`;
+/** `4700`, `.5`, `1e3` or `−2.5`, but never the end of a longer token such as `1.2.3` or `5,000`. */
+const NUMBER = String.raw`(?<![\w.^×*][+\-−–]?|\d[,/]|(?:^|[\s,])[\d.]+\s+)([+\-−]?(?:\d+\.?\d*|\.\d+)(?:[eE][+\-]?\d+)?)`;
+const QUANTITY = new RegExp(NUMBER + String.raw`\s*` + UNIT, 'g');
+/** Anything that ends in a unit and holds a figure, whether or not it can be read. */
+const WRITTEN = new RegExp(
+	String.raw`(?<![\p{L}_\d.])[+\-−±]?[\d.][^\s"]*?\s*[A-Za-z]?` + UNIT,
+	'gu'
+);
 
 /** Every number with a unit in a label, in the order written. */
 export function quantities(text: string): Quantity[] {
-	return [...text.matchAll(QUANTITY)].map((found) => ({
-		value: Number(found[1]) * PREFIX[found[2] ?? '']!,
-		unit: found[4] ?? (found[3] === '\\Omega' ? 'Ω' : found[3]!),
-		from: found.index,
-		to: found.index + found[0].length
-	}));
+	return [...text.matchAll(QUANTITY)]
+		.map((found) => ({
+			value: Number(found[1]!.replace('−', '-')) * PREFIX[found[2] ?? '']!,
+			unit: found[4] ?? (/^(?:\\Omega|\u2126)$/.test(found[3]!) ? 'Ω' : found[3]!),
+			from: found.index,
+			to: found.index + found[0].length
+		}))
+		.filter((item) => Number.isFinite(item.value));
+}
+
+/** The first thing in a text that looks like a value and cannot be read as one. */
+export function unread(text: string): string | undefined {
+	const ends = new Set(quantities(text).map((item) => item.to));
+	return [...text.matchAll(WRITTEN)].find((found) => !ends.has(found.index + found[0].length))?.[0];
+}
+
+/** The only plain number in a text, such as a gain. */
+export function plainNumber(text: string): number | undefined {
+	const found = new RegExp(NUMBER + String.raw`(?![\w.,])`).exec(text);
+	const value = Number(found?.[1]!.replace('−', '-') ?? NaN);
+	return Number.isFinite(value) ? value : undefined;
 }
 
 /** The first number with this unit, or the one that follows a word such as `after`. */
@@ -188,6 +210,10 @@ export function applyChanges(source: string, changes: readonly Change[]): string
 	}
 	return next;
 }
+
+/** The edits that take the same edits back, whatever else has changed in the source. */
+export const reverse = (changes: readonly Change[]): Change[] =>
+	changes.map(({ find, put }) => ({ find: put, put: find })).reverse();
 
 /** Zero-based lines of `after` that the original does not have, for marking what changed. */
 export function changedLines(before: string, after: string): number[] {

@@ -1,10 +1,11 @@
 /** Read the lessons, compile their sources, and hand a page everything in one language. */
+import { createHash } from 'node:crypto';
 import * as core from '@schemd/core';
 import katex from 'katex';
 import { translator, type Locale } from '../../i18n/index.ts';
 import { readBench } from '../../labs/bench.ts';
 import { LAB_IDS, isLabId, type LabId } from '../../labs/ids.ts';
-import { openLab, type OpenLab } from '../../labs/open.ts';
+import { openLab, unopened, type OpenLab } from '../../labs/open.ts';
 import type { LabPage } from '../../labs/types.ts';
 import { messagesFor } from '../message-catalog.ts';
 import { ANALOGUE } from './analogue.ts';
@@ -166,8 +167,35 @@ function pageOf(id: string, lesson: Lesson, english: string, locale: Locale): La
 export const getLab = (id: LabId, locale: Locale): LabPage =>
 	pageOf(id, lessonOf(id), labSource(id), locale);
 
-/** The empty board. A source from a link is run by the browser only, never here. */
-export function getBoard(locale: Locale, linked?: string): LabPage {
+/** Links from the earlier lab builder hold a JSON manifest. Only its circuit still has a use. */
+function circuitOf(linked: string): { source?: string; old?: true } {
+	if (!linked.trimStart().startsWith('{')) return { source: linked };
+	try {
+		const { source } = JSON.parse(linked) as { source?: unknown };
+		return typeof source === 'string' && source.trim() ? { source, old: true } : {};
+	} catch {
+		return {};
+	}
+}
+/**
+ * The empty board, or the circuit from a link. The browser alone runs a circuit from a link, so
+ * the page is sent without a drawing. Null stands for a link that cannot be decoded.
+ */
+export function getBoard(locale: Locale, linked?: string | null): LabPage {
 	const page = pageOf('new', BOARD, labSource('new'), locale);
-	return linked === undefined ? page : { ...page, source: linked };
+	if (linked === undefined) return page;
+	const t = words(locale);
+	const { source, old } = linked === null ? {} : circuitOf(linked);
+	if (source === undefined)
+		return {
+			...page,
+			notice: t('This link does not hold a circuit that can be read, so the lab shows its own.')
+		};
+	return {
+		...page,
+		source,
+		opened: unopened,
+		linked: 'link:' + createHash('sha256').update(source).digest('base64url').slice(0, 16),
+		notice: old && t('This link comes from the earlier lab builder. Only its circuit is kept here.')
+	};
 }

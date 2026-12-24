@@ -14,5 +14,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		redirect(307, localized(`/simulations/${version}/new${url.search}`, locale));
 	/* A shared circuit travels in the address, in the form the playground uses. */
 	const token = url.searchParams.get('lab');
-	return { version, lab: getBoard(locale, token ? decodeWorkspaceState(token) : undefined) };
+	return {
+		version,
+		lab: getBoard(locale, token ? (decodeWorkspaceState(token) ?? null) : undefined)
+	};
 };

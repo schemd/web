@@ -7,10 +7,12 @@
 	import Plot from './Plot.svelte';
 	import type { LabSession } from './session.svelte.ts';
 	const { t } = useLanguage();
-	let { session }: { session: LabSession } = $props();
+	/** The controls whose value is in the source now, by their place in the lab's list. */
+	let { session, knobs }: { session: LabSession; knobs: readonly number[] } = $props();
 	const RUNS = 33;
 	const { page } = untrack(() => session);
-	let knob = $state(page.sweep?.knob ?? 0);
+	let picked = $state(page.sweep?.knob ?? 0);
+	const knob = $derived(knobs.includes(picked) ? picked : knobs[0]!);
 	let reading = $state(page.sweep?.reading ?? 0);
 	let points = $state.raw<readonly (readonly [number, number])[]>([]);
 	let made = $state('');
@@ -26,6 +28,14 @@
 	const key = $derived(
 		[knob, reading, setQuantity(session.source, chosen.part, chosen.unit, chosen.from)].join('|')
 	);
+	/* A sweep of a source that has changed is of no use, so it ends with the edit. */
+	$effect(() => {
+		void key;
+		return () => {
+			busy = false;
+			session.runner.cancelSweep();
+		};
+	});
 	async function sweep(): Promise<void> {
 		busy = true;
 		const own = key;
@@ -34,10 +44,10 @@
 			values.map((value) => setQuantity(session.source, chosen.part, chosen.unit, value)),
 			wanted
 		);
+		if (!answers || own !== key) return;
 		busy = false;
-		if (own !== key) return;
 		points = values.flatMap((value, i) => {
-			const answer = answers?.[i];
+			const answer = answers[i];
 			return answer === undefined || !Number.isFinite(answer) ? [] : [[value, answer] as const];
 		});
 		made = own;
@@ -54,9 +64,9 @@
 	>
 		<label>
 			{t('Change')}
-			<select bind:value={knob}>
-				{#each page.knobs as item, index (index)}
-					<option value={index}>{item.part} ({item.unit})</option>
+			<select bind:value={() => knob, (next) => (picked = next)}>
+				{#each knobs as index (index)}
+					<option value={index}>{page.knobs[index]!.part} ({page.knobs[index]!.unit})</option>
 				{/each}
 			</select>
 		</label>

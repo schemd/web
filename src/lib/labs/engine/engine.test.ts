@@ -1,12 +1,17 @@
 import { compileSchematic, buildNetlist } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
+import { labSource } from '../../server/labs/index.ts';
+import { quantities, quantity, setQuantity, unread } from '../bench.ts';
 import { runLab } from './index.ts';
 import { correlation } from './quantum.ts';
-import type { Run } from './run.ts';
+import { isWhole, type Run } from './run.ts';
 
-function run(source: string): Run {
+function attempt(source: string): Run {
 	const { document } = compileSchematic(source, { bounds: 'auto', title: 'test' });
-	const result = runLab(source, document, buildNetlist(document));
+	return runLab(source, document, buildNetlist(document));
+}
+function run(source: string): Run {
+	const result = attempt(source);
 	expect(result.problems).toEqual([]);
 	return result;
 }
@@ -197,5 +202,120 @@ RED.bottom -> GREEN.bottom #slate [ortho label="after 8 s" marker-end=arrow]`);
 		expect(result.events.map((event) => event.says)).toContain(
 			'Nothing here waits for {0}, so it is lost'
 		);
+	});
+});
+
+describe('values in a label', () => {
+	it('reads every usual way to write a number', () => {
+		for (const [text, unit, value] of [
+			['10 kΩ', 'Ω', 10_000],
+			['.5 kΩ', 'Ω', 500],
+			['1e3 Ω', 'Ω', 1000],
+			['1E-3 V', 'V', 0.001],
+			['2. V', 'V', 2],
+			['4.7\u2126', 'Ω', 4.7],
+			['4.7 \\Omega', 'Ω', 4.7],
+			['−5 V', 'V', -5],
+			['±12 V', 'V', 12],
+			['100 nF', 'F', 1e-7],
+			['1 V 1.6 kHz', 'Hz', 1600]
+		] as const) {
+			expect(quantity(text, unit), text).toBeCloseTo(value, 12);
+			expect(unread(text), text).toBeUndefined();
+		}
+	});
+	it('never reads the end of a number that it does not know', () => {
+		for (const text of ['1.2.3 kΩ', '5,000 Ω', '1 000 Ω', '4k7 Ω', '10KΩ', '1×10^3 Ω', '1e999 V']) {
+			expect(quantities(text), text).toEqual([]);
+			expect(unread(text), text).toBeDefined();
+		}
+		expect(quantity('C1 5 V', 'V', 'C1')).toBe(5);
+	});
+	it('replaces the whole number when a control moves', () => {
+		for (const old of ['.5 kΩ', '1e3 Ω', '10 kΩ'])
+			expect(setQuantity(`resistor:R1 "${old} 1 %" at (0,0)`, 'R1', 'Ω', 2200)).toBe(
+				'resistor:R1 "2.2 kΩ 1 %" at (0,0)'
+			);
+	});
+	it('names the line of a value that it cannot read, and gives no numbers', () => {
+		for (const [find, put] of [
+			['10 kΩ', '1.2.3 kΩ'],
+			['run 5 ms', 'run 5 mss'],
+			['step 1 us', 'step 0 us']
+		] as const) {
+			const result = attempt(RC('5 V', 'voltage-dc', 'run 5 ms step 1 us').replace(find, put));
+			expect(isWhole(result), put).toBe(false);
+			expect(result.problems[0]!.line, put).toBeGreaterThan(0);
+			expect(result.values).toEqual({});
+		}
+	});
+	it('asks for the frequency of a source that repeats, and only then', () => {
+		for (const [label, type] of [
+			['1 V triangle', 'voltage-pulse'],
+			['1 V 30 %', 'voltage-pulse'],
+			['1 V 0 Hz', 'voltage-pulse'],
+			['1 V', 'voltage-ac']
+		] as const) {
+			const result = attempt(RC(label, type, 'run 5 ms step 1 us'));
+			expect(result.problems, label).toEqual([expect.objectContaining({ part: 'V1', line: 2 })]);
+			expect(result.form.text).not.toMatch(/NaN|Infinity/);
+			expect(result.form.gaps).toEqual(['V1']);
+		}
+		const step = run(RC('5 V after 1 ms', 'voltage-pulse', 'run 5 ms step 1 us'));
+		expect(trace(step, 'OUT').at(-1)).toBeGreaterThan(4.8);
+	});
+});
+
+describe('runs that cannot finish', () => {
+	it('ends a logic run at its last real change when there are too many', () => {
+		const long = attempt(labSource('lfsr').replace('//! run 18 us', '//! run 10 ms'));
+		expect(isWhole(long)).toBe(false);
+		expect(long.at.at(-1)).toBeLessThan(9e-3);
+		expect(long.problems).toEqual([expect.objectContaining({ line: 1 })]);
+		const ticks = trace(long, 'CLK');
+		/* The clock is still running in the last moments that are shown. */
+		expect(new Set(ticks.slice(-6)).size).toBe(2);
+	});
+	it('counts every edge of a clock in a long run', () => {
+		const result = run(`//! run 800 us
+clock:CLK "10 MHz" at (80,120) #blue
+port:Q at (300,120) #blue
+CLK.out -> Q.in #blue`);
+		expect([...trace(result, 'Q')].filter((v, i, all) => i && v && !all[i - 1]).length).toBe(8000);
+		expect(result.at.at(-1)).toBeCloseTo(8e-4, 9);
+	});
+	it('shows nothing for two sources that disagree', () => {
+		const result = attempt(`source:V1 "5 V" at (80,120) #blue [type=voltage-dc]
+source:V2 "3 V" at (300,120) #blue [type=voltage-dc]
+ground:G1 at (200,300) #slate
+V1.positive -> V2.positive #blue [ortho]
+V1.negative -> G1.in #blue [ortho]
+V2.negative -> G1.in #blue [ortho]`);
+		expect(isWhole(result)).toBe(false);
+		expect(result.values).toEqual({});
+	});
+});
+
+describe('a D latch', () => {
+	const latch = (d: string, c: string) =>
+		run(`//! run 1 us
+clock:D "${d}" at (80,80) #blue
+clock:C "${c}" at (80,240) #blue
+flipflop:L "latch" at (300,160) #blue [type=d-latch]
+port:Q at (500,120) #blue
+D.out -> L.d #blue [ortho]
+C.out -> L.clock #blue [ortho]
+L.q -> Q.in #blue [ortho]`);
+	const level = (result: Run, time: number) =>
+		trace(result, 'Q')[result.at.findLastIndex((at) => at <= time)];
+	it('passes changes while it is open', () => {
+		const result = latch('at 200 ns for 100 ns', 'at 100 ns for 500 ns');
+		expect([150e-9, 250e-9, 350e-9].map((time) => level(result, time))).toEqual([0, 1, 0]);
+	});
+	it('holds while it is closed', () => {
+		const result = latch('at 100 ns for 300 ns', 'at 200 ns for 100 ns');
+		expect([150e-9, 250e-9, 450e-9, 900e-9].map((time) => level(result, time))).toEqual([
+			0, 1, 1, 1
+		]);
 	});
 });

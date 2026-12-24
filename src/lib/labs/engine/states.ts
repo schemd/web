@@ -7,7 +7,18 @@
  */
 import type { SchematicComponent } from '@schemd/core';
 import { quantity, say } from '../bench.ts';
-import type { Circuit, OtherForm, PartModel, Problem, Run, RunEvent, Track } from './run.ts';
+import {
+	blank,
+	type Circuit,
+	type OtherForm,
+	type PartModel,
+	type Problem,
+	type Run,
+	type RunEvent,
+	type Track
+} from './run.ts';
+
+const MAX_STEPS = 2000;
 
 export interface Arrow {
 	readonly from: string;
@@ -78,7 +89,25 @@ export function runStates(circuit: Circuit): Run {
 			problems.push({
 				line: bench.settings.get('events')?.line,
 				part: event,
-				says: 'No arrow waits for the event {0}.'
+				says: 'No arrow waits for the event {0}.',
+				note: true
+			});
+	const planned = (bench.settings.get('events')?.text ?? '')
+		.split(',')
+		.filter((item) => item.trim());
+	for (const item of planned)
+		if (!readEvents(item).length)
+			problems.push({
+				line: bench.settings.get('events')?.line,
+				part: item.trim(),
+				says: 'The event "{0}" needs a name and a time, such as "button at 2 s".'
+			});
+	for (const arrow of arrows)
+		if (/^after\b/.test(arrow.event ?? '') || (arrow.after !== undefined && arrow.after < 0))
+			problems.push({
+				line: arrow.line,
+				part: arrow.event ?? 'after',
+				says: 'The arrow "{0}" needs a time, such as "after 5 s".'
 			});
 
 	const at = [0];
@@ -105,7 +134,12 @@ export function runStates(circuit: Circuit): Run {
 		});
 		record(time);
 	};
-	while (state && steps < 2000) {
+	let cut = false;
+	while (state) {
+		if (steps >= MAX_STEPS) {
+			cut = true;
+			break;
+		}
 		steps += 1;
 		/* The next timer that may fire, and the next event, whichever comes first. */
 		const timer = arrows
@@ -135,7 +169,14 @@ export function runStates(circuit: Circuit): Run {
 			take(timer.arrow, now);
 		} else break;
 	}
-	record(length);
+	/* A run that was cut ends at its last change. Nothing after that is known. */
+	if (cut)
+		problems.push({
+			line: bench.settings.get('run')?.line,
+			part: say(now, 's'),
+			says: 'The run stopped at {0} because it has too many changes. Ask for a shorter time in the run line.'
+		});
+	else record(length);
 
 	const shown = states.map((part) => part.id);
 	const tracks: Track[] = states.map((part) => ({
@@ -160,7 +201,7 @@ export function runStates(circuit: Circuit): Run {
 				.join('; ') || '–'
 		]
 	}));
-	return {
+	const run: Run = {
 		engine: 'states',
 		unit: 's',
 		at: Float64Array.from(at),
@@ -175,6 +216,7 @@ export function runStates(circuit: Circuit): Run {
 		flags: Object.fromEntries([...kept].map(([name, column]) => [name, Float32Array.from(column)])),
 		form: table(states, arrows)
 	};
+	return problems.some((problem) => !problem.note) && !cut ? blank(run) : run;
 }
 
 const describe = (arrow: Arrow) =>
@@ -207,5 +249,5 @@ function table(states: readonly SchematicComponent[], arrows: readonly Arrow[]):
 			arrows.flatMap((arrow, i) => (arrow.from === part.id ? [i + 1] : []))
 		])
 	);
-	return { name: 'Transition table', language: 'text', text: text.join('\n'), lines };
+	return { name: 'Transition table', language: 'text', text: text.join('\n'), lines, gaps: [] };
 }

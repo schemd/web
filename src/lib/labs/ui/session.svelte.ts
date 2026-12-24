@@ -3,7 +3,7 @@ import { untrack } from 'svelte';
 import { Follow } from '../../continuity/follow.svelte.ts';
 import { linesByNet, traceNets, type TracedNet } from '../../continuity/nets.ts';
 import { changedLines, say } from '../bench.ts';
-import type { Run } from '../engine/run.ts';
+import { isWhole, type Run } from '../engine/run.ts';
 import { LabRunner } from '../lab-client.ts';
 import type { OpenLab } from '../open.ts';
 import { busValue, valuesOf } from '../readings.ts';
@@ -44,8 +44,11 @@ export class LabSession {
 	/** The last source that compiled and ran. The page keeps showing it while an edit is broken. */
 	lab = $state.raw<OpenLab>()!;
 	nets = $state.raw<readonly TracedNet[]>([]);
-	failure = $state.raw<{ message: string; line?: number }>();
-	busy = $state(false);
+	/** The source that `lab` was compiled from. */
+	#ran = $state.raw<string>();
+	failure = $state.raw<{ source: string; message: string; line?: number }>();
+	/** A run that takes long enough for the reader to wonder. */
+	slow = $state(false);
 	/** Whether the traces came from this browser yet. The server sends none. */
 	live = $state(false);
 	moment = $state(0);
@@ -53,6 +56,8 @@ export class LabSession {
 	from = $state(0);
 	to = $state(1);
 	section = $state('');
+	/** Whether the reader asked for the whole drawing, however small its text becomes. */
+	overview = $state(false);
 	part = $state('');
 	view = $state<LabView>('traces');
 	playing = $state(false);
@@ -60,6 +65,20 @@ export class LabSession {
 	readonly runner = new LabRunner();
 
 	run: Run = $derived(this.lab.run);
+	/** Whether what the page shows belongs to the source in the editor. */
+	state: 'current' | 'running' | 'failed' = $derived(
+		this.failure?.source === this.source
+			? 'failed'
+			: this.live && this.#ran === this.source
+				? 'current'
+				: 'running'
+	);
+	/** Whether the numbers on the page may be read as results. */
+	whole = $derived(this.live && isWhole(this.run));
+	/** Whether they may also be kept as the results of this source. */
+	keeps = $derived(this.whole && this.state === 'current');
+	/** A circuit from a link has nothing to show before its first run. */
+	empty = $derived.by(() => this.page.linked !== undefined && !this.live);
 	end = $derived(this.run.at.at(-1) ?? 0);
 	now = $derived(this.run.at[this.moment] ?? 0);
 	changed = $derived.by(() => changedLines(this.page.source, this.source));
@@ -95,6 +114,9 @@ export class LabSession {
 	});
 
 	#timer: ReturnType<typeof setTimeout> | undefined;
+	#wait: ReturnType<typeof setTimeout> | undefined;
+	/** Where the cursor stood, as a share of the last run that had a length. */
+	#share = 0.6;
 	#turn = 0;
 	#wanted: { at?: number; window?: readonly [number, number] } | undefined;
 
@@ -113,33 +135,36 @@ export class LabSession {
 		clearTimeout(this.#timer);
 		const turn = (this.#turn += 1);
 		const text = this.source;
-		this.busy = true;
+		clearTimeout(this.#wait);
+		this.#wait = setTimeout(() => (this.slow = true), 500);
 		const result = await this.runner.open(text, this.page.title);
 		if (turn !== this.#turn) return;
-		this.busy = false;
-		if (!result) {
-			this.failure = { message: 'This browser could not finish the run. Try a shorter one.' };
-			return;
+		clearTimeout(this.#wait);
+		this.slow = false;
+		if (!result)
+			this.failure = {
+				source: text,
+				message: 'This browser could not finish the run. Try a shorter one.'
+			};
+		else if (!result.ok) this.failure = { ...result, source: text };
+		else {
+			this.failure = undefined;
+			this.#take(result, text);
 		}
-		if (!result.ok) {
-			this.failure = result;
-			return;
-		}
-		this.failure = undefined;
-		this.#take(result);
 	}
 	/** Run soon, once typing or dragging pauses. */
 	soon(wait = WAIT): void {
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => void this.start(), wait);
 	}
-	#take(lab: OpenLab): void {
+	#take(lab: OpenLab, source: string): void {
 		const first = !this.live;
-		const share = this.end ? this.now / this.end : 0;
+		if (!first && this.end) this.#share = this.now / this.end;
 		const whole = first || (this.from === 0 && this.to === this.end);
 		const sameEnd = lab.run.at.at(-1) === this.end;
 		this.nets = identities(lab, this.nets, this.page.lanes);
 		this.lab = lab;
+		this.#ran = source;
 		this.live = true;
 		if (whole || !sameEnd) {
 			this.from = 0;
@@ -147,7 +172,7 @@ export class LabSession {
 		}
 		if (!lab.sections.some((item) => item.name === this.section)) this.section = '';
 		if (this.#wanted) this.show(this.#wanted.at, this.#wanted.window);
-		else this.seek(first ? this.end * 0.6 : share * this.end);
+		else this.seek(this.#share * this.end);
 	}
 	/** Replace the source, as a step, a control or a fault does. */
 	write(source: string, wait = 0): void {
@@ -222,6 +247,7 @@ export class LabSession {
 	}
 	stop(): void {
 		clearTimeout(this.#timer);
+		clearTimeout(this.#wait);
 		this.#turn += 1;
 		this.runner.stop();
 	}
@@ -234,5 +260,3 @@ export function sayValue(run: Run, id: string, moment: number): string {
 	if (run.engine === 'quantum') return 'P₁ ' + Math.round(Math.abs(value) * 100) + ' %';
 	return value === 2 ? '?' : String(value);
 }
-
-/** What a reader kept from a run. */

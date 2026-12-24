@@ -124,6 +124,8 @@
 	function words(name: string) {
 		const nets = session.lab.buses.find((bus) => bus.name === name)!.nets;
 		const columns = nets.flatMap((net) => valuesOf(run, net) ?? []);
+		/* With a bit missing the others would spell another number. */
+		if (columns.length < nets.length) return [];
 		const found: { from: number; to: number; text: string }[] = [];
 		const [first, last] = reach;
 		for (let i = first; i <= last; i += 1) {
@@ -207,6 +209,7 @@
 				{/each}
 			</li>
 		{/each}
+		{#if session.live}<li class="when">{t('At {0}', [say(session.now, 's')])}</li>{/if}
 	</ul>
 	<!-- The slider above moves the same cursor from a keyboard. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -299,6 +302,13 @@
 		justify-content: center;
 		border-block-end: 1px solid var(--line);
 	}
+	.when {
+		block-size: 18px;
+		padding-inline-start: 12px;
+		border: 0;
+		color: var(--ink-mute);
+		font: 0.6875rem/18px var(--font-mono);
+	}
 	button,
 	.bus {
 		display: flex;
@@ -312,6 +322,7 @@
 		text-align: start;
 	}
 	.bus {
+		flex-wrap: wrap;
 		border-color: var(--line-strong);
 	}
 	button {

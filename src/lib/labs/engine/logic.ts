@@ -6,8 +6,9 @@
  * times at which something changed, so stepping through them shows a signal pass from gate to gate.
  */
 import { quantity, say } from '../bench.ts';
-import { gateFor, type Gate, type Level } from './gates.ts';
+import { gateFor, openPins, unusedPins, type Gate, type Level } from './gates.ts';
 import {
+	blank,
 	netTracks,
 	pinNets,
 	variantOf,
@@ -48,6 +49,8 @@ export function runLogic(circuit: Circuit): Run {
 	const times: number[] = [];
 	/* Whole picoseconds, so that equal delays along two paths arrive at the same moment. */
 	const tick = (seconds: number) => Math.round(seconds * 1e12);
+	/** Free-running clocks. Each edge plans the next one, so a long run never loses its clock. */
+	const clocks = new Map<string, { half: number; edge: number; part: string }>();
 	const plan = (time: number, net: string | undefined, value: Level, part: string) => {
 		if (!net) return;
 		const waiting = queue.get(time);
@@ -88,7 +91,7 @@ export function runLogic(circuit: Circuit): Run {
 			const start = quantity(label, 's', 'at');
 			const wide = quantity(label, 's', 'for');
 			const hertz = quantity(label, 'Hz');
-			if (start !== undefined && wide) {
+			if (start !== undefined && start >= 0 && wide !== undefined && wide > 0) {
 				plan(tick(start), net, 1, id);
 				plan(tick(start + wide), net, 0, id);
 				models.push({
@@ -97,10 +100,10 @@ export function runLogic(circuit: Circuit): Run {
 					law: 'One pulse at {0} that lasts {1}',
 					values: [say(start, 's'), say(wide, 's')]
 				});
-			} else if (hertz) {
+			} else if (hertz !== undefined && hertz > 0) {
 				const half = 0.5 / hertz;
-				const edges = Math.min(MAX_MOMENTS, Math.floor(length / half));
-				for (let i = 1; i <= edges; i += 1) plan(tick(i * half), net, (i % 2) as Level, id);
+				if (net) clocks.set(net, { half, edge: 1, part: id });
+				plan(tick(half), net, 1, id);
 				models.push({
 					part: id,
 					line,
@@ -114,6 +117,21 @@ export function runLogic(circuit: Circuit): Run {
 				problems.push({ line, part: id, says: 'The logic engine has no model for {0}.' });
 				continue;
 			}
+			const ports = pins.get(id) ?? [];
+			const wired = (pin: string) => netOf(id, pin) !== undefined;
+			for (const pin of unusedPins(gate, ports, wired))
+				problems.push({
+					line,
+					part: id + '.' + pin,
+					says: 'The model of this part does not read the pin {0}.'
+				});
+			for (const pin of openPins(gate, ports, wired))
+				problems.push({
+					line,
+					part: id + '.' + pin,
+					says: 'No wire reaches {0}, so it counts as 0.',
+					note: true
+				});
 			const reads = gate.inputs.map((pin) => netOf(id, pin));
 			const gives = gate.outputs.map((pin) => netOf(id, pin));
 			for (const net of gives) drive(net, id, line);
@@ -129,7 +147,8 @@ export function runLogic(circuit: Circuit): Run {
 			problems.push({
 				line: net.lines[0],
 				part: track.name,
-				says: 'Nothing drives {0}, so its level is unknown.'
+				says: 'Nothing drives {0}, so its level is unknown.',
+				note: true
 			});
 		}
 
@@ -162,11 +181,21 @@ export function runLogic(circuit: Circuit): Run {
 	const columns = new Map(netlist.nets.map((net) => [net.id, [level.get(net.id)! as number]]));
 	const pending = new Map<string, Level>();
 	const end = tick(length);
+	let cut = false;
 	while (times.length) {
 		const now = times.pop()!;
-		if (now > end || at.length > MAX_MOMENTS) break;
+		if (now > end) break;
+		if (at.length > MAX_MOMENTS) {
+			cut = true;
+			break;
+		}
 		const changed = new Set<string>();
 		for (const { net, value, part } of queue.get(now)!) {
+			const clock = clocks.get(net);
+			if (clock?.part === part) {
+				clock.edge += 1;
+				plan(tick(clock.edge * clock.half), net, (clock.edge % 2) as Level, part);
+			}
 			if (level.get(net) === value) continue;
 			level.set(net, value);
 			changed.add(net);
@@ -196,14 +225,20 @@ export function runLogic(circuit: Circuit): Run {
 			});
 		}
 	}
-	/* The last levels hold until the end of the run. */
+	/* The last levels hold until the end of the run. A run that was cut ends at its last change. */
 	const last = Math.max(length, at.at(-1)!);
-	if (at.at(-1)! < last) {
+	if (cut)
+		problems.push({
+			line: bench.settings.get('run')?.line,
+			part: say(at.at(-1)!, 's'),
+			says: 'The run stopped at {0} because it has too many changes. Ask for a shorter time in the run line.'
+		});
+	else if (at.at(-1)! < last) {
 		at.push(last);
 		for (const column of columns.values()) column.push(column.at(-1)!);
 	}
 	models.sort((a, b) => a.line - b.line);
-	return {
+	const run: Run = {
 		engine: 'logic',
 		unit: 's',
 		at: Float64Array.from(at),
@@ -215,4 +250,5 @@ export function runLogic(circuit: Circuit): Run {
 		problems,
 		form: writeVerilog(circuit, delay)
 	};
+	return problems.some((problem) => !problem.note) && !cut ? blank(run) : run;
 }

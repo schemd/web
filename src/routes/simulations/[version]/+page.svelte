@@ -10,6 +10,7 @@
 	let { data }: PageProps = $props();
 	const { labs, version } = $derived(data);
 	let memory = $state.raw<LabMemory>();
+	let mapped = $state(false);
 	onMount(() => {
 		memory = new LabMemory();
 	});
@@ -70,18 +71,30 @@
 	{/if}
 </div>
 {#if data.map}
-	<LabMap
-		svg={data.map.svg}
-		next={next?.id}
-		labs={labs.map((lab) => ({
-			id: lab.id,
-			node: data.map!.nodes[lab.id]!,
-			title: lab.title,
-			question: lab.question,
-			href: `/simulations/${version}/${lab.id}`,
-			done: finished(lab.id)
-		}))}
-	/>
+	<!-- A phone has no room for the map beside the list, so the list comes first there. -->
+	<button
+		type="button"
+		class="btn show-map"
+		aria-expanded={mapped}
+		aria-controls="map"
+		onclick={() => (mapped = !mapped)}
+	>
+		{mapped ? t('Hide the map') : t('Show the map of all labs')}
+	</button>
+	<div id="map" class:mapped>
+		<LabMap
+			svg={data.map.svg}
+			next={next?.id}
+			labs={labs.map((lab) => ({
+				id: lab.id,
+				node: data.map!.nodes[lab.id]!,
+				title: lab.title,
+				question: lab.question,
+				href: `/simulations/${version}/${lab.id}`,
+				done: finished(lab.id)
+			}))}
+		/>
+	</div>
 {/if}
 
 <div id="list" tabindex="-1">
@@ -168,7 +181,19 @@
 		color: var(--ok);
 		font-weight: 600;
 	}
+	.show-map {
+		display: none;
+	}
 	@media (max-width: 819px) {
+		.show-map {
+			display: inline-flex;
+		}
+		#map:not(.mapped) {
+			display: none;
+		}
+		#map {
+			margin-block-start: 12px;
+		}
 		section,
 		li a {
 			grid-template-columns: minmax(0, 1fr);

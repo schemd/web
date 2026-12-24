@@ -14,6 +14,8 @@ interface Saved {
 	found: number[];
 }
 const KEY = 'schemd:labs';
+/** Circuits from links that are remembered. The oldest gives way to a new one. */
+const LINKS = 12;
 
 /** What this browser remembers of every lab. Nothing here is ever sent anywhere. */
 export class LabMemory {
@@ -39,7 +41,12 @@ export class LabMemory {
 		return this.labs.get(id) ?? { notes: [], steps: [], found: [] };
 	}
 	keep(id: string, change: Partial<Saved>): void {
-		this.labs.set(id, { ...this.of(id), ...change });
+		const next = { ...this.of(id), ...change };
+		this.labs.delete(id);
+		if (next.source !== undefined || next.notes.length || next.steps.length || next.found.length)
+			this.labs.set(id, next);
+		const links = [...this.labs.keys()].filter((key) => key.startsWith('link:'));
+		for (const old of links.slice(0, -LINKS)) this.labs.delete(old);
 		try {
 			localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(this.labs)));
 		} catch {

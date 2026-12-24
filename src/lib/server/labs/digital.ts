@@ -266,7 +266,7 @@ const uart: Lesson = {
 	views: ['traces', 'sweep'],
 	knobs: [{ part: 'RXCLK', unit: 'Hz', from: 1.6e6, to: 2.1e6, scale: 'even', step: 1e4 }],
 	readings: [
-		{ name: 'Received', take: 'value', of: 'RECEIVED', unit: '' },
+		{ name: 'Final byte', take: 'value', of: 'RECEIVED', unit: '' },
 		{ name: 'Sample after the start', take: 'delay', of: 'GO', to: 'BIT', from: 0, unit: 's' }
 	],
 	sweep: { knob: 0, reading: 0 },
