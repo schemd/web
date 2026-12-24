@@ -9,23 +9,16 @@
 import { browser } from '$app/env';
 
 /**
- * The two modes: daylight on the drafting table, and the light table, where
- * the same sheets are lit from below. The ids and the storage key keep their
- * older names (`paper`, `negative`, `schemd:blueprint`) so a returning
- * visitor's choice is still read.
+ * Light and dark. The ids and the storage key keep their older names (`paper`,
+ * `negative`, `schemd:blueprint`) so a returning visitor's choice is still read.
  */
 export const BLUEPRINT_MODES = ['paper', 'negative'] as const;
 export type BlueprintMode = (typeof BLUEPRINT_MODES)[number];
 
-/** The one-word name a mode shows in the header. */
-export const BLUEPRINT_SHORT: Record<BlueprintMode, string> = {
-	paper: 'Day',
-	negative: 'Light table'
-};
-
+/** The mode in one word, as the header button names it. */
 export const BLUEPRINT_LABELS: Record<BlueprintMode, string> = {
-	paper: 'Day: dark ink on light vellum',
-	negative: 'Light table: light ink on lit vellum'
+	paper: 'Light',
+	negative: 'Dark'
 };
 
 /** A stored choice, or the system's colour scheme when there is none. */
@@ -57,9 +50,7 @@ function writePreference(key: string, value: string): void {
 export const ui = $state({
 	blueprint: 'paper' as BlueprintMode,
 	audio: false,
-	paletteOpen: false,
-	/** Docs left-sidebar collapse — persists across navigation and reloads. */
-	docsNavCollapsed: false
+	paletteOpen: false
 });
 
 let preferencesHydrated = false;
@@ -76,14 +67,7 @@ export function hydrateUiPreferences(): void {
 		window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
 	);
 	ui.audio = readPreference('schemd:audio') === '1';
-	ui.docsNavCollapsed = readPreference('schemd:docsNav') === 'collapsed';
 	document.documentElement.dataset.blueprint = ui.blueprint;
-}
-
-/** Collapse or expand the docs index tree, syncing storage. */
-export function setDocsNavCollapsed(collapsed: boolean): void {
-	ui.docsNavCollapsed = collapsed;
-	writePreference('schemd:docsNav', collapsed ? 'collapsed' : 'expanded');
 }
 
 /** Switch blueprint mode, syncing the document attribute and storage. */

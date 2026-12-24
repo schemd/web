@@ -23,6 +23,6 @@ J1.out -> Q1.gate #blue [line]
 Q1.drain -> J2.in #emerald [line marker-end=arrow]
 ```
 
-Svelte should derive the SVG from the source and fence alone; React should memoize on those same two values. Vue and Angular treat the result as trusted server output — and note that this door is for compiler output only, never for arbitrary user HTML.
+Svelte should derive the SVG from the source and fence alone; React should memoize on those same two values. Vue and Angular treat the result as trusted server output. This path is for compiler output only and must never carry arbitrary user HTML.
 
 <!-- /schemd-section -->

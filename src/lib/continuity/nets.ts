@@ -80,7 +80,13 @@ export function traceNets(
 		kept.set(to, previous[from]!);
 	});
 
-	const slots = new Set([...kept.values()].map((net) => net.colour + ':' + net.stripe));
+	/* Green means ground. A net that gains or loses its ground symbol keeps its key, not its colour. */
+	const keepsColour = (old: RememberedNet, ground: boolean) => (old.colour === 0) === ground;
+	const slots = new Set(
+		[...kept]
+			.filter(([to, old]) => keepsColour(old, nets[to]!.ground))
+			.map(([, old]) => old.colour + ':' + old.stripe)
+	);
 	const keys = new Set([...kept.values()].map((net) => net.key));
 	const free = (first: number, last: number) => {
 		for (let stripe = 0; ; stripe += 1)
@@ -104,7 +110,7 @@ export function traceNets(
 			key: old?.key ?? unique(net.pins, net.id),
 			id: net.id,
 			name: net.name,
-			...(old
+			...(old && keepsColour(old, net.ground)
 				? { colour: old.colour, stripe: old.stripe }
 				: net.ground
 					? free(0, 0)
@@ -159,12 +165,16 @@ export function firstNet(nets: readonly TracedNet[]): TracedNet | undefined {
 }
 
 const TOKEN = /[A-Za-z_][\w-]*\.[A-Za-z_]\w*/g;
+/** A KiCad netlist writes the same terminal as `(ref "R1") (pin "out")`. */
+const KICAD_PIN = /\(node \(ref "([^"]+)"\) \(pin "([^"]+)"/;
+const KICAD_NET = /\(net \(code/;
 
 /**
  * Zero-based lines of `text` that mention each net, found by its pins.
  *
  * JSON, schemd, a fence and the SVG all write a terminal as `R1.out`, so one
- * scan serves them. `nodes` adds the names a netlist format gives the nets.
+ * scan serves them. A KiCad netlist names the part and pin apart, under a line
+ * that opens the net. `nodes` adds the names a SPICE deck gives the nets.
  */
 export function linesByNet(
 	text: string,
@@ -173,16 +183,26 @@ export function linesByNet(
 ): Map<string, number[]> {
 	const owner = new Map(nets.flatMap((net) => net.pins.map((pin) => [pin, net.key] as const)));
 	const found = new Map<string, number[]>(nets.map((net) => [net.key, []]));
+	let opened: number | undefined;
 	text.split('\n').forEach((line, index) => {
 		const hits = new Set<string>();
+		if (KICAD_NET.test(line)) opened = index;
+		const pin = KICAD_PIN.exec(line);
+		const joined = pin && owner.get(pin[1] + '.' + pin[2]);
+		if (joined) {
+			hits.add(joined);
+			if (opened !== undefined) found.get(joined)!.push(opened);
+			opened = undefined;
+		}
 		for (const [token] of line.matchAll(TOKEN)) {
 			const key = owner.get(token);
 			if (key) hits.add(key);
 		}
 		if (nodes.size && !/^\s*[*.]/.test(line))
 			for (const word of line.split(/\s+/).slice(1, -1)) {
+				/* The names may be those of an earlier drawing. */
 				const key = nodes.get(word);
-				if (key) hits.add(key);
+				if (key && found.has(key)) hits.add(key);
 			}
 		for (const key of hits) found.get(key)!.push(index);
 	});

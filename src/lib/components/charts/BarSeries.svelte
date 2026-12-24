@@ -99,7 +99,7 @@
 	</ul>
 
 	<details class="table-view">
-		<summary class="microlabel">{t('View as table')}</summary>
+		<summary>{t('View as table')}</summary>
 		<div class="table-scroll">
 			<table>
 				<caption class="visually-hidden">{t(summary)}</caption>
@@ -161,14 +161,13 @@
 	}
 
 	.bar-name {
-		font-size: var(--text-sm);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
 
 	.bar-note {
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
+		font-size: var(--text-sm);
+		color: var(--ink-mute);
 		overflow-wrap: anywhere;
 	}
 

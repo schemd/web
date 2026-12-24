@@ -8,7 +8,7 @@ We treat a schematic the way a compiler treats source, so the first step is the 
 npm install @schemd/core
 ```
 
-A `schemd` document is _bounded before it is parsed_. `parseSchematicFence` validates the fence header — the canvas dimensions and an accessible title — and `compileSchematic` walks the declarations into deterministic SVG:
+A `schemd` document is _bounded before it is parsed_. `parseSchematicFence` validates the fence header, which holds the canvas dimensions and an accessible title, and `compileSchematic` turns the declarations into deterministic SVG:
 
 ```ts
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
@@ -18,9 +18,9 @@ const fence = parseSchematicFence('schemd bounds="640x260" title="Sensor input"'
 const { svg, document, metrics } = compileSchematic(source, fence);
 ```
 
-All of this runs on a server or during a build — no DOM, no font-loading pass, no layout library. The compiler reserves space from the bounds we declared, so the page never reflows once the vector lands.
+All of this runs on a server or during a build, with no DOM, no font loading and no layout library. The compiler reserves space from the bounds we declared, so the page never reflows once the vector lands.
 
-Consider a sensor front-end: a source, a series resistor, a shunt capacitor to ground. The diagram beside this is not a _drawing_ of that network — it **is** that network, compiled. Because the topology is explicit, we can reason about it: the resistor and capacitor form a first-order low-pass filter with cutoff
+Consider a sensor front-end: a source, a series resistor, a shunt capacitor to ground. The diagram beside this is that network, compiled. Because the topology is explicit, we can reason about it: the resistor and capacitor form a first-order low-pass filter with cutoff
 
 $$
 f_c = \frac{1}{2\pi R C}
@@ -56,7 +56,7 @@ function renderSchemdFence(body: string, info: string) {
 }
 ```
 
-Wire that one function into Marked, markdown-it, unified, or a build step of our own. This site uses exactly that boundary — not a byte of compiler or Markdown code reaches the browser. Note that the grammar which drew the circuit above also describes _structure_; below it holds a two-class model instead of a filter.
+Wire that one function into Marked, markdown-it, unified, or a build step of our own. This site uses exactly that boundary, and not a byte of compiler or Markdown code reaches the browser. The grammar which drew the circuit above also describes _structure_. Below it holds a two-class model.
 
 ```schemd bounds="760x360" title="Tiny class model"
 class:User "User" at (200, 180) #slate [attributes="- id: UUID; + email: string" operations="+ save(): void"]

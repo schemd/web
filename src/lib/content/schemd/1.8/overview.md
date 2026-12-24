@@ -167,9 +167,9 @@ Full bundle and warm-median figures are on the [Performance](/docs/1.8/performan
 
 Version **1.6.0** keeps the minified root compiler, package and schema bundles at **+0 B** (plus a linear-time `subcircuit` header regex fix in `src/parser.ts` that leaves accepted syntax and corpus SVGs byte-identical), and exports three standalone subpaths for tooling and automated workflows:
 
-- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) — exports `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (all 96 symbols proven against `parseMathLabel`), fence/placement/connection schemas, `buildSchemdEbnf()`, `buildSchemdGbnf()` (for constrained decoding) and `buildSchemdJsonSchema()` (Draft 2020-12 JSON IR). Browse or download all four live at [`/grammar`](/grammar).
-- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) — exports `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 typed sub-codes), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, pure-geometry `checkLabelOverlaps()` (`label-label`, `label-component` and `label-wire` with `suggestedLabelPos`) and one-call `auditSchematic()`.
-- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) — exports `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (freeze drafted or relative positions into explicit `at (x, y)` coordinates) and `patchSchematicSource()` (targeted semantic edits without regex surgery).
+- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) exports `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (all 96 symbols proven against `parseMathLabel`), fence/placement/connection schemas, `buildSchemdEbnf()`, `buildSchemdGbnf()` (for constrained decoding) and `buildSchemdJsonSchema()` (Draft 2020-12 JSON IR). Browse or download all four live at [`/grammar`](/grammar).
+- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) exports `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 typed sub-codes), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, pure-geometry `checkLabelOverlaps()` (`label-label`, `label-component` and `label-wire` with `suggestedLabelPos`) and one-call `auditSchematic()`.
+- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) exports `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (freeze drafted or relative positions into explicit `at (x, y)` coordinates) and `patchSchematicSource()` (targeted semantic edits, with no regular expressions).
 
 ```schemd title="Audited Sallen-Key low-pass stage" labels="value"
 port:VIN "V_\text{in}" at (80, 160) #blue [label-pos=left]
@@ -257,7 +257,7 @@ Version **1.7.1** is a pure performance and bundle-size patch over 1.7.0. Gramma
 
 To check another implementation against **1.8.1**, download [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) and its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). The contract covers 114 component kinds, 277 terminal examples (220 with aliases) and 14 test cases covering connectivity and all eight diagnostic categories.
 
-- For Markdown, `SCHEMATIC_FENCE_SCHEMA` now reports the parser’s limit of 512 characters for `title`.
+- For Markdown, `SCHEMATIC_FENCE_SCHEMA` now reports the parser's limit of 512 characters for `title`.
 - For JSON IR, `buildSchemdJsonSchema()` still limits `title` to 256 characters.
 
 The unpacked npm package shrank from 248,177 to 240,524 bytes. All 16 public entry points remain available.

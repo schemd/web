@@ -124,7 +124,9 @@
 		};
 	});
 
-	const badge = (kind: string) => kind.split('-')[0] ?? kind;
+	function swap() {
+		[before, after] = [after, before];
+	}
 </script>
 
 <Seo
@@ -136,236 +138,157 @@
 	noindex
 />
 
-<div class="desk">
-	<header class="desk-title">
-		<h1>{t('Diagram diff')}</h1>
-		<label><input type="checkbox" bind:checked={linked} /> {t('Sync scrolling')}</label>
-	</header>
-	<section class="panes" aria-label={t('Revisions')}>
-		{#each [{ side: 'before' as const, label: 'Before' }, { side: 'after' as const, label: 'After' }] as pane (pane.side)}
-			<article class="pane">
-				<h2>{t(pane.label)}</h2>
-				<div class="editor">
-					{#if pane.side === 'before'}
-						<CodeEditor
-							bind:field={left}
-							bind:value={before}
-							ariaLabel="Before revision source"
-							maxLength={COMPILE_LIMITS.maxSourceCharacters}
-						/>
-					{:else}
-						<CodeEditor
-							bind:field={right}
-							bind:value={after}
-							ariaLabel="After revision source"
-							maxLength={COMPILE_LIMITS.maxSourceCharacters}
-						/>
-					{/if}
-				</div>
-				{#if pane.side === 'before' ? beforeError : afterError}
-					<p class="failure" role="alert">
-						{pane.side === 'before' ? t(beforeError) : t(afterError)}
-					</p>
-				{/if}
-			</article>
-		{/each}
-	</section>
+<header class="phead">
+	<h1>{t('Compare two drawings')}</h1>
+	<p class="lead">{t('Two versions of a circuit, compared by what connects to what.')}</p>
+</header>
 
-	<section class="stage" aria-label={t('Compiled revisions')}>
-		<div class="stage-bar">
-			<div class="selector-tabs" role="group" aria-label={t('Comparison view')}>
-				{#each [{ id: 'side', name: 'Side by side' }, { id: 'curtain', name: 'Curtain' }, { id: 'onion', name: 'Onion skin' }] as mode}
-					<button
-						type="button"
-						aria-pressed={compareView === mode.id}
-						onclick={() => (compareView = mode.id as typeof compareView)}
-					>
-						{t(mode.name)}
-					</button>
-				{/each}
-			</div>
-			<div class="stage-right">
-				{#if compareView === 'curtain'}
-					<label class="scrub">
-						<span>{t('Split')}</span>
-						<input type="range" min="0" max="100" bind:value={curtain} />
-					</label>
-				{:else if compareView === 'onion'}
-					<label class="scrub">
-						<span>{t('After opacity')}</span>
-						<input type="range" min="0" max="100" bind:value={onionOpacity} />
-					</label>
-				{/if}
+<section aria-label={t('Compiled revisions')}>
+	<div class="row">
+		<div class="seg" role="group" aria-label={t('Comparison view')}>
+			{#each [{ id: 'side', name: 'Side by side' }, { id: 'curtain', name: 'Curtain' }, { id: 'onion', name: 'Overlay' }] as mode (mode.id)}
 				<button
 					type="button"
-					class="auto-btn"
-					aria-pressed={autoBounds}
-					onclick={() => (autoBounds = !autoBounds)}
+					aria-pressed={compareView === mode.id}
+					onclick={() => (compareView = mode.id as typeof compareView)}
 				>
-					{t('Auto sheet')}
+					{t(mode.name)}
 				</button>
-			</div>
-		</div>
-
-		<div
-			class="frames"
-			class:overlay={compareView !== 'side'}
-			class:curtain={compareView === 'curtain'}
-			style:--split={curtain + '%'}
-			style:--alpha={compareView === 'onion' ? onionOpacity / 100 : 1}
-		>
-			{#each [beforeSvg, afterSvg] as svg, i}
-				<figure class="dot-paper">
-					<figcaption>{i ? t('After') : t('Before')}</figcaption>
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-					{@html svg}
-				</figure>
 			{/each}
 		</div>
-	</section>
-	<section class="delta" aria-label={t('Semantic delta')} aria-live="polite">
-		{#if beforeError || afterError}
-			<p class="muted">
-				{t('No delta while a revision fails to compile — fix the')}
-				{beforeError && afterError
-					? t('revisions')
-					: beforeError
-						? t('"before" revision')
-						: t('"after" revision')}
-				{t('above.')}
-			</p>
-		{:else if !delta}
-			<p class="muted">{t('Waiting for both revisions to compile.')}</p>
-		{:else if delta.identical}
-			<p class="clean">
-				{t('No topological change. The two revisions describe the same circuit.')}
-			</p>
-		{:else}
-			<p class="summary">
-				{t(delta.counts.components)}
-				{t('component')}{delta.counts.components === 1 ? t('') : t('s')} ·
-				{t(delta.counts.nets)}
-				{t('net')}{delta.counts.nets === 1 ? t('') : t('s')} ·
-				{t(delta.counts.connections)}
-				{t('connection')}{delta.counts.connections === 1 ? t('') : t('s')}
-			</p>
-			<ul>
-				{#each delta.changes as change (change.kind + change.subject)}
-					<li class={`change ${badge(change.kind)}`}>
-						<span class="tag">{t(change.kind.replace(/-/g, ' '))}</span>
-						<span class="what">{t(change.summary)}</span>
-						{#if change.details.length}
-							<span class="detail">{t(change.details.join('; '))}</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+		{#if compareView === 'curtain'}
+			<label>
+				{t('Split')}
+				<input type="range" min="0" max="100" bind:value={curtain} />
+			</label>
+		{:else if compareView === 'onion'}
+			<label>
+				{t('Strength of the second')}
+				<input type="range" min="0" max="100" bind:value={onionOpacity} />
+			</label>
 		{/if}
-	</section>
-</div>
+		<button type="button" class="btn" onclick={swap}>{t('Swap')}</button>
+		<label>
+			<input type="checkbox" bind:checked={autoBounds} />
+			{t('Fit the sheet to the drawing')}
+		</label>
+	</div>
+
+	<div
+		class="frames"
+		class:overlay={compareView !== 'side'}
+		class:curtain={compareView === 'curtain'}
+		style:--split={curtain + '%'}
+		style:--alpha={compareView === 'onion' ? onionOpacity / 100 : 1}
+	>
+		{#each [beforeSvg, afterSvg] as svg, i (i)}
+			<figure class="dot-paper">
+				<figcaption>{i ? t('After') : t('Before')}</figcaption>
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
+				{@html svg}
+			</figure>
+		{/each}
+	</div>
+</section>
+
+<section class="delta" aria-label={t('Semantic delta')} aria-live="polite">
+	{#if beforeError || afterError}
+		<p>{t('Both sides must compile before they can be compared.')}</p>
+	{:else if !delta}
+		<p>{t('Compiling both sides.')}</p>
+	{:else if delta.identical}
+		<h2>{t('Same connections')}</h2>
+		<p>{t('The two versions describe the same circuit.')}</p>
+	{:else}
+		<h2>{t('{0} changes', [delta.changes.length])}</h2>
+		<ul>
+			{#each delta.changes as change (change.kind + change.subject)}
+				<li class="change">
+					<b>{t(change.summary)}</b>
+					{#each change.details as detail (detail)}<span>{t(detail)}</span>{/each}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</section>
+
+<section class="sources" aria-label={t('Revisions')}>
+	{#each [{ side: 'before' as const, label: 'Before' }, { side: 'after' as const, label: 'After' }] as pane (pane.side)}
+		<article class="pane">
+			<div class="pane-bar">
+				<h2>{t(pane.label)}</h2>
+				{#if pane.side === 'after'}
+					<label><input type="checkbox" bind:checked={linked} /> {t('Scroll together')}</label>
+				{/if}
+			</div>
+			<div class="revision">
+				{#if pane.side === 'before'}
+					<CodeEditor
+						bind:field={left}
+						bind:value={before}
+						ariaLabel="Before revision source"
+						maxLength={COMPILE_LIMITS.maxSourceCharacters}
+					/>
+				{:else}
+					<CodeEditor
+						bind:field={right}
+						bind:value={after}
+						ariaLabel="After revision source"
+						maxLength={COMPILE_LIMITS.maxSourceCharacters}
+					/>
+				{/if}
+			</div>
+			{#if pane.side === 'before' ? beforeError : afterError}
+				<p class="pane-foot failure" role="alert">
+					{pane.side === 'before' ? t(beforeError) : t(afterError)}
+				</p>
+			{/if}
+		</article>
+	{/each}
+</section>
 
 <style>
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 18px;
+		margin-block-end: 10px;
+	}
 	label {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		font-size: 0.88rem;
+		gap: 8px;
 	}
-	input {
-		accent-color: var(--accent);
-	}
-	.pane {
-		min-width: 0;
-	}
-	.panes {
-		display: grid;
-		gap: var(--space-4);
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-	}
-	.pane h2 {
-		margin: 0 0 var(--space-2);
-		font: 600 0.88rem/1 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		color: var(--ink-mute);
-	}
-	.editor {
-		block-size: clamp(144px, 25dvh, 260px);
-		border-radius: 9px;
-		overflow: hidden;
-		border: 1px solid var(--line);
-	}
-	.failure {
-		margin: var(--space-2) 0 0;
-		color: var(--danger);
-		font: 500 0.8rem/1.4 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-	.stage-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-block-end: var(--space-3);
-	}
-	.stage-right {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-	}
-	.scrub {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--text-sm);
-		color: var(--ink-mute);
-	}
-	.auto-btn {
-		padding: 0.25rem 0.65rem;
-		border: 1px solid var(--line);
-		border-radius: 6px;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--ink-mute);
-		background: var(--wash);
-
-		&[aria-pressed='true'] {
-			background: var(--mark);
-			color: var(--mark-ink);
-			border-color: var(--mark);
-		}
-	}
-
-	.frames {
+	.frames,
+	.sources {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-		gap: 12px;
+		gap: 8px;
 		position: relative;
 	}
 	.frames figure {
-		min-width: 0;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		margin: 0;
-		overflow: hidden;
 		position: relative;
-		padding: 12px;
+		min-inline-size: 0;
+		margin: 0;
+		padding: 12px 14px;
+		border-radius: var(--radius-md);
+		background: var(--bg);
+		overflow: hidden;
 	}
 	.frames figcaption {
 		font-weight: 600;
-		font-size: 0.85rem;
 	}
 	.frames :global(svg) {
-		width: 100%;
-		height: clamp(155px, 29dvh, 340px);
 		display: block;
+		inline-size: 100%;
+		block-size: clamp(200px, 38dvh, 440px);
 	}
 	.frames.overlay {
 		grid-template-columns: 1fr;
 	}
 	.overlay figure {
-		grid-area: 1/1;
+		grid-area: 1 / 1;
 	}
 	.overlay figcaption {
 		position: absolute;
@@ -380,68 +303,40 @@
 	.curtain::after {
 		content: '';
 		position: absolute;
-		left: var(--split);
-		height: 100%;
-		width: 2px;
+		inset-inline-start: var(--split);
+		block-size: 100%;
+		inline-size: 2px;
 		background: var(--accent);
 	}
 	.delta {
-		border-top: 1px solid var(--line);
-		padding-top: 12px;
-	}
-	.delta .summary {
-		font-weight: 650;
-	}
-	.delta ul {
-		display: grid;
-		gap: var(--space-1);
-		margin: var(--space-3) 0 0;
-		padding: 0;
-		list-style: none;
+		margin-block: 24px 32px;
+
+		& h2 {
+			margin: 0 0 10px;
+		}
+		& ul {
+			display: grid;
+			gap: 8px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
 	}
 	.change {
-		display: grid;
-		grid-template-columns: 11rem 1fr;
-		gap: var(--space-2) var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border-inline-start: 3px solid var(--line-strong, var(--line));
-		background: var(--bg-raised);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 14px;
+
+		& span {
+			color: var(--ink-mute);
+		}
 	}
-	.change.component {
-		border-inline-start-color: var(--ink);
+	.revision {
+		display: flex;
+		flex-direction: column;
+		block-size: clamp(180px, 30dvh, 320px);
 	}
-	.change.net {
-		border-inline-start-color: var(--ink);
-	}
-	.change.connection {
-		border-inline-start-color: var(--ink-faint);
-	}
-	.tag {
-		color: var(--ink-faint);
-		font: 500 0.66rem/1.5 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-	.what {
-		font-weight: 500;
-	}
-	.detail {
-		grid-column: 2;
-		color: var(--ink-mute);
-		font: 400 0.82rem/1.5 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-	.summary {
-		margin: 0;
-		color: var(--ink-mute);
-		font: 500 0.72rem/1 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-	.clean {
-		margin: 0;
-		color: var(--ink);
-	}
-	.muted {
-		margin: 0;
-		color: var(--ink-faint);
+	.failure {
+		color: var(--danger);
 	}
 </style>

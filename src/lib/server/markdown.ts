@@ -14,14 +14,16 @@ import {
 	compileSchematic,
 	parseSchematicFence,
 	SchematicSyntaxError,
+	type SchematicFence,
 	type SchematicLabelMode,
 	type SchematicStandard
 } from '@schemd/core';
 import { plotterEvidence, type PlotterEvidence } from '#lib/plotter-evidence.ts';
-import { highlightSourceHtml } from '#lib/tokenizer.ts';
+import { listingHtml, type SourceLanguage } from '#lib/source-tokens.ts';
 import mathExtension from './math-extension';
 import { schemdFencePattern } from '#lib/schemd-fence.ts';
-import { fenceLanguage, highlightCodeHtml } from './code-highlight';
+import { playgroundHref } from '#lib/state-uri.ts';
+import { fenceLanguage } from './code-highlight';
 import { describedDiagram } from './schemd-figure';
 
 /** One `h2` navigation section extracted while rendering. */
@@ -42,9 +44,10 @@ export interface DocExample {
 	readonly labels?: SchematicLabelMode;
 	readonly standard?: SchematicStandard;
 	readonly source: string;
-	readonly sourceHtml: string;
 	readonly svg: string;
-	/** What the compiler did, for the rail's Explode plates. */
+	/** The view of a fixed sheet that leaves out its empty margins. */
+	readonly frame?: string;
+	/** What the compiler did: the wires a page can follow. */
 	readonly evidence: PlotterEvidence;
 }
 
@@ -73,7 +76,7 @@ const ESCAPES: Record<string, string> = {
 	"'": '&#39;'
 };
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 }
 
@@ -103,23 +106,18 @@ function safeLinkHref(raw: string | null | undefined): { href: string; external:
 	return null;
 }
 
+/** Shell commands are copied whole, so their rows carry no numbers. */
+function codeBlock(text: string, language: SourceLanguage, label: string): string {
+	const numbered = language === 'shell' ? '' : ' numbered';
+	return (
+		`<pre class="codeblock${numbered}" tabindex="0" role="region" aria-label="${escapeHtml(label)}"` +
+		` data-lang="${language}"><code>${listingHtml(text, language)}</code></pre>`
+	);
+}
+
 function renderCodeBlock({ text, lang }: { text: string; lang?: string }): string {
 	const language = fenceLanguage(lang);
-	const attr = language ? ' data-lang="' + escapeHtml(language) + '"' : '';
-	const label = language ? 'Scrollable ' + escapeHtml(language) + ' code' : 'Scrollable code block';
-	const body =
-		language === 'schemd'
-			? highlightSourceHtml(text)
-			: (highlightCodeHtml(text, language) ?? escapeHtml(text));
-	return (
-		'<pre class="codeblock" tabindex="0" role="region" aria-label="' +
-		label +
-		'"' +
-		attr +
-		'><code>' +
-		body +
-		'</code></pre>\n'
-	);
+	return codeBlock(text, language, language === 'text' ? 'Example' : language + ' code') + '\n';
 }
 
 function createReleaseNotesMarked(minHeadingDepth: number): Marked {
@@ -318,9 +316,8 @@ interface FenceExtraction {
 }
 
 /**
- * Pull `schemd` fences out of a section body: compile each to SVG for the rail,
- * replace it in the prose with a placeholder that later becomes a source
- * figure. Non-schemd fences (` ```sh `, ` ```ts `) are left for `marked`.
+ * Pull `schemd` fences out of a section body: compile each to SVG and
+ * replace it in the prose with a placeholder that later becomes its figure. Non-schemd fences (` ```sh `, ` ```ts `) are left for `marked`.
  *
  * @throws {SchematicSyntaxError} A broken example must fail the build.
  */
@@ -340,7 +337,6 @@ function extractSchemdFences(
 		const id = `${docSlug}-example-${counter.value}`;
 		const source = code.trim();
 		const compiled = compileSchematic(source, { ...fence, mode: 'embedded-css', idPrefix: id });
-		const sourceHtml = highlightSourceHtml(source);
 		examples.push({
 			id,
 			sectionId,
@@ -353,25 +349,51 @@ function extractSchemdFences(
 			...(fence.labels && fence.labels !== 'both' ? { labels: fence.labels } : {}),
 			...(fence.standard && fence.standard !== 'ieee' ? { standard: fence.standard } : {}),
 			source,
-			sourceHtml,
 			svg: describedDiagram(compiled),
-			evidence: plotterEvidence(core, compiled, fence)
+			evidence: plotterEvidence(core, compiled, fence),
+			frame: closeFrame(source, fence)
 		});
 		const placeholder = `%%SCHEMD_FENCE_${counter.value}%%`;
-		figures.set(
-			placeholder,
-			`<figure class="doc-example" data-example="${id}">` +
-				`<pre class="codeblock" tabindex="0" role="region" aria-label="Scrollable schemd source" data-lang="schemd"><code>${sourceHtml}</code></pre>` +
-				`<figcaption class="microlabel">compiled by @schemd/core → shown in the rail</figcaption>` +
-				`</figure>`
-		);
+		figures.set(placeholder, exampleFigure(examples.at(-1)!));
 		return `\n\n${placeholder}\n\n`;
 	});
 	return { markdown, examples, figures };
 }
 
+/** A sheet sized to a page leaves the circuit small in a column of text. `auto` measures it. */
+function closeFrame(source: string, fence: SchematicFence): string | undefined {
+	if (!fence.bounds || fence.bounds === 'auto') return undefined;
+	const { svg } = compileSchematic(source, { ...fence, bounds: 'auto', mode: 'embedded-css' });
+	return /viewBox="([^"]*)"/.exec(svg)?.[1];
+}
+
+export const OPEN_LABEL = 'Open in the playground';
+
 /**
- * The drawing a complete `js` file makes, for the rail.
+ * A drawing in the text, with its source folded under it. A wide page shows the source of the
+ * drawing in view beside the text instead, so there the title only selects the drawing.
+ */
+const exampleFigure = ({
+	id,
+	fenceTitle,
+	svg,
+	source,
+	frame,
+	bounds,
+	labels,
+	standard
+}: DocExample) =>
+	`<figure class="doc-example" data-example="${id}"><div class="drawn">` +
+	(frame ? svg.replace(/viewBox="[^"]*"/, `viewBox="${frame}"`) : svg) +
+	`</div>` +
+	`<details class="doc-source"><summary>${escapeHtml(fenceTitle)}</summary>` +
+	codeBlock(source, 'schemd', fenceTitle) +
+	/* The page fills in the reader's language and release. */
+	`<p class="doc-open"><a class="btn" href="${escapeHtml(playgroundHref('latest', { source, title: fenceTitle, bounds, labels, standard }))}">${OPEN_LABEL}</a></p>` +
+	`</details></figure>`;
+
+/**
+ * The drawing a complete `js` file makes.
  *
  * It is compiled from the file itself, so the two cannot drift, and it is no
  * `schemd` fence: the conformance suite identifies documented drawings by their
@@ -395,7 +417,6 @@ function fileExample(
 		fenceTitle: title,
 		bounds: 'auto',
 		source,
-		sourceHtml: highlightSourceHtml(source),
 		svg: describedDiagram(compiled),
 		evidence: plotterEvidence(core, compiled, fence)
 	};
@@ -457,13 +478,14 @@ export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc 
 		} = extractSchemdFences(match[2]!, docSlug, id, attrs['example-title'] ?? title, counter);
 		examples.push(...exs);
 
-		if (attrs.draws === 'js') {
-			const file = fileExample(match[2]!, docSlug, id, attrs['example-title'] ?? title);
-			if (file) examples.push(file);
-		}
+		const file =
+			attrs.draws === 'js'
+				? fileExample(match[2]!, docSlug, id, attrs['example-title'] ?? title)
+				: undefined;
+		if (file) examples.push(file);
 
 		const heading = `<h2 id="${id}">${escapeHtml(title)}</h2>`;
-		const body = renderProse(markdown, figures);
+		const body = renderProse(markdown, figures) + (file ? exampleFigure(file) : '');
 		if (release)
 			notes.unshift(
 				`<details class="release-note"><summary>${heading}</summary>`,

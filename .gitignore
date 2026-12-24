@@ -28,7 +28,6 @@ test-results
 /coverage
 /artifacts
 
-# Unreleased SPICE adapter and browser module stay on the developer machine.
-/integrations/spice/target/
+# Cargo output of the browser modules, and older local builds of them.
+/integrations/*/target/
 /static/compilers/local/
-/src/lib/spice/spice-local.json

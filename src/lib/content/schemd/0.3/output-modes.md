@@ -11,7 +11,7 @@
 | `embedded-css` | isolated theme and state classes                     | responsive themed documents                    |
 | `full`         | node, port, wire, source-line, and topology datasets | playground mapping and simulations             |
 
-All modes use the same parsed document, layout, routes, vectors, and viewBox. Raw SVG in the playground is the exact string used by Render View—not a reconstructed DOM snapshot.
+All modes use the same parsed document, layout, routes, vectors, and viewBox. Raw SVG in the playground is the exact string used by Render View.
 
 With wire hooks enabled, every signal wire exposes its parser-resolved topology as `data-net-id`: named nets keep their author name and unnamed nets use deterministic `$N` identities. The compilation source map exposes the same value as `SchematicWireSource.netId`; relation-only UML connectors omit it.
 
@@ -30,7 +30,7 @@ CB.out -> FAN.in #emerald [line marker-end=arrow]
 
 <!-- schemd-section: id=optimization; eyebrow=02 / Bytes; title=Reuse canonical symbols; example-title=Repeated passives -->
 
-Identical components reference one `<symbol>` definition, and orientation costs only an instance rotation on top of it. A family we never use adds exactly zero bytes to the diagram — the three capacitors below cost one symbol and three transforms.
+Identical components reference one `<symbol>` definition, and orientation costs only an instance rotation on top of it. A family we never use adds exactly zero bytes to the diagram. The three capacitors below cost one symbol and three transforms.
 
 ```schemd bounds="860x320" title="Repeated passives"
 capacitor:C1 "C" at (140, 130) #cyan

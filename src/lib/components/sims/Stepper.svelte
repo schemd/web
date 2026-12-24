@@ -161,30 +161,27 @@
 		display: grid;
 		gap: var(--space-2);
 		padding: var(--space-3);
-		border: 1px solid var(--line-strong);
-		background: var(--bg-inset);
 	}
 
 	.transport {
 		display: flex;
-		gap: 1px;
-		background: var(--line);
-		border: 1px solid var(--line);
+		gap: 4px;
 	}
 
 	.step-btn {
 		flex: 1;
 		padding: 0.45rem 0;
 		font-size: var(--text-sm);
-		color: var(--ink-mute);
-		background: var(--bg-raised);
+		color: var(--ink);
+		border-radius: var(--radius-sm);
+		background: var(--control);
 		transition:
 			color var(--dur-fast) var(--ease-precise),
 			background-color var(--dur-fast) var(--ease-precise);
 
 		&:hover:not(:disabled) {
 			color: var(--ink);
-			background: var(--bg-panel);
+			background: var(--control-hover);
 		}
 
 		&:disabled {
@@ -193,14 +190,14 @@
 		}
 
 		&.play {
-			color: var(--bg);
-			background: var(--ink);
+			color: var(--accent-ink);
+			background: var(--accent);
 			flex: 1.4;
 		}
 
 		&.play[aria-pressed='true'] {
 			color: var(--ink);
-			background: var(--bg-raised);
+			background: var(--control);
 		}
 	}
 

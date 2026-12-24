@@ -8,11 +8,11 @@ Three rules decide what the interface may do:
 2. **A net keeps its identity.** Its key and colour survive reordered lines, moved parts, new names and a reload. When an edit splits, joins or removes it, say so and ask. Do not pick a replacement.
 3. **A check says what it checked.** Write "Connections checked: 3 nets", not "Verified". Say what was not checked when a reader could assume it was.
 
-The home page follows one recorded voltage divider through source, drawing, SPICE and JSON before anything else. The drawing bench comes after it. Motion starts on request.
+The home page opens with one circuit in source, drawing and netlist, live and editable, before anything else. Motion starts on request.
 
 ## Color and hierarchy
 
-Use the tokens in [src/app.css](src/app.css) in both themes. The page, header and navigation share one continuous surface. Draw a boundary around an interactive tool or a figure when it helps the reader see which controls belong to it.
+Use the tokens in [src/app.css](src/app.css) in both themes. The page is a grey desk. Panels are a lighter grey and hold controls. Paper is near white and holds only drawings and text to read or edit. Those three surfaces do the work of borders, so panels have none.
 
 | Role           | Tokens                                                 | Use                                                            |
 | -------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
@@ -22,13 +22,12 @@ Use the tokens in [src/app.css](src/app.css) in both themes. The page, header an
 | State          | `--ok`, `--warn`, `--danger`                           | Status with a label, including compile results and diagnostics |
 | Net            | `--net-0` to `--net-9`, `--net-stripe`, `--net-dash-*` | A net's lines, wires, pins and path. Nothing else uses these   |
 | Diagram        | `--schematic-color-*`                                  | Circuit elements and corresponding source tokens               |
-| Command line   | `--terminal`, `--terminal-ink`, `--terminal-accent`    | Fixed dark surfaces in either theme                            |
 
 Keep the surface quiet. In the workspace a vivid colour means a net or a problem. After ten nets the colours repeat with a stripe, so colour is never the only difference, and every relation a path shows is also in the net list and the marked lines.
 
 Use an underline, shape or label to distinguish states without relying on hue. Check text against the surface directly behind it, including tinted selection backgrounds. Check the [mark and wordmark](src/lib/assets/brand/README.md) at favicon size.
 
-Use Atkinson Hyperlegible Next for reading and controls. Reserve the mono face for code, identifiers and measurements. Long labels in translated views can wrap. On phones the home page shows the drawing before the source, so readers can see the result without scrolling past a full listing.
+Use Sofia Sans for reading and controls, its semi-condensed cut for headings, and Red Hat Mono for code and identifiers only. Long labels in translated views can wrap. On phones the home page shows the drawing before the source, so readers can see the result without scrolling past a full listing.
 
 ## Navigation and examples
 
@@ -38,7 +37,7 @@ Examples and Templates share a gallery. Clicking a drawing opens the playground.
 
 ## Playground
 
-The drawing comes first and takes whatever space is left. Source sits beside it and the net list stands between them. Outputs stay folded until asked for. Parts and Sheet float over the drawing's edge and close without losing a search. Pane sizes are remembered in the browser.
+The drawing comes first and takes whatever space is left. Source sits beside it and the net list stands between them. Outputs stay folded until asked for. Add part, Inspect, Sheet and Versions float over the drawing's edge, one at a time. Pane sizes are remembered in the browser.
 
 Net paths have three settings. Focus is the default and draws the followed net. Continuity draws every net, up to twelve. Clean draws none and restores the colours the author wrote. Names and marked lines remain in all three.
 
@@ -50,7 +49,7 @@ Drafts stay in local storage. Sharing is an explicit action, and the address bar
 
 ## Packages
 
-The header switcher follows the active package. Core links to the home page. The [package directory](src/routes/packages) shows how the companions connect and builds an install command with the required peers. Identify packages by name and symbol, and label their availability separately.
+The [package directory](src/routes/packages) starts from what a person wants to do and names the package that does it. npm packages and Rust crates share one page layout: a real call, its input and answer, what it reads, writes and refuses, then the reference. Say which parts run on the page and which do not.
 
 Keep examples editable in the same source view as the playground. Use the package’s supported formats and preserve the source and sheet options when handing off an example. **Use my circuit** brings in a copy of the visitor's own drawing where the package can read it.
 

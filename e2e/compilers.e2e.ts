@@ -53,9 +53,11 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 }) => {
 	failOnClientErrors(page);
 	await page.goto('/packages/core-rs');
-	await page.getByRole('button', { name: 'Run with Rust' }).click();
-	await expect(page.locator('.guide .scope [role=status]')).toContainText('SVG matches TypeScript');
-	await page.locator('.guide .bar a').click();
+	await expect(page.getByRole('complementary', { name: 'Live result' })).toContainText(
+		'the same as @schemd/core wrote'
+	);
+	await page.goto('/docs/rust/latest/getting-started');
+	await page.locator('a[href*="code="][href*="engine=rust"]').first().click();
 	const picker = page.getByLabel('Compiler', { exact: true });
 	await expect(picker).toHaveValue('rust');
 	await page.getByRole('radio', { name: 'JSON', exact: true }).click();
@@ -70,9 +72,8 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 	await picker.selectOption('typescript');
 	await picker.selectOption('rust');
 	await page.goto('/docs/latest/math-labels');
-	await expect(page.getByLabel('Compiler', { exact: true })).toHaveValue('rust');
-	await expect(page.getByRole('link', { name: /open in playground/i }).first()).toHaveAttribute(
-		'href',
-		/engine=rust/
-	);
+	await page.getByRole('link', { name: 'Open in the playground' }).first().click();
+	/* The choice belongs to the reader, so a drawing from the docs opens in it too. */
+	await expect(picker).toHaveValue('rust');
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
 });

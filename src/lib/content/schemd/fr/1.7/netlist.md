@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=netlist; label=API Netlist; title=Inspectez le circuit, pas seulement le dessin; summary=Extrayez nœuds, réseaux et arêtes d’un document validé et vérifiez sept règles de conception.; category=Concevoir des schémas; order=45 -->
+<!-- schemd-doc: id=netlist; label=API Netlist; title=Inspectez le circuit derrière le dessin; summary=Extrayez nœuds, réseaux et arêtes d’un document validé et vérifiez sept règles de conception.; category=Concevoir des schémas; order=45 -->
 
 La plupart des outils de diagrammes en texte s’arrêtent à l’image. schemd va plus loin, car l’analyseur résout déjà la topologie des réseaux et la mise en page énumère déjà les bornes : le même source qui produit le dessin peut aussi être inspecté. `buildNetlist` renvoie cette connectivité et `verifyNetlist` applique les règles de conception. `inspectSchematic` exécute les deux en un seul appel. Toutes trois sont des fonctions pures, sans rendu, sans calcul géométrique et sans E/S.
 

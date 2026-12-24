@@ -11,17 +11,7 @@
 	import Telemetry from '#lib/components/Telemetry.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import Mark from '#lib/components/Mark.svelte';
-	import PackageSwitcher from '#lib/components/PackageSwitcher.svelte';
-	import {
-		BLUEPRINT_MODES,
-		BLUEPRINT_LABELS,
-		BLUEPRINT_SHORT,
-		hydrateUiPreferences,
-		setAudio,
-		setBlueprint,
-		ui
-	} from '#lib/ui.svelte.ts';
-	import { playTick } from '#lib/audio.ts';
+	import { BLUEPRINT_LABELS, hydrateUiPreferences, setBlueprint, ui } from '#lib/ui.svelte.ts';
 
 	let { data, children }: LayoutProps = $props();
 	const { t, href, locale } = provideLanguage(() => data);
@@ -30,10 +20,6 @@
 		document.documentElement.lang = locale();
 	});
 	let clientReady = $state(false);
-	let viewportWidth = $state(0);
-	const compactNav = $derived(
-		clientReady && viewportWidth > 0 && viewportWidth <= (locale() === 'es' ? 1330 : 1100)
-	);
 	onMount(() => {
 		hydrateUiPreferences();
 		clientReady = true;
@@ -46,264 +32,124 @@
 	 * the embed route is someone else's iframe; a footer would add a scrollbar
 	 * to surfaces designed without one. Every document-shaped route gets it.
 	 */
-	const CHROME_FREE = ['/playground', '/simulations', '/inspector', '/embed'];
-	const showFooter = $derived(!CHROME_FREE.some((prefix) => pathname.startsWith(prefix)));
-	/* The playground's panes are sheets of their own, and an embed is someone
-	   else's page; every other route lies on one page sheet. */
-	const TABLE_ONLY = ['/playground', '/embed'];
-	const onSheet = $derived(!TABLE_ONLY.some((prefix) => pathname.startsWith(prefix)));
+	const CHROME_FREE = ['/playground', '/embed'];
+	const chromeFree = $derived(CHROME_FREE.some((prefix) => pathname.startsWith(prefix)));
 
-	const templates = { href: '/templates', label: 'Templates', match: '/templates' };
 	const rustContext = $derived(
 		pathname === '/packages/core-rs' || pathname.startsWith('/docs/rust/')
 	);
+	const TOOLS = [
+		'/tools',
+		'/inspector',
+		'/diff',
+		'/changelog',
+		'/grammar',
+		'/coverage',
+		'/conformance',
+		'/downloads',
+		'/templates'
+	];
 	const nav = $derived([
-		{
-			href: rustContext ? '/docs/rust/latest/getting-started' : `/docs/${version}/overview`,
-			label: 'Docs',
-			match: '/docs'
-		},
 		{
 			href:
 				`/playground/${pathname.startsWith('/docs/') ? data.latest : version}` +
 				(rustContext ? '?engine=rust' : ''),
 			label: 'Playground',
-			match: '/playground'
+			match: ['/playground']
 		},
-		{ href: '/components', label: 'Components', match: '/components' },
-		{ href: '/examples', label: 'Examples', match: '/examples' },
-		{ href: `/simulations/${version}`, label: 'Labs', match: '/simulations' }
+		{
+			href: rustContext ? '/docs/rust/latest/getting-started' : `/docs/${version}/overview`,
+			label: 'Docs',
+			match: ['/docs']
+		},
+		{ href: '/packages', label: 'Packages', match: ['/packages'] },
+		{ href: '/components', label: 'Parts', match: ['/components'] },
+		{ href: `/simulations/${version}`, label: 'Labs', match: ['/simulations'] },
+		{ href: '/examples', label: 'Examples', match: ['/examples'] },
+		{ href: '/showcase', label: 'Showcase', match: ['/showcase'] },
+		{ href: '/tools', label: 'Tools', match: TOOLS }
 	]);
-	const tools = $derived([
-		{ href: `/inspector/${version}`, label: 'Inspector', match: '/inspector' },
-		{ href: `/diff/${version}`, label: 'Compare releases', match: '/diff' },
-		{ href: '/changelog', label: 'Changelog', match: '/changelog' },
-		{ href: '/grammar', label: 'Machine grammar', match: '/grammar' },
-		{ href: '/coverage', label: 'Language coverage', match: '/coverage' },
-		{ href: '/conformance', label: 'Conformance', match: '/conformance' },
-		{ href: '/downloads', label: 'Install telemetry', match: '/downloads' }
-	]);
+	/* A release or documentation line only means something on a page that is pinned to one. */
+	const versioned = $derived(
+		page.params['version'] !== undefined && !pathname.startsWith('/docs/rust/')
+	);
 
-	let toolsMenu = $state<HTMLDetailsElement>();
-	function closeTools(event: Event) {
-		if (toolsMenu?.open && event.target instanceof Node && !toolsMenu.contains(event.target))
-			toolsMenu.open = false;
+	let menu = $state<HTMLElement>();
+	function closeMenu(): void {
+		if (menu?.matches(':popover-open')) menu.hidePopover();
 	}
-	function escapeTools(event: KeyboardEvent) {
-		if (event.key === 'Escape' && toolsMenu?.open) {
-			toolsMenu.open = false;
-			toolsMenu.querySelector('summary')?.focus();
-		}
-	}
-
-	function cycleBlueprint(): void {
-		const index = BLUEPRINT_MODES.indexOf(ui.blueprint);
-		setBlueprint(BLUEPRINT_MODES[(index + 1) % BLUEPRINT_MODES.length]!);
-		if (ui.audio) playTick(520);
-	}
+	const nextMode = $derived(ui.blueprint === 'paper' ? 'negative' : 'paper');
 </script>
-
-<svelte:window
-	bind:innerWidth={viewportWidth}
-	onclick={closeTools}
-	onfocusin={closeTools}
-	onkeydown={escapeTools}
-/>
-
-{#snippet navLink(item: { href: string; label: string; match: string })}
-	<a
-		href={href(item.href)}
-		onclick={(event) => {
-			if (compactNav) event.currentTarget.closest('nav')?.hidePopover();
-			if (toolsMenu) toolsMenu.open = false;
-		}}
-		aria-current={pathname.startsWith(item.match) ? 'page' : undefined}
-	>
-		{t(item.label)}
-	</a>
-{/snippet}
 
 {#if pathname.startsWith('/viewer/')}
 	{@render children()}
 {:else}
 	<a class="skip-link" href="#main">{t('Skip to content')}</a>
 
-	<header class="ruler-bar">
-		<div class="ruler-inner">
-			<a class="wordmark" href={href('/')} aria-label={t('schemd home')}>
-				<Mark size={32} />{t('schemd')}
-			</a>
-			<PackageSwitcher packages={data.ecosystemPackages} />
-			{#if compactNav}
-				<button
-					type="button"
-					class="menu-toggle"
-					popovertarget="primary-nav"
-					aria-label={t('Menu')}
-				>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 18 18"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.6"
-						aria-hidden="true"
+	<header class="top">
+		<a class="brand" href={href('/')} aria-label={t('schemd home')}>
+			<Mark size={26} /><span>schemd</span>
+		</a>
+		<!-- A popover on narrow screens and an ordinary row on wide ones, so it works without scripts. -->
+		<div id="site-menu" class="menu" popover="auto" bind:this={menu}>
+			<nav aria-label={t('Primary')}>
+				{#each nav as item (item.label)}
+					<a
+						href={href(item.href)}
+						onclick={closeMenu}
+						aria-current={item.match.some((prefix) => pathname.startsWith(prefix))
+							? 'page'
+							: undefined}
 					>
-						<path d="M1 3h16M1 9h16M1 15h16" />
-					</svg>
-					<span>{t('Menu')}</span>
-				</button>
-			{/if}
-			<nav
-				id="primary-nav"
-				class="nav-links"
-				popover={compactNav ? 'auto' : undefined}
-				aria-label={t('Primary')}
-			>
-				{#each nav as item (item.href)}{@render navLink(item)}{/each}
-				{#if compactNav}
-					{@render navLink(templates)}
-					<strong>{t('Tools')}</strong>
-					{#each tools as item (item.href)}{@render navLink(item)}{/each}
-				{:else}
-					<details class="tools-menu" bind:this={toolsMenu}>
-						<summary
-							class:current={pathname === templates.href ||
-								tools.some((item) => pathname.startsWith(item.match))}
-						>
-							{t('Tools')}
-							<svg
-								aria-hidden="true"
-								width="12"
-								height="12"
-								viewBox="0 0 12 12"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-							>
-								<path d="m2 4 4 4 4-4" />
-							</svg>
-						</summary>
-						<div>
-							{@render navLink(templates)}
-							{#each tools as item (item.href)}{@render navLink(item)}{/each}
-						</div>
-					</details>
-				{/if}
+						{t(item.label)}
+					</a>
+				{/each}
 			</nav>
-
-			<div class="nav-tools">
-				<button
-					type="button"
-					class="tool search"
-					disabled={!clientReady}
-					onclick={() => (ui.paletteOpen = true)}
-					aria-keyshortcuts="Meta+K Control+K"
-				>
-					<!-- Named by what it shows, so a voice command of "search" finds it. -->
-					<svg
-						aria-hidden="true"
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-width="2"
-						fill="none"
-					>
-						<circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
-					</svg><span>{t('Search')}</span>
-					<kbd>{t('⌘K')}</kbd>
-					<span class="visually-hidden">{t(', opens the command palette')}</span>
-				</button>
-				<button
-					type="button"
-					class="tool"
-					onclick={cycleBlueprint}
-					aria-label={t('Print mode: {0}. Activate to switch.', [
-						t(BLUEPRINT_LABELS[ui.blueprint])
-					])}
-				>
-					<span class="mode-swatch" data-mode={ui.blueprint} aria-hidden="true"></span>
-					<span class="tool-text">{t(BLUEPRINT_SHORT[ui.blueprint])}</span>
-				</button>
-				<button
-					type="button"
-					class="tool"
-					role="switch"
-					aria-checked={ui.audio}
-					onclick={() => {
-						setAudio(!ui.audio);
-						if (!ui.audio) return;
-						playTick(660);
-					}}
-					aria-label={t('Sound')}
-					title={ui.audio ? t('Sound on') : t('Sound off')}
-				>
-					<span class="visually-hidden">{ui.audio ? t('Sound on') : t('Sound off')}</span>
-					<svg
-						aria-hidden="true"
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linejoin="round"
-						stroke-linecap="round"
-					>
-						<path d="M11 4 5 9H2v6h3l6 5Z" /><path
-							d={ui.audio ? 'M15 8q3 4 0 8M18 5q6 7 0 14' : 'M16 9l6 6m0-6-6 6'}
-						/>
-					</svg>
-				</button>
-				<LanguageSelect />
-				{#if !pathname.startsWith('/packages')}<VersionSelect
+			<div class="prefs">
+				{#if versioned}
+					<VersionSelect
 						versions={data.versions}
 						latest={data.latest}
 						docLines={data.docLines}
 						docSlugs={data.docSlugs}
-					/>{/if}
-				<a
-					class="tool external"
-					href={pathname.startsWith('/packages')
-						? 'https://github.com/schemd'
-						: 'https://github.com/schemd/core'}
-					rel="noopener"
-					target="_blank"
-					aria-label={t('schemd on GitHub (opens in a new tab)')}
+					/>
+				{/if}
+				<LanguageSelect />
+				<button
+					type="button"
+					class="btn"
+					disabled={!clientReady}
+					onclick={() => setBlueprint(nextMode)}
 				>
-					{t('GitHub')} <span aria-hidden="true">↗</span>
-				</a>
+					{t(BLUEPRINT_LABELS[nextMode])}
+				</button>
 			</div>
 		</div>
+		<button
+			type="button"
+			class="btn search"
+			disabled={!clientReady}
+			onclick={() => (ui.paletteOpen = true)}
+			aria-keyshortcuts="Meta+K Control+K"
+		>
+			{t('Search')}
+		</button>
+		<button type="button" class="btn menu-toggle" popovertarget="site-menu">{t('Menu')}</button>
 	</header>
 
-	<main id="main" tabindex="-1" class:has-footer={showFooter} class:on-table={!onSheet}>
-		{#if onSheet}
-			<div class="sheet-stack">
+	<main id="main" tabindex="-1" class:on-table={chromeFree}>
+		{#if chromeFree}
+			{@render children()}
+		{:else}
+			<div class="sheet-stack" class:wide={/^\/(docs|packages)(\/|$)/.test(pathname)}>
 				<div class="vellum page-sheet">
-					{#if data.sectionLinks}
-						<nav class="section-links" aria-label={t('Related pages')}>
-							{#each data.sectionLinks as link}
-								<a
-									href={href(link.href)}
-									aria-current={pathname === link.href ? 'page' : undefined}
-								>
-									{t(link.title)}
-								</a>
-							{/each}
-						</nav>
-					{/if}
 					{@render children()}
 				</div>
 			</div>
-		{:else}
-			{@render children()}
 		{/if}
 	</main>
 
-	{#if showFooter}
+	{#if !chromeFree}
 		<Footer
 			latest={data.latest}
 			docLine={data.docLines[0] ?? data.latest}
@@ -321,366 +167,174 @@
 	.skip-link {
 		position: absolute;
 		inset-block-start: -100%;
-		inset-inline-start: var(--space-4);
+		inset-inline-start: 12px;
 		z-index: 100;
-		padding: var(--space-2) var(--space-4);
+		padding: 8px 14px;
 		border-radius: var(--radius-sm);
-		background: var(--ink);
-		color: var(--bg);
+		background: var(--accent);
+		color: var(--accent-ink);
 
 		&:focus {
-			inset-block-start: var(--space-2);
+			inset-block-start: 8px;
 		}
 	}
-
-	.ruler-bar {
-		border-bottom: 1px solid var(--line);
+	main {
+		outline: 0;
+	}
+	.top {
 		position: sticky;
 		inset-block-start: 0;
 		z-index: 50;
-		background: var(--vellum);
-	}
-	.ruler-inner {
 		display: flex;
 		align-items: center;
-		gap: clamp(0.55rem, 1vw, 1rem);
-		inline-size: min(100% - 2rem, var(--sheet-max));
-		min-block-size: var(--header-h);
-		margin: auto;
+		gap: 8px;
+		block-size: var(--header-h);
+		padding-inline: 20px;
+		background: var(--table);
 	}
-	.wordmark {
-		display: inline-flex;
+	.brand {
+		display: flex;
 		align-items: center;
-		gap: 0.45rem;
-		font-weight: 800;
-		font-size: 1.375rem;
-		letter-spacing: -0.035em;
-		line-height: 1;
+		gap: 9px;
+		margin-inline-end: 14px;
+		font: 800 1.375rem/1 var(--font-cond);
 		color: var(--ink);
 
 		&:hover {
 			text-decoration: none;
 		}
 	}
-
-	.nav-links {
+	.brand :global(.mark) {
+		--accent: var(--ink);
+		--accent-ink: var(--table);
+	}
+	/* The user agent hides and floats a closed popover; on wide screens this is an ordinary row. */
+	.menu {
+		position: static;
 		display: flex;
+		flex: 1;
 		align-items: center;
-		gap: 0.15rem;
+		gap: 8px;
+		inline-size: auto;
+		block-size: auto;
 		min-inline-size: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		overflow: visible;
+		background: none;
+		color: inherit;
 	}
-	.nav-links a,
-	.tools-menu summary {
+	nav {
 		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.55rem clamp(0.4rem, 0.68vw, 0.75rem);
-		font-size: var(--text-sm);
-		font-weight: 550;
+		gap: 2px;
+		margin-inline-end: auto;
+	}
+	nav a {
+		padding: 6px 10px;
+		border-radius: var(--radius-sm);
+		font-weight: 600;
 		white-space: nowrap;
-		color: var(--ink);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-	.nav-links a:hover,
-	.tools-menu summary:hover,
-	.tools-menu[open] summary {
-		background: var(--wash);
-		text-decoration: none;
-	}
-	.nav-links a[aria-current],
-	.tools-menu .current {
-		color: var(--accent);
-		font-weight: 650;
-	}
-	.nav-links:not([popover]) > a[aria-current],
-	.tools-menu .current {
-		text-decoration: underline;
-		text-underline-offset: 0.45em;
-		text-decoration-thickness: 2px;
-	}
-	.tools-menu {
-		position: relative;
-	}
-	.tools-menu summary {
-		list-style: none;
-	}
-	.tools-menu summary::-webkit-details-marker {
-		display: none;
-	}
-	.tools-menu[open] svg {
-		transform: rotate(180deg);
-	}
-	.tools-menu div {
-		position: absolute;
-		top: calc(100% + 0.55rem);
-		right: 0;
-		width: max-content;
-		min-width: 14rem;
-		max-width: 90vw;
-		background: var(--bg);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		box-shadow: var(--shadow-overlay);
-		padding: 0.45rem;
-	}
-	.tools-menu div a {
-		padding: 0.6rem 0.8rem;
-		white-space: normal;
-	}
-	.tools-menu a[aria-current],
-	.nav-links[popover] a[aria-current] {
-		background: var(--mark);
-		color: var(--mark-ink);
-	}
-	.nav-tools {
-		display: flex;
-		align-items: center;
-		flex-shrink: 0;
-		gap: var(--space-1);
-		margin-inline-start: auto;
-		font-size: var(--text-sm);
-	}
-
-	.tool {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-block-size: 36px;
-		padding-inline: var(--space-2);
-		border-radius: var(--radius-sm);
 		color: var(--ink-mute);
-		font-weight: 500;
-		white-space: nowrap;
 
 		&:hover {
+			background: var(--control);
 			color: var(--ink);
-			background: var(--wash);
 			text-decoration: none;
 		}
-
-		&:disabled {
-			color: var(--ink-faint);
-			cursor: default;
+		&[aria-current] {
+			border-radius: 0;
+			color: var(--ink);
+			box-shadow: inset 0 -3px var(--accent);
 		}
 	}
-
-	.search {
-		padding-inline: var(--space-3) var(--space-2);
-		border: 1px solid var(--line);
-		background: var(--bg);
-	}
-
-	/* The mode switch: a half-lit disc, the usual sign for light and dark. */
-	.mode-swatch {
-		inline-size: 14px;
-		block-size: 14px;
-		border: 1.5px solid var(--ink);
-		border-radius: 50%;
-		background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
-	}
-
-	.on-table {
-		padding-block-start: var(--space-3);
-	}
-
-	.page-sheet {
-		padding-block: var(--space-2);
-	}
-
-	.nav-tools .tool-text {
-		display: none;
-	}
-	.nav-tools :global(select) {
-		background-color: transparent;
-		border-color: transparent;
-		color: var(--ink);
-		font-weight: 550;
-	}
-	.nav-tools :global(select:hover),
-	.nav-tools :global(select:focus-visible) {
-		background-color: var(--bg);
-		border-color: var(--line);
-	}
-	.nav-tools :global(.language-select) {
-		border-inline-start: 1px solid var(--line);
-		margin-inline-start: 0.25rem;
-		padding-inline-start: 0.25rem;
-	}
-	.nav-tools .external {
-		gap: 0.3rem;
-	}
-	.menu-toggle {
-		display: inline-flex;
+	.prefs {
+		display: flex;
 		align-items: center;
-		justify-self: end;
-		gap: 0.45rem;
-		min-block-size: 40px;
-		min-inline-size: 40px;
-		justify-content: center;
+		gap: 8px;
+	}
+	.top :global(select) {
+		min-block-size: 36px;
+		padding: 0.35rem 0.6rem;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: var(--control);
 		color: var(--ink);
-		font-size: var(--text-sm);
 		font-weight: 600;
 	}
-	.nav-links[popover] {
-		display: none;
-		position: fixed;
-		inset: calc(var(--header-h) - 0.2rem) 1rem auto auto;
-		margin: 0;
-		width: min(27rem, calc(100vw - 2rem));
-		max-height: calc(100dvh - var(--header-h) - 1rem);
-		overflow: auto;
-		background: var(--bg);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		padding: 0.75rem;
-		box-shadow: var(--shadow-overlay);
+	.top :global(select:hover) {
+		background: var(--control-hover);
 	}
-	.nav-links:popover-open {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.nav-links[popover] strong {
-		grid-column: 1/-1;
-		font-size: var(--text-xs);
-		color: var(--ink-mute);
-		border-top: 1px solid var(--line);
-		padding: 0.8rem 0.6rem 0.25rem;
-		margin-top: 0.45rem;
-	}
-	.nav-links[popover] a {
-		white-space: normal;
-		overflow-wrap: anywhere;
-		padding: 0.7rem 0.6rem;
-		line-height: 1.3;
-		min-height: 44px;
-	}
-	/* Longer translated navigation labels get room before the tools collapse. */
-	:global(html[lang='es']) .nav-tools :is(.external, kbd) {
+	.menu-toggle {
 		display: none;
 	}
-	:global(html[lang='es']) .nav-links:not([popover]) :is(a, summary) {
-		padding-inline: 0.45rem;
+	.on-table {
+		padding: 0;
 	}
-	.ruler-inner:has(.menu-toggle) {
-		display: grid;
-		grid-template-columns: auto auto minmax(0, 1fr) auto;
-		gap: 0.6rem;
+	.wide {
+		inline-size: calc(100% - 2.5rem);
+		max-inline-size: none;
 	}
-	@media (max-width: 1410px) {
-		.nav-tools .external {
+	@media (max-width: 1240px) {
+		nav a {
+			padding: 6px 7px;
+			font-size: 0.9375rem;
+		}
+		.brand {
+			margin-inline-end: 4px;
+		}
+	}
+	@media (max-width: 1080px) {
+		.top {
+			padding-inline: 16px;
+		}
+		.search {
+			margin-inline-start: auto;
+		}
+		.menu-toggle {
+			display: inline-flex;
+		}
+		.menu:not(:popover-open) {
 			display: none;
 		}
-	}
-	@media (max-width: 1320px) {
-		.nav-tools kbd {
-			display: none;
-		}
-		.ruler-inner {
-			gap: 0.45rem;
-		}
-	}
-	@media (max-width: 1230px) {
-		.nav-tools .search span:first-of-type {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-		.nav-tools .tool {
-			padding-inline: 6px;
-		}
-	}
-	@media (max-width: 1100px) {
-		.ruler-inner {
-			display: grid;
-			grid-template-columns: auto auto minmax(0, 1fr) auto;
-			gap: 0.6rem;
-		}
-		.nav-links:not([popover]) {
-			overflow-x: auto;
-			scrollbar-width: none;
-		}
-		.nav-links:not([popover]) .tools-menu div {
+		.menu:popover-open {
 			position: fixed;
-			top: var(--header-h);
-			right: 1rem;
+			inset: var(--header-h) 0 auto;
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			max-block-size: calc(100dvh - var(--header-h));
+			padding: 8px 16px 16px;
+			overflow: auto;
+			background: var(--bg-panel);
+			border-block-end: 1px solid var(--line);
+			box-shadow: 0 14px 30px rgb(0 0 0 / 0.2);
 		}
-		.nav-tools {
-			gap: 2px;
+		nav {
+			display: grid;
+			margin: 0;
 		}
-		.nav-tools :global(select) {
-			font-size: 0.8rem;
+		nav a {
+			padding: 11px 8px;
+			font-size: 1.0625rem;
+
+			&[aria-current] {
+				padding-inline-start: 14px;
+				box-shadow: inset 4px 0 var(--accent);
+			}
 		}
-		.nav-tools .tool {
-			flex: none;
-			min-height: 40px;
-		}
-	}
-	@media (max-width: 760px) {
-		.ruler-inner,
-		.ruler-inner:has(.menu-toggle) {
-			grid-template-columns: auto auto minmax(0, 1fr);
-			grid-template-rows: 46px 46px;
-			row-gap: 0;
-		}
-		.nav-tools {
-			grid-column: 1/-1;
-			margin-inline-start: 0;
-			overflow-x: auto;
-			scrollbar-width: none;
+		.prefs {
+			flex-wrap: wrap;
+			padding-block-start: 12px;
 			border-block-start: 1px solid var(--line);
 		}
-		.nav-tools .search {
-			margin-inline-end: auto;
-			border-color: transparent;
-			background: none;
-		}
-		.nav-tools .search span:first-of-type {
-			position: static;
-			clip-path: none;
-		}
-		.nav-tools :global(.language-select) {
-			padding: 0;
-			margin: 0;
-			border: 0;
-		}
-		.nav-links[popover] {
-			inset-block-start: 46px;
+		.top :global(select) {
+			min-block-size: 40px;
 		}
 	}
-	@media (max-width: 420px) {
-		.nav-links[popover] {
-			width: calc(100vw - 1rem);
-			inset-inline-end: 0.5rem;
-			padding: 0.45rem;
-		}
-		.nav-links[popover] a {
-			padding-inline: 0.4rem;
-			hyphens: auto;
-		}
-		.nav-links[popover] a:last-child {
-			grid-column: 1/-1;
-		}
-		.nav-tools :global(select) {
-			max-width: 38vw;
-		}
-		.nav-tools :global(.language-select select) {
-			max-width: 25vw;
-		}
-
-		.ruler-inner {
-			inline-size: calc(100% - 2 * var(--space-2));
-		}
-		.nav-tools .tool {
-			padding-inline: var(--space-1);
-			min-inline-size: 24px;
-			justify-content: center;
-		}
-		.nav-tools .search span:first-of-type {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-		.menu-toggle span {
-			display: none;
+	@media (max-width: 680px) {
+		.wide {
+			inline-size: calc(100% - 2rem);
 		}
 	}
 </style>

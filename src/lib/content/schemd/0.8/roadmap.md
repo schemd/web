@@ -6,7 +6,7 @@
 <!-- schemd-section: id=complete; eyebrow=01 / Candidate; title=The 0.8 implementation is released; example-title=Cross-domain 0.8 specimen -->
 
 0.8 adds two pieces of syntax and a faster router. `trunk` draws a multi-terminal net as a tree:
-a branch leaves the nearest copper its net already has, with a junction dot, instead of running back
+a branch leaves the nearest copper its net already has, with a junction dot, and no longer runs back
 to its own terminal. `subcircuit` blocks are written once and placed many times, with parameters,
 exposed terminals and nesting, and are lowered to ordinary declarations before anything else reads
 the document. And the sparse router prices each grid edge once per route, which compiles a contended
@@ -39,16 +39,16 @@ ceilings. Those gates prove the
 properties they assert. They do not prove a circuit is electrically safe, temporally correct,
 standards-certified, or manufacturable.
 
-Publication order is non-negotiable, and it is now automated rather than remembered. A tag push
+Publication order is fixed, and it is now automated. A tag push
 publishes `@schemd/core` to npm and cuts the GitHub release from that version's `CHANGELOG.md`
-section, so the prose is written once. A scheduled job on the website then adopts the release —
-dependency and lockfile together, release snapshot regenerated from npm's own packument — runs the
+section, so the prose is written once. A scheduled job on the website then adopts the release:
+dependency and lockfile together, release snapshot regenerated from npm's own packument. It runs the
 complete web gate against it, and opens a pull request. Nothing merges itself, because a compiler
 release is allowed to change rendered geometry and that is the part CI cannot judge.
 
 The ordering matters for a reason worth stating plainly: a linked `dist/` proves local integration,
 never that the published tarball and its export map work. Only an install from the registry does
-that, which is why the sync job installs rather than links.
+that, which is why the sync job installs the package and does not link it.
 
 ```schemd bounds="700x300" title="Release-gate signal"
 logic:GO "1" at (100, 120) #purple [type=high]
@@ -60,10 +60,10 @@ GATE8.node -> BELL.in #emerald [digital line]
 ```
 
 Known boundaries remain deliberate: rotation is limited to quarter turns; text measurement is
-deterministic rather than font-engine exact; sub-circuits flatten into one model rather than becoming sub-sheets; design
-rules are structural rather than SPICE, timing, or formal verification; a trunk is the sequential
-approximation to a Steiner tree rather than the shortest one; routing is deterministic but
-bounded; and scalar/bus coercion is rejected instead of guessed. See [Limitations](/docs/0.8/overview#limitations)
+deterministic but not as exact as a font engine; sub-circuits flatten into one model and do not become sub-sheets; design
+rules are structural, with no SPICE, timing or formal verification; a trunk is the sequential
+approximation to a Steiner tree and may not be the shortest one; routing is deterministic but
+bounded; and scalar/bus coercion is rejected. See [Limitations](/docs/0.8/overview#limitations)
 and [Resource budgets](/docs/0.8/limits) before treating untrusted source as a server workload.
 
 <!-- /schemd-section -->

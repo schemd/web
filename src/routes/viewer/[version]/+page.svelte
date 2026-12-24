@@ -2,13 +2,11 @@
 	import type { PageProps } from './$types';
 	import { compileInBrowser } from '#lib/compile-client.ts';
 	import type { CompileOutcome } from '#lib/compile-contract.ts';
-	import PlotterBed from '#lib/components/PlotterBed.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t } = useLanguage();
 	let { data }: PageProps = $props();
 	let result = $state<CompileOutcome>(),
 		zoom = $state(1),
-		exploded = $state(false),
 		netId = $state('');
 	let viewport = $state<HTMLElement>();
 	let pan: { x: number; y: number; left: number; top: number } | undefined;
@@ -58,33 +56,42 @@
 <svelte:head><title>{data.workspace.title}</title></svelte:head>
 <main>
 	<nav aria-label={t('Drawing controls')}>
-		<button onclick={() => (zoom = Math.max(0.5, zoom - 0.25))} aria-label={t('Zoom out')}>
+		<button
+			class="btn"
+			onclick={() => (zoom = Math.max(0.5, zoom - 0.25))}
+			aria-label={t('Zoom out')}
+		>
 			−
-		</button><button onclick={() => (zoom = 1)}>{Math.round(zoom * 100)}%</button><button
+		</button><button class="btn" onclick={() => (zoom = 1)}>
+			{Math.round(zoom * 100)}%
+		</button><button
+			class="btn"
 			onclick={() => (zoom = Math.min(4, zoom + 0.25))}
 			aria-label={t('Zoom in')}
 		>
 			+
 		</button>
-		{#if result?.ok && result.evidence}<button
-				aria-pressed={exploded}
-				onclick={() => (exploded = !exploded)}
+		{#if result?.ok && result.analysis}<select
+				class="field"
+				bind:value={netId}
+				aria-label={t('Net')}
 			>
-				{t('Explode')}
-			</button>{/if}
-		{#if result?.ok && result.analysis}<select bind:value={netId} aria-label={t('Electrical net')}>
-				<option value="">—</option>{#each result.analysis.netlist.nets as n}<option value={n.id}>
+				<option value="">
+					{t('Follow a net')}
+				</option>{#each result.analysis.netlist.nets as n (n.id)}<option value={n.id}>
 						{n.name ?? n.id}
 					</option>{/each}
 			</select>{/if}
-		<button onclick={() => window.print()} disabled={!result?.ok}>{t('Print drawing')}</button>
+		<button class="btn" onclick={() => window.print()} disabled={!result?.ok}>
+			{t('Print drawing')}
+		</button>
 	</nav>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<section
 		bind:this={viewport}
 		class="viewport"
 		onpointerdown={(e) => {
-			if (!viewport || e.button !== 0 || exploded) return;
+			if (!viewport || e.button !== 0) return;
 			const wire = (e.target as Element).closest('[data-wire-source]');
 			if (wire && result?.ok)
 				netId =
@@ -104,20 +111,14 @@
 		onpointercancel={() => (pan = undefined)}
 	>
 		{#if result?.ok}<div class="sheet" style:width={zoom * 100 + '%'}>
-				{#if exploded}<PlotterBed
-						bind:exploded
-						svg={result.svg}
-						evidence={result.evidence}
-						sheetWidth={result.sheet?.width}
-						sheetHeight={result.sheet?.height}
-					/>{:else}{@html drawing}{/if}
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
+				{@html drawing}
 			</div>
 		{:else}<p role="status">{result?.message ?? t('Compiling')}</p>{/if}
 	</section>
 	{#if net}<output>{net.terminals.map((p) => p.componentId + '.' + p.port).join(', ')}</output>{/if}
 	<footer>
-		{data.workspace.title} · schemd {data.engine}{#if result?.ok && result.sheet}
-			· {result.sheet.width} × {result.sheet.height}{/if}
+		{t('{0}, drawn by schemd {1}', [data.workspace.title, data.engine])}
 	</footer>
 </main>
 
@@ -131,22 +132,12 @@
 		align-items: center;
 		flex-wrap: wrap;
 	}
-	button,
-	select {
-		font: 600 var(--text-sm) var(--font-sans);
-		color: var(--ink);
-		background: var(--bg-raised);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		padding: 0.5rem 0.75rem;
-	}
 	.viewport {
 		overflow: auto;
 		max-height: 80dvh;
 		touch-action: none;
 		cursor: grab;
 		background: var(--bg);
-		border: 1px solid var(--line);
 		border-radius: var(--radius-md);
 		margin-top: 0.5rem;
 	}
@@ -158,18 +149,12 @@
 		margin: 0;
 	}
 	footer {
-		border-top: 1px solid var(--line-strong);
-		margin-top: 0.5rem;
-		padding: 0.35rem;
-		font: 0.8rem monospace;
+		margin-block-start: 8px;
+		font-size: var(--text-sm);
+		color: var(--ink-mute);
 	}
 	.sheet :global(figcaption) {
 		display: none;
-	}
-	button[aria-pressed='true'],
-	button:hover {
-		background: var(--accent);
-		color: var(--accent-ink);
 	}
 	output {
 		font: var(--text-sm) var(--font-mono);

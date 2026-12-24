@@ -2,7 +2,7 @@
 
 <!-- schemd-section: id=idea; eyebrow=01 / The idea; title=Stop bending wires to meet a fixed pitch; example-title=GHZ state, fitted; example-summary=Two CNOTs whose rails sit on their qubits. -->
 
-A block with several terminals on a side has a fixed pitch. A CNOT's rails are 18 units apart; an IC spreads its pins evenly over its body. Our qubits and buses rarely sit 18 units apart, so every wire bent to meet the part — in to the gate, and out again.
+A block with several terminals on a side has a fixed pitch. A CNOT's rails are 18 units apart; an IC spreads its pins evenly over its body. Our qubits and buses rarely sit 18 units apart, so every wire bent to meet the part, once on the way in and again on the way out.
 
 `fit=wires` turns that round. On a part declared with it, each terminal takes the height of the terminal it is wired to, the part is centred between them, and a block's body grows to hold them. The wires arrive straight.
 
@@ -37,7 +37,7 @@ Two families take the option:
 
 | Part                                                                        | What follows its wires                                                                      |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `cnot`, `cz`, `cphase`, `toffoli`, `controlled`, `swap`, `barrier`, `delay` | one rail per qubit, from its input's wire — or its output's when the input is unwired       |
+| `cnot`, `cz`, `cphase`, `toffoli`, `controlled`, `swap`, `barrier`, `delay` | one rail per qubit, from its input's wire, or its output's when the input is unwired        |
 | `ic` and digital blocks (`mux`, `register`, `counter`, `flipflop`, …)       | the left and right terminals, each side in its declared order; top and bottom stay in place |
 
 A quantum gate's rails may come in **any order**, so a CNOT whose control sits below its target needs nothing special; its two vertical terminals still face away from each other. A block's pins keep the order we declared them in, top to bottom, and its body never shrinks below its usual height.
@@ -71,7 +71,7 @@ The unwired `yo` pin is spaced from its wired neighbours at the block's usual pi
 
 Fitting is arithmetic, not search, and its rules are short:
 
-- **Fitted parts settle left to right**, then top to bottom, then by id. Each one reads only parts already settled, so a chain of gates fits from its first gate onwards — the second CNOT in the GHZ circuit reads the first one's fitted rail.
+- **Fitted parts settle left to right**, then top to bottom, then by id. Each one reads only parts already settled, so a chain of gates fits from its first gate onwards. The second CNOT in the GHZ circuit reads the first one's fitted rail.
 - **A terminal wired to several parts follows the nearest**, then the higher, then the first by name.
 - **The part's centre is derived.** It sits halfway between its outermost wired terminals, so the `y` we wrote matters only while nothing is wired.
 - **Placement runs first.** A part placed relative to a fitted one is measured from its unfitted shape, so leave room for it to grow, or place its neighbours with `at (x, y)`.

@@ -1,6 +1,6 @@
-<!-- schemd-doc: id=netlist; label=Netlist API; title=Inspect the circuit, not just the drawing; summary=Extract nodes, nets, and edges from a validated document and check seven design rules against them.; category=Author diagrams; order=45 -->
+<!-- schemd-doc: id=netlist; label=Netlist API; title=Inspect the circuit behind the drawing; summary=Extract nodes, nets, and edges from a validated document and check seven design rules against them.; category=Author diagrams; order=45 -->
 
-Every other text-to-diagram tool stops at a picture. This one does not have to: the parser already resolves net topology and the layout pass already enumerates ports, so the source that renders can also be inspected. `buildNetlist` returns that connectivity, `verifyNetlist` runs design rules over it, and `inspectSchematic` does both in one call. All three are pure — no rendering, no geometry, no I/O.
+Every other text-to-diagram tool stops at a picture. This one does not have to: the parser already resolves net topology and the layout pass already enumerates ports, so the source that renders can also be inspected. `buildNetlist` returns that connectivity, `verifyNetlist` runs design rules over it, and `inspectSchematic` does both in one call. All three are pure: no rendering, no geometry, no I/O.
 
 <!-- schemd-section: id=model; eyebrow=01 / Model; title=What the compiler already knows; example-title=Supply, resistor, and return -->
 
@@ -37,17 +37,17 @@ diagnostics; // []
 
 Diagnostics carry a code you can assert against, a severity, the subjects involved, and the source line wherever a declaration owns the fault. They arrive ordered by severity, then line, then code, so the output of a check is stable enough for a snapshot test or a CI log.
 
-| Code                      | Severity  | Fails when                                                                       |
-| ------------------------- | --------- | -------------------------------------------------------------------------------- |
-| `shorted-supply`          | `error`   | Two supply rails — a source positive, a power rail, or a ground — share one net. |
-| `width-mismatch`          | `error`   | One net carries connections declaring different bus widths.                      |
-| `domain-mismatch`         | `error`   | One net mixes signal domains, such as quantum and digital.                       |
-| `unconnected-component`   | `warning` | A declared component takes part in no connection.                                |
-| `duplicate-connection`    | `warning` | The same pair of terminals is connected more than once.                          |
-| `multiple-drivers`        | `warning` | Two digital outputs drive the same net.                                          |
-| `disconnected-subcircuit` | `info`    | The diagram contains more than one independent connected group.                  |
+| Code                      | Severity  | Fails when                                                                    |
+| ------------------------- | --------- | ----------------------------------------------------------------------------- |
+| `shorted-supply`          | `error`   | Two supply rails (a source positive, a power rail or a ground) share one net. |
+| `width-mismatch`          | `error`   | One net carries connections declaring different bus widths.                   |
+| `domain-mismatch`         | `error`   | One net mixes signal domains, such as quantum and digital.                    |
+| `unconnected-component`   | `warning` | A declared component takes part in no connection.                             |
+| `duplicate-connection`    | `warning` | The same pair of terminals is connected more than once.                       |
+| `multiple-drivers`        | `warning` | Two digital outputs drive the same net.                                       |
+| `disconnected-subcircuit` | `info`    | The diagram contains more than one independent connected group.               |
 
-The diagram below ties the supply straight to ground through a shared net name. It renders — the geometry is legal — but it does not pass:
+The diagram below ties the supply straight to ground through a shared net name. It renders, because the geometry is legal, but it does not pass:
 
 <!-- schemd-expect: shorted-supply -->
 
@@ -70,7 +70,7 @@ error  shorted-supply  line 5  Net rail ties supply rails V1, GND together.
 
 A checker that cries wolf is worse than no checker, so each rule is deliberately conservative.
 
-A source's `negative` terminal sharing a node with ground is the return path of nearly every circuit ever drawn — so only two _rails_ on one net count as a short, never a rail and a return. Two analog terminals sharing a node is ordinary topology, not contention — so `multiple-drivers` applies to digital domains only. A component with unused ports is normal; only a component that takes part in no connection at all is worth mentioning.
+A source's `negative` terminal sharing a node with ground is the return path of nearly every circuit ever drawn. Only two _rails_ on one net count as a short, and a rail with a return does not. Two analog terminals sharing a node is ordinary topology, so `multiple-drivers` applies to digital domains only. A component with unused ports is normal; only a component that takes part in no connection at all is worth mentioning.
 
 The diagram below is contention, because the domain says so:
 

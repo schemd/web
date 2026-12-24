@@ -4,7 +4,7 @@
 
 <!-- schemd-section: id=snapshot; eyebrow=01 / Digest; title=Review geometry as text, not as an image; example-title=The digested diagram; example-summary=Five components and four traces, in source order. -->
 
-Pixel goldens answer "does this render correctly?" — a question only a browser can settle. They answer "did anything move?" badly: a shifted vertex arrives as a red blob, and we cannot see _what_ moved without opening two images side by side.
+Pixel goldens answer "does this render correctly?", a question only a browser can settle. They answer "did anything move?" badly: a shifted vertex arrives as a red blob, and we cannot see _what_ moved without opening two images side by side.
 
 `snapshotSchematic` answers the second question in text:
 
@@ -24,7 +24,7 @@ trace VIN.positive->R1.in curve=line markers=none/none color=token:blue net=$1 v
 
 Every rectangle and every vertex, at the three decimals the SVG writer uses, in source order. Commit it as a fixture and a routing change reviews as the handful of coordinates that actually moved.
 
-Two things worth knowing. The leading `schemd-snapshot 1` is a format version — a committed fixture outlives the code that wrote it, and without that line a future format change would read as a diff in every snapshot at once. And an orientation appears only when the declaration stated one, because a part with no orientation is a different declaration from one that names its canonical direction.
+Two things worth knowing. The leading `schemd-snapshot 1` is a format version. A committed fixture outlives the code that wrote it, and without that line a future format change would read as a diff in every snapshot at once. And an orientation appears only when the declaration stated one, because a part with no orientation is a different declaration from one that names its canonical direction.
 
 This does **not** replace a renderer. Nothing in a digest can tell us an arrowhead went missing or a label collided, which is why the compiler keeps its Chromium goldens for exactly those cases.
 
@@ -43,7 +43,7 @@ ZPS.anode -> GPS.in #slate [ortho]
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=recover; eyebrow=02 / Recovery; title=The output is readable back; example-title=What comes back; example-summary=Placement, paint, curve, topology — and a fitted CNOT's fit=wires — all survive. -->
+<!-- schemd-section: id=recover; eyebrow=02 / Recovery; title=The output is readable back; example-title=What comes back; example-summary=Placement, paint, curve, topology and a fitted CNOT's fit=wires all survive. -->
 
 `full` mode already stamps a great deal on the markup: each node group carries its id, kind, label, source line and orientation, sits at a `translate`, and is painted with a colour token; each wire group carries its endpoints, net, signal domain and bus width. That is most of a declaration, sitting unread.
 
@@ -53,9 +53,9 @@ import { parseSchematicSvg } from '@schemd/core/decompile';
 const { components, connections, source, lost } = parseSchematicSvg(svg);
 ```
 
-It is a bounded scanner over the attribute set the renderer writes, not an XML parser — the only inputs that need to work are diagrams this compiler produced. Give it `default` or `embedded-css` output and it refuses, because that markup carries no hooks at all.
+It is a bounded scanner over the attribute set the renderer writes and does not parse XML in general. The only inputs that need to work are diagrams this compiler produced. Give it `default` or `embedded-css` output and it refuses, because that markup carries no hooks at all.
 
-What survives: every component's id, kind, label, coordinates, orientation and colour, and since 1.1 a part's `fit=wires`, read from `data-fit` — its recovered position is the fitted one, so recompiling fits it to the same place; every connection's endpoints, curve, colour, markers, bus width and signal domain. A connection written with `trunk` carries `data-wire-trunk` and reads back as `trunk: true`; every net is drawn as a tree either way, so recovered source recompiles to the same drawing. A [sub-circuit](/docs/1.1/subcircuits) does not survive as a block — the SVG holds only the flattened parts, so we get `U1_RT` and `U1_RB` back rather than `divider:U1`, and nothing pretends otherwise. The curve comes from the path that was drawn — `bezier` is the only one that emits `C`, `ortho` walks in `H`/`V` steps — so it is read rather than assumed.
+What survives: every component's id, kind, label, coordinates, orientation and colour, and since 1.1 a part's `fit=wires`, read from `data-fit` (its recovered position is the fitted one, so recompiling fits it to the same place); every connection's endpoints, curve, colour, markers, bus width and signal domain. A connection written with `trunk` carries `data-wire-trunk` and reads back as `trunk: true`; every net is drawn as a tree either way, so recovered source recompiles to the same drawing. A [sub-circuit](/docs/1.1/subcircuits) does not survive as a block. The SVG holds only the flattened parts, so we get `U1_RT` and `U1_RB` back and `divider:U1` is lost. The curve comes from the path that was drawn: `bezier` is the only one that emits `C`, and `ortho` moves in `H`/`V` steps.
 
 ```schemd bounds="880x440" title="What comes back"
 prepare:RA0 "|0\rangle" at (120, 140) #blue
@@ -74,7 +74,7 @@ RX.out2 -> RO1.in #purple [ortho marker-end=arrow]
 
 <!-- schemd-section: id=lost; eyebrow=03 / Honesty; title=What does not come back, named; example-title=A variant that cannot survive; example-summary=Both are `data-node-kind="capacitor"` in the markup. -->
 
-Recovery is partial, and it says which parts. Family options — `type=`, `variant=` — are not stamped anywhere a scanner can read; they survive only as prose inside each group's `aria-label`. A recovered capacitor is a fixed capacitor even if it was declared polarized.
+Recovery is partial, and it says which parts. Family options such as `type=` and `variant=` are not stamped anywhere a scanner can read; they survive only as prose inside each group's `aria-label`. A recovered capacitor is a fixed capacitor even if it was declared polarized.
 
 ```ts
 recovery.lost;
@@ -83,7 +83,7 @@ recovery.lost;
 
 There is deliberately no `fidelity: 'exact'` alongside that list. Any document with a component loses something, so a flag that can only ever hold one value would tell us nothing; the list tells us what.
 
-The same principle governs malformed input. A group missing anything `full` mode always writes is skipped rather than guessed at — inventing a label, a source line, or a straight-line curve for markup that was edited after the fact would put a fabricated declaration into recovered source, which is worse than admitting the group could not be read.
+The same principle governs malformed input. A group missing anything `full` mode always writes is skipped. Inventing a label, a source line, or a straight-line curve for markup that was edited after the fact would put a fabricated declaration into recovered source.
 
 What we get back is therefore a faithful account of topology, placement and paint. It is not a promise that recompiling reproduces the original bytes, and the compiler's own suite pins the honest version of that claim: recovered source recompiles to the same topology, the same placement, and is itself a fixed point.
 

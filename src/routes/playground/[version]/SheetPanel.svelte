@@ -12,6 +12,7 @@
 		standard = $bindable(),
 		labels = $bindable(),
 		mode = $bindable(),
+		grid = $bindable(),
 		modes,
 		autoBounds,
 		sheet,
@@ -27,6 +28,8 @@
 		standard: NonNullable<CompileRequest['standard']>;
 		labels: NonNullable<CompileRequest['labels']>;
 		mode: CompileRequest['mode'];
+		/** Draw a drafting grid behind the preview. It is never exported. */
+		grid: boolean;
 		modes: readonly CompileRequest['mode'][];
 		autoBounds: boolean;
 		sheet: CompileSuccess['sheet'] | undefined;
@@ -104,6 +107,10 @@
 			{/each}
 		</div>
 	</fieldset>
+	<label class="tick">
+		<input type="checkbox" bind:checked={grid} />
+		{t('Show a grid behind the drawing')}
+	</label>
 	{#if placements.length}
 		<div class="placements" role="group" aria-label={t('Drafted and relative placements')}>
 			<h2>{t('{0} derived positions', [placements.length])}</h2>
@@ -141,7 +148,7 @@
 	.sheet-settings {
 		display: grid;
 		gap: 12px;
-		padding: 14px;
+		padding: 4px 14px 14px;
 		overflow: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: thin;
@@ -172,15 +179,22 @@
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
-	input,
+	.tick {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 400;
+		color: var(--ink);
+	}
+	input:not([type='checkbox']),
 	select {
 		inline-size: 100%;
 		min-inline-size: 0;
 		min-block-size: 36px;
 		padding: 6px 8px;
-		border: 1px solid var(--line-strong);
+		border: 0;
 		border-radius: 4px;
-		background: var(--bg);
+		background: var(--control);
 		color: var(--ink);
 		font-size: 0.875rem;
 		font-weight: 400;

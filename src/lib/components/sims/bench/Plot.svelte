@@ -129,9 +129,8 @@
 			inline-size: 100%;
 			/* Beside a wide stage the dock is narrow; under it on a tablet it is not. */
 			max-block-size: 190px;
-			border: 1px solid var(--line);
 			border-radius: var(--radius-sm);
-			background: var(--bg-inset);
+			background: var(--bg);
 		}
 
 		& figcaption {

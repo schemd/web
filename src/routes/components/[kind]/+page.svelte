@@ -1,25 +1,59 @@
 <script lang="ts">
-	import CodeEditor from '#lib/components/CodeEditor.svelte';
-	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, href } = useLanguage();
-
+	/** One part: set its options and the compiler draws it again, with its pins named. */
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
+	import Command from '../../packages/Command.svelte';
+	import { useLanguage } from '#lib/i18n/index.ts';
+	import { drawPart } from '#lib/packages/client.ts';
+	import type { Part } from '#lib/specimen.ts';
 	import { playgroundHref } from '#lib/state-uri.ts';
+	const { t, href } = useLanguage();
 
 	let { data }: PageProps = $props();
 	const sheet = $derived(data.sheet);
 
-	const variantFigures = $derived(sheet.variants?.specimens ?? []);
-	const hasPins = $derived(sheet.pins.length > 0);
-	const hasOptions = $derived(sheet.options.length > 0);
+	/* Choices belong to the part they were made on. */
+	let tried = $state.raw<{
+		kind: string;
+		options: Record<string, string>;
+		part?: Part;
+		message?: string;
+	}>();
+	const own = $derived(tried?.kind === sheet.kind ? tried : undefined);
+	const options = $derived(own?.options ?? {});
+	const part = $derived(own?.part ?? { ...sheet.specimen, pins: sheet.pins });
 
-	const playground = $derived(
-		playgroundHref(data.latest, {
-			source: sheet.specimen.source,
-			bounds: 'auto',
-			title: sheet.kind
-		})
+	let turn = 0;
+	let waiting: ReturnType<typeof setTimeout> | undefined;
+	function choose(next: Record<string, string>, wait = 0): void {
+		const { kind } = sheet;
+		const mine = ++turn;
+		tried = { kind, part: own?.part, options: next };
+		clearTimeout(waiting);
+		waiting = setTimeout(async () => {
+			const written = Object.fromEntries(Object.entries(next).filter(([, value]) => value));
+			try {
+				const drawn = await drawPart({ kind, options: written, idPrefix: 'part-' + kind });
+				if (mine === turn) tried = { kind, options: next, part: drawn };
+			} catch (error) {
+				if (mine === turn)
+					tried = {
+						...tried!,
+						message: error instanceof Error ? error.message : String(error)
+					};
+			}
+		}, wait);
+	}
+	/** What the drawing starts with for an option this part cannot do without. */
+	const given = (name: string) =>
+		new RegExp(`\\b${name}=(?:"([^"]*)"|(\\S+?)(?=[\\s\\]]))`)
+			.exec(sheet.specimen.source)
+			?.slice(1)
+			.find(Boolean) ?? '';
+	const variant = $derived(sheet.variants?.option);
+	/* The part's own drawing is the first; a list of one variant would repeat it. */
+	const variants = $derived(
+		(sheet.variants?.specimens.length ?? 0) > 1 ? sheet.variants!.specimens : []
 	);
 </script>
 
@@ -32,322 +66,324 @@
 	canonicalPath={`/components/${sheet.kind}`}
 />
 
-<article class="page sheet">
-	<header class="sheet-title">
-		<p class="crumb">
-			<a href={href('/components')}>{t('Components')}</a>, {t(sheet.familyLabel.toLowerCase())}
-		</p>
-		<h1><code>{sheet.kind}</code></h1>
-		<p class="summary">
-			{t('Every option, pin and variant of')} <code>{sheet.kind}</code>{t(', as release')}
-			{t(data.latest)}
-			{t('of the compiler states them.')}
+<article>
+	<header class="phead">
+		<h1>{sheet.kind}</h1>
+		<p class="lead">
+			{t('{0}. {1} pins and {2} options, as @schemd/core {3} states them.', [
+				t(sheet.familyLabel),
+				part.pins.length,
+				sheet.options.length,
+				data.latest
+			])}
 		</p>
 	</header>
-
-	<section aria-labelledby="pins">
-		<h2 id="pins">{t('Pins')}</h2>
-		<div class="pins">
-			<figure class="figure">
-				<div class="figure-body specimen">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-					{@html sheet.specimen.svg}
-				</div>
-				<figcaption>
-					<code>{sheet.kind}</code>
-					{t('with its default options, pins named.')}
-				</figcaption>
-			</figure>
-			<div>
-				<p class="table-caption">{t('Pin functions')}</p>
-				{#if hasPins}
-					<table class="spec">
-						<thead>
-							<tr>
-								<th scope="col">{t('Pin')}</th>
-								<th scope="col">{t('Side')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each sheet.pins as pin (pin.name)}
-								<tr>
-									<td><code>{pin.name}</code></td>
-									<td>{t(pin.side)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-					<p class="note">
-						{t('A wire names a pin as')} <code>ID.pin</code>{t(
-							'. Rotating the part moves the pins with it; their names stay the same.'
-						)}
-					</p>
-				{:else}
-					<p class="note">{t('This kind has no pins; it is drawn but not wired.')}</p>
+	<div class="bench">
+		<div class="figure ink-only">
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
+			{@html part.svg}
+		</div>
+		<div class="pane">
+			<div class="pane-bar">
+				<h2>{t('Options')}</h2>
+				{#if own}
+					<button type="button" class="btn" onclick={() => ((tried = undefined), turn++)}>
+						{t('Reset')}
+					</button>
 				{/if}
 			</div>
-		</div>
-	</section>
-
-	{#if hasOptions}
-		<section aria-labelledby="options">
-			<h2 id="options">{t('Options')}</h2>
-			<p>
-				{t('Options go in square brackets after the colour, as')} <code>name=value</code>{t(
-					'. Any option not listed here is an error.'
-				)}
-			</p>
-			<p class="table-caption">{t('Options')}</p>
-			<table class="spec options">
-				<thead>
-					<tr>
-						<th scope="col">{t('Option')}</th>
-						<th scope="col">{t('Accepts')}</th>
-						<th scope="col">{t('Default')}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each sheet.options as option (option.name)}
-						<tr>
-							<td><code>{option.name}</code></td>
-							<td>
-								{t(option.accepts)}{#if option.values.length > 1}:{/if}
-								{#if option.values.length > 0}
-									<span class:values={option.values.length > 1}>
-										{#each option.values as value, index (value)}<code>{value}</code>{index <
-											option.values.length - 1
-												? t(', ')
-												: t('')}{/each}
-									</span>
-								{/if}
-								{#each option.valuesByType as extra (extra)}
-									<span class="extra">{t(extra)}</span>
-								{/each}
-							</td>
-							<td>
-								{#if option.defaultValue !== undefined}<code>{option.defaultValue}</code>{:else}{t(
-										'None'
-									)}{/if}
-								{#each option.defaultsByType as extra (extra)}
-									<span class="extra">{t(extra)}</span>
-								{/each}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-			{#if sheet.requiresOneOf.length > 0}
-				<p class="note">
-					{t('At least one of')}
-					{#each sheet.requiresOneOf as name, index (name)}<code>{name}</code>{index <
-						sheet.requiresOneOf.length - 1
-							? t(', ')
-							: t('')}{/each}
-					{t('must be written.')}
+			<form onsubmit={(event) => event.preventDefault()}>
+				{#each sheet.options as option (sheet.kind + option.name)}
+					{@const id = 'option-' + option.name}
+					<label for={id}><code>{option.name}</code></label>
+					{#if option.values.length > 1}
+						<select
+							{id}
+							class="field"
+							aria-describedby={id + '-note'}
+							value={options[option.name] ?? ''}
+							onchange={(event) => choose({ ...options, [option.name]: event.currentTarget.value })}
+						>
+							<option value="">
+								{option.defaultValue ? t('{0} (default)', [option.defaultValue]) : t('Not written')}
+							</option>
+							{#each option.values as value (value)}<option>{value}</option>{/each}
+						</select>
+					{:else}
+						<input
+							{id}
+							class="field"
+							aria-describedby={id + '-note'}
+							placeholder={option.defaultValue ?? given(option.name)}
+							value={options[option.name] ?? ''}
+							oninput={(event) =>
+								choose({ ...options, [option.name]: event.currentTarget.value.trim() }, 200)}
+						/>
+					{/if}
+					<small id={id + '-note'}>
+						{t(option.accepts)}{#if option.values.length === 1}: {option.values[0]}{/if}
+						{#each [...option.valuesByType, ...option.defaultsByType] as extra (extra)}
+							<span>{t(extra)}</span>
+						{/each}
+					</small>
+				{/each}
+			</form>
+			<h2 class="pins">{t('Pins')}</h2>
+			{#if part.pins.length}
+				<table>
+					<thead>
+						<tr><th scope="col">{t('Pin')}</th><th scope="col">{t('Side')}</th></tr>
+					</thead>
+					<tbody>
+						{#each part.pins as pin (pin.name)}
+							<tr><td><code>{pin.name}</code></td><td>{t(pin.side)}</td></tr>
+						{/each}
+					</tbody>
+				</table>
+				<p class="pane-foot">
+					{t(
+						'A wire names a pin as ID.pin. Turning the part moves its pins, and their names stay the same.'
+					)}
+				</p>
+			{:else}
+				<p class="pane-foot">{t('This kind has no pins; it is drawn but not wired.')}</p>
+			{/if}
+			{#if sheet.requiresOneOf.length}
+				<p class="pane-foot">{t('Needs one of: {0}.', [sheet.requiresOneOf.join(', ')])}</p>
+			{/if}
+			{#if sheet.conflicts.length}
+				<p class="pane-foot">
+					{t('Cannot be used together: {0}.', [
+						sheet.conflicts.map((pair) => pair.join(' + ')).join('; ')
+					])}
 				</p>
 			{/if}
-			{#each sheet.conflicts as [first, second] (first + second)}
-				<p class="note">
-					<code>{first}</code>
-					{t('and')} <code>{second}</code>
-					{t('cannot be written together.')}
-				</p>
-			{/each}
-		</section>
-	{/if}
-
-	{#if variantFigures.length > 0}
-		<section aria-labelledby="variants">
-			<h2 id="variants">{t('Variants')}</h2>
-			<p>
-				{t('Pin names depend on the selected variant. Each drawing labels its own pins.')}
-			</p>
-			<div class="variants">
-				{#each variantFigures as variant (variant.value)}
-					<figure class="figure">
-						<div class="figure-body specimen">
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
-							{@html variant.svg}
-						</div>
-						<figcaption>
-							<code>{sheet.variants?.option}={variant.value}</code>
-							<p class="variant-pins">
-								{#each variant.pins as pin, pinIndex (pin.name)}<code>{pin.name}</code> ({t(
-										pin.side
-									)}){pinIndex < variant.pins.length - 1 ? t(', ') : t('')}{/each}
-							</p>
-						</figcaption>
-					</figure>
-				{/each}
-			</div>
-		</section>
-	{/if}
-
-	<section aria-labelledby="writing">
-		<h2 id="writing">{t('Writing one')}</h2>
-		<CodeEditor compact fit readonly value={sheet.specimen.source} ariaLabel="schemd" />
-		<div class="actions">
-			<a class="btn btn-solid" href={href(playground)}>{t('Open in playground')}</a>
 		</div>
-	</section>
+		<div class="line">
+			<Command text={part.source} language="schemd" label={t('This part in schemd')} />
+			<p role="status" class="problem">{own?.message ?? ''}</p>
+			<a
+				class="btn primary"
+				href={href(
+					playgroundHref(data.latest, { source: part.source, bounds: 'auto', title: sheet.kind })
+				)}
+			>
+				{t('Open in the playground')}
+			</a>
+		</div>
+	</div>
+
+	{#if variants.length}
+		<section aria-labelledby="variants">
+			<h2 id="variants">{t('Every {0}', [variant!])}</h2>
+			<ul class="variants ink-only">
+				{#each variants as item (item.value)}
+					<li>
+						<button
+							type="button"
+							aria-pressed={options[variant!] === item.value}
+							onclick={() => {
+								choose({ ...options, [variant!]: item.value });
+								document.querySelector('.bench')?.scrollIntoView({ block: 'nearest' });
+							}}
+						>
+							<span aria-hidden="true">
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
+								{@html item.svg}
+							</span>
+							{item.value}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if data.uses.length}
+		<section aria-labelledby="uses">
+			<h2 id="uses">{t('Used in the documentation')}</h2>
+			<ul class="uses">
+				{#each data.uses as use (use.href)}
+					<li><a href={href(use.href)}>{t(use.title)}</a></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<nav class="pager" aria-label={t('Adjacent components')}>
 		{#if data.previous}
-			<a href={href(`/components/${data.previous}`)}>
-				<span>{t('Previous')}</span> <code>{data.previous}</code>
-			</a>
-		{:else}
-			<span></span>
-		{/if}
+			<a class="btn" rel="prev" href={href(`/components/${data.previous}`)}>{data.previous}</a>
+		{:else}<span></span>{/if}
+		<a class="btn" href={href('/components')}>{t('All parts')}</a>
 		{#if data.next}
-			<a class="next" href={href(`/components/${data.next}`)}>
-				<span>{t('Next')}</span> <code>{data.next}</code>
-			</a>
-		{/if}
+			<a class="btn" rel="next" href={href(`/components/${data.next}`)}>{data.next}</a>
+		{:else}<span></span>{/if}
 	</nav>
 </article>
 
 <style>
-	.sheet {
-		padding-block: var(--space-8) var(--space-16);
-	}
-
-	.sheet-title {
-		margin-block-end: var(--space-8);
-
-		& h1 code {
-			font-family: var(--font-sans);
-			font-size: inherit;
-		}
-	}
-
-	.crumb {
-		margin: 0 0 var(--space-1);
-		font-size: var(--text-sm);
-		color: var(--ink-mute);
-	}
-
-	.summary {
-		max-inline-size: var(--measure);
-		font-size: var(--text-md);
-		line-height: 1.45;
-		color: var(--ink-mute);
-	}
-
-	section + section {
-		margin-block-start: var(--space-12);
-	}
-
-	h2 {
-		font-size: var(--text-lg);
-		margin-block-end: var(--space-3);
-	}
-
-	p {
-		max-inline-size: var(--measure);
-	}
-
-	.pins {
+	.bench {
 		display: grid;
-		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-		gap: var(--space-8);
-		align-items: start;
-
-		& .table-caption {
-			margin-block-start: var(--space-6);
-		}
+		grid-template: 'figure options' minmax(0, 1fr) 'line options' auto / minmax(0, 1.15fr) minmax(
+				0,
+				1fr
+			);
+		gap: 14px;
 	}
-
-	.specimen {
+	.figure {
+		grid-area: figure;
+		position: relative;
 		display: grid;
 		place-items: center;
-		min-block-size: 160px;
+		min-block-size: 300px;
+		margin: 0;
+		padding: 16px;
+		border: 0;
+		border-radius: var(--radius-md);
+		background: var(--bg);
+		overflow: hidden;
 
+		& :global(figure) {
+			display: grid;
+			place-items: center;
+			inline-size: 100%;
+			margin: 0;
+		}
+		& :global(svg) {
+			block-size: auto;
+			max-inline-size: 100%;
+			max-block-size: 380px;
+		}
+	}
+	:is(.figure, .variants) :global(.pin-label) {
+		fill: var(--ink-mute);
+		font-family: var(--font-mono);
+	}
+	.pane {
+		grid-area: options;
+	}
+	form {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1.1fr);
+		align-items: center;
+		gap: 6px 14px;
+		padding: 0 14px 14px;
+
+		& code {
+			padding: 0;
+			background: none;
+		}
+		& .field {
+			inline-size: 100%;
+			min-inline-size: 0;
+			min-block-size: 34px;
+		}
+	}
+	small {
+		color: var(--ink-mute);
+		line-height: 1.35;
+	}
+	small span {
+		display: block;
+	}
+	.line {
+		grid-area: line;
+		min-inline-size: 0;
+	}
+	.problem {
+		margin: 8px 0;
+		color: var(--danger);
+	}
+	section {
+		margin-block-start: 44px;
+	}
+	.pins {
+		margin: 10px 14px 4px;
+		font-size: 1rem;
+	}
+	table {
+		margin: 0 14px 6px;
+		border-collapse: collapse;
+
+		& code {
+			padding: 0;
+			background: none;
+		}
+	}
+	:is(td, th) {
+		padding: 4px 40px 4px 0;
+		border-block-end: 1px solid var(--line);
+		text-align: start;
+	}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.variants {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 6px;
+		margin-block-start: 14px;
+	}
+	.variants button {
+		display: grid;
+		justify-items: center;
+		align-content: space-between;
+		gap: 8px;
+		inline-size: 100%;
+		block-size: 100%;
+		padding: 12px 8px;
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+
+		&:hover {
+			background: var(--bg);
+		}
+		&[aria-pressed='true'] {
+			background: var(--bg);
+			box-shadow: inset 0 0 0 2px var(--accent);
+			font-weight: 600;
+		}
 		& :global(svg) {
 			display: block;
 			max-inline-size: 100%;
-			block-size: auto;
+			max-block-size: 90px;
 		}
-
 		& :global(figure) {
 			margin: 0;
-		}
-
-		& :global(figure > figcaption) {
-			display: none;
-		}
-
-		& :global(.pin-label) {
-			fill: var(--ink);
-			font-family: var(--font-mono);
-			font-weight: 400;
+			padding: 0;
 		}
 	}
-
-	.options {
-		max-inline-size: 960px;
-
-		& td:first-child {
-			inline-size: 9rem;
-		}
-
-		& td:last-child {
-			inline-size: 11rem;
-		}
-	}
-
-	.values {
-		display: block;
-	}
-
-	.extra {
-		display: block;
-		color: var(--ink-mute);
-	}
-
-	.note {
-		font-size: var(--text-sm);
-		color: var(--ink-mute);
-	}
-
-	.variants {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: var(--space-4) var(--space-6);
-
-		& .figure {
-			margin: 0;
-		}
-	}
-
-	.actions {
-		margin-block-start: var(--space-4);
-	}
-
-	.pager {
+	.uses {
 		display: flex;
-		justify-content: space-between;
-		gap: var(--space-6);
-		margin-block-start: var(--space-12);
-		padding-block-start: var(--space-4);
-		border-block-start: 1px solid var(--line);
+		flex-wrap: wrap;
+		gap: 6px 22px;
+		margin-block-start: 10px;
 
-		& span {
-			color: var(--ink-mute);
+		& a {
+			text-decoration: underline;
 		}
+	}
+	@media (max-width: 960px) {
+		.bench {
+			grid-template: 'figure' 'line' 'options' / minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 560px) {
+		.figure {
+			min-block-size: 200px;
+		}
+		form {
+			grid-template-columns: max-content minmax(0, 1fr);
 
-		& a:hover {
-			text-decoration: none;
-
-			& code {
-				text-decoration: underline;
+			& small {
+				grid-column: 2;
+				margin-block-end: 6px;
 			}
 		}
-	}
-
-	@media (max-width: 760px) {
-		.pins {
-			grid-template-columns: minmax(0, 1fr);
+		.variants {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>

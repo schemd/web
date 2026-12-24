@@ -4,20 +4,20 @@
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import Seo from '#lib/components/Seo.svelte';
-	import Copy from '#lib/components/Copy.svelte';
-	import Manager, { commands } from '../Manager.svelte';
+	import Command from '../Command.svelte';
+	import { MANAGERS } from '../install.ts';
+	import { picked } from '../manager.svelte.ts';
 	import { resolve, type Pins } from './resolve';
 	let { data }: PageProps = $props();
 	const { t, href } = useLanguage();
-	let manager = $state<keyof typeof commands>('npm');
 	let pins: Pins = $derived({ ...data.pins });
 	let dismissedMissing = $derived(data.missing.length === 0);
 	let importText = $state('');
 	let importError = $state('');
 	const plan = $derived(resolve(data.packages, pins));
 	const command = $derived(
-		commands[manager] +
-			(manager === 'npm' || manager === 'pnpm' ? ' --save-exact ' : ' --exact ') +
+		MANAGERS[picked.manager] +
+			(picked.manager === 'npm' || picked.manager === 'pnpm' ? ' --save-exact ' : ' --exact ') +
 			plan.specs.join(' ')
 	);
 	const query = $derived(
@@ -81,16 +81,97 @@
 </script>
 
 <Seo
-	title={t('Compatibility') + ' · schemd'}
-	description={t('Check peer requirements and pin the versions you need.')}
+	title={t('Compatibility · schemd')}
+	description={t(
+		'Pick the versions you have. Missing peers are added, and conflicts come with a version that fixes them.'
+	)}
 />
-<article class="page suite">
-	<header class="head">
-		<div>
-			<h1>{t('Compatibility')}</h1>
-			<p>{t('Check peer requirements and pin the versions you need.')}</p>
+<header class="phead">
+	<h1>{t('Compatibility')}</h1>
+	<p class="lead">
+		{t(
+			'Pick the versions you have. Missing peers are added, and conflicts come with a version that fixes them.'
+		)}
+	</p>
+</header>
+
+<div class="scroll">
+	<table class="rows">
+		<thead>
+			<tr>
+				<th scope="col">{t('Package')}</th>
+				<th scope="col">{t('Version')}</th>
+				<th scope="col">{t('Needs')}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.packages as pkg (pkg.name)}
+				{@const version = plan.selected.get(pkg.name)}
+				{@const required =
+					pkg.slug === 'core' || plan.checks.some((c) => !c.optional && c.name === pkg.name)}
+				<tr>
+					<th scope="row"><a href={href(packageHref(pkg.slug))}>{pkg.name}</a></th>
+					<td>
+						{#if pkg.latest}
+							<select
+								class="field"
+								aria-label={t('{0} version', [pkg.name])}
+								value={version ?? ''}
+								onchange={(event) => updatePin(pkg.name, event.currentTarget.value)}
+							>
+								{#if !required}<option value="">{t('Not used')}</option>{/if}
+								{#each pkg.releases as release (release.version)}
+									<option>{release.version}</option>
+								{/each}
+							</select>
+						{:else}{t('Not published')}{/if}
+					</td>
+					<td>
+						{#each plan.checks.filter((c) => c.owner === pkg.name) as need (need.name)}
+							<span class="need" class:bad={plan.conflicts.includes(need)}>
+								{need.name}
+								{need.range}{need.optional ? ', ' + t('optional') : ''}
+							</span>
+						{/each}
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</div>
+
+<div class="verdict" aria-live="polite">
+	{#if data.missing.length && !dismissedMissing}
+		<p class="bad">{t('No published version matches {0}', [data.missing.join(', ')])}</p>
+		<a class="btn" href={href('/packages/compatibility?' + query.toString())}>
+			{t('Continue with available versions')}
+		</a>
+	{:else if plan.conflicts.length}
+		{#each plan.conflicts as conflict (`${conflict.owner} ${conflict.name}`)}
+			<p class="bad">
+				{t('{0} requires {1} {2}', [conflict.owner, conflict.name, conflict.range])}
+			</p>
+		{/each}
+		<div class="fixes">
+			{#each [...plan.repairs] as [name, version] (name)}
+				<button type="button" class="btn primary" onclick={() => updatePin(name, version)}>
+					{t('Use {0}', [name + '@' + version])}
+				</button>
+			{/each}
 		</div>
+	{:else}
+		<p class="good">{t('These versions work together.')}</p>
+		<Command bind:manager={picked.manager} text={command} />
+	{/if}
+	<p class="note">
+		{t('This reads the peer ranges each package published. Run your own tests before upgrading.')}
+	</p>
+	<div class="fixes">
+		<a class="btn" href={href('/packages/compatibility?' + query.toString())}>
+			{t('Link to selection')}
+		</a>
 		<button
+			type="button"
 			class="btn"
 			onclick={() => {
 				dismissedMissing = true;
@@ -99,248 +180,142 @@
 		>
 			{t('Reset selection')}
 		</button>
-	</header>
-	<div class="split">
-		<section class="panel">
-			<div class="line">
-				<h2>{t('Packages')}</h2>
-				<a href={href('/packages/compatibility?' + query.toString())}>{t('Link to selection')} ↗</a>
-			</div>
-			{#each data.packages as pkg (pkg.name)}
-				{@const version = plan.selected.get(pkg.name)}
-				{@const required =
-					pkg.slug === 'core' || plan.checks.some((c) => !c.optional && c.name === pkg.name)}
-				<div class="line" class:highlight={!!version}>
-					<div class="row">
-						<input
-							type="checkbox"
-							aria-label={pkg.name}
-							disabled={!pkg.latest || required}
-							checked={!!version}
-							onchange={(e) => updatePin(pkg.name, e.currentTarget.checked ? pkg.latest! : '')}
-						/>
-						<div>
-							<a class="mono" href={href(packageHref(pkg.slug))}>{pkg.name}</a>
-							{#if required && pkg.slug !== 'core'}<div class="muted">
-									{t('Required by {0}', [
-										plan.checks
-											.filter((c) => !c.optional && c.name === pkg.name)
-											.map((c) => c.owner)
-											.join(', ')
-									])}
-								</div>{/if}
-						</div>
-					</div>
-					{#if pkg.latest}<select
-							aria-label={t('{0} version', [pkg.name])}
-							value={version ?? pkg.latest}
-							onchange={(e) => updatePin(pkg.name, e.currentTarget.value)}
-							disabled={!version}
-						>
-							{#each pkg.releases as release (release.version)}<option value={release.version}>
-									v{release.version}
-								</option>{/each}
-						</select>
-					{:else}<span class="muted">{t('Preview')}</span>{/if}
-				</div>
-			{/each}
-			<details class="import-box">
-				<summary>{t('Import from package.json')}</summary>
-				<div class="stack">
-					<CodeEditor
-						language="json"
-						compact
-						ariaLabel="Paste package.json dependencies"
-						placeholder={'{"dependencies": {"@schemd/core": "1.8.1"}}'}
-						bind:value={importText}
-					/>
-					<div class="row">
-						<button type="button" class="btn" onclick={importPackageJson}>
-							{t('Apply pins')}
-						</button>
-						{#if importError}<span class="error">{importError}</span>{/if}
-					</div>
-				</div>
-			</details>
-		</section>
-		<div class="stack" aria-live="polite">
-			<section class="panel stack pad">
-				{#if data.missing.length && !dismissedMissing}
-					<h2 class="error">{t('No published version matches {0}', [data.missing.join(', ')])}</h2>
-					<a href={href('/packages/compatibility?' + query.toString())}>
-						{t('Continue with available versions')} →
-					</a>
-				{:else if plan.conflicts.length}
-					<h2 class="error">{t('Version conflict')}</h2>
-					{#each plan.conflicts as conflict (`${conflict.owner}->${conflict.name}`)}<p>
-							{t('{0} requires {1} {2}', [conflict.owner, conflict.name, conflict.range])}
-						</p>{/each}
-					<div class="row">
-						{#each [...plan.repairs] as [name, v] (name)}<button
-								class="btn btn-solid"
-								onclick={() => updatePin(name, v)}
-							>
-								{t('Use {0}', [name + '@' + v])}
-							</button>{/each}
-					</div>
-				{:else}
-					<h2>✓ {plan.checks.length ? t('Peer requirements met') : t('No peer requirements')}</h2>
-					<Manager bind:manager />
-					<div class="terminal"><code>{command}</code><Copy text={command} /></div>
-				{/if}
-				<p class="muted">
-					{t('Checks published @schemd peer ranges. Run your tests before upgrading.')}
-				</p>
-			</section>
-			{#if plan.checks.length}<section class="panel checks">
-					{#each plan.checks as c (`${c.owner}->${c.name}`)}
-						<div class="line">
-							<span class="mono">{c.owner.split('/')[1]} → {c.name.split('/')[1]}</span><code
-								class:error={plan.conflicts.includes(c)}
-							>
-								{c.range}
-								{c.optional ? t('Optional') : ''}
-							</code>
-						</div>
-					{/each}
-				</section>{/if}
-		</div>
 	</div>
-	{#if companions.length && coreMinorVersions.length}
-		<section class="panel">
-			<details class="matrix-box">
-				<summary class="line">
-					<span>{t('Compatibility matrix')}</span>
-					<span class="muted mono">
-						@schemd/core {coreMinorVersions.at(-1)?.[0]}–{coreMinorVersions[0]?.[0]}
-					</span>
-				</summary>
-				<div class="matrix-wrap">
-					<table class="matrix">
-						<thead>
-							<tr>
-								<th>{t('Package')}</th>
-								{#each coreMinorVersions as [minor, full] (minor)}
-									<th class="mono" title={'v' + full}>{minor}</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each companions as comp (comp.name)}
-								{@const latestRel = comp.releases.find((r) => r.version === comp.latest)}
-								{@const corePeer = latestRel?.peers.find((p) => p.name === '@schemd/core')}
-								<tr>
-									<td class="mono">
-										<a href={href('/packages/' + comp.slug)}>{comp.slug}</a>
-										<span class="muted">v{comp.latest}</span>
-									</td>
-									{#each coreMinorVersions as [minor, full] (minor)}
-										{@const ok = !corePeer || corePeer.accepts.includes(full)}
-										<td class="mono" class:ok>{ok ? '✓' : '—'}</td>
-									{/each}
-								</tr>
+</div>
+
+<details class="fold">
+	<summary>{t('Import from package.json')}</summary>
+	<div class="import">
+		<CodeEditor
+			language="json"
+			compact
+			ariaLabel="Paste package.json dependencies"
+			placeholder={'{"dependencies": {"@schemd/core": "1.8.1"}}'}
+			bind:value={importText}
+		/>
+		<button type="button" class="btn" onclick={importPackageJson}>{t('Use these versions')}</button>
+		{#if importError}<p class="bad" role="alert">{importError}</p>{/if}
+	</div>
+</details>
+{#if companions.length && coreMinorVersions.length}
+	<details class="fold">
+		<summary>{t('Which @schemd/core each package accepts')}</summary>
+		<div class="scroll">
+			<table class="matrix">
+				<thead>
+					<tr>
+						<th scope="col">{t('Package')}</th>
+						{#each coreMinorVersions as [minor, full] (minor)}
+							<th scope="col" title={full}>{minor}</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each companions as comp (comp.name)}
+						{@const corePeer = comp.releases
+							.find((r) => r.version === comp.latest)
+							?.peers.find((p) => p.name === '@schemd/core')}
+						<tr>
+							<th scope="row">{comp.name} {comp.latest}</th>
+							{#each coreMinorVersions as [minor, full] (minor)}
+								<td>{!corePeer || corePeer.accepts.includes(full) ? t('Yes') : t('No')}</td>
 							{/each}
-						</tbody>
-					</table>
-				</div>
-			</details>
-		</section>
-	{/if}
-	<section class="panel">
-		<div class="line">
-			<div>
-				<h2>{t('Compiler implementations')}</h2>
-				<div class="muted mono">
-					{t('{0} reference cases · core v{1} · sha256:{2}', [
-						data.conformance.count,
-						data.conformance.core,
-						data.conformance.digest
-					])}
-				</div>
-			</div>
-			<a href="/api/conformance/v1" download="schemd-v1.json">{t('Download reference cases')} ↓</a>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 		</div>
-		{#each data.runtimes as runtime (runtime.language + (runtime.name ?? ''))}
-			<div class="line">
-				<strong>{runtime.language}</strong>
-				{#if runtime.version}
-					<span class="mono">{runtime.name} · v{runtime.version}</span>
-					{#if runtime.language === 'TypeScript'}<a href={href('/conformance')}>
-							{t('Reference compiler')} ↗
-						</a>
-					{:else}<span>
-							{runtime.matches
-								? t('Reported match with core {0}', [runtime.core])
-								: t('Reference match unconfirmed')}
-						</span>
-						{#if runtime.language === 'Rust' && runtime.name}<a href={href('/packages/core-rs')}>
-								Rust by example →
-							</a>{/if}{#each runtime.links ?? [] as [label, url] (label)}<a href={url}>
-								{label} ↗
-							</a>{/each}
-						{#if runtime.command}<div class="terminal">
-								<code>{runtime.command}</code><Copy text={runtime.command} />
-							</div>{/if}{/if}
-				{:else}<span class="muted">{t('No registered release')}</span>{/if}
-			</div>
-		{/each}
-	</section>
-</article>
+	</details>
+{/if}
+
+<h2>{t('Compilers')}</h2>
+<p>
+	{t('Each compiler is compared with @schemd/core {0} on {1} drawings from the documentation.', [
+		data.conformance.core,
+		data.conformance.count
+	])}
+	<a href={href('/conformance')}>{t('See the drawings')}</a>
+	<a href="/api/conformance/v1" download="schemd-v1.json">{t('Download them')}</a>
+</p>
+<div class="scroll">
+	<table class="rows">
+		<thead>
+			<tr>
+				<th scope="col">{t('Language')}</th>
+				<th scope="col">{t('Package')}</th>
+				<th scope="col">{t('Version')}</th>
+				<th scope="col">{t('Matches')}</th>
+				<th scope="col">{t('Links')}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.runtimes as runtime (runtime.language + (runtime.name ?? ''))}
+				<tr>
+					<th scope="row">{runtime.language}</th>
+					<td>{runtime.name ?? t('No registered release')}</td>
+					<td>{runtime.version ?? ''}</td>
+					<td>
+						{#if runtime.language === 'TypeScript'}{t('The reference')}
+						{:else if runtime.version}{runtime.matches
+								? t('@schemd/core {0}', [runtime.core])
+								: t('Not confirmed')}{/if}
+					</td>
+					<td class="links">
+						{#each runtime.links ?? [] as [label, url] (label)}<a href={url}>{label}</a>{/each}
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</div>
+{#each data.runtimes.filter((runtime) => runtime.command) as runtime (runtime.command)}
+	<Command text={runtime.command!} />
+{/each}
 
 <style>
-	.suite > section {
-		margin-top: 1.3rem;
+	.need {
+		display: block;
 	}
-	.checks .line {
-		padding: 0.64rem 1.25rem;
-	}
-	.suite p {
-		margin: 0;
-	}
-	.checks .line:has(.error) {
+	.bad {
+		font-weight: 600;
 		color: var(--danger);
 	}
-	.import-box {
-		border-top: var(--rule);
-		padding: 0.9rem 1.25rem;
-	}
-	.import-box summary,
-	.matrix-box summary {
-		cursor: pointer;
+	.good {
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--ok);
 	}
-	.import-box {
+	.verdict {
+		margin-block: 18px 28px;
+	}
+	.verdict p {
+		margin: 0 0 8px;
+	}
+	.fixes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.verdict .note {
+		margin-block: 10px;
+	}
+	.import {
+		display: grid;
+		gap: 8px;
+		justify-items: start;
 		--editor-min: 7rem;
 	}
-	.matrix-box summary {
-		list-style: none;
-	}
-	.matrix-wrap {
-		overflow: auto;
-		border-top: var(--rule);
+	.import :global(.editor) {
+		inline-size: 100%;
 	}
 	.matrix {
-		width: 100%;
+		inline-size: 100%;
 		border-collapse: collapse;
-		font-size: 0.85rem;
 	}
-	.matrix th,
-	.matrix td {
-		padding: 0.6rem 0.9rem;
-		border-bottom: var(--rule);
-		text-align: center;
+	.matrix :is(th, td) {
+		padding: 6px 12px 6px 0;
+		text-align: start;
 	}
-	.matrix th:first-child,
-	.matrix td:first-child {
-		text-align: left;
-		white-space: nowrap;
-	}
-	.matrix tr:last-child td {
-		border-bottom: 0;
-	}
-	.matrix td.ok {
-		color: var(--accent);
-		font-weight: 700;
+	.links a {
+		margin-inline-end: 12px;
 	}
 </style>

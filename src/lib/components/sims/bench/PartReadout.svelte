@@ -69,9 +69,8 @@
 	output {
 		display: block;
 		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--line);
-		border-inline-start: 3px solid var(--ink);
 		border-radius: var(--radius-sm);
+		background: var(--bg);
 		font-size: var(--text-sm);
 		overflow-wrap: anywhere;
 	}

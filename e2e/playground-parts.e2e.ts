@@ -19,7 +19,7 @@ test('inspect pins independently of inserting consecutive parts', async ({ page 
 	await expect(panel.locator('.pins')).toBeVisible();
 	expect((await inspect.boundingBox())?.y).toBe(before?.y);
 	await inspect.click();
-	for (const id of ['R2', 'R3']) {
+	for (const id of ['R3', 'R4']) {
 		await panel.getByRole('button', { name: 'Insert resistor', exact: true }).click();
 		await expect(page.locator('.preview-stage [data-node-id="' + id + '"]').first()).toBeVisible();
 		await expect(page.locator('#compiler-diagnostic')).toHaveCount(0);
@@ -39,8 +39,9 @@ test('part filters survive sheet edits and can be cleared from an empty result',
 	await expect(panel.getByRole('button', { name: 'source', exact: true })).toBeVisible();
 	await page.locator('#sheet-toggle').click();
 	const width = panel.getByLabel('Width', { exact: true });
-	await width.fill('900');
 	const auto = panel.getByRole('switch', { name: 'Auto sheet' });
+	await auto.click();
+	await width.fill('900');
 	await auto.click();
 	await expect(width).toBeHidden();
 	await expect(panel.locator('.measured')).toBeVisible();
@@ -61,6 +62,7 @@ test('parts and sheet settings are reachable on a phone', async ({ page }) => {
 	const panes = page.getByRole('navigation', { name: 'Workspace panes' });
 	await panes.getByRole('button', { name: 'Inspect' }).click();
 	const panel = page.locator('#parts-panel');
+	await panel.getByRole('button', { name: 'Add part', exact: true }).click();
 	await expect(panel.getByRole('searchbox')).toBeInViewport();
 	await panel.getByRole('button', { name: 'Sheet', exact: true }).click();
 	await expect(panel.getByLabel('Title', { exact: true })).toBeInViewport();
@@ -87,14 +89,14 @@ test('the plus button inserts consecutive parts at the last caret and preserves 
 	await expect(field).toBeFocused();
 	const once = await field.inputValue();
 	expect(once.slice(0, offset)).toBe(before.slice(0, offset));
-	expect(once.slice(offset)).toMatch(/^resistor:R2 [^\n]+\nVIN\.positive/);
+	expect(once.slice(offset)).toMatch(/^resistor:R3 [^\n]+\nV1\.positive/);
 	expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(
 		once.indexOf('\n', offset)
 	);
 	await add.click();
 	const twice = await field.inputValue();
-	expect(twice.slice(offset)).toMatch(/^resistor:R2 [^\n]+\nresistor:R3 [^\n]+\nVIN\.positive/);
+	expect(twice.slice(offset)).toMatch(/^resistor:R3 [^\n]+\nresistor:R4 [^\n]+\nV1\.positive/);
 	expect(twice.endsWith(before.slice(offset))).toBe(true);
-	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(field).toHaveValue(once);
 });

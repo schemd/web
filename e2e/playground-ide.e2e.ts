@@ -192,7 +192,7 @@ test('opening a shared workspace does not overwrite an unrelated recovery draft'
 
 	await page.goto(sharedUrl.href);
 	await expect(editor).toHaveValue(shared);
-	await expect(page.getByText('Shared document; save it yourself')).toBeVisible();
+	await expect(page.getByText('Opened from a link.')).toBeVisible();
 	await page.waitForTimeout(700);
 	expect(await page.evaluate((key) => localStorage.getItem(key), slot!)).toBe(stored);
 });

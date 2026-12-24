@@ -10,8 +10,8 @@ Todas las familias que tienen dirección utilizan `orientation=right` como valor
 | Tipo                    | Variantes de `type`                                                                                                | Puertos estables                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive`; las fuentes dependientes añaden `control-positive`, `control-negative` |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                         |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                                    |
+| `junction`, `testpoint` | ninguno                                                                                                            | `node`                                                                                         |
+| `connector`             | ninguno                                                                                                            | `in`, `out`                                                                                    |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                           |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out`; SPDT: `common`, `normally-open`, `normally-closed`; relé: `coil1`, `coil2`        |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                                    |
@@ -75,14 +75,14 @@ Las puertas clásicas son `and`, `or`, `not`, `nand`, `nor`, `xor` y `xnor`. Uti
 | -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1`; los triestado añaden `enable`                      |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                             |
-| `clock`              | —                                                                       | `out`                                                             |
+| `clock`              | ninguno                                                                 | `out`                                                             |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `q`, `nq`, `preset`; entradas propias de cada variante (abajo)    |
 | `mux`                | `mux`, `demux`                                                          | puertos de datos indexados, `select`, `enable`                    |
-| `encoder`, `decoder` | —                                                                       | entradas/salidas indexadas                                        |
-| `register`           | —                                                                       | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
-| `counter`            | —                                                                       | salida indexada, `clock`, `enable`, `clear`                       |
+| `encoder`, `decoder` | ninguno                                                                 | entradas/salidas indexadas                                        |
+| `register`           | ninguno                                                                 | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
+| `counter`            | ninguno                                                                 | salida indexada, `clock`, `enable`, `clear`                       |
 | `adder`              | `half`, `full`                                                          | entradas/salidas indexadas                                        |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
+| `comparator`         | ninguno                                                                 | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap` o ramificaciones indexadas; `width=2..256`           |
 
 Cada terminal de un bloque digital tiene su propia posición. Las entradas de datos se sitúan a la izquierda y las salidas a la derecha. Clock, enable y select se sitúan debajo, preset y clear encima, y cada uno tiene una patilla dibujada. Todos los bloques excepto `buffer`, `logic` y `clock` aceptan [`fit=wires`](/docs/1.6/fit), que alinea sus terminales izquierdos y derechos con sus cables. Un biestable solo acepta las letras de su propia variante:

@@ -29,7 +29,7 @@ async function follow(page: Page, name: string): Promise<void> {
 	await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 const saved = (page: Page) =>
-	expect(page.locator('.draft-status')).toHaveText('Saved in this browser');
+	expect(page.locator('.draft-status')).toContainText('Saved in this browser');
 
 async function open(page: Page, text = FILTER): Promise<void> {
 	await page.goto('/playground/latest');
@@ -44,14 +44,20 @@ test.beforeEach(async ({ page }) => {
 
 test('looking at every format leaves the source exactly as it was', async ({ page }) => {
 	await open(page);
-	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	const first = page.getByLabel('First output');
-	for (const label of await first.locator('option').allTextContents())
+	for (const label of await first.locator('option').allTextContents()) {
 		await first.selectOption({ label });
-	for (const name of ['JSON', 'CircuiTikZ', 'schemd']) await mode(page, name).click();
+		await expect(page.locator('.slot').first()).not.toBeEmpty();
+	}
+	for (const name of ['JSON', 'SPICE', 'KiCad', 'CircuiTikZ', 'schemd'])
+		await mode(page, name).click();
 	await expect(source(page)).toHaveValue(FILTER);
 	await expect(page.getByRole('region', { name: 'Draft' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Undo workspace edit' })).toHaveCount(0);
+	/* Looking added no step: the first Undo goes back to what was there before the circuit. */
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(source(page)).not.toHaveValue(FILTER);
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
 test('a followed net keeps its name and colour in every pane, through an edit and a reload', async ({
@@ -61,7 +67,7 @@ test('a followed net keeps its name and colour in every pane, through an edit an
 	await follow(page, 'vout');
 	const colour = (name = 'vout') => net(page, name).evaluate((el) => el.getAttribute('style'));
 	const before = await colour();
-	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	await page.getByLabel('First output').selectOption({ label: 'JSON' });
 	await expect(page.locator('.pane.source .net-on').first()).toBeVisible();
 	await expect(page.locator('.slot[data-view="json"] .net-on').first()).toBeVisible();
@@ -110,7 +116,7 @@ test('an edit that splits or removes the followed net asks instead of guessing',
 	await expect(bar.getByRole('status')).toHaveText(
 		'The net you followed is no longer in the drawing.'
 	);
-	await bar.getByRole('button', { name: 'Stop following' }).click();
+	await bar.getByRole('button', { name: 'Unpin' }).click();
 	await expect(bar.getByRole('status')).toHaveCount(0);
 });
 
@@ -137,7 +143,7 @@ test('a draft in JSON changes nothing until applied, and can be cancelled or und
 	await expect(draft).toContainText('Values and labels');
 	await draft.getByRole('button', { name: 'Apply to source' }).click();
 	await expect(source(page)).toHaveValue(/resistor:R1 "33 k"/);
-	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(source(page)).toHaveValue(FILTER);
 });
 
@@ -167,7 +173,7 @@ test('a draft older than the source has to be reviewed first, and the review nam
 	await expect(draft).toContainText('47 nF');
 	await draft.getByRole('button', { name: 'Apply to source' }).click();
 	await expect(source(page)).toHaveValue(/"22 k"[\s\S]*"1 nF"/);
-	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(source(page)).toHaveValue(/"10 k"[\s\S]*"47 nF"/);
 });
 
@@ -208,7 +214,7 @@ test('the circuit is in no address and no request until someone copies a link', 
 	});
 	await open(page, FILTER.replace('"10 k"', `"${secret}"`));
 	await follow(page, 'vout');
-	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	await mode(page, 'JSON').click();
 	const json = page.getByRole('textbox', { name: 'JSON source' });
 	await expect(json).toHaveValue(new RegExp(secret));
@@ -231,7 +237,7 @@ test('an opened link stays as it arrived until the first edit makes it local', a
 	const query = '?code=' + Buffer.from(FILTER).toString('base64url') + '&w=760&h=440';
 	await page.goto('/playground/latest' + query);
 	await expect(net(page, 'vout')).toBeVisible();
-	await expect(page.locator('.draft-status')).toHaveText('Shared document; save it yourself');
+	await expect(page.locator('.draft-status')).toContainText('Opened from a link.');
 	expect(new URL(page.url()).searchParams.get('code')).toBeTruthy();
 	await source(page).fill(FILTER.replace('"10 k"', '"22 k"'));
 	await expect(page).not.toHaveURL(/[?&]code=/);
@@ -265,7 +271,7 @@ for (const motion of ['reduce', 'no-preference'] as const)
 		await page.setViewportSize({ width: 1360, height: 870 });
 		await page.goto('/playground/latest');
 		await expect(page.locator('.pane.source .net-on').first()).toBeVisible();
-		await page.getByRole('button', { name: 'Show outputs' }).click();
+		await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 		await expect(page.locator('.slot .net-on').first()).toBeInViewport();
 		/* Every marked line in view needs a path end at its height, inside its own pane. */
 		const loose = () =>
@@ -304,7 +310,7 @@ for (const motion of ['reduce', 'no-preference'] as const)
 
 test('a check names what was checked and what was not', async ({ page }) => {
 	await open(page);
-	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	await page.getByLabel('First output').selectOption({ label: 'Checks' });
 	const checks = page.locator('.slot[data-view="checks"]');
 	await expect(checks).toContainText('connected each wire to a named pin');
@@ -315,11 +321,11 @@ test('a check names what was checked and what was not', async ({ page }) => {
 
 test('choosing the view the other output shows swaps them', async ({ page }) => {
 	await open(page);
-	await page.getByRole('button', { name: 'Show outputs' }).click();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	const [first, second] = [page.getByLabel('First output'), page.getByLabel('Second output')];
 	await expect(first).toHaveValue('json');
-	await expect(second).toHaveValue('svg');
-	await first.selectOption('svg');
+	await expect(second).toHaveValue('spice');
+	await first.selectOption('spice');
 	await expect(second).toHaveValue('json');
 });
 
@@ -376,9 +382,8 @@ test('a package example takes a copy of the playground circuit', async ({ page }
 	await saved(page);
 	await page.goto('/packages/json');
 	await mine.click();
-	const json = page.getByLabel('JSON source', { exact: true });
-	await expect(json).toHaveValue(/"vout"/);
-	await json.fill('{}');
+	await expect(page.getByText('from your playground. Nothing here changes it.')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue(/"vout"/);
 	await page.goto('/playground/latest');
 	await expect(source(page)).toHaveValue(FILTER);
 });
@@ -390,16 +395,17 @@ test('the home page follows one net from source to drawing and both outputs', as
 	for (const button of await nets.getByRole('button').all()) {
 		if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();
 		await expect(button).toHaveAttribute('aria-pressed', 'true');
-		for (const pane of ['source', 'deck', 'json'])
+		for (const pane of ['left', 'right'])
 			await expect(
-				page.locator(`.follow [data-cable-text="${pane}"] .net-on`).first()
+				page.locator(`.intro [data-cable-text="${pane}"] .net-on`).first()
 			).toBeVisible();
-		await expect(page.locator('.follow .cables [data-cable]')).toHaveCount(1);
 	}
-	const promises = page.getByRole('region', { name: 'What stays true while you work' });
-	await expect(promises.getByRole('heading', { level: 3 })).toHaveText([
+	await page.getByRole('button', { name: 'KiCad', exact: true }).click();
+	await expect(page.locator('.intro [data-cable-text="right"] .net-on').first()).toBeVisible();
+	const promises = page.getByRole('region', { name: 'Three promises this site keeps' });
+	await expect(promises.locator('dt')).toHaveText([
 		'Looking never edits',
-		'A net keeps its identity',
+		'A net stays the same net',
 		'A check says what it checked'
 	]);
 });
@@ -422,7 +428,7 @@ for (const theme of ['paper', 'negative'] as const)
 		test.setTimeout(60_000);
 		await open(page);
 		if (theme === 'negative') {
-			await page.locator('button:has(.mode-swatch)').click();
+			await page.getByRole('button', { name: 'Dark', exact: true }).click();
 			await expect(page.locator('html')).toHaveAttribute('data-blueprint', 'negative');
 		}
 		const scan = async (state: string) =>
@@ -434,14 +440,14 @@ for (const theme of ['paper', 'negative'] as const)
 			).toEqual([]);
 		await follow(page, 'vout');
 		await mode(page, 'Continuity').click();
-		await page.getByRole('button', { name: 'Show outputs' }).click();
+		await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 		await expect(page.locator('.slot .net-on').first()).toBeVisible();
 		await scan('every net, outputs open');
 		await page.locator('#parts-toggle').click();
 		await expect(page.getByRole('searchbox')).toBeVisible();
 		await scan('parts');
 		await page.locator('#sheet-toggle').click();
-		await expect(page.getByLabel('Width', { exact: true })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Auto sheet' })).toBeVisible();
 		await scan('sheet');
 		await mode(page, 'JSON').click();
 		const json = page.getByRole('textbox', { name: 'JSON source' });

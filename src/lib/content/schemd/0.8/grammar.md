@@ -13,7 +13,7 @@ kind:ID "label" at (x, y) #color [options]
 
 Identifiers are case-sensitive and become source-map keys. An unknown, duplicated, or kind-incompatible option is a compile error carrying a one-based line number.
 
-`orientation` accepts exactly `right`, `down`, `left`, or `up`, and is rejected outright for a node no rotation can mean — a `junction` has no facing. What rotates is geometry: the body, its ports, their outward normals, the collision rectangle, and the routing corridors, all together. What never rotates is the vocabulary. A vertical transistor is still wired through `gate`, `drain`, and `source`, so rotating a symbol never rewrites the connections around it.
+`orientation` accepts exactly `right`, `down`, `left`, or `up`, and is rejected outright for a node no rotation can mean, since a `junction` has no facing. What rotates is geometry: the body, its ports, their outward normals, the collision rectangle, and the routing corridors, all together. What never rotates is the vocabulary. A vertical transistor is still wired through `gate`, `drain`, and `source`, so rotating a symbol never rewrites the connections around it.
 
 ```schemd bounds="820x560" title="Synchronous buck leg"
 source:VIN "V_{in}" at (390, 90) #blue [type=voltage-dc orientation=down]
@@ -38,13 +38,13 @@ A connection is two terminals and an arrow:
 A.port -> B.port #color [options]
 ```
 
-Routes are `line`, `bezier`, or `ortho`. Signal domains are `electrical`, `digital`, `quantum`, and `classical`, and a width mismatch is rejected before layout rather than drawn as a plausible lie.
+Routes are `line`, `bezier`, or `ortho`. Signal domains are `electrical`, `digital`, `quantum`, and `classical`, and a width mismatch is rejected before layout, because the drawing would look right and be wrong.
 
-`net=NAME` gives a group of segments one topology identity. Segments that share an exact `component.port` join implicitly — every branch off one `junction.node` is therefore one net — and a name can additionally join segments that never touch. Every segment in a net must agree on domain and width; conflicting names at a shared terminal are errors. Unnamed topologies still get deterministic, source-ordered `$1`, `$2`, … identities in the AST, the source map, and full-mode SVG (`data-net-id`).
+`net=NAME` gives a group of segments one topology identity. Segments that share an exact `component.port` join implicitly, so every branch off one `junction.node` is one net. A name can additionally join segments that never touch. Every segment in a net must agree on domain and width; conflicting names at a shared terminal are errors. Unnamed topologies still get deterministic, source-ordered `$1`, `$2`, … identities in the AST, the source map, and full-mode SVG (`data-net-id`).
 
 Geometry is contract-checked. Bodies may touch at an edge but never overlap, and every route family is collision-checked against bodies, labels, and earlier wire channels. Two **separate** nets may cross only as a strict perpendicular orthogonal crossing, and the later trace receives a bridge; two segments of the **same** net stay continuous with no bridge, because they are one conductor. Collinear overlap between separate nets, endpoint contact, diagonal crossings, and bridge clusters too dense to render are all compile errors with source lines.
 
-A reversal bus is the case that exercises all of it at once — every wire must cross every other:
+A reversal bus uses all of it at once, since every wire must cross every other:
 
 ```schemd bounds="900x540" title="Five-wire reversal bus"
 port:A0 "A0" at (100, 90) #rose [width=1]
@@ -69,19 +69,19 @@ Before 0.4 this failed from the third wire on: the router scored reuse of an occ
 
 0.5 goes further. When a trace still cannot be placed, the router tears up what it has laid and tries again with that trace first and the rest ordered shortest-span-first, so the tight traces claim their channels while the canvas is empty and the loose ones bend around them. That takes a full reversal bus from ten wires to twelve.
 
-0.7 goes further again, and by doing something different in kind. Retrying decides _which trace chooses first_, and in a greedy pass somebody always chooses first — so when the retry budget is spent, the traces are no longer reordered again. The bundle is laid out **as a set**: every trace takes the same five-segment dogleg and they differ only in where each one turns, with rank deciding an outbound column stepping inward from the source, an inbound column stepping inward from the target, and a row through the middle band. Assigning the whole bundle at once is the thing reordering structurally cannot do, and it carries a full reversal bus to **thirty-two wires**.
+0.7 goes further again, and by doing something different in kind. Retrying decides _which trace chooses first_, and in a greedy pass somebody always chooses first. When the retry budget is spent, the traces are no longer reordered again. The bundle is laid out **as a set**: every trace takes the same five-segment dogleg and they differ only in where each one turns, with rank deciding an outbound column stepping inward from the source, an inbound column stepping inward from the target, and a row through the middle band. Assigning the whole bundle at once is the thing reordering structurally cannot do, and it carries a full reversal bus to **thirty-two wires**.
 
-We should read that as a rescue rather than a replacement. It runs only after retrying has failed, it requires a bundle that is entirely orthogonal, and it verifies every trace against the same obstacle and contact predicates the greedy router uses — if any check fails the bundle is abandoned and the original diagnostic stands. A document that compiled before 0.7 reaches the same routes through the same code.
+We should read that as a rescue for that case only. It runs only after retrying has failed, it requires a bundle that is entirely orthogonal, and it verifies every trace against the same obstacle and contact predicates the greedy router uses. If any check fails the bundle is abandoned and the original diagnostic stands. A document that compiled before 0.7 reaches the same routes through the same code.
 
-**A correction worth stating plainly**, because 0.5's documentation made the opposite claim here: thirteen wires was recorded as a limit of the channel model rather than of declaration order, on the evidence that twenty thousand declaration orders failed to route one. The measurement was sound and the conclusion was not — the search was evidence about _ordering_, not about the model. The same fence at the same twelve-unit pitch holds thirty-two.
+**A correction worth stating plainly**, because 0.5's documentation made the opposite claim here: thirteen wires was recorded as a limit of the channel model, on the evidence that twenty thousand declaration orders failed to route one. The measurement was sound and the conclusion was not. The search was evidence about _ordering_ and said nothing about the model. The same fence at the same twelve-unit pitch holds thirty-two.
 
-`compileSchematic` reports what the router had to do in `routing`, down to per-cell congestion, and `routing.nudged` says whether a document needed the bundle path at all — false for everything that routed greedily, which is every document that compiled before 0.7. The [inspector](/inspector/0.8.0) draws it. 0.8 changes none of these routes; it makes the sparse search behind them about one and a half times faster by pricing each grid edge once per route instead of once per visit.
+`compileSchematic` reports what the router had to do in `routing`, down to per-cell congestion, and `routing.nudged` says whether a document needed the bundle path at all. It is false for everything that routed greedily, which is every document that compiled before 0.7. The [inspector](/inspector/0.8.0) draws it. 0.8 changes none of these routes; it makes the sparse search behind them about one and a half times faster by pricing each grid edge once per route, where 0.7 priced it once per visit.
 
 <!-- /schemd-section -->
 
 <!-- schemd-section: id=options; eyebrow=03 / Validation; title=Use family options, never untyped attributes; example-title=Named-pin regulator; example-summary=Each pin name becomes an addressable, case-sensitive port. -->
 
-Options are validated by name against the kind we named. The common ones are `type`, `orientation`, `inputs`, `outputs`, `width`, `controls`, `targets`, `wires`, `parameter`, `phase`, `matrix`, `operator`, and `control`; availability per kind lives in the [component API](/docs/0.8/component-reference). There is no untyped attribute bag, and that is the point — a typo is a compile error, never a silently wrong drawing.
+Options are validated by name against the kind we named. The common ones are `type`, `orientation`, `inputs`, `outputs`, `width`, `controls`, `targets`, `wires`, `parameter`, `phase`, `matrix`, `operator`, and `control`; availability per kind lives in the [component API](/docs/0.8/component-reference). There is no untyped attribute bag, so a typo is a compile error.
 
 `ic` is the clearest case. Its quoted `left`, `right`, `top`, and `bottom` lists each become case-sensitive ports, and the body grows to fit the longest side, so we never hand-size the box:
 
@@ -98,13 +98,13 @@ U3.SW -> RAIL.in #emerald [ortho marker-end=arrow]
 U3.GND -> PGND.in #slate [ortho]
 ```
 
-Note that we wired `U3.VIN` by its real pin name. `in` and `out` still fall back to the first suitable input and output side when we genuinely do not care which — but on a package with named pins, we usually do.
+Note that we wired `U3.VIN` by its real pin name. `in` and `out` still fall back to the first suitable input and output side when we genuinely do not mind which one it is. On a package with named pins, we usually do.
 
 <!-- /schemd-section -->
 
 <!-- schemd-section: id=trunks; eyebrow=04 / Trees; title=Draw a multi-terminal net as a tree; example-title=Bypass returns; example-summary=A rail fanning out to four capacitors and their returns fanning in to one ground, each drawn as a tree. -->
 
-A net that reaches several terminals is still written as one connection per terminal. Without help, each of those wires runs back to the shared pin on its own — stacked on one another where the router reuses a channel, and meeting at T-junctions with no dot, which a reader cannot tell from a crossing.
+A net that reaches several terminals is still written as one connection per terminal. Without help, each of those wires runs back to the shared pin on its own, stacked on one another where the router reuses a channel, and meeting at T-junctions with no dot, which a reader cannot tell from a crossing.
 
 `trunk` fixes the drawing without touching the circuit:
 
@@ -112,9 +112,9 @@ A net that reaches several terminals is still written as one connection per term
 RAIL.out -> CB.in #blue [ortho trunk]
 ```
 
-A connection marked `trunk` leaves the nearest copper its net already has instead of its own terminal, and a junction dot marks where it joins. Every point on a net is the same electrical node, so the netlist, the design rules, the description and the source map are identical with or without it — only the picture changes.
+A connection marked `trunk` leaves the nearest copper its net already has, and a junction dot marks where it joins. Every point on a net is the same electrical node, so the netlist, the design rules, the description and the source map are identical with or without it. Only the picture changes.
 
-Which end joins the net is decided by the declarations **above** the branch, never by routing. A branch needs exactly one terminal that an earlier connection already wired: that end becomes the tap, and the other is the terminal the branch reaches out to. In the example, `RAIL.out -> CB.in [trunk]` fans out from the rail's copper, and `CB.out -> GND.in [trunk]` fans in to the return's. The compiler refuses, with the line, a branch whose terminals are both new or both already wired, a `trunk` on a `line`, `bezier` or UML connector, and a marker on the end that joins the net — there is no terminal there for it to sit on.
+Which end joins the net is decided by the declarations **above** the branch, never by routing. A branch needs exactly one terminal that an earlier connection already wired: that end becomes the tap, and the other is the terminal the branch reaches out to. In the example, `RAIL.out -> CB.in [trunk]` fans out from the rail's copper, and `CB.out -> GND.in [trunk]` fans in to the return's. The compiler refuses, with the line, a branch whose terminals are both new or both already wired, a `trunk` on a `line`, `bezier` or UML connector, and a marker on the end that joins the net, because there is no terminal there for it to sit on.
 
 ```schemd bounds="1000x480" title="Bypass returns"
 port:RAIL "V_{dd}" at (90, 110) #blue
@@ -134,6 +134,6 @@ CC.out -> GND.in #slate [ortho trunk]
 CD.out -> GND.in #slate [ortho trunk]
 ```
 
-The tree is a good one rather than the best one. Each branch taps the closest point of the copper laid so far, held two channel pitches off any terminal so its dot cannot crowd the terminal's, and prefers a clean L off the trunk to a dogleg. That is the sequential approximation to a rectilinear Steiner tree, so declaration order still matters: the first wire is the spine the others hang from.
+The tree is a good one, though it may not be the best. Each branch taps the closest point of the copper laid so far, held two channel pitches off any terminal so its dot cannot crowd the terminal's, and prefers a clean L off the trunk to a dogleg. That is the sequential approximation to a rectilinear Steiner tree, so declaration order still matters: the first wire is the spine the others hang from.
 
 <!-- /schemd-section -->

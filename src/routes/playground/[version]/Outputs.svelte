@@ -1,13 +1,11 @@
 <script lang="ts">
 	/** Two outputs side by side, each made from the last drawing that compiled. */
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import Copy from '#lib/components/Copy.svelte';
+	import CheckNote from '#lib/continuity/CheckNote.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { convertJson } from '#lib/json-studio.ts';
 	import { formattedSvg } from '#lib/export-svg.ts';
-	import { exportSpice } from '#lib/spice/run.ts';
-	import { spiceModule } from '#lib/spice/local.ts';
 	import {
 		lineOffset,
 		linesByNet,
@@ -15,62 +13,60 @@
 		netStyle,
 		type TracedNet
 	} from '#lib/continuity/nets.ts';
+	import type { Follow } from '#lib/continuity/follow.svelte.ts';
+	import { drawCircuit } from '#lib/packages/client.ts';
+	import type { Measurement } from '#lib/packages/measure.ts';
+	import type ResponseChart from '#lib/packages/Response.svelte';
+	import type { View as Made, ViewId } from '#lib/packages/run.ts';
 	import type { WorkspaceQueryState } from '#lib/state-uri.ts';
 	import type { SourceLanguage } from '#lib/source-tokens.ts';
+	import { fenceOf } from './fence.ts';
+	import { OUTPUTS, type OutputId } from './outputs.ts';
 	const { t } = useLanguage();
 
-	type View = 'json' | 'svg' | 'fence' | 'nets' | 'spice' | 'checks';
 	let {
 		workspace,
 		svg,
 		fence,
 		nets,
-		followed,
-		hovered = $bindable(''),
-		onfollow,
+		follow,
 		older,
-		json,
 		checks,
+		picked = $bindable(),
 		lines = $bindable({})
 	}: {
 		workspace: WorkspaceQueryState;
 		svg: string;
 		fence: string;
 		nets: readonly TracedNet[];
-		followed: string;
-		hovered?: string;
-		onfollow: (key: string) => void;
+		follow: Pick<Follow, 'followed' | 'hovered' | 'active' | 'toggle'>;
 		/** The source has moved on and does not compile, so these show the previous drawing. */
 		older: boolean;
-		json: boolean;
 		checks: Snippet;
+		/** What each side shows. */
+		picked: readonly OutputId[];
 		lines?: Record<string, Map<string, number[]>>;
 	} = $props();
 
-	const VIEWS = $derived<{ id: View; label: string; language: SourceLanguage }[]>([
-		...(json ? [{ id: 'json' as const, label: 'JSON', language: 'json' as const }] : []),
-		{ id: 'svg', label: 'SVG source', language: 'plain' },
-		{ id: 'fence', label: 'Markdown fence', language: 'schemd' },
-		...(spiceModule
-			? [{ id: 'spice' as const, label: 'SPICE netlist', language: 'spice' as const }]
-			: []),
-		{ id: 'nets', label: 'Nets', language: 'plain' },
-		{ id: 'checks', label: 'Checks', language: 'plain' }
-	]);
+	const LANGUAGES: Partial<Record<OutputId, SourceLanguage>> = {
+		json: 'json',
+		spice: 'spice',
+		kicad: 'kicad',
+		fence: 'schemd',
+		svg: 'html'
+	};
 	const STORE = 'schemd:playground-outputs';
-	let picked = $state<View[]>(['json', 'svg']);
-	const slots = $derived(
-		picked.map((id) => (VIEWS.some((view) => view.id === id) ? id : ('fence' as const)))
-	);
 	onMount(() => {
 		try {
 			const saved: unknown = JSON.parse(localStorage.getItem(STORE) ?? 'null');
-			if (Array.isArray(saved) && saved.length === 2) picked = saved.map(String) as View[];
+			if (!Array.isArray(saved) || saved.length !== 2 || saved[0] === saved[1]) return;
+			const known = saved.flatMap((id) => OUTPUTS.find((item) => item.id === id)?.id ?? []);
+			if (known.length === 2) picked = known;
 		} catch {
 			/* The defaults are useful on their own. */
 		}
 	});
-	function pick(index: number, id: View) {
+	function pick(index: number, id: OutputId) {
 		/* Choosing what the other side shows swaps the two instead of showing it twice. */
 		const before = picked[index]!;
 		picked = picked.map((old, at) => (at === index ? id : old === id ? before : old));
@@ -81,60 +77,71 @@
 		}
 	}
 
-	interface Made {
-		readonly text: string;
-		readonly error?: string;
-		readonly nodes?: ReadonlyMap<string, string>;
-	}
-	let jsonText = $state.raw<Made>({ text: '' });
-	let deck = $state.raw<Made>({ text: '' });
-	const wantsJson = $derived(slots.includes('json'));
-	const wantsSpice = $derived(slots.includes('spice'));
+	/* ---------- Formats written by the packages, in a worker ---------- */
+	const NEEDS: Partial<Record<OutputId, ViewId>> = {
+		json: 'json',
+		spice: 'spice',
+		kicad: 'kicad',
+		words: 'words',
+		measure: 'spice'
+	};
+	let views = $state.raw<Partial<Record<ViewId, Made>>>({});
+	let broken = $state('');
+	/* A string, so choosing two outputs made from one format asks for it once. */
+	const wanted = $derived([...new Set(picked.flatMap((id) => NEEDS[id] ?? []))].sort().join(' '));
+	let turn = 0;
 	$effect(() => {
-		if (!wantsJson || !workspace.source) return;
-		const control = new AbortController();
-		void convertJson(workspace, control.signal).then(
-			(result) => {
-				if (!control.signal.aborted && 'document' in result)
-					jsonText = { text: JSON.stringify(result.document, null, 2) };
+		const [asked, state] = [wanted, workspace];
+		if (!asked || !state.source.trim()) return;
+		const mine = ++turn;
+		broken = '';
+		drawCircuit({
+			circuit: { id: 'mine', from: 'schemd', title: state.title, text: state.source },
+			fence: fenceOf(state),
+			previous: untrack(() => nets),
+			views: asked.split(' ') as ViewId[]
+		}).then(
+			(made) => {
+				if (mine === turn) views = made.views;
 			},
 			(error: unknown) => {
-				if (!control.signal.aborted)
-					jsonText = { text: '', error: error instanceof Error ? error.message : String(error) };
+				if (mine === turn) broken = error instanceof Error ? error.message : String(error);
 			}
 		);
-		return () => control.abort();
 	});
+
+	let Chart = $state<typeof ResponseChart>();
+	let measured = $state.raw<Measurement>();
+	const deck = $derived(picked.includes('measure') ? views.spice : undefined);
 	$effect(() => {
-		if (!wantsSpice || !spiceModule || !workspace.source) return;
+		const text = deck?.text;
+		measured = undefined;
+		if (!text) return;
 		let live = true;
-		const keys = new Map(nets.flatMap((net) => net.pins.map((pin) => [pin, net.key] as const)));
-		exportSpice(workspace.source, spiceModule).then(
-			(result) => {
-				if (!live) return;
-				const nodes = new Map(
-					result.pinMap.split('\n').flatMap((row) => {
-						const [node, pin] = row.split(' ');
-						const key = keys.get(pin ?? '');
-						return node && key ? [[node, key] as const] : [];
-					})
-				);
-				deck = { text: result.text, nodes };
-			},
-			(error: unknown) => {
-				if (live) deck = { text: '', error: error instanceof Error ? error.message : '' };
-			}
-		);
+		void Promise.all([
+			import('#lib/packages/measure.ts'),
+			import('#lib/packages/Response.svelte')
+		]).then(([{ measure }, chart]) => {
+			if (!live) return;
+			Chart = chart.default;
+			measured = measure(text);
+		});
 		return () => (live = false);
 	});
-	const svgText = $derived(slots.includes('svg') ? formattedSvg(svg) : '');
-	const made = (view: View): Made =>
-		view === 'json'
-			? jsonText
-			: view === 'spice'
-				? deck
-				: { text: view === 'svg' ? svgText : view === 'fence' ? fence : '' };
-	const found = $derived(slots.map((view) => linesByNet(made(view).text, nets, made(view).nodes)));
+
+	const svgText = $derived(picked.includes('svg') ? formattedSvg(svg) : '');
+	const made = (id: OutputId): Partial<Made> => {
+		const view = NEEDS[id];
+		if (view) return views[view] ?? (broken ? { refused: broken } : {});
+		return { text: id === 'svg' ? svgText : id === 'fence' ? fence : '' };
+	};
+	const found = $derived(
+		picked.map((id) =>
+			id === 'measure'
+				? new Map<string, number[]>()
+				: linesByNet(made(id).text ?? '', nets, new Map(made(id).nodes))
+		)
+	);
 	$effect(() => {
 		lines = { output0: found[0]!, output1: found[1]! };
 	});
@@ -144,8 +151,8 @@
 </script>
 
 <div class="slots">
-	{#each slots as view, index (index)}
-		{@const info = VIEWS.find((item) => item.id === view)!}
+	{#each picked as view, index (index)}
+		{@const info = OUTPUTS.find((item) => item.id === view)!}
 		{@const output = made(view)}
 		<section
 			class="slot"
@@ -157,11 +164,14 @@
 				<select
 					aria-label={index ? t('Second output') : t('First output')}
 					value={view}
-					onchange={(event) => pick(index, event.currentTarget.value as View)}
+					onchange={(event) => pick(index, event.currentTarget.value as OutputId)}
 				>
-					{#each VIEWS as item (item.id)}<option value={item.id}>{t(item.label)}</option>{/each}
+					{#each OUTPUTS as item (item.id)}<option value={item.id}>{t(item.label)}</option>{/each}
 				</select>
-				{#if output.text}<Copy text={output.text} />{/if}
+				{#if view !== 'measure'}
+					<CheckNote check={output.check} />
+					{#if output.text}<Copy text={output.text} />{/if}
+				{/if}
 			</header>
 			{#if older}<p class="older">
 					{t('From the last drawing that compiled. Your newer source has an error.')}
@@ -180,13 +190,13 @@
 						</thead>
 						<tbody>
 							{#each nets as net (net.key)}
-								<tr class:on={net.key === followed || net.key === hovered}>
+								<tr class:on={follow.active.includes(net.key)}>
 									<th scope="row">
 										<button
 											type="button"
 											style={netStyle(net)}
-											aria-pressed={net.key === followed}
-											onclick={() => onfollow(net.key)}
+											aria-pressed={net.key === follow.followed}
+											onclick={() => follow.toggle(net.key)}
 										>
 											{net.name}
 										</button>
@@ -198,28 +208,56 @@
 						</tbody>
 					</table>
 				</div>
-			{:else if output.error}
+			{:else if output.refused}
 				<div class="body prose-pane">
 					<p>
-						<strong>{t('{0} cannot hold this circuit.', [t(info.label)])}</strong>
-						{output.error}
+						<strong>
+							{t('{0} cannot hold this circuit', [
+								view === 'kicad' ? 'KiCad' : view === 'json' ? 'JSON' : 'SPICE'
+							])}
+						</strong>
 					</p>
+					<p>{t('The exporter says: {0}', [output.refused])}</p>
 					<p>{t('Your source and drawing are unchanged.')}</p>
 				</div>
+			{:else if view === 'measure'}
+				{#if measured?.kind === 'ac' && Chart}
+					<Chart result={measured} {nets} nodes={new Map(deck?.nodes)} {follow} />
+				{:else}
+					<div class="body prose-pane">
+						{#if measured?.kind === 'dc'}
+							<p>
+								{t('Steady voltages, solved from the SPICE netlist with ideal parts.')}
+							</p>
+							<dl class="volts">
+								{#each measured.volts as { node, volts } (node)}
+									<dt>{node}</dt>
+									<dd>{Number(volts.toPrecision(4))} V</dd>
+								{/each}
+							</dl>
+							<p>{t('An estimate from a small solver in this page. It is not ngspice.')}</p>
+						{:else if measured?.kind === 'none'}
+							<p><strong>{t('This circuit cannot be measured here.')}</strong></p>
+							<p>
+								{measured.reason}{measured.part ? ' (' + measured.part + ')' : ''}
+							</p>
+						{:else}<p>{t('Converting…')}</p>{/if}
+					</div>
+				{/if}
 			{:else}
 				<div class="body">
 					<CodeEditor
 						readonly
 						compact
-						language={info.language}
-						value={output.text}
-						reveal={lineOffset(output.text, found[index]!.get(followed)?.[0])}
+						language={LANGUAGES[view] ?? 'text'}
+						value={output.text ?? ''}
+						reveal={lineOffset(output.text ?? '', found[index]!.get(follow.followed)?.[0])}
 						ariaLabel={info.label}
-						lineNets={netMarks(found[index]!, nets, [followed, hovered])}
-						ontrace={(line) => (hovered = netAt(found[index]!, line))}
+						lineNets={netMarks(found[index]!, nets, follow.active)}
+						ontrace={(line) => (follow.hovered = netAt(found[index]!, line))}
 						onpick={(line) => {
 							const key = netAt(found[index]!, line);
-							if (key) onfollow(key);
+							if (key) follow.toggle(key);
 						}}
 					/>
 				</div>
@@ -253,6 +291,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 8px;
 		padding: 4px 10px 4px 6px;
 	}
 	select {
@@ -264,6 +303,28 @@
 		color: var(--ink);
 		font-size: var(--text-sm);
 		font-weight: 700;
+	}
+	header > :global(.check) {
+		flex: 1;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-align: end;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	header > :global(.check .missing) {
+		display: inline;
+		margin-inline-start: 6px;
+	}
+	.volts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 4px 18px;
+		margin: 0 0 12px;
+		font-family: var(--font-mono);
+	}
+	.volts dd {
+		margin: 0;
 	}
 	select:hover {
 		background: var(--wash);

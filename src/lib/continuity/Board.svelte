@@ -192,9 +192,9 @@
 		display: grid;
 		grid-template-columns: var(--source, clamp(300px, 31vw, 500px)) 12px var(--rail) minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr) 4px auto;
-		block-size: calc(100dvh - var(--header-h) - var(--statusbar-h) - 26px);
-		min-block-size: 420px;
-		padding: var(--space-3) var(--space-3) 0;
+		flex: 1;
+		min-block-size: 0;
+		padding: 8px 20px 0;
 	}
 	.board[data-mode='continuity'] {
 		--rail: 188px;
@@ -304,12 +304,11 @@
 		display: none;
 	}
 	.statusbar {
+		flex: none;
 		display: flex;
 		align-items: center;
-		gap: var(--space-4);
 		min-block-size: var(--statusbar-h);
-		padding-inline: var(--space-4);
-		font-size: var(--text-sm);
+		padding-inline: 20px;
 	}
 	@media (max-width: 1100px) and (min-width: 861px) {
 		.board {
@@ -342,8 +341,6 @@
 			--cables: none;
 			display: flex;
 			flex-direction: column;
-			block-size: calc(100dvh - 275px);
-			min-block-size: 440px;
 			padding: 0;
 		}
 		.board > :global(.cables),
@@ -385,9 +382,7 @@
 			flex: none;
 		}
 		.statusbar {
-			flex-wrap: wrap;
-			gap: var(--space-2) var(--space-3);
-			padding: var(--space-2) var(--space-3);
+			display: none;
 		}
 	}
 </style>

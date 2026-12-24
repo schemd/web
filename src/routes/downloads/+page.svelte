@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
-	const { t, locale } = useLanguage();
+	const { t, href, locale } = useLanguage();
 
 	/**
 	 * Live install telemetry.
@@ -39,20 +39,6 @@
 		return dayFormat.format(new Date(`${day}T00:00:00Z`));
 	}
 
-	const stats = $derived(
-		snapshot
-			? [
-					{ label: 'Last 24 hours', value: count(snapshot.lastDay) },
-					{ label: 'Last 7 days', value: count(snapshot.lastWeek) },
-					{ label: 'Last 30 days', value: count(snapshot.lastMonth) },
-					{
-						label: 'Daily mean over 30 days',
-						value: count(Math.round(snapshot.lastMonth / 30))
-					}
-				]
-			: []
-	);
-
 	const peak = $derived(Math.max(1, ...(snapshot?.history ?? []).map((day) => day.downloads)));
 
 	/* The chart components own their own geometry now, so this page only has to
@@ -69,7 +55,7 @@
 		return rows.map((row) => ({
 			label: `v${row.version}`,
 			value: row.downloads,
-			note: `${((row.downloads / total) * 100).toFixed(1)}% of the week`
+			note: t('{0}% of the week', [((row.downloads / total) * 100).toFixed(1)])
 		}));
 	});
 </script>
@@ -81,156 +67,76 @@
 	)}
 />
 
-<article class="desk">
-	<header class="desk-title">
-		<h1>{t('Downloads')} <span class="desk-count">@schemd/core</span></h1>
-		<p class="microlabel stream" class:live={stream.connected}>
-			<span class="stream-dot" aria-hidden="true"></span>
-			{#if !stream.ready}
-				{t('opening the stream…')}
-			{:else if snapshot?.live}
-				{t('Live, checked')} {t(clock.format(new Date(snapshot.checkedAt)))}
-			{:else}
-				{t('The registry did not answer; this is the last good reading')}
-			{/if}
-		</p>
-	</header>
+<header class="phead">
+	<h1>{t('Downloads')}</h1>
+	<p class="lead">
+		{#if snapshot}
+			{t(
+				'{0} installs of @schemd/core in the last 30 days, {1} in the last week and {2} on the last full day.',
+				[count(snapshot.lastMonth), count(snapshot.lastWeek), count(snapshot.lastDay)]
+			)}
+		{:else}
+			{t('How often @schemd/core is installed from npm.')}
+		{/if}
+	</p>
+	<p class="note stream" aria-live="polite">
+		{#if !stream.ready}
+			{t('Asking npm for the latest count.')}
+		{:else if snapshot?.live}
+			{t('Checked with npm at {0}. The count updates while this page is open.', [
+				clock.format(new Date(snapshot.checkedAt))
+			])}
+		{:else}
+			{t('npm did not answer, so this is the last count it gave.')}
+		{/if}
+	</p>
+</header>
 
-	{#if stream.error}
-		<p class="notice plate" role="alert">
-			{t('The telemetry stream failed:')}
-			{t(stream.error.message)}
-		</p>
-	{:else if !stream.ready}
-		<p class="notice plate">{t('Waiting for the first reading from the registry…')}</p>
-	{:else if snapshot}
-		<dl class="stat-band" aria-label={t('Downloads at a glance')}>
-			{#each stats as stat (stat.label)}
-				<div class="stat">
-					<dt>{t(stat.label)}</dt>
-					<dd>{t(stat.value)}</dd>
-				</div>
-			{/each}
-		</dl>
-
-		<section class="trend plate" aria-label={t('Daily downloads')}>
-			<header class="panel-head">
-				<p class="table-caption">
-					{t('Daily installs over the last')}
-					{t(snapshot.history.length)}
-					{t('days')}
-				</p>
-				<span class="microlabel peak-note">{t('Peak')} {t(count(peak))} {t('/ day')}</span>
-			</header>
-			<TimeSeries
-				points={seriesPoints}
-				summary={t(
-					'Daily installs of @schemd/core over the last {0} days, peaking at {1} per day.',
-					[snapshot.history.length, count(peak)]
-				)}
+{#if stream.error}
+	<p class="bad" role="alert">
+		{t('The count could not be read: {0}', [stream.error.message])}
+	</p>
+{:else if snapshot}
+	<section class="trend" aria-labelledby="daily-title">
+		<h2 id="daily-title">{t('Installs by day')}</h2>
+		<TimeSeries
+			points={seriesPoints}
+			summary={t('Daily installs of @schemd/core over the last {0} days, peaking at {1} per day.', [
+				snapshot.history.length,
+				count(peak)
+			])}
+			format={count}
+			unit={t('installs')}
+			axisLabel={t('Day')}
+		/>
+	</section>
+	<section class="versions" aria-labelledby="version-title">
+		<h2 id="version-title">{t('By version, last week')}</h2>
+		{#if versionBars.length > 0}
+			<BarSeries
+				items={versionBars}
+				summary={t('Installs attributed to each published release over the last week.')}
 				format={count}
-				unit="installs"
+				unit={t('installs')}
 			/>
-		</section>
-
-		<section class="versions plate" aria-label={t('Downloads by release')}>
-			<header class="panel-head">
-				<p class="table-caption">{t('Installs last week, by release')}</p>
-				<span class="microlabel peak-note">
-					{t(versionBars.length)}
-					{t('releases with traffic')}
-				</span>
-			</header>
-			{#if versionBars.length > 0}
-				<BarSeries
-					items={versionBars}
-					summary={t('Installs attributed to each published release over the last week.')}
-					format={count}
-					unit="installs"
-				/>
-			{:else}
-				<p class="microlabel empty">{t('No per-release breakdown in this snapshot.')}</p>
-			{/if}
-		</section>
-	{/if}
-</article>
+		{:else}
+			<p>{t('npm gave no count per version.')}</p>
+		{/if}
+	</section>
+	<p>
+		<a href={href('/packages/releases')}>{t('Downloads of the companion packages')}</a>
+	</p>
+{/if}
 
 <style>
-	.stream {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-
-		& .stream-dot {
-			inline-size: 7px;
-			block-size: 7px;
-			border-radius: 50%;
-			border: 1px solid var(--ink-faint);
-		}
-
-		&.live .stream-dot {
-			background: var(--ink);
-			border-color: var(--ink);
-			box-shadow: none;
-			animation: stream-pulse 2.4s var(--ease-precise) infinite;
-		}
+	h2 {
+		margin: 40px 0 12px;
 	}
-
-	@keyframes stream-pulse {
-		0%,
-		100% {
-			opacity: 0.5;
-		}
-		50% {
-			opacity: 1;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.stream.live .stream-dot {
-			animation: none;
-		}
-	}
-
-	.notice {
-		padding: var(--space-5);
-		color: var(--ink-mute);
-	}
-
 	.trend,
 	.versions {
-		padding: var(--space-5);
-		margin-block-end: var(--space-6);
+		max-inline-size: 1000px;
 	}
-
-	.panel-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-4);
-		flex-wrap: wrap;
-
-		& .table-caption {
-			margin-block-end: var(--space-4);
-			flex: 1 1 20ch;
-		}
-
-		& .peak-note {
-			flex: none;
-		}
-	}
-
-	@media (min-width: 1000px) {
-		.desk {
-			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-		}
-		.desk > :global(*) {
-			grid-column: 1/-1;
-		}
-		.desk .trend,
-		.desk .versions {
-			grid-column: auto;
-			min-width: 0;
-		}
+	.bad {
+		color: var(--danger);
 	}
 </style>

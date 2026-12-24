@@ -10,8 +10,8 @@ Jede Bauteilfamilie mit einer Ausrichtung verwendet standardmäßig `orientation
 | Bauteiltyp              | `type`-Varianten                                                                                                   | Stabile Ports                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive`; gesteuerte Quellen ergänzen `control-positive`, `control-negative` |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                     |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                                |
+| `junction`, `testpoint` | keine                                                                                                              | `node`                                                                                     |
+| `connector`             | keine                                                                                                              | `in`, `out`                                                                                |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                       |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out`; SPDT: `common`, `normally-open`, `normally-closed`; Relais: `coil1`, `coil2`  |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                                |
@@ -75,14 +75,14 @@ Die klassischen Logikgatter sind `and`, `or`, `not`, `nand`, `nor`, `xor` und `x
 | -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1`; Tristate-Varianten ergänzen `enable`               |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                             |
-| `clock`              | —                                                                       | `out`                                                             |
+| `clock`              | keine                                                                   | `out`                                                             |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `q`, `nq`, `preset`; variantenspezifische Eingänge (siehe unten)  |
 | `mux`                | `mux`, `demux`                                                          | indizierte Daten-Ports, `select`, `enable`                        |
-| `encoder`, `decoder` | —                                                                       | indizierte Ein- und Ausgänge                                      |
-| `register`           | —                                                                       | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
-| `counter`            | —                                                                       | indizierter Ausgang, `clock`, `enable`, `clear`                   |
+| `encoder`, `decoder` | keine                                                                   | indizierte Ein- und Ausgänge                                      |
+| `register`           | keine                                                                   | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
+| `counter`            | keine                                                                   | indizierter Ausgang, `clock`, `enable`, `clear`                   |
 | `adder`              | `half`, `full`                                                          | indizierte Ein- und Ausgänge                                      |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
+| `comparator`         | keine                                                                   | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap` oder indizierte Abzweige; `width=2..256`             |
 
 Jeder Anschluss eines Digitalblocks besitzt einen eigenen Steckplatz. Dateneingänge liegen links und Ausgänge rechts. Takt (`clock`), Freigabe (`enable`) und Auswahl (`select`) liegen unten, `preset` und `clear` oben, und zu jedem Anschluss wird eine eigene Anschlussleitung gezeichnet. Jeder Block außer `buffer`, `logic` und `clock` akzeptiert [`fit=wires`](/docs/1.8/fit), womit seine linken und rechten Anschlüsse an ihren Leitungen ausgerichtet werden. Ein Flipflop akzeptiert ausschließlich die Buchstaben seiner eigenen Variante:
@@ -112,7 +112,7 @@ LIM.out -> CM7.in2 #amber [digital ortho]
 CM7.eq -> DONE.in #emerald [digital ortho marker-end=arrow]
 ```
 
-Ein Komparator liefert drei Ausgänge — `gt`, `eq` und `lt` —, wo ein einzelner boolescher Wert die Richtung verbergen würde. Ein Datenpfad, der erkennen muss, in welche Richtung ein Schwellenwert überschritten wurde, benötigt daher kein zweites Logikgatter. Hier folgt das Chargensignal dem Ausgang `eq` und wechselt somit auf High, sobald der Zählerstand den Grenzwert erreicht.
+Ein Komparator liefert drei Ausgänge (`gt`, `eq` und `lt`), wo ein einzelner boolescher Wert die Richtung verbergen würde. Ein Datenpfad, der erkennen muss, in welche Richtung ein Schwellenwert überschritten wurde, benötigt daher kein zweites Logikgatter. Hier folgt das Chargensignal dem Ausgang `eq` und wechselt somit auf High, sobald der Zählerstand den Grenzwert erreicht.
 
 <!-- /schemd-section -->
 
@@ -131,7 +131,7 @@ Die Einzel-Qubit-Gatter sind `hadamard`, `qgate`, `xgate`, `ygate`, `zgate`, `sg
 | `classical-bit`                                                     | `in`, `out`                                                                                                                                                               |
 | `classical-register`                                                | `in`, `out`, `width=2..256`                                                                                                                                               |
 
-`cnot` besitzt stets genau zwei durchgehende Qubit-Spuren. Eine zusammengesetzte Schaltung sollte die indizierten Durchgangs-Ports verwenden. `control` und `target` adressieren die Markierungspositionen — aus Kompatibilitätsgründen sowie für Interaktionsmetadaten. `initial` und `final` gehören zu UML-Zustands- und Aktivitätsdiagrammen und kennzeichnen keine Grenzen von Quantenzuständen. Eine Quantenspur beginnt mit `prepare` und endet mit `measure` oder mit einem System-`port`, wenn sie ungemessen bleibt.
+`cnot` besitzt stets genau zwei durchgehende Qubit-Spuren. Eine zusammengesetzte Schaltung sollte die indizierten Durchgangs-Ports verwenden. `control` und `target` adressieren die Markierungspositionen, aus Kompatibilitätsgründen sowie für Interaktionsmetadaten. `initial` und `final` gehören zu UML-Zustands- und Aktivitätsdiagrammen und kennzeichnen keine Grenzen von Quantenzuständen. Eine Quantenspur beginnt mit `prepare` und endet mit `measure` oder mit einem System-`port`, wenn sie ungemessen bleibt.
 
 ```schemd bounds="1000x400" title="Controlled phase with readout"
 prepare:P0 "|+\rangle" at (80, 120) #slate
@@ -204,7 +204,7 @@ Jede Tabelle auf dieser Seite lässt sich auch direkt aus dem Compiler auslesen.
 | `pins`              | die maximale Pin-Anzahl je Seite, das Muster, dem ein Pin-Name entsprechen muss, sowie unzulässige Pin-Namen |
 | `rows`              | die maximale Zeilenanzahl und die maximale Zeilenlänge                                                       |
 
-Ein Bauteiltyp, der eine von mehreren Optionen verlangt, führt diese in `requiresOneOf` auf — so wie ein IC seine vier Seiten. Ein Paar, das nicht gemeinsam auftreten darf, steht in `conflicts`, wie etwa `fit` und `orientation`.
+Ein Bauteiltyp, der eine von mehreren Optionen verlangt, führt diese in `requiresOneOf` auf, so wie ein IC seine vier Seiten. Ein Paar, das nicht gemeinsam auftreten darf, steht in `conflicts`, wie etwa `fit` und `orientation`.
 
 Ports hängen von den jeweiligen Optionen ab und werden daher niemals manuell gepflegt. `describeComponentPorts(kind, options)` fragt beim Parser die Anschlüsse ab, die ein Bauteil mit diesen Optionen besitzt, und eine ungültige Option wirft denselben `SchematicSyntaxError` wie ein Dokument.
 

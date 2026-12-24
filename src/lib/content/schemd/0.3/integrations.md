@@ -17,7 +17,7 @@ FF.q -> TP.node #cyan [digital line]
 TP.node -> LED.in #emerald [digital line]
 ```
 
-Source-to-vector mapping uses the compiler's own one-based lines. Do not reparse the language with a browser regex — the response already carries the authoritative source map, and a second parser is a second answer.
+Source-to-vector mapping uses the compiler's own one-based lines. Do not reparse the language with a browser regex. The response already carries the authoritative source map, and a second parser is a second answer.
 
 <!-- /schemd-section -->
 

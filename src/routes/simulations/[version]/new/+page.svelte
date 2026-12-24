@@ -91,26 +91,22 @@
 	canonicalPath={`/simulations/${data.version}/new`}
 />
 
-<article class="builder grid-backdrop">
-	<header class="builder-head">
-		<p class="microlabel">{t('Lab builder, revision')} {t(data.version)}</p>
-		<h1>{t('Describe a laboratory')}</h1>
-		<p class="lede">
+<article>
+	<header class="phead">
+		<h1>{t('Build your own lab')}</h1>
+		<p class="lead">
 			{t(
-				"A laboratory is a compiled diagram, a model, and a set of bindings from the model's signals onto the drawing's nodes and wires. Everything below is data — the"
+				'Describe it as JSON: a circuit, one of {0} models, and which signals show on which parts. It runs here as you apply each change.',
+				[data.models.length]
 			)}
-			<code>model</code>
-			{t('field names one of the')}
-			{t(data.models.length)}
-			{t('models this application ships, and cannot name anything else.')}
 		</p>
 	</header>
 
 	<div class="builder-grid">
-		<section class="editor plate" aria-label={t('Manifest editor')}>
-			<header class="panel-head">
-				<p class="microlabel">{t('Manifest')}</p>
-				<span class="microlabel">{t('Models:')} {t(data.models.join(', '))}</span>
+		<section class="editor pane" aria-label={t('Manifest editor')}>
+			<header class="pane-bar">
+				<h2>{t('Description')}</h2>
+				<span>{t('Models: {0}', [data.models.join(', ')])}</span>
 			</header>
 
 			<CodeEditor
@@ -120,14 +116,14 @@
 				ariaLabel="Laboratory manifest, as JSON"
 			/>
 			<div class="editor-actions">
-				<button type="button" class="btn btn-solid" onclick={apply} disabled={!dirty}>
+				<button type="button" class="btn primary" onclick={apply} disabled={!dirty}>
 					{dirty ? t('Apply changes') : t('Applied')}
 				</button>
 				<button type="button" class="btn" onclick={copyLink} disabled={!shareUrl}>
 					{copied ? t('Copied') : t('Copy shareable link')}
 				</button>
 				{#if !shareUrl}
-					<span class="microlabel too-long">{t('Too long to share as a link.')}</span>
+					<span class="too-long">{t('Too long to share as a link.')}</span>
 				{/if}
 			</div>
 
@@ -138,7 +134,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="microlabel ok">{t('Manifest is valid and its diagram compiles.')}</p>
+				<p class="pane-foot ok">{t('It is valid and its circuit compiles.')}</p>
 			{/if}
 		</section>
 
@@ -162,8 +158,8 @@
 					{/key}
 				</div>
 			{:else}
-				<p class="empty plate">
-					{t('The preview appears once the manifest is valid and its diagram compiles.')}
+				<p class="empty">
+					{t('The lab appears once its description is valid and its circuit compiles.')}
 				</p>
 			{/if}
 		</section>
@@ -171,24 +167,6 @@
 </article>
 
 <style>
-	.builder {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-8) var(--space-16);
-		display: grid;
-		gap: var(--space-6);
-	}
-
-	.builder-head h1 {
-		font-size: var(--text-xl);
-		margin-block: var(--space-2);
-	}
-
-	.lede {
-		max-inline-size: 70ch;
-		color: var(--ink-mute);
-	}
-
 	.builder-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
@@ -197,25 +175,15 @@
 	}
 
 	.editor {
-		display: grid;
-		gap: var(--space-3);
-		padding: var(--space-3);
 		position: sticky;
 		inset-block-start: calc(var(--header-h) + var(--space-3));
-	}
-
-	.panel-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-3);
-		flex-wrap: wrap;
 	}
 
 	.editor {
 		--editor-min: 26rem;
 	}
 	.editor-actions {
+		padding: 10px 14px;
 		display: flex;
 		gap: var(--space-2);
 		flex-wrap: wrap;
@@ -246,8 +214,9 @@
 	}
 
 	.empty {
-		padding: var(--space-8);
-		text-align: center;
+		padding: 14px;
+		border-radius: var(--radius-md);
+		background: var(--bg-panel);
 		color: var(--ink-mute);
 	}
 

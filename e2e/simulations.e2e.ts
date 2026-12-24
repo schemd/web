@@ -42,7 +42,7 @@ test('catalogue and cyclic environment links navigate without JavaScript timers'
 	page
 }) => {
 	await page.goto('/simulations/0.4.0');
-	const adderLink = page.getByRole('link', { name: 'Open the lab' }).first();
+	const adderLink = page.locator('#list a').first();
 	await expect(adderLink).toHaveAttribute('href', '/simulations/0.4.0/adder');
 	await adderLink.click();
 	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/adder$/);
@@ -56,15 +56,15 @@ test('catalogue and cyclic environment links navigate without JavaScript timers'
 
 test('the curriculum map links every lab and recommends where to start', async ({ page }) => {
 	await page.goto('/simulations/0.4.0');
-	await page.locator('details.map > summary').click();
 	const links = page.locator('.map-node');
 	await expect(links).toHaveCount(18);
 	await expect(page.locator('.map-node[href="/simulations/0.4.0/rc"]')).toHaveAttribute(
 		'aria-label',
-		/Lab 02: Dynamic RC Low-Pass Filter/
+		'Dynamic RC Low-Pass Filter'
 	);
 	/* Nothing completed yet: the first root of the curriculum is next. */
-	await expect(page.locator('.map-drawing [data-node-id="L01"]').first()).toHaveClass(/is-next/);
+	await expect(page.locator('.map-node.next')).toHaveAttribute('href', /\/adder$/);
+	await expect(page.getByRole('link', { name: 'Start with 8-Bit Digital Adder' })).toBeVisible();
 	await page.locator('.map-node[href="/simulations/0.4.0/buck"]').click();
 	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/buck$/);
 });
@@ -391,10 +391,8 @@ test('guided evidence, diagnosis, completion, and catalogue progress persist loc
 	await expect(walkthrough.getByText(/Lab complete/)).toBeVisible();
 
 	await page.getByRole('link', { name: 'All labs' }).click();
-	await expect(page.getByText('1 of 18 experiments completed on this device')).toBeVisible();
-	await expect(
-		page.locator('.lab-row').first().getByText('Completed on this device')
-	).toBeVisible();
+	await expect(page.getByText('1 of 18 finished on this device.')).toBeVisible();
+	await expect(page.locator('#list a').first().getByText('Finished')).toBeVisible();
 });
 
 test('Grover guided contracts observe timeline controls outside the SVG host', async ({ page }) => {

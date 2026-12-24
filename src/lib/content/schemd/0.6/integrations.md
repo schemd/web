@@ -2,7 +2,7 @@
 
 <!-- schemd-section: id=delegation; eyebrow=01 / Events; title=Listen once and mutate state classes; example-title=Probe-ready digital path -->
 
-Compile once in `full` mode, then delegate. One listener on the host resolves `event.target.closest('[data-node-id], [data-wire-source], [data-port-id]')`, and that is the entire interaction layer. A simulation toggles classes or custom properties on whatever it finds; moving a slider must never recompile the tree. Application state lives outside the SVG — recompiling the same source is deterministic, so the drawing is safe to treat as disposable.
+Compile once in `full` mode, then delegate. One listener on the host resolves `event.target.closest('[data-node-id], [data-wire-source], [data-port-id]')`, and that is the entire interaction layer. A simulation toggles classes or custom properties on whatever it finds; moving a slider must never recompile the tree. Application state lives outside the SVG. Recompiling the same source is deterministic, so the drawing is safe to treat as disposable.
 
 ```schemd bounds="860x340" title="Probe-ready digital path"
 logic:ZERO "0" at (80, 130) #blue [type=low]
@@ -17,7 +17,7 @@ INV.out1 -> TAP.node #cyan [digital line]
 TAP.node -> BZ.in #emerald [digital line]
 ```
 
-Source-to-vector mapping uses the compiler's own one-based lines. Do not reparse the language with a browser regex — the response already carries the authoritative source map, and a second parser is simply a second answer waiting to disagree.
+Source-to-vector mapping uses the compiler's own one-based lines. Do not reparse the language with a browser regex. The response already carries the authoritative source map, and a second parser could give a different answer.
 
 <!-- /schemd-section -->
 

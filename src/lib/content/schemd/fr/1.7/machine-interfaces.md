@@ -135,8 +135,8 @@ Ce site sert des interfaces texte et JSON directement depuis la version install�
 
 Pour la génération sans coordonnées de plus haut niveau et l’intégration Model Context Protocol hors du compilateur minimal, trois paquets compagnons sans dépendance d’exécution s’appuient sur ces sous-chemins :
 
-- **`@schemd/json`** — valide la représentation structurée JSON IR (`validateSchemdJson`), convertit dans les deux sens (`jsonToSchemd`, `schemdToJson`) et compile le JSON directement (`compileSchemdJson`).
-- **`@schemd/layout`** — placement automatique déterministe sans coordonnées (`layoutSchematic`) par couches de plus long chemin, rails sémantiques d’alimentation/masse, réduction des croisements par barycentre, espacement Arial exact et correction automatique de `label-pos`.
-- **`@schemd/mcp`** — serveur MCP JSON-RPC 2.0 indépendant du moteur exposant 10 outils, 5 ressources de grammaire/schéma/UI et 3 prompts sur stdio ou transports personnalisés.
+- **`@schemd/json`** valide la représentation structurée JSON IR (`validateSchemdJson`), convertit dans les deux sens (`jsonToSchemd`, `schemdToJson`) et compile le JSON directement (`compileSchemdJson`).
+- **`@schemd/layout`**: placement automatique déterministe sans coordonnées (`layoutSchematic`) par couches de plus long chemin, rails sémantiques d’alimentation/masse, réduction des croisements par barycentre, espacement Arial exact et correction automatique de `label-pos`.
+- **`@schemd/mcp`**: serveur MCP JSON-RPC 2.0 indépendant du moteur exposant 10 outils, 5 ressources de grammaire/schéma/UI et 3 prompts sur stdio ou transports personnalisés.
 
 <!-- /schemd-section -->

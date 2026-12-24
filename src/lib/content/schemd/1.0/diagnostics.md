@@ -28,7 +28,7 @@ and both problems come back together, each with the columns of the token at faul
                     Declare R2 anywhere in the document, or place C1 with at (x, y).
 ```
 
-Columns are one-based and `endColumn` is exclusive, so `line.slice(column - 1, endColumn - 1)` is exactly the offending text — `[tolerance=1%]` and `R2` here. Every message says how to fix what it reports, not only what is wrong.
+Columns are one-based and `endColumn` is exclusive, so `line.slice(column - 1, endColumn - 1)` is exactly the offending text: `[tolerance=1%]` and `R2` here. Every message says what is wrong and how to fix it.
 
 ```schemd bounds="760x600" title="The corrected filter"
 source:VIN "V_{in}" at (90, 170) #blue [type=voltage-dc]

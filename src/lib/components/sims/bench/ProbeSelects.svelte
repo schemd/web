@@ -61,9 +61,9 @@
 	select {
 		min-block-size: 32px;
 		padding: 4px 8px;
-		border: 1px solid var(--line-strong);
+		border: 1px solid var(--field-line, var(--line-strong));
 		border-radius: var(--radius-sm);
-		background: var(--bg-inset);
+		background: var(--bg);
 		color: var(--ink);
 		font: var(--text-sm) / 1.3 var(--font-sans);
 		font-variant-numeric: tabular-nums;

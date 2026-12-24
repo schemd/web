@@ -11,7 +11,12 @@
 	 * position; source is rendered as Svelte text nodes, never injected HTML.
 	 */
 	import { onMount, tick } from 'svelte';
-	import { sourceTokens, type SourceLanguage } from '#lib/source-tokens.ts';
+	import {
+		readsWhole,
+		sourceLines as readLines,
+		sourceTokens,
+		type SourceLanguage
+	} from '#lib/source-tokens.ts';
 	import type { Snippet } from 'svelte';
 	import { type SchemdTokenLine } from '#lib/tokenizer.ts';
 	import {
@@ -57,7 +62,6 @@
 		ontrace?: (line: number | undefined) => void;
 		onpick?: (line: number) => void;
 		paint?: Snippet;
-		serverTokens?: HTMLElement;
 
 		value?: string;
 		vocabulary?: CompletionVocabulary | undefined;
@@ -94,7 +98,6 @@
 		ontrace,
 		onpick,
 		paint,
-		serverTokens,
 		vocabulary = undefined,
 		mappedLine = undefined,
 		mappedLines,
@@ -138,6 +141,7 @@
 	 * line.
 	 */
 	function tokenizeSource(lines: readonly string[]): readonly SchemdTokenLine[] {
+		if (readsWhole(language)) return readLines(lines.join('\n'), language);
 		const nextCache: Record<string, SchemdTokenLine | undefined> = Object.create(null);
 		const tokenized = lines.map((line) => {
 			const key = language + ':' + line;
@@ -154,9 +158,7 @@
 	const highlightingEnabled = $derived(
 		value.length <= HIGHLIGHT_CHARACTER_BUDGET && lineCount <= HIGHLIGHT_LINE_BUDGET
 	);
-	const tokenLines = $derived(
-		!paint && !serverTokens && highlightingEnabled ? tokenizeSource(sourceLines) : []
-	);
+	const tokenLines = $derived(!paint && highlightingEnabled ? tokenizeSource(sourceLines) : []);
 	const firstGutterLine = $derived(
 		Math.max(0, Math.min(lineCount - 1, Math.floor(scrollTop / measuredLineHeight) - 2))
 	);
@@ -248,7 +250,7 @@
 	}
 
 	function runLineEdit(kind: 'indent' | 'outdent' | 'comment'): void {
-		if (kind === 'comment' && (language === 'json' || language === 'plain')) return;
+		if (kind === 'comment' && (language === 'json' || language === 'text')) return;
 		const current = selection();
 		const edit =
 			kind === 'indent'
@@ -549,7 +551,7 @@
 	data-error={invalid || errorLine !== undefined}
 >
 	{#if !readonly}<p id={uid + '-help'} class="sr-only">
-			{language === 'json' || language === 'plain'
+			{language === 'json' || language === 'text'
 				? t(
 						'Tab indents. Shift+Tab outdents. Press Escape then Tab to leave the editor. Control or Command F opens find.'
 					)
@@ -682,11 +684,7 @@
 		<pre
 			class="highlight"
 			aria-hidden="true"
-			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if serverTokens}<span
-					{@attach (node) => {
-						if (serverTokens) node.append(...serverTokens.childNodes);
-					}}
-				></span>{:else if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
+			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
 						class="code-line"
 						class:traced={lineIndex === mappedLine || mappedLines?.has(lineIndex)}
 						class:netted={lineNets?.has(lineIndex)}
@@ -801,7 +799,7 @@
 	{/if}{#if !highlightingEnabled}
 		<p class="sr-only" role="status">
 			{t(
-				'Syntax highlighting paused for this large source. Editing and compilation remain available.'
+				'Syntax colouring is paused for this large source. Editing and compilation remain available.'
 			)}
 		</p>
 	{/if}
@@ -872,10 +870,6 @@
 	.code-line.net-on {
 		background: color-mix(in srgb, var(--net) 13%, transparent);
 		box-shadow: inset 0 -2px var(--net);
-	}
-	.highlight :global(span[style*='--shiki-']) {
-		color: var(--shiki);
-		background: transparent !important;
 	}
 	textarea::placeholder {
 		color: var(--ink-mute);

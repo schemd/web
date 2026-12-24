@@ -14,18 +14,22 @@ export function paintNets(
 	nets: readonly TracedNet[],
 	shown: readonly string[],
 	active: readonly string[],
-	wires: readonly { readonly line: number; readonly d: string }[]
+	wires: readonly { readonly line: number; readonly d: string }[],
+	/** Tint the other nets, so each still shows its own colour. */
+	tint = true
 ): () => void {
 	const layer = document.createElementNS(SVG, 'g');
 	layer.setAttribute('class', 'net-layer');
 	layer.setAttribute('pointer-events', 'none');
 	for (const net of nets) {
-		if (!shown.includes(net.key)) continue;
+		const faint = !shown.includes(net.key);
+		if (faint && !tint) continue;
 		const group = document.createElementNS(SVG, 'g');
 		group.setAttribute('style', netStyle(net));
-		group.setAttribute('data-traced-net', net.name);
+		if (faint) group.setAttribute('class', 'faint');
+		else group.setAttribute('data-traced-net', net.name);
 		if (active.includes(net.key)) group.setAttribute('class', 'on');
-		for (const kind of ['base', 'stripe'])
+		for (const kind of faint ? ['base'] : ['base', 'stripe'])
 			for (const wire of wires) {
 				if (!net.lines.includes(wire.line)) continue;
 				const path = document.createElementNS(SVG, 'path');

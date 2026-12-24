@@ -118,7 +118,7 @@
 						</div>
 						{#if open}
 							<div class="detail">
-								<a href={href('/components/' + part.kind)}>{t('Datasheet')} ↗</a>
+								<a href={href('/components/' + part.kind)}>{t('Datasheet')}</a>
 								<h3>{t('Pins')}</h3>
 								{#if part.pins.length}
 									<div class="pins">
@@ -147,7 +147,7 @@
 			</section>
 		{:else}
 			<div class="empty">
-				<p>{t('No kind matches “')}{query}”.</p>
+				<p>{t('No kind matches "{0}".', [query])}</p>
 				<button
 					type="button"
 					class="btn"
@@ -162,7 +162,7 @@
 		{/each}
 	</div>
 	<a class="templates" href={href('/templates')}>
-		{t('Browse templates')} <span aria-hidden="true">↗</span>
+		{t('Browse templates')}
 	</a>
 </div>
 
@@ -183,15 +183,13 @@
 		display: flex;
 		gap: 8px;
 		align-items: center;
-		background: var(--wash);
-		border: 1px solid var(--line);
-		border-radius: 7px;
+		background: var(--control);
+		border-radius: 4px;
 		padding-inline: 9px;
 		color: var(--ink-mute);
 	}
 	.search:focus-within {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+		outline: 2px solid var(--accent);
 	}
 	.search svg {
 		flex: none;
@@ -213,7 +211,7 @@
 	select {
 		width: 100%;
 		min-width: 0;
-		background: var(--bg);
+		background: transparent;
 		color: var(--ink);
 		border: 0;
 		padding: 4px 0;
@@ -227,7 +225,6 @@
 		min-height: 0;
 		scrollbar-width: thin;
 		overscroll-behavior: contain;
-		border-block: 1px solid var(--line);
 	}
 	h2 {
 		margin: 0;
@@ -235,17 +232,12 @@
 		justify-content: space-between;
 		align-items: center;
 		padding: 6px 14px;
-		font-size: 0.78rem;
-		letter-spacing: 0.015em;
-		font-weight: 600;
-		background: var(--wash);
-		color: var(--ink-mute);
+		font-size: var(--text-sm);
+		font-weight: 700;
 	}
 	h2 span {
-		font: 0.75rem var(--font-mono);
-	}
-	.part-group + .part-group {
-		border-top: 1px solid var(--line);
+		font-weight: 400;
+		color: var(--ink-mute);
 	}
 	.item {
 		margin: 1px 6px;
@@ -335,10 +327,6 @@
 		padding: 2px 5px;
 		border-radius: 4px;
 		background: var(--bg);
-		border: 1px solid var(--line);
-	}
-	details {
-		border-top: 1px solid var(--line);
 	}
 	summary {
 		cursor: pointer;

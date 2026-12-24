@@ -1,5 +1,6 @@
 <script lang="ts">
-	import CodeEditor from '#lib/components/CodeEditor.svelte';
+	import Command from '../packages/Command.svelte';
+	import Listing from '#lib/components/Listing.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
@@ -33,7 +34,7 @@
 	const TONE: Record<string, BarTone> = {
 		error: 'danger',
 		warning: 'warn',
-		info: 'ok'
+		info: 'default'
 	};
 
 	const ruleBars = $derived(
@@ -53,43 +54,26 @@
 	)}
 />
 
-<article class="desk">
-	<header class="desk-title">
+<article>
+	<header class="phead">
 		<h1>{t('Conformance')}</h1>
-		<input
-			class="desk-search"
-			type="search"
-			bind:value={query}
-			placeholder={t('Find diagram or rule')}
-			aria-label={t('Find diagram or rule')}
-		/>
+		<p class="lead">
+			{t(
+				'{0} diagrams in the documentation, checked against the design rules just now. {1} have nothing to report. Errors: {2}. Warnings: {3}. Notes: {4}.',
+				[
+					data.totals.diagrams,
+					data.totals.clean,
+					data.totals.errors,
+					data.totals.warnings,
+					data.totals.infos
+				]
+			)}
+		</p>
 	</header>
-	<dl class="stat-band">
-		<div>
-			<dt>{t('Diagrams')}</dt>
-			<dd>{t(data.totals.diagrams)}</dd>
-		</div>
-		<div>
-			<dt>{t('Clean')}</dt>
-			<dd class="ok">{t(data.totals.clean)}</dd>
-		</div>
-		<div>
-			<dt>{t('Errors')}</dt>
-			<dd class:bad={data.totals.errors > 0}>{t(data.totals.errors)}</dd>
-		</div>
-		<div>
-			<dt>{t('Warnings')}</dt>
-			<dd>{t(data.totals.warnings)}</dd>
-		</div>
-		<div>
-			<dt>{t('Notes')}</dt>
-			<dd>{t(data.totals.infos)}</dd>
-		</div>
-		<div>
-			<dt>{t('Demonstrations')}</dt>
-			<dd>{t(data.totals.demonstrations)}</dd>
-		</div>
-	</dl>
+	<label class="finder">
+		{t('Find a diagram or rule')}
+		<input class="field" type="search" bind:value={query} />
+	</label>
 
 	{#if data.byRule.length && !query.trim()}
 		<section aria-labelledby="rules-heading">
@@ -102,14 +86,15 @@
 		</section>
 	{/if}
 
-	{#each reports as group}
+	{#each reports as group (group.expected)}
 		{#if group.items.length || !query}
 			<section>
 				<h2>
-					{group.expected ? t('Deliberate demonstrations') : t('Flagged diagrams')}
-					<span class="desk-count">{group.items.length}</span>
+					{group.expected
+						? t('Shown to break a rule, {0}', [group.items.length])
+						: t('Worth a look, {0}', [group.items.length])}
 				</h2>
-				{#if group.expected}<p class="lede">
+				{#if group.expected}<p class="about">
 						{t('These examples intentionally trigger a rule.')}
 					</p>{/if}
 				<ul class="flagged">
@@ -131,7 +116,7 @@
 									</li>
 								{/each}
 							</ul>
-							<a href={href(entry.link)}>{t('Open in the playground')} ↗</a>
+							<a href={href(entry.link)}>{t('Open in the playground')}</a>
 						</li>
 					{/each}
 				</ul>
@@ -142,29 +127,31 @@
 			class="btn"
 			onclick={() => (query = '')}
 		>
-			{t('Reset filters')}
+			{t('Show all')}
 		</button>{/if}
 	<section aria-labelledby="service-heading">
 		<h2 id="service-heading">{t('Check your own diagrams')}</h2>
-		<p class="lede">
+		<p class="about">
 			{t(
 				'The same rules run as a service, so a project can gate its own build without installing the compiler. Nothing is stored and no source leaves the request.'
 			)}
 		</p>
-		<CodeEditor
-			compact
-			fit
-			readonly
-			language="plain"
-			value={String.raw`curl -X POST https://schemd.johnowolabiidogun.dev/api/verify \
+		<Command
+			text={String.raw`curl -X POST https://schemd.johnowolabiidogun.dev/api/verify \
   -H 'content-type: application/json' \
-  -d '{"source": "source:V1 \"AC\" at (100,150) #blue [type=voltage-ac]\n..."}'
-
-{"ok": false, "counts": {"errors": 1, "warnings": 0, "notes": 0},
- "diagnostics": [{"code": "shorted-supply", "severity": "error", "line": 4, ...}]}`}
-			ariaLabel="curl"
+  -d '{"source": "source:V1 \"AC\" at (100,150) #blue [type=voltage-ac]\n..."}'`}
 		/>
-		<p class="lede">
+		<h3>{t('What it answers')}</h3>
+		<Listing
+			language="json"
+			label={t('What it answers')}
+			text={`{
+  "ok": false,
+  "counts": { "errors": 1, "warnings": 0, "notes": 0 },
+  "diagnostics": [{ "code": "shorted-supply", "severity": "error", "line": 4 }]
+}`}
+		/>
+		<p class="about">
 			<code>ok</code>
 			{t('answers the only question a build asks. The badge below reports this corpus:')}
 		</p>
@@ -180,67 +167,57 @@
 </article>
 
 <style>
+	h2 {
+		margin: 40px 0 12px;
+	}
+	.about {
+		max-inline-size: 66ch;
+		color: var(--ink-mute);
+	}
 	.flagged {
 		display: grid;
-		gap: 10px;
-		list-style: none;
-		padding: 0;
-	}
-	.lede {
-		color: var(--ink-mute);
-		max-width: 66ch;
-	}
-	.severity,
-	.flagged a {
-		font-size: 0.83rem;
-	}
-	.flagged code {
-		color: var(--accent);
-	}
-	.flagged > li {
-		padding: var(--space-3);
-		border: 1px solid var(--line);
-		border-inline-start: 3px solid var(--ink-faint);
-		border-radius: 8px;
-		overflow-wrap: anywhere;
-		background: var(--wash);
-	}
-	.flagged > li.error {
-		border-inline-start-color: var(--danger);
-	}
-	.flagged > li.warning {
-		border-inline-start-color: var(--ink);
-	}
-	.flagged h3 {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: baseline;
-		margin: 0 0 var(--space-2);
-		font-size: 1rem;
-	}
-	.flagged h3 a {
-		color: var(--ink-mute);
-		font: 500 0.7rem/1 var(--font-sans);
-		font-variant-numeric: tabular-nums;
-	}
-	.flagged ul {
-		display: grid;
-		gap: var(--space-1);
-		margin: 0 0 var(--space-2);
+		gap: 22px;
+		margin: 0;
 		padding: 0;
 		list-style: none;
+
+		& > li {
+			max-inline-size: 90ch;
+			overflow-wrap: anywhere;
+		}
+		& ul {
+			display: grid;
+			gap: 4px;
+			margin: 0 0 6px;
+			padding: 0;
+			list-style: none;
+		}
+		& ul li {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 10px;
+			align-items: baseline;
+		}
+		& h3 {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 12px;
+			align-items: baseline;
+			margin: 0 0 4px;
+			font-size: 1.0625rem;
+		}
+		& h3 a {
+			font-weight: 400;
+			font-size: var(--text-sm);
+		}
 	}
-	.flagged ul li {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: baseline;
-		font-size: 0.92rem;
+	.severity {
+		font-weight: 600;
+	}
+	.error .severity {
+		color: var(--danger);
 	}
 	.line {
-		color: var(--ink-faint);
-		font: 500 0.72rem/1.4 var(--font-sans);
-		font-variant-numeric: tabular-nums;
+		color: var(--ink-mute);
 	}
 </style>

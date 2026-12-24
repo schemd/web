@@ -102,7 +102,7 @@ DS1.cathode -> DS2.anode #rose [line]
 
 <!-- schemd-section: id=formatting; eyebrow=04 / Format; title=Emit canonical DSL and patch source safely; example-title=Materialized draft coordinates; example-summary=A circuit whose drafted placements can be frozen into explicit coordinates or updated via typed source edits. -->
 
-When you already hold a validated `SchematicDocument` (rather than recovering one from SVG), **1.6.0** adds `@schemd/core/format` (`2,934 B` gzip) to serialize declarations canonically, freeze drafted or relative placements, and apply surgical edits without ad-hoc string replacement:
+When you already hold a validated `SchematicDocument` and have no need to recover one from SVG, **1.6.0** adds `@schemd/core/format` (`2,934 B` gzip) to serialize declarations canonically, freeze drafted or relative placements, and edit one declaration without replacing strings by hand:
 
 ```ts
 import { compileSchematic } from '@schemd/core';

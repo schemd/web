@@ -1,10 +1,10 @@
 <!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, and inspect the circuit behind them.; category=Get started; order=10 -->
 
-`schemd` is pronounced like _“skemd”_ (`/skɛmd/`). Version 1.0 rebuilds the compiler's core behind the same language and the same API. We write the same declarations we wrote for 0.8; what changes is the drawing. Every net is routed as one tree, wires written to a [junction](/docs/1.0/nets) meet at it, a wire crossing its own net is dotted, text is measured rather than estimated, and every problem in a document can be reported at once with its [columns](/docs/1.0/diagnostics).
+`schemd` is pronounced like _"skemd"_ (`/skɛmd/`). Version 1.0 rebuilds the compiler's core behind the same language and the same API. We write the same declarations we wrote for 0.8; what changes is the drawing. Every net is routed as one tree, wires written to a [junction](/docs/1.0/nets) meet at it, a wire crossing its own net is dotted, text is measured from a table, and every problem in a document can be reported at once with its [columns](/docs/1.0/diagnostics).
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Thermocouple front end; example-summary=A thermocouple into an instrumentation amplifier, an RC anti-alias filter, and the converter. -->
 
-Install the compiler and hand it a string. There is no DOM to wait for, no font to load, no layout pass to measure — so this runs during a build, inside a request handler, in a browser worker, or in a test.
+Install the compiler and hand it a string. There is no DOM to wait for, no font to load, no layout pass to measure. Hence this runs during a build, inside a request handler, in a browser worker, or in a test.
 
 ```sh
 npm i @schemd/core
@@ -19,13 +19,13 @@ const { svg, document, metrics, sourceMap, routing } = compileSchematic(source, 
 
 Several things come back from one pass. `svg` is the vector and `document` the validated model behind it; `metrics` is what the compilation cost; `sourceMap` ties every part and wire to the line that declared it; and `routing` says how hard the router had to work. The model is never re-derived by parsing our own output.
 
-The diagram beside this is a thermocouple front end: a millivolt source into an instrumentation amplifier, a single-pole anti-alias filter, then the converter. Because the topology is declared rather than drawn, we can reason about it. The filter's corner sits at
+The diagram beside this is a thermocouple front end: a millivolt source into an instrumentation amplifier, a single-pole anti-alias filter, then the converter. Because the topology is declared in text, we can reason about it. The filter's corner sits at
 
 $$
 f_c = \frac{1}{2\pi R_a C_a}
 $$
 
-and with $R_a = 3.3\,\text{k}\Omega$ and $C_a = 2.2\,\text{nF}$ that lands near $21.9\ \text{kHz}$ — clear of a thermocouple's slow signal, below half the sample rate.
+and with $R_a = 3.3\,\text{k}\Omega$ and $C_a = 2.2\,\text{nF}$ that lands near $21.9\ \text{kHz}$, clear of a thermocouple's slow signal, below half the sample rate.
 
 ```schemd bounds="960x560" title="Thermocouple front end"
 source:TC "V_{tc}" at (80, 157) #blue [type=voltage-dc]
@@ -51,11 +51,11 @@ Notice the three wires at `NA`. Each one runs straight into the junction, becaus
 
 <!-- schemd-section: id=migrate; eyebrow=02 / Migration; title=Move to 1.0 deliberately; example-title=One rail, one tree; example-summary=A regulator feeding three loads, drawn as a tree without any trunk option. -->
 
-The language is read exactly as before — 1.0's front end is 0.8's declaration patterns — and of the compiler corpus's 54 rejections under 0.8, 52 are byte-identical in 1.0. The drawings change, because the router is new. Four things are worth knowing before we upgrade.
+The language is read exactly as before, since 1.0's front end is 0.8's declaration patterns. Of the compiler corpus's 54 rejections under 0.8, 52 are byte-identical in 1.0. The drawings change, because the router is new. Four things are worth knowing before we upgrade.
 
-**Every multi-terminal net is a tree.** Connections that share a terminal are grown as one tree: the first runs terminal to terminal, and every later one leaves the copper the net already has, with a junction dot. `trunk` is still parsed and recorded, but the drawing no longer depends on it — the rail beside this declares none.
+**Every multi-terminal net is a tree.** Connections that share a terminal are grown as one tree: the first runs terminal to terminal, and every later one leaves the copper the net already has, with a junction dot. `trunk` is still parsed and recorded, but the drawing no longer depends on it. The rail beside this declares none.
 
-**A flip-flop accepts only its own letters.** 0.8 drew distinct terminals at one point — a flip-flop's `j` and `k`, `q` and `nq` — and accepted any flip-flop letter on any variant. In 1.0 every terminal of a digital block has a slot of its own, so `j` on a D flip-flop is rejected with its line.
+**A flip-flop accepts only its own letters.** 0.8 drew distinct terminals at one point, such as a flip-flop's `j` and `k` or `q` and `nq`, and accepted any flip-flop letter on any variant. In 1.0 every terminal of a digital block has a slot of its own, so `j` on a D flip-flop is rejected with its line.
 
 **A line or Bézier wire through another part's terminal is rejected.** It would read as a connection it is not. An orthogonal wire is routed around instead.
 
@@ -104,6 +104,6 @@ BR.out -> BRO.out #amber [ortho net=DATA]
 CK.out -> CKO.out #violet [ortho net=CLK]
 ```
 
-The clock belongs to a different net, so where it crosses the data it hops on its vertical run. The vertical data wire belongs to the same net as the two it crosses — they are one conductor — so each crossing is marked with a dot instead.
+The clock belongs to a different net, so where it crosses the data it hops on its vertical run. The vertical data wire belongs to the same net as the two it crosses. They are one conductor, so each crossing is marked with a dot.
 
 <!-- /schemd-section -->

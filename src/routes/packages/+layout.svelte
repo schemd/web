@@ -1,86 +1,98 @@
 <script lang="ts">
+	/** Every package page keeps the same list beside it. */
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
-	import { useLanguage, unlocalized } from '#lib/i18n/index.ts';
+	import { unlocalized, useLanguage } from '#lib/i18n/index.ts';
+	import { packageHref } from '#lib/package-href.ts';
 	import './suite.css';
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 	const { href, t } = useLanguage();
-	const tabs = [
-		['', 'Directory', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
-		['/pipeline', 'Pipeline', 'M2 4h7v7H2zM15 13h7v7h-7zM9 7h6q3 0 3 3v3'],
-		['/compatibility', 'Compatibility', 'M2 6h12m4 0h4M2 18h5m4 0h11M14 3h4v6h-4zM7 15h4v6H7z'],
-		['/releases', 'Releases', 'M3 3v7h7M3 10a9 9 0 1 1 2 8M12 7v6l4 2']
+	const here = $derived(unlocalized(page.url.pathname));
+	const crates = $derived(data.ecosystemPackages.filter((item) => item.capability === 'rust'));
+	const npm = $derived(data.ecosystemPackages.filter((item) => item.capability !== 'rust'));
+	const together = [
+		['/packages/compatibility', 'Compatibility'],
+		['/packages/pipeline', 'Pipeline'],
+		['/packages/releases', 'Releases']
 	] as const;
-	const active = $derived(
-		tabs.find(([path]) => unlocalized(page.url.pathname) === '/packages' + path)?.[0] ?? ''
+	const current = $derived(
+		data.ecosystemPackages.find((item) => packageHref(item.slug) === here)?.name ??
+			together.find(([path]) => path === here)?.[1]
 	);
+	/** The tools open on the package a reader came from. */
 	const context = $derived(page.params.pkg ?? page.url.searchParams.get('pkg'));
-	function target(path: string) {
-		const link = '/packages' + path;
-		if (!context || !/^[a-z0-9][a-z0-9._-]*$/.test(context)) return link;
-		if (!path)
-			return active && context !== 'core' ? '/packages/' + encodeURIComponent(context) : link;
-		if (path === '/pipeline' && !['core', 'layout', 'json', 'circuitikz'].includes(context))
-			return link;
-		return link + '?pkg=' + encodeURIComponent(context);
-	}
+	const mark = (path: string) => (path === here ? 'page' : undefined);
 </script>
 
-{#if !['/packages/core-rs', '/packages/spice'].includes(unlocalized(page.url.pathname))}<nav
-		class="page"
-		aria-label={t('Package tools')}
-	>
-		{#each tabs as [path, label, d]}
-			<a href={href(target(path))} aria-current={path === active ? 'page' : undefined}>
-				<svg
-					width="17"
-					height="17"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					stroke-width="1.7"
-					fill="none"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path {d} />
-				</svg>{t(label)}
+{#snippet list()}
+	<a href={href('/packages')} aria-current={mark('/packages')}>{t('Which one do I need?')}</a>
+	{#each [['npm', npm], ['crates.io', crates]] as const as [registry, items] (registry)}
+		<h2>{registry}</h2>
+		{#each items as item (item.slug)}
+			<a href={href(packageHref(item.slug))} aria-current={mark(packageHref(item.slug))}>
+				{item.name}
 			</a>
 		{/each}
-	</nav>{/if}
-{@render children()}
+	{/each}
+	<h2>{t('Together')}</h2>
+	{#each together as [path, label] (path)}
+		<a href={href(path + (context ? '?pkg=' + context : ''))} aria-current={mark(path)}>
+			{t(label)}
+		</a>
+	{/each}
+{/snippet}
+
+<div class="suite">
+	<nav class="toc aside" aria-label={t('Packages')}>{@render list()}</nav>
+	<details class="menu">
+		<summary>{current ? t(current) : t('Choose a package')}</summary>
+		<nav class="toc" aria-label={t('Packages')}>{@render list()}</nav>
+	</details>
+	<div class="body">{@render children()}</div>
+</div>
 
 <style>
-	nav.page {
-		display: flex;
-		max-width: 1320px;
-		gap: clamp(1rem, 3.5vw, 3rem);
-		border-bottom: 1px solid var(--line);
-		overflow: auto;
+	.suite {
+		display: grid;
+		grid-template-columns: 200px minmax(0, 1fr);
+		gap: 0 32px;
+		align-items: start;
 	}
-	nav a {
-		display: flex;
-		gap: 0.45rem;
-		align-items: center;
-		padding: 1.1rem 0;
-		font-size: 0.88rem;
-		font-weight: 600;
-		color: var(--ink-mute);
-		border-bottom: 3px solid transparent;
+	.aside {
+		position: sticky;
+		inset-block-start: calc(var(--header-height, 52px) + 18px);
 	}
-	nav a:hover,
-	nav a[aria-current] {
-		color: var(--accent);
-		border-color: currentColor;
+	.menu {
+		display: none;
 	}
-	@media (max-width: 600px) {
-		nav.page {
-			gap: 0.6rem;
-			justify-content: space-between;
+	@media (max-width: 1100px) {
+		.suite {
+			grid-template-columns: minmax(0, 1fr);
 		}
-		nav a {
-			font-size: 0.77rem;
-			flex-direction: column;
-			padding: 0.8rem 0;
+		.aside {
+			display: none;
+		}
+		.menu {
+			display: block;
+			margin-block-end: 18px;
+			padding: 0 14px;
+			border-radius: var(--radius-sm);
+			background: var(--bg-panel);
+		}
+		.menu[open] {
+			padding-block-end: 12px;
+		}
+		summary {
+			padding-block: 10px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		.menu .toc {
+			grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		}
+		.menu .toc :global(h2) {
+			grid-column: 1 / -1;
+			margin-block-start: 10px;
 		}
 	}
 </style>

@@ -10,8 +10,8 @@ Every family that has a direction defaults to `orientation=right`. A node that l
 | Kind                    | `type` variants                                                                                                    | Stable ports                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive`; dependent sources add `control-positive`, `control-negative`     |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                   |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                              |
+| `junction`, `testpoint` | none                                                                                                               | `node`                                                                                   |
+| `connector`             | none                                                                                                               | `in`, `out`                                                                              |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                     |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out`; SPDT: `common`, `normally-open`, `normally-closed`; relay: `coil1`, `coil2` |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                              |
@@ -75,14 +75,14 @@ The classical gates are `and`, `or`, `not`, `nand`, `nor`, `xor` and `xnor`. The
 | -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1`; tri-state adds `enable`                            |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                             |
-| `clock`              | —                                                                       | `out`                                                             |
+| `clock`              | none                                                                    | `out`                                                             |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `q`, `nq`, `preset`; each variant's own inputs (below)            |
 | `mux`                | `mux`, `demux`                                                          | indexed data ports, `select`, `enable`                            |
-| `encoder`, `decoder` | —                                                                       | indexed inputs/outputs                                            |
-| `register`           | —                                                                       | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
-| `counter`            | —                                                                       | indexed output, `clock`, `enable`, `clear`                        |
+| `encoder`, `decoder` | none                                                                    | indexed inputs/outputs                                            |
+| `register`           | none                                                                    | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
+| `counter`            | none                                                                    | indexed output, `clock`, `enable`, `clear`                        |
 | `adder`              | `half`, `full`                                                          | indexed inputs/outputs                                            |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
+| `comparator`         | none                                                                    | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap`, or indexed branches; `width=2..256`                 |
 
 Every terminal of a digital block has a slot of its own. Data inputs sit on the left and outputs on the right. Clock, enable and select sit below, preset and clear above, and each one has a lead drawn to it. Every block except `buffer`, `logic` and `clock` accepts [`fit=wires`](/docs/1.4/fit), which lines its left and right terminals up with their wires. A flip-flop accepts only the letters of its own variant:

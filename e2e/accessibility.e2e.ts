@@ -77,7 +77,17 @@ const ROUTES = [
 	'/packages/mcp',
 	'/packages/core-rs',
 	'/packages/spice',
-	'/packages/spice?direction=import',
+	'/packages/spice?fn=import',
+	'/packages/kicad',
+	'/packages/kicad?fn=import',
+	'/packages/layout',
+	'/packages/core',
+	'/showcase',
+	'/tools',
+	'/grammar',
+	'/components',
+	'/components/resistor',
+	'/inspector/latest',
 	'/docs/rust/latest/builder',
 	'/playground/latest?engine=rust&compare=typescript',
 	...CURRENT_DOCS.map((slug) => `/docs/0.4.0/${slug}`),
@@ -223,9 +233,7 @@ test('reduced-motion users receive a stopped simulation with an explicit opt-in'
 test('command palette modal has no detectable WCAG A/AA violations', async ({ page }) => {
 	await page.goto('/');
 	await settled(page);
-	await expect(
-		page.getByRole('button', { name: /^search .*opens the command palette$/i })
-	).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
 	await page.keyboard.press('Control+K');
 	await expect(page.getByRole('dialog')).toBeVisible();
 	const results = await new AxeBuilder({ page })

@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { guide, rust, rustTopics } from './rust-guide';
-import { sourceTokens } from '../source-tokens';
+import { sourceLines } from '../source-tokens';
 import { rustProject } from '../compilers/rust';
 import { archive } from '../compilers/archive';
 import { loadConformance } from './conformance';
@@ -26,7 +26,7 @@ it('keeps source inert and preserves text while highlighting', async () => {
 		['src/main.rs', 'rust'],
 		['Cargo.toml', 'toml']
 	] as const) {
-		const lines = files[file]!.split('\n').map((line) => sourceTokens(line, language).tokens);
+		const lines = sourceLines(files[file]!, language).map((line) => line.tokens);
 		expect(lines.flat().some((token) => token.cls)).toBe(true);
 		expect(lines.map((line) => line.map((t) => t.text).join('')).join('\n')).toBe(files[file]);
 	}

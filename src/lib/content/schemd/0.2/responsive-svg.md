@@ -2,7 +2,7 @@
 
 <!-- schemd-section: id=intrinsic-sizing; eyebrow=01 / Sizing; title=Let the viewBox do the scaling; example-title=Responsive telemetry path; example-summary=One SVG works in a narrow card or a wide documentation rail. -->
 
-Resist the urge to recompute coordinates in the browser — laying out is the browser's job, drawing is the compiler's. Schemd emits a stable `viewBox`, which leaves the host in charge of exactly one thing: width.
+Do not recompute coordinates in the browser. The browser places the page and the compiler draws the diagram. Schemd emits a stable `viewBox`, which leaves the host in charge of exactly one thing: width.
 
 ```css
 .schemd-host {
@@ -25,7 +25,7 @@ Resist the urge to recompute coordinates in the browser — laying out is the br
 
 Set `--schematic-surface` to the host's own background; hollow UML markers and connector-label halos paint with it to cover the wire running beneath them. Reserve the aspect ratio while content loads and layout shift never gets a chance to begin.
 
-And when a dense diagram simply will not fit a phone, be honest about it: offer horizontal scrolling or a larger view, rather than shrinking labels toward illegibility.
+And when a dense diagram simply will not fit a phone, offer horizontal scrolling or a larger view and keep the labels legible.
 
 ```schemd bounds="960x360" title="Responsive telemetry path"
 port:BUS "Sensor bus" at (70, 180) #blue

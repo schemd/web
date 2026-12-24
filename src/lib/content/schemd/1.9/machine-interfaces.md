@@ -135,8 +135,8 @@ This site serves machine-friendly text and JSON interfaces directly from the ins
 
 For higher-level coordinate-free generation and Model Context Protocol integration outside the minimal core compiler, three zero-runtime-dependency companion packages layer on top of these subpaths:
 
-- **`@schemd/json`** — validates the structured JSON IR (`validateSchemdJson`), converts both ways (`jsonToSchemd`, `schemdToJson`) and compiles JSON directly (`compileSchemdJson`).
-- **`@schemd/layout`** — deterministic coordinate-free auto-layout (`layoutSchematic`) with longest-path layering, semantic power/ground rails, barycenter crossing reduction, exact Arial spacing and automatic `label-pos` repair.
-- **`@schemd/mcp`** — runtime-agnostic JSON-RPC 2.0 MCP server exposing 10 tools, 5 grammar/schema/UI resources and 3 prompts over stdio or custom transports.
+- **`@schemd/json`** validates the structured JSON IR (`validateSchemdJson`), converts both ways (`jsonToSchemd`, `schemdToJson`) and compiles JSON directly (`compileSchemdJson`).
+- **`@schemd/layout`** is a deterministic coordinate-free auto-layout (`layoutSchematic`) with longest-path layering, semantic power/ground rails, barycenter crossing reduction, exact Arial spacing and automatic `label-pos` repair.
+- **`@schemd/mcp`** is a runtime-agnostic JSON-RPC 2.0 MCP server exposing 10 tools, 5 grammar/schema/UI resources and 3 prompts over stdio or custom transports.
 
 <!-- /schemd-section -->

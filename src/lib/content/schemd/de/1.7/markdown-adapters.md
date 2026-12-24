@@ -26,6 +26,6 @@ RFX.out -> GL.in #slate [ortho]
 VZ.negative -> GL.in #slate [ortho]
 ```
 
-Diese Website kompiliert jeden versionierten Codeblock in ihrer eigenen Testsuite — genau das verhindert, dass Dokumentationsbeispiele zu bloßer Dekoration werden. Jede Dokumentationslinie behält ihre eigenen Beispiele. Neuere Syntax wird niemals nachträglich in eine ältere Linie aufgenommen, weshalb nur die Seiten der Linien 1.2 und 1.3 Beschriftungen weglassen.
+Diese Website kompiliert jeden versionierten Codeblock in ihrer eigenen Testsuite. Genau das verhindert, dass Dokumentationsbeispiele zu bloßer Dekoration werden. Jede Dokumentationslinie behält ihre eigenen Beispiele. Neuere Syntax wird niemals nachträglich in eine ältere Linie aufgenommen, weshalb nur die Seiten der Linien 1.2 und 1.3 Beschriftungen weglassen.
 
 <!-- /schemd-section -->

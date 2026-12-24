@@ -158,7 +158,7 @@
 	{#if !canSpeak}
 		<p class="note">
 			{t(
-				'This browser offers no speech synthesis, so the tour reads silently — every control still works and each step holds long enough to read.'
+				'This browser offers no speech synthesis, so the tour shows its text in silence. Every control still works, and each step stays long enough to read.'
 			)}
 		</p>
 	{/if}
@@ -183,10 +183,9 @@
 
 <style>
 	.tour {
-		border: 1px solid var(--line);
 		border-radius: var(--radius-md);
-		background: var(--bg-raised);
-		padding: var(--space-4);
+		background: var(--bg-panel);
+		padding: 14px;
 	}
 	.controls {
 		display: flex;
@@ -196,8 +195,8 @@
 		margin-block-end: var(--space-3);
 	}
 	.primary {
-		border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
-		color: var(--accent);
+		color: var(--accent-ink);
+		background: var(--accent);
 	}
 	.rate {
 		display: inline-flex;
@@ -205,24 +204,24 @@
 		gap: var(--space-2);
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
+		font-size: var(--text-sm);
 		color: var(--ink-faint);
 	}
 	.rate select {
-		background: var(--bg-inset);
+		background: var(--bg);
 		color: var(--ink);
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-sm);
 		padding: 0.15rem 0.3rem;
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
+		font-size: var(--text-sm);
 	}
 	.progress {
 		margin-inline-start: auto;
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
+		font-size: var(--text-sm);
 		color: var(--ink-faint);
 	}
 	.note {
@@ -235,17 +234,13 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 1px;
-		background: var(--line);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		overflow: hidden;
+		gap: 2px;
 	}
 	.transcript li {
-		background: var(--bg-panel);
+		border-radius: var(--radius-sm);
 	}
 	.transcript li.is-current {
-		background: color-mix(in srgb, var(--accent) 12%, var(--bg-panel));
+		background: var(--bg);
 	}
 	.transcript li > .marker,
 	.jump {
@@ -268,7 +263,7 @@
 	.marker {
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
+		font-size: var(--text-sm);
 		color: var(--ink-faint);
 	}
 	.is-current .marker {

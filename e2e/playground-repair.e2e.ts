@@ -4,14 +4,14 @@ test('historical example opens on the installed engine with its authored sheet',
 	page
 }) => {
 	await page.goto('/docs/1.0/math-labels');
-	const link = page.getByRole('link', { name: /open in playground/i }).first();
+	const link = page.getByRole('link', { name: 'Open in the playground' }).first();
 	await expect(link).toHaveAttribute('href', /w=900&h=340/);
 	await link.click();
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 	await expect(page.locator('#compiler-diagnostic')).toHaveCount(0);
 	await page.locator('#sheet-toggle').click();
 	await expect(page.getByLabel('Width', { exact: true })).toHaveValue('900');
-	await expect(page.getByLabel('Title', { exact: true })).toHaveValue(
+	await expect(page.locator('#parts-panel').getByLabel('Title', { exact: true })).toHaveValue(
 		'Rotated components with upright math'
 	);
 	expect(page.url()).not.toContain('/playground/1.0.');
@@ -28,28 +28,8 @@ test('offers an undoable bounds repair and keeps the labels the link asked for',
 	const panel = page.locator('#parts-panel');
 	await expect(panel.getByRole('switch', { name: 'Auto sheet' })).toBeChecked();
 	await expect(panel.getByRole('combobox', { name: 'Labels' })).toHaveValue('id');
-	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.locator('#compiler-diagnostic')).toContainText('O5');
-});
-
-test('previewing a topology change leaves the source intact until applied and supports undo', async ({
-	page
-}) => {
-	const source = 'port:A "A" at (120, 150) #blue\nport:B "B" at (360, 150) #amber';
-	const token = Buffer.from(source).toString('base64url');
-	await page.goto('/playground/latest?code=' + token);
-	await expect(page.locator('.preview-stage svg')).toBeVisible();
-	await page.getByText('Compare and import', { exact: true }).click();
-	const next = source + '\nA.out -> B.in #cyan [ortho]';
-	await page.getByRole('textbox', { name: 'Proposed source' }).fill(next);
-	await page.getByRole('button', { name: 'Preview changes' }).click();
-	await expect(page.getByText('Connectivity changed', { exact: true })).toBeVisible();
-	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
-	await expect(editor).toHaveValue(source);
-	await page.getByRole('button', { name: 'Apply preview' }).click();
-	await expect(editor).toHaveValue(next);
-	await page.getByRole('button', { name: 'Undo workspace edit' }).click();
-	await expect(editor).toHaveValue(source);
 });
 
 test('the read-only viewer zooms, probes a net and provides a print view', async ({ page }) => {
@@ -59,7 +39,7 @@ test('the read-only viewer zooms, probes a net and provides a print view', async
 	await expect(page.locator('.viewport svg')).toBeVisible();
 	await page.getByRole('button', { name: 'Zoom in' }).click();
 	await expect(page.getByRole('button', { name: '125%' })).toBeVisible();
-	await page.getByRole('combobox', { name: 'Electrical net' }).selectOption({ index: 1 });
+	await page.getByRole('combobox', { name: 'Net' }).selectOption({ index: 1 });
 	await expect(page.locator('output')).toContainText('A.out');
 	await page.emulateMedia({ media: 'print' });
 	await expect(page.locator('nav')).toBeHidden();
@@ -110,9 +90,7 @@ test('dragging between terminals edits the source and resizing one sheet edge pr
 	await expect(page.getByLabel('Height', { exact: true })).toHaveValue('440');
 });
 
-test('the installed CircuiTikZ converter maps TeX spans and previews a loop before applying', async ({
-	page
-}) => {
+test('pasted TeX opens as a draft, and applying it can be undone', async ({ page }) => {
 	await page.goto('/playground/latest');
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	const original = await editor.inputValue();
@@ -126,13 +104,15 @@ test('the installed CircuiTikZ converter maps TeX spans and previews a loop befo
 			new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data })
 		);
 	}, tex);
-	await expect(page.getByLabel('Proposed source')).toHaveValue(tex);
-	await page.getByRole('button', { name: 'Preview changes' }).click();
-	await page.getByRole('button', { name: 'TeX L2 → schemd L2' }).click();
-	await expect(page.locator('.spans mark').first()).toContainText('to[R=10k]');
+	await expect(page.getByLabel('CircuiTikZ LaTeX source')).toHaveValue(tex);
+	await expect(page.getByRole('region', { name: 'Draft' })).toContainText('Applying it changes');
+	await page.getByRole('radio', { name: 'schemd', exact: true }).click();
 	await expect(editor).toHaveValue(original);
-	await page.getByRole('button', { name: 'Apply preview' }).click();
+	await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
+	await page.getByRole('button', { name: 'Apply to source' }).click();
 	await expect(editor).toHaveValue(/resistor:R1/);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(editor).toHaveValue(original);
 });
 
 test('viewer allows HTTPS embedding while the editor remains same-origin', async ({ request }) => {
@@ -188,7 +168,7 @@ test('fenced source, colour overrides and zoom stay independent of the downloade
 	await expect(editor).toHaveValue(code);
 	await expect(page.locator('.preview-stage svg > title')).toHaveText('Test diode');
 	await page.getByRole('button', { name: 'Zoom in' }).click();
-	await expect(page.locator('.zoom')).toContainText('125%');
+	await expect(page.locator('.preview-stage')).toHaveAttribute('style', /width/);
 	await page.getByRole('button', { name: 'Export', exact: true }).click();
 	await page.getByText('SVG and PNG colours', { exact: true }).click();
 	await page.getByLabel('rose', { exact: true }).fill('#bb3366');

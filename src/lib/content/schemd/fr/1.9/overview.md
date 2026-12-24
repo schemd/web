@@ -135,7 +135,7 @@ C1.out -> G1.in #slate [ortho]
 C2.out -> G1.in #slate [ortho]
 ```
 
-Les deux jonctions et la masse sont déclarées sans étiquette : seules les valeurs importantes — les deux résistances et les deux condensateurs — apparaissent sur la feuille.
+Les deux jonctions et la masse sont déclarées sans étiquette : seules les valeurs importantes (les deux résistances et les deux condensateurs) apparaissent sur la feuille.
 
 <!-- /schemd-section -->
 
@@ -203,9 +203,9 @@ Toutes les mesures détaillées figurent sur la page [Performance](/docs/1.9/per
 
 La version **1.6.0** maintient les bundles compilateur, paquet et schéma racine à **+0 B** minifiés (avec une correction linéaire d’expression régulière d’en-tête `subcircuit` dans `src/parser.ts` conservant tous les SVG de corpus identiques à l’octet près) et exporte trois sous-chemins autonomes pour l’outillage et l’automatisation :
 
-- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) — exporte `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (les 96 symboles vérifiés face à `parseMathLabel`), les schémas de bloc/placement/connexion, `buildSchemdEbnf()`, `buildSchemdGbnf()` (décodage contraint) et `buildSchemdJsonSchema()` (JSON IR Draft 2020-12). Consultables en direct sur [`/grammar`](/grammar).
-- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) — exporte `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 sous-codes typés), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, `checkLabelOverlaps()` (`label-label`, `label-component` et `label-wire` avec `suggestedLabelPos`) et `auditSchematic()`.
-- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) — exporte `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (fige les positions d’ébauche ou relatives en `at (x, y)`) et `patchSchematicSource()` (éditions sémantiques ciblées sans manipulation regex).
+- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) exporte `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (les 96 symboles vérifiés face à `parseMathLabel`), les schémas de bloc/placement/connexion, `buildSchemdEbnf()`, `buildSchemdGbnf()` (décodage contraint) et `buildSchemdJsonSchema()` (JSON IR Draft 2020-12). Consultables en direct sur [`/grammar`](/grammar).
+- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) exporte `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 sous-codes typés), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, `checkLabelOverlaps()` (`label-label`, `label-component` et `label-wire` avec `suggestedLabelPos`) et `auditSchematic()`.
+- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) exporte `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (fige les positions d’ébauche ou relatives en `at (x, y)`) et `patchSchematicSource()` (éditions sémantiques ciblées sans manipulation regex).
 
 ```schemd title="Audited Sallen-Key low-pass stage" labels="value"
 port:VIN "V_\text{in}" at (80, 160) #blue [label-pos=left]

@@ -23,6 +23,9 @@ const workspace = {
 const view: PlaygroundView = {
 	editor: 'json',
 	json: '{}',
+	spice: 'V1 a 0 5',
+	kicad: '(kicad_sch)',
+	titles: { spice: 'Divider' },
 	tex: { tex: '\\draw', title: 'T', strict: true, labels: 'id' },
 	bases: { json: JSON.stringify(workspace) },
 	followed: 'vout',
@@ -39,14 +42,25 @@ describe('what a playground tab was looking at', () => {
 		expect(parsePlaygroundView(serializePlaygroundView(view))).toEqual(view);
 	});
 	it('drops fields that are not what they should be', () => {
-		const odd = { ...view, json: 7, tex: 'x', bases: [], followed: null, nets: [{ key: 'a' }, 3] };
+		const odd = {
+			...view,
+			json: 7,
+			kicad: {},
+			titles: { json: 2, x: 'y' },
+			tex: 'x',
+			bases: [],
+			followed: null,
+			nets: [{ key: 'a' }, 3]
+		};
 		expect(parsePlaygroundView(JSON.stringify(odd))).toEqual({
 			editor: 'json',
+			spice: view.spice,
+			titles: {},
 			bases: {},
 			followed: '',
 			nets: []
 		});
-		for (const raw of [null, '', '[]', '{', '{"editor":"spice"}'])
+		for (const raw of [null, '', '[]', '{', '{"editor":"gerber"}'])
 			expect(parsePlaygroundView(raw)).toBeUndefined();
 	});
 	it('calls a draft stale only when its document changed', () => {
@@ -68,7 +82,7 @@ describe('the circuit a package example can borrow', () => {
 		serializePlaygroundDraft({ ...workspace, source }, Date.now() - ago);
 	const slot = (version: string, id: string) => playgroundDraftKey(version, id)!;
 
-	it('is this tab’s newest, whatever release it was drawn with', () => {
+	it("is this tab's newest, whatever release it was drawn with", () => {
 		vi.stubGlobal('sessionStorage', store({ [PLAYGROUND_DRAFT_SESSION_KEY]: 'tab_mine0000' }));
 		vi.stubGlobal(
 			'localStorage',

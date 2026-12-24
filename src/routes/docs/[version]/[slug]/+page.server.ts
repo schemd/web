@@ -1,7 +1,10 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { firstLocalizedDocLine, localeOf } from '#lib/i18n/index.ts';
-import { docManifest, hasDocTranslation, loadDoc } from '#lib/server/docs.ts';
+import { firstLocalizedDocLine, localeOf, localized, translator } from '#lib/i18n/index.ts';
+import { docManifest, hasDocTranslation, loadDoc, readerExamples } from '#lib/server/docs.ts';
+import { escapeHtml, OPEN_LABEL } from '#lib/server/markdown.ts';
+import { messagesFor } from '#lib/server/message-catalog.ts';
+import { rustTopics } from '#lib/server/rust-guide.ts';
 import { getRegistry } from '#lib/server/registry.ts';
 import { LATEST_DOCUMENTED_VERSION, resolveDocVersion } from '#lib/server/versions.ts';
 
@@ -23,6 +26,25 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const latestDocSlug = latestManifest.some((page) => page.slug === params.slug)
 		? params.slug
 		: (latestManifest[0]?.slug ?? 'overview');
+	const t = translator(messagesFor(url.pathname, locale));
+	let html = doc.html
+		.replaceAll(
+			'href="/playground/latest?',
+			`href="${localized('/playground/' + registry.latest, locale)}?`
+		)
+		.replaceAll(`>${OPEN_LABEL}</a>`, `>${t(OPEN_LABEL)}</a>`);
+	// Every language shares one set of drawings, so their names are translated here.
+	const examples = readerExamples(doc).map((example) => {
+		const title = t(example.fenceTitle);
+		if (title === example.fenceTitle) return example;
+		const [from, to] = [escapeHtml(example.fenceTitle), escapeHtml(title)];
+		html = html
+			.replaceAll(`<figcaption>${from}`, `<figcaption>${to}`)
+			.replaceAll(`>${from}</title>`, `>${to}</title>`)
+			.replaceAll(`>${from}</summary>`, `>${to}</summary>`)
+			.replaceAll(`aria-label="${from}"`, `aria-label="${to}"`);
+		return { ...example, fenceTitle: title };
+	});
 	return {
 		version,
 		latestDocLine: LATEST_DOCUMENTED_VERSION,
@@ -32,6 +54,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		latest: registry.latest,
 		meta,
 		manifest,
-		doc
+		rustTopics,
+		doc: { html, sections: doc.sections, examples }
 	};
 };

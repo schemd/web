@@ -8,7 +8,10 @@ import type { RememberedNet } from './continuity/nets.ts';
 import { MAX_WORKSPACE_STATE_CHARACTERS, workspaceLabelMode } from './state-uri.ts';
 import type { WorkspaceLabelMode } from './state-uri.ts';
 
-export type EditorMode = 'schemd' | 'json' | 'circuitikz';
+/** Every format a draft can be written in. `schemd` is the source itself. */
+export const DRAFT_KINDS = ['circuitikz', 'json', 'spice', 'kicad'] as const;
+export type DraftKind = (typeof DRAFT_KINDS)[number];
+export type EditorMode = 'schemd' | DraftKind;
 export interface TexDraft {
 	readonly tex?: string;
 	readonly title?: string;
@@ -19,8 +22,12 @@ export interface PlaygroundView {
 	readonly editor: EditorMode;
 	readonly json?: string;
 	readonly tex?: TexDraft;
+	readonly spice?: string;
+	readonly kicad?: string;
+	/** What to call a circuit whose file carries no title of its own. */
+	readonly titles?: Partial<Record<'spice' | 'kicad', string>>;
 	/** The workspace each draft was last reviewed against, serialized. */
-	readonly bases: Partial<Record<'json' | 'circuitikz', string>>;
+	readonly bases: Partial<Record<DraftKind, string>>;
 	readonly followed: string;
 	readonly nets: readonly RememberedNet[];
 }
@@ -42,14 +49,19 @@ export function parsePlaygroundView(raw: string | null): PlaygroundView | undefi
 	try {
 		const value: unknown = JSON.parse(raw);
 		if (!isRecord(value)) return undefined;
-		const editor = (['schemd', 'json', 'circuitikz'] as const).find((id) => id === value.editor);
+		const editor = (['schemd', ...DRAFT_KINDS] as const).find((id) => id === value.editor);
 		if (!editor) return undefined;
 		const tex = isRecord(value.tex) ? value.tex : undefined;
 		const bases = isRecord(value.bases) ? value.bases : {};
+		const titles = isRecord(value.titles) ? value.titles : {};
 		const limit = MAX_WORKSPACE_STATE_CHARACTERS * 2;
 		return {
 			editor,
-			...(isText(value.json, MAX_WORKSPACE_STATE_CHARACTERS) ? { json: value.json } : {}),
+			...Object.fromEntries(
+				(['json', 'spice', 'kicad'] as const).flatMap((kind) =>
+					isText(value[kind], MAX_WORKSPACE_STATE_CHARACTERS) ? [[kind, value[kind]]] : []
+				)
+			),
 			...(tex
 				? {
 						tex: {
@@ -60,10 +72,14 @@ export function parsePlaygroundView(raw: string | null): PlaygroundView | undefi
 						}
 					}
 				: {}),
-			bases: {
-				...(isText(bases.json, limit) ? { json: bases.json } : {}),
-				...(isText(bases.circuitikz, limit) ? { circuitikz: bases.circuitikz } : {})
-			},
+			titles: Object.fromEntries(
+				(['spice', 'kicad'] as const).flatMap((kind) =>
+					isText(titles[kind], 512) ? [[kind, titles[kind]]] : []
+				)
+			),
+			bases: Object.fromEntries(
+				DRAFT_KINDS.flatMap((kind) => (isText(bases[kind], limit) ? [[kind, bases[kind]]] : []))
+			),
 			followed: isText(value.followed, 256) ? value.followed : '',
 			nets: (Array.isArray(value.nets) ? value.nets : []).slice(0, 512).flatMap((net: unknown) =>
 				isRecord(net) &&

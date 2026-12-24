@@ -27,13 +27,13 @@ C1.out -> VOUT.in #emerald [line marker-end=arrow]
 
 <!-- schemd-section: id=connections; eyebrow=02 / Connections; title=Connect named ports; example-title=Mixed route styles; example-summary=Straight, curved, and obstacle-aware routes can share a canvas. -->
 
-A connection is just as small — two named ports and an arrow:
+A connection is just as small, with two named ports and an arrow:
 
 ```text
 ID.port -> ID.port color [options]
 ```
 
-Then choose how the wire travels: `line` for a straight segment, `bezier` for a curve, `ortho` for the obstacle-aware route. An orthogonal connection escapes each component through a short stub, clears every other node's bounds, and — this is the part that matters — fails loudly when no clear path exists rather than drawing a junction that lies about the circuit.
+Then choose how the wire travels: `line` for a straight segment, `bezier` for a curve, `ortho` for the obstacle-aware route. An orthogonal connection escapes each component through a short stub, clears every other node's bounds, and fails with an error when no clear path exists. It never draws a junction that would misstate the circuit.
 
 Markers are optional on either end: `marker-start=...` and `marker-end=...` accept `none`, `arrow`, `open-arrow`, `dot`, `triangle`, `diamond`, or `diamond-filled`.
 
@@ -50,9 +50,9 @@ G1.out -> Y.in #emerald [line marker-end=arrow]
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=uml-relations; eyebrow=03 / UML; title=Use relationship names instead of hand-built markers; example-title=Class relationships; example-summary=Generalization and composition choose their own markers. -->
+<!-- schemd-section: id=uml-relations; eyebrow=03 / UML; title=Let relationship names choose the markers; example-title=Class relationships; example-summary=Generalization and composition choose their own markers. -->
 
-A UML relationship is nothing more exotic than a connection option: name the relationship and schemd supplies the marker and dash pattern the notation already expects. Disagree with a default and an explicit marker — or a plain `solid`/`dashed` flag — overrides it.
+A UML relationship is nothing more exotic than a connection option: name the relationship and schemd supplies the marker and dash pattern the notation already expects. Disagree with a default and an explicit marker or a plain `solid`/`dashed` flag overrides it.
 
 | Relation                | Default style                         |
 | ----------------------- | ------------------------------------- |

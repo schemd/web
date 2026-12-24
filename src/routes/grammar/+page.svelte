@@ -3,10 +3,10 @@
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 
 	import Seo from '#lib/components/Seo.svelte';
-	import { useLanguage } from '#lib/i18n/index.ts';
+	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	import type { PageData } from './$types';
 
-	const { t, href } = useLanguage();
+	const { t, href, locale } = useLanguage();
 	let { data }: { data: PageData } = $props();
 
 	type Tab = 'ebnf' | 'gbnf' | 'json-schema' | 'math' | 'schemas';
@@ -21,74 +21,52 @@
 	)}
 />
 
-<article class="desk">
-	<header class="desk-title">
+<article>
+	<header class="phead">
 		<h1>{t('Machine grammar')}</h1>
-		<span class="desk-count">@schemd/core {data.engineVersion} · {data.grammarVersion}</span>
+		<p class="lead">
+			{t(
+				'The whole language for a parser, a constrained decoder or a schema check, generated from @schemd/core {0}: {1} parts, {2} maths commands and {3} problem codes.',
+				[data.engineVersion, data.componentCount, data.mathCommands.length, data.subcodes.length]
+			)}
+		</p>
 	</header>
-	<div class="links">
-		<a href={href(`/docs/${data.docLine}/machine-interfaces`)}>{t('Read documentation')}</a>
-		<a href="/api/grammar?format=descriptor">{t('Descriptor JSON')}</a>
-		<a href="/llms.txt">llms.txt</a>
-		<a href="/llms-full.txt">llms-full.txt</a>
-		<a href="/SKILL.md">SKILL.md</a>
-	</div>
-	<dl class="stat-band">
-		<div>
-			<dt>{t('Primitives')}</dt>
-			<dd>{data.componentCount}</dd>
-		</div>
-		<div>
-			<dt>{t('Math commands')}</dt>
-			<dd>{data.mathCommands.length}</dd>
-		</div>
-		<div>
-			<dt>{t('Diagnostic sub-codes')}</dt>
-			<dd>{data.subcodes.length}</dd>
-		</div>
-		<div>
-			<dt>{t('Semantic colors')}</dt>
-			<dd>{data.colors.length}</dd>
-		</div>
-	</dl>
-
-	<section class="panel plate" aria-label={t('Grammar artifacts')}>
-		<nav class="selector-tabs" aria-label={t('Artifact format')}>
-			{#each ['ebnf', 'gbnf', 'json-schema', 'math', 'schemas'] as id, i}
+	<div class="row">
+		<nav class="seg" aria-label={t('Artifact format')}>
+			{#each ['ebnf', 'gbnf', 'json-schema', 'math', 'schemas'] as id, i (id)}
 				<button type="button" aria-pressed={tab === id} onclick={() => (tab = id as Tab)}>
-					{['EBNF', 'GBNF', t('JSON Schema'), t('Math symbols'), t('Descriptor')][i]}
+					{['EBNF', 'GBNF', t('JSON Schema'), t('Maths symbols'), t('Descriptor')][i]}
 				</button>
 			{/each}
 		</nav>
+	</div>
+
+	<section class="pane" aria-label={t('Grammar artifacts')}>
 		{#if tab === 'ebnf' || tab === 'gbnf' || tab === 'json-schema'}
 			{@const active = data.artifacts[tab]}
-			<div class="bar">
-				<span class="microlabel">{active.bytes.toLocaleString('en-US')} B</span>
+			<div class="pane-bar">
+				<span>{t('{0} bytes', [active.bytes.toLocaleString(INTL_LOCALE[locale()])])}</span>
 				<div class="acts">
-					<Copy text={active.text} /><a class="btn" href={`/api/grammar?format=${tab}&download=1`}>
-						{t('Download')}
-					</a>
+					<Copy text={active.text} />
+					<a class="btn" href={`/api/grammar?format=${tab}&download=1`}>{t('Download')}</a>
 				</div>
 			</div>
 			<div class="code">
 				<CodeEditor
 					compact
 					readonly
-					language={tab === 'json-schema' ? 'json' : 'plain'}
+					language={tab === 'json-schema' ? 'json' : 'grammar'}
 					value={active.text}
 					ariaLabel={tab}
 				/>
 			</div>
 		{:else if tab === 'math'}
-			<input
-				class="desk-search"
-				type="search"
-				bind:value={query}
-				aria-label={t('Search symbols')}
-				placeholder={t('Search symbols')}
-			/>
+			<label class="finder">
+				{t('Find a symbol')}
+				<input class="field" type="search" bind:value={query} />
+			</label>
 			<p class="note">
-				{t('Wrappers')}: <code>{data.mathWrappers.map((w) => `\\${w}{...}`).join(', ')}</code> ·
+				{t('Wrappers')}: <code>{data.mathWrappers.map((w) => `\\${w}{...}`).join(', ')}</code>.
 				{t('Escapes')}: <code>{data.mathEscapes.join('  ')}</code>
 			</p>
 			<div class="mgrid">
@@ -99,7 +77,7 @@
 						<span class="sym">{item.symbol}</span>
 						<code>{item.command}</code>
 					</div>
-				{:else}<button class="btn" onclick={() => (query = '')}>{t('Reset filters')}</button>{/each}
+				{:else}<button class="btn" onclick={() => (query = '')}>{t('Show all')}</button>{/each}
 			</div>
 		{:else}
 			<dl class="desc">
@@ -119,8 +97,8 @@
 				<div>
 					<dt>{t('Curves & signals')}</dt>
 					<dd>
-						<code>{data.connection.curves.join(', ')}</code> ·
-						<code>{data.connection.signalKinds.join(', ')}</code> ·
+						<code>{data.connection.curves.join(', ')}</code>.
+						<code>{data.connection.signalKinds.join(', ')}</code>.
 						<code>{data.connection.flags.join(', ')}</code>
 					</dd>
 				</div>
@@ -139,76 +117,77 @@
 			</dl>
 		{/if}
 	</section>
+	<h2>{t('For language models')}</h2>
+	<p class="row">
+		<a href="/llms.txt">llms.txt</a>
+		<a href="/llms-full.txt">llms-full.txt</a>
+		<a href="/SKILL.md">SKILL.md</a>
+		<a href="/api/grammar?format=descriptor">{t('Descriptor as JSON')}</a>
+		<a href={href(`/docs/${data.docLine}/machine-interfaces`)}>{t('How to use them')}</a>
+		<a href={href('/packages/mcp')}>{t('The MCP server')}</a>
+	</p>
 </article>
 
 <style>
-	.links,
-	.bar,
+	h2 {
+		margin: 40px 0 12px;
+	}
+	.row,
 	.acts {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
-		gap: 12px;
-		font-size: 0.87rem;
+		gap: 8px 18px;
 	}
-	.bar {
-		justify-content: space-between;
-		padding: 8px 12px;
+	.acts {
+		gap: 6px;
 	}
-	.selector-tabs {
-		padding: 8px;
-		border-bottom: 1px solid var(--line);
-	}
-	.desk-search {
-		margin: 14px;
-		max-width: calc(100% - 28px);
-	}
-	.note,
-	.desc dt {
-		font-size: 0.85rem;
-	}
-	.panel {
-		overflow: hidden;
+	.row {
+		margin-block-end: 10px;
 	}
 	.code {
-		height: clamp(18rem, 58vh, 42rem);
-		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		block-size: clamp(18rem, 58vh, 42rem);
+		min-inline-size: 0;
+	}
+	.finder {
+		padding: 12px 14px;
 	}
 	.note,
 	.mgrid,
 	.desc {
-		padding: var(--space-4);
-	}
-	.note {
-		padding-bottom: 0;
+		padding: 14px;
+		margin: 0;
 	}
 	.mgrid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: var(--space-2);
+		gap: 2px 14px;
+		background: var(--bg);
 	}
 	.mcell {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
+		gap: 10px;
+		padding: 4px 0;
 	}
 	.sym {
-		font-size: var(--text-md);
-		min-width: 1.8ch;
+		min-inline-size: 1.8ch;
+		font-size: var(--text-lg);
 		text-align: center;
 	}
 	.desc {
 		display: grid;
-		gap: var(--space-3);
-		margin: 0;
-	}
-	.desc dd {
-		margin: var(--space-1) 0 0;
-		font-size: var(--text-xs);
-		color: var(--ink-mute);
+		gap: 14px;
+		background: var(--bg);
+		overflow-wrap: anywhere;
+
+		& dt {
+			font-weight: 600;
+		}
+		& dd {
+			margin: 2px 0 0;
+		}
 	}
 </style>

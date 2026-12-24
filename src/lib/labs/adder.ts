@@ -12,7 +12,7 @@ const BITS = 8;
  * be readable by the client that renders it.
  */
 function adderSource(): string {
-	const lines: string[] = ['// 8-bit ripple-carry adder — vertical stack, carry ripples downward'];
+	const lines: string[] = ['// 8-bit ripple-carry adder: vertical stack, carry ripples downward'];
 	const rowHeight = 250;
 	const top = 130;
 	const xInput = 80;
@@ -84,7 +84,7 @@ export const adderLab: LabManifest = {
 			key: 'stuckCarry',
 			label: 'interrupt the carry chain',
 			reveal:
-				'Every carry is forced low. The low bits stay correct, which is what makes it hard to spot — only sums that should have carried are wrong.'
+				'Every carry is forced low. The low bits stay correct, so the fault is hard to see. Only sums that should have carried are wrong.'
 		}
 	],
 	instruments: [

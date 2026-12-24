@@ -51,7 +51,7 @@
 		const right = strip.right - frame.left;
 
 		/** Where a pane shows each net's lines; a line scrolled away ends at the pane's edge. */
-		const endsIn = (pane: Element, side: 'left' | 'below'): CableEnd[][] => {
+		const endsIn = (pane: Element, side: 'left' | 'right' | 'below'): CableEnd[][] => {
 			const view = pane.querySelector('.source-stack')?.getBoundingClientRect();
 			const rows = pane.querySelectorAll('.highlight > .code-line');
 			/* Stop short of the line numbers; the marked line carries on from there. */
@@ -95,6 +95,20 @@
 				const item = picked[index]!;
 				item.d += cableTree([left, item.y], left - 8 - lane * step, ends[index]!);
 				item.tips += tips(ends[index]!, -5);
+			});
+		}
+		for (const pane of root.querySelectorAll('[data-cable-side="right"]')) {
+			const ends = endsIn(pane, 'right');
+			const gap = pane.getBoundingClientRect().left - frame.left - right - 14;
+			const order = laneOrder(
+				starts,
+				ends.map((list) => list.map((end) => end.y))
+			);
+			const step = Math.min(8, gap / Math.max(1, order.length));
+			order.forEach((index, lane) => {
+				const item = picked[index]!;
+				item.d += cableTree([right, item.y], right + 8 + lane * step, ends[index]!);
+				item.tips += tips(ends[index]!, 5);
 			});
 		}
 		const drawing = root.querySelector('[data-cable-side="drawing"]')?.getBoundingClientRect();

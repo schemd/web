@@ -14,10 +14,14 @@
 </script>
 
 <Seo
-	title={t('Example gallery · schemd')}
+	title={t('Examples · schemd')}
 	description={t(
-		'Every schemd documentation example compiled to accessible SVG and openable in the playground — circuits, logic, quantum, and UML.'
+		'Every schemd documentation example compiled to accessible SVG and ready to open in the playground: circuits, logic, quantum and UML.'
 	)}
 	{jsonLd}
 />
-<DiagramGallery title={t('Example gallery')} items={data.items} />
+<DiagramGallery
+	title={t('Examples')}
+	lead={t('{0} circuits. Open any of them in the playground.', [data.items.length])}
+	items={data.items}
+/>

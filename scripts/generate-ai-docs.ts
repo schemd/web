@@ -145,7 +145,7 @@ function renderFamilyTable(family: SchematicComponentFamily): string {
 				.filter((o) => o.name !== 'labels' && o.name !== 'label-pos')
 				.map(formatOption)
 				.join('; ');
-			return `| \`${kind}\` | ${defaultPortsFor(kind)} | ${opts || '—'} |`;
+			return `| \`${kind}\` | ${defaultPortsFor(kind)} | ${opts || 'none'} |`;
 		}
 	);
 	return [
@@ -287,7 +287,7 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		(code) => `- \`${code}\` (${SCHEMATIC_RULES[code].severity}): ${SCHEMATIC_RULES[code].summary}`
 	);
 	return [
-		`# schemd — Complete Machine Reference (\`@schemd/core@${coreVersion}\`, docs v${line})`,
+		`# schemd: complete machine reference (\`@schemd/core@${coreVersion}\`, docs v${line})`,
 		'',
 		`Generated directly from \`@schemd/core/schema\`, \`@schemd/core/grammar\` (rev ${SCHEMATIC_GRAMMAR_VERSION}), and \`@schemd/core/diagnostics\`; every example fence is compile-tested and label-overlap checked.`,
 		'',
@@ -325,8 +325,8 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		'### Hosted HTTP endpoints',
 		'',
 		`- \`GET ${SITE}/api/grammar?format=ebnf|gbnf|json-schema|descriptor\` (add \`&download=1\` for attachment headers)`,
-		`- \`POST ${SITE}/api/verify\` — \`{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }\` returning rules, \`labelOverlaps\`, \`sheet\`, or 422 \`structuredDiagnostics\``,
-		`- \`POST ${SITE}/api/format\` — \`{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }\``,
+		`- \`POST ${SITE}/api/verify\` takes \`{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }\` and returns rules, \`labelOverlaps\`, \`sheet\`, or 422 \`structuredDiagnostics\``,
+		`- \`POST ${SITE}/api/format\` takes \`{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }\``,
 		'',
 		'## 3. DSL grammar summary',
 		'',
@@ -419,7 +419,7 @@ function buildSkillMd(line: string, coreVersion: string): string {
 		'2. **Prefer `[ortho]` on electrical and digital wires** so the PathFinder router avoids obstacles, adds junction dots on multi-terminal nets, and inserts bridge arcs at crossings. Use `[line]` for straight quantum rails.',
 		'3. **Do not invent pixel math when relations or drafting work.** Use `right-of`, `left-of`, `above`, `below` (with `by 140..180` for label room), `aligned-y with REF.port at ownPort`, `fit=wires` for multi-track blocks/CNOTs, or omit coordinates entirely to let the draft pass or `@schemd/layout` place them.',
 		'4. **Check exact port names before wiring.** Passives use `in`/`out`; two-winding `transformer` uses `primary-in`/`primary-out`/`secondary-in`/`secondary-out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.',
-		'5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** instead of duplicating declarations.',
+		'5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** so that no declaration is written twice.',
 		'6. **Avoid label crowding.** Leave at least 140 units horizontally between labelled parts, or adjust with `label-pos=top|bottom|left|right` and `labels=value|id|none`.',
 		'7. **Escape backslashes carefully** in JavaScript/JSON strings (`"1 k\\\\Omega"` in JS → `"1 k\\Omega"` in `.schemd`).',
 		'',

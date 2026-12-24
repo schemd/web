@@ -23,14 +23,14 @@
 	let { data }: { data: PageData } = $props();
 
 	const STAGES = [
-		{ id: 'lex', label: 'Lex', blurb: 'Every line as the tokenizer sees it.' },
-		{ id: 'parse', label: 'Parse', blurb: 'The validated AST, in source order.' },
-		{ id: 'place', label: 'Place', blurb: 'Relations lowered to coordinates.' },
-		{ id: 'route', label: 'Route', blurb: 'Traces, retries, and canvas pressure.' },
-		{ id: 'verify', label: 'Verify', blurb: 'Design rules and label-overlap geometry.' },
-		{ id: 'emit', label: 'Emit', blurb: 'The markup, and what it costs.' },
-		{ id: 'describe', label: 'Describe', blurb: 'Prose derived from the same model.' },
-		{ id: 'format', label: 'Format', blurb: 'Canonical DSL and materialized coordinates.' }
+		{ id: 'lex', label: 'Tokens' },
+		{ id: 'parse', label: 'Declarations' },
+		{ id: 'place', label: 'Placement' },
+		{ id: 'route', label: 'Routing' },
+		{ id: 'verify', label: 'Rules' },
+		{ id: 'emit', label: 'SVG' },
+		{ id: 'describe', label: 'Description' },
+		{ id: 'format', label: 'Format' }
 	] as const;
 
 	let stage = $state<(typeof STAGES)[number]['id']>('lex');
@@ -73,628 +73,476 @@
 <Seo
 	title={t('Compiler inspector')}
 	description={t(
-		'Scrub through a schemd compilation stage by stage — tokens, AST, resolved placement, routing and congestion, design rules, emitted bytes, and derived prose.'
+		'Follow a schemd compilation one stage at a time: tokens, AST, resolved placement, routing and congestion, design rules, emitted bytes and derived prose.'
 	)}
 />
 
-<div class="desk">
-	<header class="desk-title">
-		<h1>{t('Compiler inspector')}</h1>
-		<span class="desk-count">@schemd/core {data.engineVersion}</span>
-	</header>
-	<nav class="stage-rail" aria-label={t('Compilation stages')}>
-		{#each STAGES as entry, index (entry.id)}
-			<button
-				type="button"
-				class="stage-tab"
-				aria-pressed={stage === entry.id}
-				onclick={() => (stage = entry.id)}
-			>
-				<span class="stage-index">{t(index + 1)}</span>
-				<span class="stage-label">{t(entry.label)}</span>
+<header class="phead">
+	<h1>{t('Inspector')}</h1>
+	<p class="lead">
+		{t('What @schemd/core {0} does with a circuit, one stage at a time.', [data.engineVersion])}
+	</p>
+</header>
+<div class="workbench">
+	<section class="pane editor" aria-label={t('Document')}>
+		<div class="pane-bar">
+			<h2>{t('Source')}</h2>
+			<button type="button" class="btn primary" onclick={run} disabled={!dirty}>
+				{dirty ? t('Run') : t('Compiled')}
 			</button>
-		{/each}
-	</nav>
-	<div class="workbench">
-		<section class="editor" aria-label={t('Document')}>
-			<div class="panel-head">
-				<h2>{t('Document')}</h2>
-				<button type="button" class="run" onclick={run} disabled={!dirty}>
-					{dirty ? t('Run') : t('Compiled')}
-				</button>
-			</div>
-			<CodeEditor
-				bind:value={draft}
-				onready={(api) => (editor = api)}
-				oncaretline={(line) => (selectedLine = dirty ? undefined : line + 1)}
-				mappedLine={selectedLine ? selectedLine - 1 : undefined}
-				oncompile={run}
-				errorLine={data.ok ? undefined : data.failure.line}
-			/>
-			{#if !data.ok}
-				{#if data.structuredDiagnostics.length > 0}
-					<ul class="diag-list" role="alert">
-						{#each data.structuredDiagnostics as entry, index (index)}
-							<li>
-								<div class="diag-meta">
-									{#if entry.line !== undefined}
-										<b class="mono num">
-											{entry.line}{#if entry.column !== undefined}:{entry.column}{/if}
-										</b>
-									{/if}
-									<span class="relation">{entry.code}</span>
-									<span class="relation subcode">{entry.subcode}</span>
-								</div>
-								<p>{entry.message}</p>
-								{#if entry.hint}<p class="diag-hint">{entry.hint}</p>{/if}
-								{#if entry.fields.length > 0}
-									<p class="diag-hint mono">
-										{entry.fields.map((field) => `${field.key}=${field.value}`).join(' ')}
-									</p>
+		</div>
+		<CodeEditor
+			bind:value={draft}
+			onready={(api) => (editor = api)}
+			oncaretline={(line) => (selectedLine = dirty ? undefined : line + 1)}
+			mappedLine={selectedLine ? selectedLine - 1 : undefined}
+			oncompile={run}
+			errorLine={data.ok ? undefined : data.failure.line}
+		/>
+		{#if !data.ok}
+			{#if data.structuredDiagnostics.length > 0}
+				<ul class="diag-list" role="alert">
+					{#each data.structuredDiagnostics as entry, index (index)}
+						<li>
+							<div class="diag-meta">
+								{#if entry.line !== undefined}
+									<b class="mono num">
+										{entry.line}{#if entry.column !== undefined}:{entry.column}{/if}
+									</b>
 								{/if}
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="diagnostic" role="alert">
-						{#if data.failure.line !== undefined}<b>{t('Line')} {t(data.failure.line)}:</b>{/if}
-						{t(data.failure.message)}
-					</p>
-				{/if}
-			{/if}
-		</section>
-
-		<section class="stages" aria-label={t('Compilation stages')}>
-			<div class="stage-body">
-				{#if dirty}<p class="stale">{t('Run to refresh the results.')}</p>{/if}
-				<p class="stage-blurb">{t(STAGES.find((entry) => entry.id === stage)!.blurb)}</p>
-
-				{#if stage === 'lex'}
-					<ol class="lex">
-						{#each data.lex as line, index (index)}
-							<li class:is-selected={selectedLine === index + 1}>
-								<button type="button" disabled={dirty} onclick={() => pick(index + 1)}>
-									<span class="gutter">{t(index + 1)}</span>
-									<span class="tokens">
-										{#each line.tokens as token, tokenIndex (tokenIndex)}
-											<span
-												class="tok {token.cls ? `tok-${token.cls}` : ''}"
-												title={t(token.cls ?? 'text')}
-											>
-												{token.text}
-											</span>
-										{/each}
-									</span>
-									<span class="line-kind">{t(line.kind)}</span>
-								</button>
-							</li>
-						{/each}
-					</ol>
-				{:else if !data.ok}
-					<p class="unreached">
-						{t(
-							'This stage was never reached — the document did not get past validation. The token stream and the diagnostic are what there is to look at.'
-						)}
-					</p>
-				{:else if stage === 'parse'}
-					<ul class="ast">
-						{#each data.ast as node (node.line)}
-							<li class:is-selected={selectedLine === node.line}>
-								<button type="button" disabled={dirty} onclick={() => pick(node.line)}>
-									<span class="gutter">{t(node.line)}</span>
-									<span class="ast-id">{t(node.id)}</span>
-									<span class="ast-kind">{t(node.summary)}</span>
-								</button>
-								<dl class="fields">
-									{#each node.fields as field (field.name)}
-										<div>
-											<dt>{t(field.name)}</dt>
-											<dd>{t(field.value)}</dd>
-										</div>
-									{/each}
-								</dl>
-							</li>
-						{/each}
-					</ul>
-				{:else if stage === 'place'}
-					{#if data.placements.length === 0}
-						<p class="unreached">
-							{t('Every declaration in this document states')} <code>at (x, y)</code>{t(
-								', so the placement pass had nothing to lower. Write a relation —'
-							)} <code>right-of R1 by 150</code>
-							{t('— and it will show its work here.')}
-						</p>
-					{:else}
-						<table class="grid">
-							<thead>
-								<tr>
-									<th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th>
-										{t('Resolved')}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.placements as placement (placement.id)}
-									<tr class:is-selected={selectedLine === placement.line}>
-										<td class="num">
-											<button class="jump" disabled={dirty} onclick={() => pick(placement.line)}>
-												{placement.line}
-											</button>
-										</td>
-										<td class="mono">{t(placement.id)}</td>
-										<td>
-											{#each placement.relations as relation, index (index)}
-												<span class="relation">
-													{t(relation.kind)}
-													{t(relation.ref)}{relation.port
-														? t(`.${relation.port}`)
-														: t('')}{relation.gap !== undefined
-														? t(' by {0}', [relation.gap])
-														: t('')}
-												</span>
-											{/each}
-										</td>
-										<td class="mono num">({t(placement.resolved.x)}, {t(placement.resolved.y)})</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					{/if}
-				{:else if stage === 'route'}
-					<dl class="tiles">
-						<div>
-							<dt>{t('Retries')}</dt>
-							<dd>{t(data.routing.attempts)}</dd>
-						</div>
-						<div>
-							<dt>{t('Traces torn up')}</dt>
-							<dd>{t(data.routing.rippedUp.length)}</dd>
-						</div>
-						<div>
-							<dt>{t('Occupied cells')}</dt>
-							<dd>{t(data.routing.congestion.length)}</dd>
-						</div>
-						<div>
-							<dt>{t('Peak load')}</dt>
-							<dd>{t(peakLoad)}</dd>
-						</div>
-					</dl>
-					<p class="note">
-						{#if data.routing.attempts === 0}
-							{t(
-								'Routed on the first pass — the greedy source-order route placed every trace, so rip-up was never entered.'
-							)}
-						{:else}
-							{t(
-								'The first pass could not place every trace. Each retry tore up what had been laid, promoted the failed trace to the front, and reordered the rest shortest-span-first.'
-							)}
-						{/if}
-					</p>
-
-					<h3>{t('Congestion')}</h3>
-					<p class="note">
-						{t('Occupancy per')}
-						{t(data.congestionCell)}{t(
-							'-unit routing cell, read out of the hash the router already filled. Darker is tighter.'
-						)}
-					</p>
-					<svg
-						class="heatmap"
-						viewBox="0 0 {data.bounds.width} {data.bounds.height}"
-						role="img"
-						aria-label={t('Routing congestion heatmap')}
-					>
-						<rect width={data.bounds.width} height={data.bounds.height} class="heat-bg" />
-						{#each data.routing.congestion as cell, index (index)}
-							<rect
-								x={cell.x}
-								y={cell.y}
-								width={data.congestionCell}
-								height={data.congestionCell}
-								class="heat-cell"
-								opacity={0.15 + 0.85 * (cell.load / peakLoad)}
-							>
-								<title>{t(cell.load)} {t('spans')}</title>
-							</rect>
-						{/each}
-					</svg>
-
-					<h3>{t('Traces')}</h3>
-					<ul class="traces">
-						<!-- Keyed by position, not by endpoint: one terminal can drive several
-						     traces, so `data-wire-source` is not unique. -->
-						{#each data.traces as trace, index (index)}
-							<li><span class="mono">{t(trace.endpoint)}</span><code>{trace.d}</code></li>
-						{/each}
-					</ul>
-				{:else if stage === 'verify'}
-					<dl class="tiles">
-						<div>
-							<dt>{t('Nodes')}</dt>
-							<dd>{t(data.netlist.nodes)}</dd>
-						</div>
-						<div>
-							<dt>{t('Nets')}</dt>
-							<dd>{t(data.netlist.nets.length)}</dd>
-						</div>
-						<div>
-							<dt>{t('Edges')}</dt>
-							<dd>{t(data.netlist.edges)}</dd>
-						</div>
-						<div>
-							<dt>{t('Findings')}</dt>
-							<dd>{t(data.diagnostics.length)}</dd>
-						</div>
-						<div>
-							<dt>{t('Label overlaps')}</dt>
-							<dd>{t(data.labelOverlaps.length)}</dd>
-						</div>
-					</dl>
-					<h3>{t('Label overlaps')}</h3>
-					{#if data.labelOverlaps.length === 0}
-						<p class="note">{t('No label overlaps detected.')}</p>
-					{:else}
-						<table class="grid">
-							<thead>
-								<tr>
-									<th>{t('Line')}</th>
-									<th>{t('Kind')}</th>
-									<th>{t('Subject')}</th>
-									<th>{t('Target')}</th>
-									<th>{t('Repair')}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.labelOverlaps as overlap, index (index)}
-									<tr class:is-selected={selectedLine === overlap.line}>
-										<td class="num">{overlap.line}</td>
-										<td class="mono">{overlap.kind}</td>
-										<td class="mono">{overlap.subjectOwner} ({overlap.subjectRole})</td>
-										<td class="mono">{overlap.targetOwner} ({overlap.targetRole})</td>
-										<td>
-											{#if overlap.patchedSource && overlap.suggestedLabelPos}
-												<button
-													type="button"
-													class="mini-btn"
-													onclick={() => applySource(overlap.patchedSource!)}
-												>
-													label-pos={overlap.suggestedLabelPos}
-												</button>
-											{:else if overlap.suggestedLabelPos}
-												<span class="mono">label-pos={overlap.suggestedLabelPos}</span>
-											{:else}
-												—
-											{/if}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					{/if}
-					<h3>{t('Design rules')}</h3>
-					<ul class="rules">
-						{#each data.rules as rule (rule.code)}
-							<li class:is-fired={rule.fired > 0}>
-								<span class="rule-state">{rule.fired > 0 ? t('fired') : t('clean')}</span>
-								<span class="mono">{t(rule.code)}</span>
-								<span class="rule-summary">{t(rule.summary)}</span>
-							</li>
-						{/each}
-					</ul>
-					{#if data.diagnostics.length > 0}
-						<h3>{t('Findings')}</h3>
-						<ul class="findings">
-							{#each data.diagnostics as finding, index (index)}
-								<li>
-									<b>{t(finding.severity)}</b> <span class="mono">{t(finding.code)}</span>
-									{t(finding.message)}
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					<h3>{t('Nets')}</h3>
-					<ul class="nets">
-						{#each data.netlist.nets as net (net.id)}
-							<li>
-								<span class="mono">{t(net.name ?? net.id)}</span>
-								<span class="net-terminals">{t(net.terminals.join(', '))}</span>
-							</li>
-						{/each}
-					</ul>
-				{:else if stage === 'emit'}
-					<dl class="tiles">
-						<div>
-							<dt>{t('SVG bytes')}</dt>
-							<dd>{data.metrics.svgBytes.toLocaleString(INTL_LOCALE[locale()])}</dd>
-						</div>
-						<div>
-							<dt>{t('Components')}</dt>
-							<dd>{t(data.metrics.components)}</dd>
-						</div>
-						<div>
-							<dt>{t('Connections')}</dt>
-							<dd>{t(data.metrics.connections)}</dd>
-						</div>
-						<div>
-							<dt>{t('Source chars')}</dt>
-							<dd>
-								{data.metrics.sourceCharacters.toLocaleString(INTL_LOCALE[locale()])}
-							</dd>
-						</div>
-					</dl>
-					<div class="preview sheet-grid trace-on">{@html data.svg}</div>
-					<h3>{t('Source map')}</h3>
-					<table class="grid">
-						<thead><tr><th>{t('Line')}</th><th>{t('Vector')}</th></tr></thead>
-						<tbody>
-							{#each data.sourceMap.nodes as node (node.id)}
-								<tr class:is-selected={selectedLine === node.line}>
-									<td class="num">
-										<button class="jump" disabled={dirty} onclick={() => pick(node.line)}>
-											{node.line}
-										</button>
-									</td><td class="mono">{t(node.id)}</td>
-								</tr>
-							{/each}
-							{#each data.sourceMap.wires as wire, index (index)}
-								<tr class:is-selected={selectedLine === wire.line}>
-									<td class="num">
-										<button class="jump" disabled={dirty} onclick={() => pick(wire.line)}>
-											{wire.line}
-										</button>
-									</td>
-									<td class="mono">{t(wire.source)} → {t(wire.target)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{:else if stage === 'describe'}
-					<p class="headline">{t(data.description.headline)}</p>
-					<p class="note">
-						{t(
-							'Derived from the netlist, not written by hand — the same connectivity the design rules read. Play the tour and each net lights up in the diagram as it is described.'
-						)}
-					</p>
-					<!-- The tour lights nets inside this element, which is why the preview
-					     is rendered here rather than only in the Emit stage. -->
-					<div class="tour-stage" bind:this={tourHost}>
-						{@html data.svg}
-					</div>
-					<DiagramTour tour={data.tour} host={tourHost} />
-				{:else if stage === 'format'}
-					{@const { canonical, materializedAll, materializedDraft } = data.formatted}
-					{#snippet formatted(label: string, value: string)}
-						<div class="fmt-block">
-							<div class="fmt-head">
-								<h3>{label}</h3>
-								<div class="fmt-actions">
-									<Copy text={value} />
-									<button
-										type="button"
-										class="mini-btn"
-										disabled={dirty || value === data.source}
-										onclick={() => applySource(value)}
-									>
-										{t('Load in editor')}
-									</button>
-								</div>
+								<span class="relation">{entry.code}</span>
+								<span class="relation subcode">{entry.subcode}</span>
 							</div>
-							<CodeEditor compact fit readonly {value} ariaLabel={label} />
-						</div>
-					{/snippet}
-					{@render formatted(t('Canonical DSL'), canonical)}
-					{#if data.placements.length > 0}
-						{#if materializedAll !== canonical}
-							{@render formatted(t('Materialized coordinates'), materializedAll)}
-						{/if}
-						{#if ![data.source, materializedAll, canonical].includes(materializedDraft)}
-							{@render formatted(t('Drafted only'), materializedDraft)}
-						{/if}
-					{/if}
-				{/if}
-			</div>
-		</section>
+							<p>{entry.message}</p>
+							{#if entry.hint}<p class="diag-hint">{entry.hint}</p>{/if}
+							{#if entry.fields.length > 0}
+								<p class="diag-hint mono">
+									{entry.fields.map((field) => `${field.key}=${field.value}`).join(' ')}
+								</p>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="diagnostic" role="alert">
+					{#if data.failure.line !== undefined}<b>{t('Line')} {t(data.failure.line)}:</b>{/if}
+					{t(data.failure.message)}
+				</p>
+			{/if}
+		{/if}
+	</section>
+	<!-- The tour lights nets in here, and routing lays its load over it. -->
+	<div class="paper" class:stale={dirty} bind:this={tourHost}>
+		{#if data.ok}
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output -->
+			{@html data.svg}
+			{#if stage === 'route'}
+				<svg
+					class="heatmap"
+					viewBox="0 0 {data.bounds.width} {data.bounds.height}"
+					role="img"
+					aria-label={t('Routing congestion heatmap')}
+				>
+					{#each data.routing.congestion as cell, index (index)}
+						<rect
+							x={cell.x}
+							y={cell.y}
+							width={data.congestionCell}
+							height={data.congestionCell}
+							class="heat-cell"
+							opacity={0.1 + 0.5 * (cell.load / peakLoad)}
+						>
+							<title>{t('{0} wires', [cell.load])}</title>
+						</rect>
+					{/each}
+				</svg>
+			{/if}
+		{:else}
+			<p>{t('The drawing appears once the source compiles.')}</p>
+		{/if}
 	</div>
 </div>
 
+<div class="seg stages" role="group" aria-label={t('Compilation stages')}>
+	{#each STAGES as entry (entry.id)}
+		<button type="button" aria-pressed={stage === entry.id} onclick={() => (stage = entry.id)}>
+			{t(entry.label)}
+		</button>
+	{/each}
+</div>
+
+<section
+	class="stage-body"
+	aria-live="polite"
+	aria-label={t(STAGES.find((entry) => entry.id === stage)!.label)}
+>
+	{#if dirty}<p class="stale-note">{t('Run the source to refresh these results.')}</p>{/if}
+	{#if stage === 'lex'}
+		<p class="note">
+			{t('Each line is split into words and marks. Colours show what each one was taken for.')}
+		</p>
+		<ol class="lex">
+			{#each data.lex as line, index (index)}
+				<li class:is-selected={selectedLine === index + 1}>
+					<button type="button" disabled={dirty} onclick={() => pick(index + 1)}>
+						<span class="gutter">{t(index + 1)}</span>
+						<span class="tokens">
+							{#each line.tokens as token, tokenIndex (tokenIndex)}
+								<span
+									class="tok {token.cls ? `tok-${token.cls}` : ''}"
+									title={t(token.cls ?? 'text')}
+								>
+									{token.text}
+								</span>
+							{/each}
+						</span>
+						<span class="line-kind">{t(line.kind)}</span>
+					</button>
+				</li>
+			{/each}
+		</ol>
+	{:else if !data.ok}
+		<p class="unreached">
+			{t('This stage runs once the source compiles.')}
+		</p>
+	{:else if stage === 'parse'}
+		<p class="note">
+			{t('{0} parts and {1} wires, each tied to the line that wrote it.', [
+				data.metrics.components,
+				data.metrics.connections
+			])}
+		</p>
+		<ul class="ast">
+			{#each data.ast as node (node.line)}
+				<li class:is-selected={selectedLine === node.line}>
+					<button type="button" disabled={dirty} onclick={() => pick(node.line)}>
+						<span class="gutter">{t(node.line)}</span>
+						<span class="ast-id">{t(node.id)}</span>
+						<span class="ast-kind">{t(node.summary)}</span>
+					</button>
+					<dl class="fields">
+						{#each node.fields as field (field.name)}
+							<div>
+								<dt>{t(field.name)}</dt>
+								<dd>{t(field.value)}</dd>
+							</div>
+						{/each}
+					</dl>
+				</li>
+			{/each}
+		</ul>
+	{:else if stage === 'place'}
+		{#if data.placements.length === 0}
+			<p class="unreached">
+				{t('Every part states its own position, so nothing had to be calculated.')}
+			</p>
+		{:else}
+			<table class="grid">
+				<thead>
+					<tr>
+						<th>{t('Line')}</th><th>{t('Component')}</th><th>{t('Relations')}</th><th>
+							{t('Resolved')}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.placements as placement (placement.id)}
+						<tr class:is-selected={selectedLine === placement.line}>
+							<td class="num">
+								<button class="jump" disabled={dirty} onclick={() => pick(placement.line)}>
+									{placement.line}
+								</button>
+							</td>
+							<td class="mono">{t(placement.id)}</td>
+							<td>
+								{#each placement.relations as relation, index (index)}
+									<span class="relation">
+										{t(relation.kind)}
+										{t(relation.ref)}{relation.port
+											? t(`.${relation.port}`)
+											: t('')}{relation.gap !== undefined ? t(' by {0}', [relation.gap]) : t('')}
+									</span>
+								{/each}
+							</td>
+							<td class="mono num">({t(placement.resolved.x)}, {t(placement.resolved.y)})</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
+	{:else if stage === 'route'}
+		<p class="note">
+			{t(
+				'{0} wires over {1} cells. {2} rerouted in {3} attempts. Darker cells in the drawing carry more wires.',
+				[
+					data.metrics.connections,
+					data.routing.congestion.length,
+					data.routing.rippedUp.length,
+					data.routing.attempts
+				]
+			)}
+			{#if data.routing.attempts === 0}
+				{t('Every wire found a path on the first try.')}
+			{/if}
+		</p>
+		<h3>{t('Path of each wire')}</h3>
+		<ul class="traces">
+			<!-- Keyed by position, not by endpoint: one terminal can drive several
+						     traces, so `data-wire-source` is not unique. -->
+			{#each data.traces as trace, index (index)}
+				<li><span class="mono">{t(trace.endpoint)}</span><code>{trace.d}</code></li>
+			{/each}
+		</ul>
+	{:else if stage === 'verify'}
+		<p class="note">
+			{t('Nets: {0}. Parts: {1}. Findings: {2}. Labels touching something: {3}.', [
+				data.netlist.nets.length,
+				data.netlist.nodes,
+				data.diagnostics.length,
+				data.labelOverlaps.length
+			])}
+		</p>
+		<h3>{t('Labels that touch something')}</h3>
+		{#if data.labelOverlaps.length === 0}
+			<p class="note">{t('No label touches anything.')}</p>
+		{:else}
+			<table class="grid">
+				<thead>
+					<tr>
+						<th>{t('Line')}</th>
+						<th>{t('Kind')}</th>
+						<th>{t('Subject')}</th>
+						<th>{t('Target')}</th>
+						<th>{t('Repair')}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.labelOverlaps as overlap, index (index)}
+						<tr class:is-selected={selectedLine === overlap.line}>
+							<td class="num">{overlap.line}</td>
+							<td class="mono">{overlap.kind}</td>
+							<td class="mono">{overlap.subjectOwner} ({overlap.subjectRole})</td>
+							<td class="mono">{overlap.targetOwner} ({overlap.targetRole})</td>
+							<td>
+								{#if overlap.patchedSource && overlap.suggestedLabelPos}
+									<button
+										type="button"
+										class="btn"
+										onclick={() => applySource(overlap.patchedSource!)}
+									>
+										label-pos={overlap.suggestedLabelPos}
+									</button>
+								{:else if overlap.suggestedLabelPos}
+									<span class="mono">label-pos={overlap.suggestedLabelPos}</span>
+								{:else}
+									—
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
+		<h3>{t('Design rules')}</h3>
+		<ul class="rules">
+			{#each data.rules as rule (rule.code)}
+				<li class:is-fired={rule.fired > 0}>
+					<span class="rule-state">{rule.fired || t('none')}</span>
+					<span class="mono">{t(rule.code)}</span>
+					<span class="rule-summary">{t(rule.summary)}</span>
+				</li>
+			{/each}
+		</ul>
+		{#if data.diagnostics.length > 0}
+			<h3>{t('Findings')}</h3>
+			<ul class="findings">
+				{#each data.diagnostics as finding, index (index)}
+					<li>
+						<b>{t(finding.severity)}</b> <span class="mono">{t(finding.code)}</span>
+						{t(finding.message)}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<h3>{t('Nets')}</h3>
+		<ul class="nets">
+			{#each data.netlist.nets as net (net.id)}
+				<li>
+					<span class="mono">{t(net.name ?? net.id)}</span>
+					<span class="net-terminals">{t(net.terminals.join(', '))}</span>
+				</li>
+			{/each}
+		</ul>
+	{:else if stage === 'emit'}
+		<p class="note">
+			{t('{0} bytes of SVG from {1} characters of source: {2} parts and {3} wires.', [
+				data.metrics.svgBytes.toLocaleString(INTL_LOCALE[locale()]),
+				data.metrics.sourceCharacters.toLocaleString(INTL_LOCALE[locale()]),
+				data.metrics.components,
+				data.metrics.connections
+			])}
+		</p>
+		<details>
+			<summary>{t('Show the SVG')}</summary>
+			<CodeEditor compact fit readonly language="html" value={data.svg} ariaLabel="SVG" />
+		</details>
+		<h3>{t('Which line drew what')}</h3>
+		<table class="grid">
+			<thead><tr><th>{t('Line')}</th><th>{t('Drawn')}</th></tr></thead>
+			<tbody>
+				{#each data.sourceMap.nodes as node (node.id)}
+					<tr class:is-selected={selectedLine === node.line}>
+						<td class="num">
+							<button class="jump" disabled={dirty} onclick={() => pick(node.line)}>
+								{node.line}
+							</button>
+						</td><td class="mono">{t(node.id)}</td>
+					</tr>
+				{/each}
+				{#each data.sourceMap.wires as wire, index (index)}
+					<tr class:is-selected={selectedLine === wire.line}>
+						<td class="num">
+							<button class="jump" disabled={dirty} onclick={() => pick(wire.line)}>
+								{wire.line}
+							</button>
+						</td>
+						<td class="mono">{t('{0} to {1}', [wire.source, wire.target])}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	{:else if stage === 'describe'}
+		<p class="headline">{t(data.description.headline)}</p>
+		<p class="note">
+			{t('Written from the connections. Play it and each net lights up in the drawing.')}
+		</p>
+		<DiagramTour tour={data.tour} host={tourHost} />
+	{:else if stage === 'format'}
+		{@const { canonical, materializedAll, materializedDraft } = data.formatted}
+		{#snippet formatted(label: string, value: string)}
+			<div class="fmt-block">
+				<div class="fmt-head">
+					<h3>{label}</h3>
+					<div class="fmt-actions">
+						<Copy text={value} />
+						<button
+							type="button"
+							class="btn"
+							disabled={dirty || value === data.source}
+							onclick={() => applySource(value)}
+						>
+							{t('Load in editor')}
+						</button>
+					</div>
+				</div>
+				<CodeEditor compact fit readonly {value} ariaLabel={label} />
+			</div>
+		{/snippet}
+		{@render formatted(t('Canonical'), canonical)}
+		{#if data.placements.length > 0}
+			{#if materializedAll !== canonical}
+				{@render formatted(t('All positions written out'), materializedAll)}
+			{/if}
+			{#if ![data.source, materializedAll, canonical].includes(materializedDraft)}
+				{@render formatted(t('Draft positions written out'), materializedDraft)}
+			{/if}
+		{/if}
+	{/if}
+</section>
+
 <style>
-	.jump {
-		color: var(--accent);
-		font: inherit;
-		text-decoration: underline;
-		min-width: 28px;
-	}
-	.stale {
-		background: var(--wash);
-		padding: 12px;
-		font-size: 0.88rem;
-	}
-	.editor {
-		display: grid;
-		grid-template-rows: auto minmax(300px, 58dvh) auto;
-		grid-template-columns: minmax(0, 1fr);
-	}
 	.workbench {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-		gap: var(--space-5);
-		align-items: start;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 8px;
+		block-size: clamp(300px, 46dvh, 520px);
 	}
-	.editor,
-	.stages {
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-lg);
-		background: var(--bg-raised);
-		overflow: hidden;
-	}
-	.panel-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: var(--space-3) var(--space-4);
-		border-bottom: 1px solid var(--line);
-		background: var(--bg-panel);
-	}
-	.panel-head h2 {
-		margin: 0;
-		font-size: 0.84rem;
-		font-family: var(--font-sans);
-		color: var(--ink-faint);
-		font-weight: 500;
-	}
-	.run {
-		font-family: var(--font-sans);
-		font-size: 0.84rem;
-		min-block-size: 36px;
-		padding: 0 var(--space-4);
+	.paper {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-inline-size: 0;
+		padding: 14px;
 		border-radius: var(--radius-md);
-		border: 1px solid var(--ink);
-		background: var(--ink);
-		color: var(--bg);
-		cursor: pointer;
+		background: var(--bg);
+		overflow: hidden;
+
+		&.stale > :global(*) {
+			opacity: 0.45;
+		}
+		& > :global(*) {
+			grid-area: 1 / 1;
+		}
+		& > :global(figure) {
+			display: contents;
+		}
+		& :global(figcaption),
+		& :global(.schematic-grid) {
+			display: none;
+		}
+		& :global(svg) {
+			grid-area: 1 / 1;
+			inline-size: 100%;
+			block-size: calc(clamp(300px, 46dvh, 520px) - 28px);
+			min-block-size: 0;
+		}
 	}
-	.run:disabled {
-		background: transparent;
-		border-color: var(--line-strong);
-		color: var(--ink-faint);
-		cursor: default;
+	.heatmap {
+		pointer-events: none;
+	}
+	.heat-cell {
+		fill: var(--ink);
+	}
+	.stages {
+		margin-block: 20px 0;
+	}
+	.stage-body {
+		margin-block-start: 16px;
+		min-block-size: 40dvh;
+	}
+	.stale-note {
+		font-weight: 600;
+	}
+	.note {
+		max-inline-size: 78ch;
+		margin: 0 0 14px;
+		font-size: var(--text-base);
+		color: var(--ink-mute);
+	}
+	h3 {
+		margin: 28px 0 8px;
+	}
+	summary {
+		padding-block: 6px;
+		font-weight: 600;
+		cursor: pointer;
 	}
 	.diagnostic,
 	.diag-list {
 		margin: 0;
-		padding: var(--space-3) var(--space-4);
-		border-top: 1px solid var(--line);
-		background: color-mix(in oklab, var(--danger) 12%, var(--bg-raised));
-		color: var(--ink);
-		font-size: var(--text-sm);
+		padding: 10px 14px;
 		list-style: none;
+
+		& li + li {
+			margin-block-start: 12px;
+		}
+		& p {
+			margin: 2px 0 0;
+		}
+		& > li > p:first-of-type {
+			color: var(--danger);
+		}
 	}
-	.diag-list li + li {
-		margin-top: var(--space-3);
-		padding-top: var(--space-3);
-		border-top: 1px solid var(--line);
-	}
-	.diag-list p {
-		margin: var(--space-1) 0 0;
+	p.diagnostic {
+		color: var(--danger);
 	}
 	.diag-meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-1);
-		align-items: center;
-	}
-	.subcode {
-		border-color: var(--danger);
-		color: var(--ink);
+		gap: 4px 12px;
 	}
 	.diag-hint {
-		font-size: var(--text-2xs);
 		color: var(--ink-mute);
-	}
-	.fmt-block + .fmt-block {
-		margin-top: var(--space-5);
-	}
-	.fmt-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
-	.fmt-head h3 {
-		margin: 0 0 var(--space-2);
-	}
-	.fmt-actions {
-		display: flex;
-		gap: var(--space-2);
-	}
-	.mini-btn {
-		font-family: var(--font-mono);
-		font-size: var(--text-2xs);
-		padding: 0.2rem 0.55rem;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		background: var(--bg-panel);
-		color: var(--ink);
-		cursor: pointer;
-	}
-	.mini-btn:hover {
-		border-color: var(--accent);
-	}
-
-	.stage-rail {
-		display: grid;
-		grid-template-columns: repeat(8, 1fr);
-		padding: 5px;
-		border-radius: 10px;
-		background: var(--wash);
-		border: 1px solid var(--line);
-		gap: 4px;
-	}
-	.stage-tab {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		gap: 7px;
-		border-radius: 6px;
-		min-height: 42px;
-		font-size: 0.86rem;
-		font-weight: 600;
-	}
-	.stage-tab[aria-pressed='true'] {
-		background: var(--accent);
-		color: var(--accent-ink);
-	}
-	.stage-tab:hover {
-		box-shadow: inset 0 0 0 1px var(--accent);
-	}
-	.stage-index {
-		font: 0.76rem var(--font-mono);
-	}
-	@media (max-width: 970px) {
-		.stage-rail {
-			grid-template-columns: repeat(4, 1fr);
-		}
-		.editor {
-			grid-template-rows: auto 32dvh auto;
-		}
-	}
-	@media (max-width: 580px) {
-		.stage-index {
-			display: none;
-		}
-		.stage-tab {
-			font-size: 0.73rem;
-			overflow-wrap: anywhere;
-			min-width: 0;
-		}
-	}
-	.stage-body {
-		padding: var(--space-5);
-		max-height: calc(58dvh + 62px);
-		overflow: auto;
-	}
-	.stage-blurb {
-		margin: 0 0 var(--space-5);
-		color: var(--ink-faint);
-		font-size: var(--text-sm);
-	}
-	h3 {
-		font-family: var(--font-sans);
-		font-size: 0.84rem;
-		color: var(--ink-faint);
-		margin: var(--space-6) 0 var(--space-3);
-		font-weight: 500;
-	}
-	.unreached,
-	.note {
-		color: var(--ink-mute);
-		font-size: var(--text-sm);
-		margin: 0 0 var(--space-4);
-		max-width: 72ch;
-	}
-	.unreached code {
-		font-family: var(--font-mono);
-		color: var(--ink);
 	}
 	/* The lists themselves are plain stacks. They used to share the flex rule
 	   meant for their buttons, which laid every line out as a narrow column,
@@ -714,17 +562,18 @@
 	.lex li button,
 	.ast li button {
 		display: flex;
-		gap: var(--space-3);
-		width: 100%;
-		text-align: left;
-		background: none;
-		border: 0;
-		padding: var(--space-1) var(--space-2);
-		cursor: pointer;
+		gap: 14px;
+		inline-size: 100%;
+		padding: 3px 8px;
+		border-radius: var(--radius-sm);
 		font-family: var(--font-mono);
 		font-size: var(--text-sm);
 		color: var(--ink);
-		border-radius: var(--radius-sm);
+		text-align: start;
+
+		&:hover:not(:disabled) {
+			background: var(--wash);
+		}
 	}
 	.lex li.is-selected button,
 	.ast li.is-selected button,
@@ -732,9 +581,9 @@
 		background: var(--wash);
 	}
 	.gutter {
-		color: var(--ink-faint);
-		min-width: 2.5ch;
-		text-align: right;
+		min-inline-size: 2.5ch;
+		color: var(--ink-mute);
+		text-align: end;
 		font-variant-numeric: tabular-nums;
 	}
 	.tokens {
@@ -757,187 +606,142 @@
 		color: var(--tok-number);
 	}
 	.tok-comment {
-		color: var(--ink-faint);
+		color: var(--ink-mute);
 		font-style: italic;
 	}
 	.line-kind {
-		margin-left: auto;
-		color: var(--ink-faint);
-		font-size: var(--text-2xs);
+		margin-inline-start: auto;
+		font-family: var(--font-sans);
+		color: var(--ink-mute);
 	}
 	.ast li {
-		border-bottom: 1px solid var(--line);
-		padding-bottom: var(--space-2);
-		margin-bottom: var(--space-2);
+		padding-block-end: 8px;
 	}
 	.ast-id {
 		color: var(--tok-id);
 	}
 	.ast-kind {
-		color: var(--ink-faint);
+		color: var(--ink-mute);
 	}
 	.fields {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-4);
-		margin: var(--space-1) 0 0 3.5ch;
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-	}
-	.fields div {
-		display: flex;
-		gap: var(--space-1);
-	}
-	.fields dt {
-		color: var(--ink-faint);
-	}
-	.fields dt::after {
-		content: '=';
-	}
-	.fields dd {
-		margin: 0;
-		color: var(--ink-mute);
-	}
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-		gap: 1px;
-		background: var(--line);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		overflow: hidden;
-		margin: 0 0 var(--space-5);
-	}
-	.tiles div {
-		background: var(--bg-panel);
-		padding: var(--space-3) var(--space-4);
-	}
-	.tiles dt {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-		margin-bottom: var(--space-1);
-	}
-	.tiles dd {
-		margin: 0;
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-lg);
-		font-variant-numeric: tabular-nums;
+		gap: 2px 18px;
+		margin: 0 0 0 calc(2.5ch + 26px);
+		font-size: var(--text-sm);
+
+		& div {
+			display: flex;
+			gap: 6px;
+		}
+		& dt {
+			color: var(--ink-mute);
+		}
+		& dd {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
 	}
 	.grid {
-		width: 100%;
+		display: block;
+		max-inline-size: 100%;
+		overflow-x: auto;
 		border-collapse: collapse;
-		font-size: var(--text-sm);
+
+		& th {
+			padding: 4px 28px 4px 0;
+			font-weight: 600;
+			text-align: start;
+		}
+		& td {
+			padding: 4px 28px 4px 0;
+		}
 	}
-	.grid th {
-		text-align: left;
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-		font-weight: 500;
-		padding: var(--space-2);
-		border-bottom: 1px solid var(--line-strong);
-	}
-	.grid td {
-		padding: var(--space-2);
-		border-bottom: 1px solid var(--line);
+	.jump {
+		min-inline-size: 28px;
+		font: inherit;
+		color: var(--accent);
+		text-decoration: underline;
 	}
 	.mono {
 		font-family: var(--font-mono);
+		font-size: var(--text-sm);
 	}
 	.num {
 		font-variant-numeric: tabular-nums;
 	}
 	.relation {
-		display: inline-block;
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-sm);
-		padding: 0.05rem 0.35rem;
-		margin: 0 var(--space-1) var(--space-1) 0;
-		color: var(--ink-mute);
-	}
-	.heatmap {
-		width: 100%;
-		height: auto;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		background: var(--bg-inset);
-	}
-	.heat-bg {
-		fill: var(--bg-inset);
-	}
-	.heat-cell {
-		fill: var(--ink);
+		margin-inline-end: 12px;
 	}
 	.traces li {
-		display: flex;
-		gap: var(--space-3);
-		padding: var(--space-1) 0;
-		border-bottom: 1px solid var(--line);
-		font-size: var(--text-2xs);
-	}
-	.traces code {
-		font-family: var(--font-mono);
-		color: var(--ink-mute);
-		word-break: break-all;
+		display: grid;
+		grid-template-columns: minmax(0, 14ch) minmax(0, 1fr);
+		gap: 18px;
+
+		& code {
+			font-size: var(--text-sm);
+			color: var(--ink-mute);
+			word-break: break-all;
+		}
 	}
 	.rules li,
 	.nets li,
 	.findings li {
 		display: flex;
-		gap: var(--space-3);
+		flex-wrap: wrap;
+		gap: 0 16px;
 		align-items: baseline;
-		padding: var(--space-2) 0;
-		border-bottom: 1px solid var(--line);
-		font-size: var(--text-sm);
+		padding-block: 3px;
 	}
 	.rule-state {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ok);
-		min-width: 5ch;
+		min-inline-size: 5ch;
+		color: var(--ink-mute);
 	}
 	li.is-fired .rule-state {
+		font-weight: 600;
 		color: var(--danger);
 	}
 	.rule-summary,
 	.net-terminals {
 		color: var(--ink-mute);
 	}
-	/* The emitted drawing, on the sheet's ruled paper rather than its own panel. */
-	.preview {
-		--schematic-surface: transparent;
-		border: 1px solid var(--line-strong);
-		border-radius: var(--radius-md);
-		padding: var(--space-4);
-		overflow-x: auto;
+	.fmt-block + .fmt-block {
+		margin-block-start: 24px;
 	}
-	.preview :global(.schematic-grid) {
-		display: none;
+	.fmt-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-block-end: 6px;
+
+		& h3 {
+			margin: 0;
+		}
 	}
-	.preview :global(svg) {
-		max-width: 100%;
-		height: auto;
+	.fmt-actions {
+		display: flex;
+		gap: 8px;
 	}
 	.headline {
-		font-size: var(--text-md);
-		margin: 0 0 var(--space-4);
+		margin: 0 0 6px;
+		font-size: var(--text-lg);
+		font-weight: 600;
 	}
 	@media (max-width: 960px) {
 		.workbench {
 			grid-template-columns: minmax(0, 1fr);
+			block-size: auto;
 		}
-		.stage-body {
-			max-height: none;
-			padding: var(--space-4);
+		.editor {
+			block-size: 38dvh;
+		}
+		.paper :global(svg) {
+			block-size: auto;
+		}
+		.traces li {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
 		}
 	}
 </style>

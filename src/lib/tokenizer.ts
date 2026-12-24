@@ -226,8 +226,3 @@ export function highlightTokensHtml(tokens: readonly SchemdToken[]): string {
 		)
 		.join('');
 }
-
-/** Render a whole source string as highlight HTML with `\n` separators. */
-export function highlightSourceHtml(source: string): string {
-	return source.split('\n').map(highlightLineHtml).join('\n');
-}

@@ -1,28 +1,6 @@
-import { buildNetlist, compileSchematic } from '@schemd/core';
-import { connectivityOf, convertCircuitikz, type CircuitikzConversion } from '@schemd/circuitikz';
-import { workflow, layoutScript } from '#lib/server/package-workflows.ts';
-import { jsonToSchemd } from '@schemd/json';
-import { layoutSchematic } from '@schemd/layout';
 import { CIRCUITIKZ_PRESETS } from '#lib/circuitikz-presets.ts';
-import { jsonPatch, type StudioPatch } from '#lib/json-studio.ts';
-import { playgroundHref } from '#lib/state-uri.ts';
-import { highlightCodeHtml } from '#lib/server/code-highlight.ts';
 
 type Topic = readonly [string, string];
-
-export interface GuideVariant {
-	readonly id: string;
-	readonly label: string;
-	readonly code: string;
-	readonly language?: string;
-	readonly highlighted?: string;
-	readonly drawing?: {
-		readonly html: string;
-		readonly link: string;
-		readonly source: string;
-	};
-	readonly patch?: StudioPatch;
-}
 
 export interface GuideCapabilityGroup {
 	readonly id: string;
@@ -48,7 +26,6 @@ export interface ApiDocEntry {
 	readonly fields?: readonly ApiFieldRow[];
 	readonly example: string;
 	readonly exampleHtml?: string;
-	readonly presetId?: string;
 }
 
 export interface SubsetTableSection {
@@ -66,28 +43,8 @@ export interface DiagnosticDocEntry {
 	readonly remedy: string;
 }
 
-export interface CircuitikzInitialPreview {
-	readonly presetId: string;
-	readonly tex: string;
-	readonly title: string;
-	readonly source: string;
-	readonly svg: string;
-	readonly sourceMap: CircuitikzConversion['sourceMap'];
-	readonly connectivity: readonly (readonly string[])[];
-	readonly diagnostics: CircuitikzConversion['diagnostics'];
-}
-
 interface Guide {
 	readonly summary: string;
-	readonly topics: Topic[];
-	readonly language?: string;
-	readonly layouts?: readonly {
-		id: string;
-		label: string;
-		input: string;
-		code: string;
-		standard?: 'ieee' | 'iec';
-	}[];
 	readonly apiDocs: readonly ApiDocEntry[];
 	readonly subsetSections?: readonly SubsetTableSection[];
 	readonly diagnosticDocs?: readonly DiagnosticDocEntry[];
@@ -95,24 +52,14 @@ interface Guide {
 	readonly subpaths?: readonly Topic[];
 }
 
-const ladder = `port:IN "Input" #blue
+export const ladder = `port:IN "Input" #blue
 resistor:R1 "1 k" #amber
 port:OUT "Output" #emerald
 
 IN.out -> R1.in #blue [ortho]
 R1.out -> OUT.in #amber [ortho]`;
 
-const iecLadder = `source:VS "12 V" #blue [type=battery]
-resistor:R1 "4.7 k\\Omega" #amber
-switch:SW1 "Stop" #rose [type=pushbutton-nc]
-ground:GND #slate
-
-VS.positive -> R1.in #blue [ortho]
-R1.out -> SW1.in #amber [ortho]
-SW1.out -> GND.in #rose [ortho]
-VS.negative -> GND.in #slate [ortho]`;
-
-const circuit = `source:V1 "5 V" at (90, 200) #blue [type=battery orientation=down]
+export const circuit = `source:V1 "5 V" at (90, 200) #blue [type=battery orientation=down]
 resistor:R1 "1 k" at (270, 100) #amber
 diode:D1 "LED" at (450, 200) #emerald [type=led orientation=down]
 
@@ -120,7 +67,7 @@ V1.positive -> R1.in #blue [ortho]
 R1.out -> D1.anode #amber [ortho]
 D1.cathode -> V1.negative #emerald [ortho]`;
 
-const documentIR = {
+export const documentIR = {
 	components: [
 		{ kind: 'resistor', id: 'R1', label: '1 k', color: '#amber' },
 		{ kind: 'capacitor', id: 'C1', label: '10 nF', color: '#cyan' }
@@ -147,29 +94,6 @@ export const guides = new Map<string, Guide>([
 		'layout',
 		{
 			summary: 'Turn connections into a drawing with explicit component positions.',
-			layouts: [
-				{
-					id: 'default',
-					label: 'Auto-layout',
-					input: ladder,
-					code: `import { layoutSchematic } from '@schemd/layout';
-
-const result = layoutSchematic(\`${ladder}\`);
-if (result.ok) console.log(result.source);`
-				},
-				{
-					id: 'iec-layout',
-					label: 'IEC standard',
-					input: iecLadder,
-					standard: 'iec',
-					code: `import { layoutSchematic } from '@schemd/layout';
-
-const result = layoutSchematic(\`${iecLadder}\`, {
-  fence: { title: 'IEC safety loop', bounds: 'auto', standard: 'iec' }
-});
-// Preserves fence.standard and measures IEC extents with @schemd/core 1.7+.`
-				}
-			],
 			apiDocs: [
 				{
 					id: 'layoutSchematic',
@@ -181,25 +105,25 @@ const result = layoutSchematic(\`${iecLadder}\`, {
   options?: LayoutSchematicOptions
 ): LayoutSchematicResult`,
 					summary:
-						'Assigns deterministic grid coordinates to unplaced declarations while accounting for label widths, wire crossings, and drafting standard extents.',
+						'Gives grid coordinates to every part without a position. It allows for label widths, wire crossings and the size of the symbols, and the same input gives the same result.',
 					fields: [
 						{
 							name: 'options.fence',
 							type: 'SchematicFence',
 							defaultValue: "{ bounds: 'auto', title: 'Schematic' }",
-							description: 'Sheet metadata forwarded to @schemd/core, including standard: "iec".'
+							description: 'Sheet settings passed to @schemd/core, including standard: "iec".'
 						},
 						{
 							name: 'options.columnGap',
 							type: 'number',
 							defaultValue: '80',
-							description: 'Horizontal spacing between placed rank columns in drawing units.'
+							description: 'Horizontal distance between columns, in drawing units.'
 						},
 						{
 							name: 'options.rowGap',
 							type: 'number',
 							defaultValue: '70',
-							description: 'Vertical spacing between sibling components in the same rank.'
+							description: 'Vertical distance between parts in the same column.'
 						}
 					],
 					example: `import { layoutSchematic } from '@schemd/layout';
@@ -213,24 +137,6 @@ if (placed.ok) {
   const { svg } = compileSchematic(placed.source, placed.fence);
 }`
 				}
-			],
-			topics: [
-				[
-					'layoutSchematic',
-					'Declare components and wires without coordinates. The layout engine groups connected parts and chooses positions for them.'
-				],
-				[
-					'fence.standard',
-					'Preserves sheet-level IEEE/IEC standards and forwards them to component measurement and audit checks.'
-				],
-				[
-					'result.source',
-					'On success, copy the generated coordinates into your document. The preview opens with those same positions.'
-				],
-				[
-					'result.diagnostics',
-					'If placement fails, inspect the diagnostics before compiling the result.'
-				]
 			]
 		}
 	],
@@ -249,7 +155,7 @@ if (placed.ok) {
   options?: JsonToSchemdOptions
 ): SchemdJsonConversion`,
 					summary:
-						'Validates an untrusted JSON IR object against the installed core schema and lowers it into canonical schemd source plus a normalized fence.',
+						'Checks an untrusted JSON object against the schema of the installed compiler, then writes it as schemd source with a fence.',
 					example: `import { jsonToSchemd } from '@schemd/json';
 
 const res = jsonToSchemd({
@@ -271,7 +177,7 @@ const res = jsonToSchemd({
   fence?: SchematicFence
 ): SchemdJsonDocument`,
 					summary:
-						'Parses schemd text into a normalized JSON IR record while preserving explicit per-part IEEE overrides on IEC sheets.',
+						'Reads schemd text into JSON. On an IEC sheet, a part that asks for its IEEE symbol keeps that choice.',
 					example: `import { schemdToJson } from '@schemd/json';
 
 const ir = schemdToJson('resistor:R1 "1 k" at (120, 100) #amber', {
@@ -286,7 +192,7 @@ const ir = schemdToJson('resistor:R1 "1 k" at (120, 100) #amber', {
 					importFrom: '@schemd/json',
 					signature: `function validateSchemdJson(input: unknown): readonly SchemdJsonIssue[]`,
 					summary:
-						'Checks structured LLM or API payloads without compiling, returning deterministic JSON Pointer paths for every invalid field.',
+						'Checks JSON from a model or an API without compiling it. Each invalid field comes back with its JSON Pointer.',
 					example: `import { validateSchemdJson, getSchemdJsonSchema } from '@schemd/json';
 
 const schema = getSchemdJsonSchema();
@@ -304,24 +210,12 @@ for (const { path, message } of issues) console.error(path, message);`
     'idPrefix' | 'mode' | 'semanticHooks' | 'limits'>
 ): SchemdJsonCompilation`,
 					summary:
-						'Runs JSON validation, canonical lowering, auto-layout when coordinates are omitted, and @schemd/core SVG compilation in one call.',
+						'Checks the JSON, writes the source and compiles the SVG in one call. Parts without coordinates are placed first.',
 					example: `import { compileSchemdJson } from '@schemd/json';
 
 const compiled = compileSchemdJson(${JSON.stringify(iecDocumentIR, null, 2)});
 if (compiled.ok) console.log(compiled.svg);`
 				}
-			],
-			topics: [
-				['getSchemdJsonSchema', 'Use the JSON Schema to constrain a generator or editor.'],
-				['validateSchemdJson', 'Find invalid fields by their JSON Pointer paths.'],
-				[
-					'schemdToJson',
-					'Parse a schematic into structured data while preserving explicit IEEE overrides under IEC fences.'
-				],
-				[
-					'compileSchemdJson',
-					'Validate and render a document in one call. Check the result before using its SVG.'
-				]
 			]
 		}
 	],
@@ -335,19 +229,18 @@ if (compiled.ok) console.log(compiled.svg);`
 					name: 'convertCircuitikz',
 					kind: 'function',
 					importFrom: '@schemd/circuitikz',
-					presetId: labelExample.id,
 					signature: `function convertCircuitikz(
   source: string,
   options?: ConvertCircuitikzOptions
 ): CircuitikzConversion`,
 					summary:
-						'Converts a single \\begin{circuitikz}...\\end{circuitikz} environment into schemd source, an auto-bounds fence, and a line-for-line source map. Every ok result is compiled with @schemd/core and verified against the TeX netlist before returning.',
+						'Converts one \\begin{circuitikz}...\\end{circuitikz} environment into schemd source with a fence and a line-by-line source map. A result marked ok has been compiled with @schemd/core and its connections match those in the TeX.',
 					fields: [
 						{
 							name: 'options.title',
 							type: 'string (1..120)',
 							defaultValue: "'Converted CircuiTikZ circuit'",
-							description: 'Accessible title written onto the emitted fence.'
+							description: 'Accessible title for the fence.'
 						},
 						{
 							name: 'options.labels',
@@ -361,26 +254,25 @@ if (compiled.ok) console.log(compiled.svg);`
 							type: 'boolean',
 							defaultValue: 'false',
 							description:
-								'Promotes presentation-only key warnings (thick, color, mirror...) to errors.'
+								'Turns warnings about presentation keys (thick, color, mirror...) into errors.'
 						},
 						{
 							name: 'options.maxSourceLength',
 							type: 'integer (1..1_000_000)',
 							defaultValue: '100_000',
 							description:
-								'Maximum TeX input length in UTF-16 code units before a limit diagnostic.'
+								'Longest TeX input, in UTF-16 code units. A longer one returns a limit error.'
 						},
 						{
 							name: 'return.ok',
 							type: 'boolean',
 							description:
-								'True iff diagnostics contain zero errors. When false, source and fence are undefined.'
+								'True when there are no errors. When it is false, source and fence are undefined.'
 						},
 						{
 							name: 'return.sourceMap',
 							type: 'readonly CircuitikzMapping[]',
-							description:
-								'Maps each non-blank schemd line back to its originating TeX line:column..endColumn span.'
+							description: 'Gives the TeX line and columns that each schemd line came from.'
 						}
 					],
 					example: `import { convertCircuitikz } from '@schemd/circuitikz';
@@ -402,10 +294,9 @@ if (result.ok && result.source !== undefined && result.fence !== undefined) {
 					name: 'connectivityOf',
 					kind: 'function',
 					importFrom: '@schemd/circuitikz',
-					presetId: 'series',
 					signature: `function connectivityOf(netlist: SchematicNetlist): CircuitConnectivity`,
 					summary:
-						'Projects a compiled @schemd/core netlist into canonical sorted terminal groups (ID.port), omitting junction parts and listing every unconnected terminal as a singleton net.',
+						'Turns a compiled netlist into sorted groups of pins (ID.port). Junctions are left out, and an unconnected pin is listed as a net of its own.',
 					example: `import { connectivityOf, convertCircuitikz } from '@schemd/circuitikz';
 import { buildNetlist, compileSchematic } from '@schemd/core';
 
@@ -425,7 +316,7 @@ const nets = connectivityOf(buildNetlist(document));
   actual: CircuitConnectivity
 ): string | undefined`,
 					summary:
-						'Compares two canonical connectivities independent of wire routing and returns the first mismatch as a plain sentence, or undefined when they match exactly.',
+						'Compares the connections of two circuits and ignores how the wires are drawn. It returns the first difference as a sentence, or undefined when they match.',
 					example: `import { canonical, connectivityDifference } from '@schemd/circuitikz';
 
 const expected = canonical([['B1.negative', 'R1.in'], ['R1.out', 'B1.positive']]);
@@ -440,7 +331,7 @@ if (mismatch) throw new Error(mismatch);`
 					importFrom: '@schemd/circuitikz',
 					signature: `function canonical(nets: readonly (readonly string[])[]): CircuitConnectivity`,
 					summary:
-						'Sorts and deduplicates terminal keys within each net and orders nets deterministically by UTF-16 code unit.',
+						'Sorts the pins in each net, removes repeats and puts the nets in a fixed order.',
 					example: `import { canonical } from '@schemd/circuitikz';
 
 const normalized = canonical([['R2.in', 'R1.out', 'R1.out'], ['B1.positive', 'R2.out']]);`
@@ -459,7 +350,7 @@ const normalized = canonical([['R2.in', 'R1.out', 'R1.out'], ['B1.positive', 'R2
   ConvertCircuitikzOptions
 } from '@schemd/circuitikz/types';`,
 					summary:
-						'Zero-runtime type-only entry point exposing the full public TypeScript contract for hosts, linters, and IDE integrations.',
+						'The public TypeScript types and nothing else. This entry adds no code to a bundle.',
 					example: `import type { CircuitikzDiagnostic } from '@schemd/circuitikz/types';
 
 function formatDiagnostic(d: CircuitikzDiagnostic): string {
@@ -472,8 +363,8 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					id: 'components',
 					label: 'Components',
 					intro:
-						'Every recognized CircuiTikZ shape preserves electrical terminal polarity and maps to its fixed schemd kind and semantic colour.',
-					columns: ['CircuiTikZ syntax', 'schemd emission', 'Terminals (start → end)'],
+						'Each CircuiTikZ shape it knows becomes one schemd kind with a fixed colour and keeps its polarity.',
+					columns: ['CircuiTikZ syntax', 'What schemd receives', 'Terminals (start, then end)'],
 					rows: [
 						[
 							'R, resistor',
@@ -547,7 +438,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					id: 'conventions',
 					label: 'Source polarity',
 					intro:
-						'The default is noold. The last voltage dir option sets the positive terminal for each source. Use invert to swap one part’s terminals.',
+						"The default is noold. The last voltage dir option sets the positive terminal for each source. Use invert to swap one part's terminals.",
 					columns: ['voltage dir', 'V, sV', 'I, sI', 'battery, battery1, battery2'],
 					rows: [
 						['noold', 'Start', 'Start', 'Start'],
@@ -560,7 +451,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					id: 'paths',
 					label: 'Coordinates & Paths',
 					intro:
-						'Coordinates parse digit-by-digit into exact 1/100 TikZ integers (1 TikZ unit = 100 schemd units, y flipped, origin shifted to 80,80).',
+						'One TikZ unit is 100 schemd units. Coordinates stay exact to 1/100 of a TikZ unit, y is flipped and the origin moves to 80,80.',
 					columns: ['Form', 'Meaning', 'Rules'],
 					rows: [
 						[
@@ -581,7 +472,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						[
 							'-- · |- · -| · to[...]',
 							'Path operations',
-							'Corners contracted; 3+ meeting edges emit a junction'
+							'Corners are merged; 3 or more wires that meet get a junction'
 						],
 						['to[open]', 'Leave a gap', 'Omit labels and invert'],
 						[
@@ -592,7 +483,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						['cycle', 'Close subpath', 'Allowed after wire segments only, never after to[...]'],
 						[
 							'Component segments',
-							'Geometry guard',
+							'Geometry limit',
 							'Horizontal or vertical only; length ≥ 0.84 TikZ units'
 						]
 					]
@@ -601,7 +492,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					id: 'labels',
 					label: 'Labels & Math',
 					intro:
-						'Aligned with @schemd/core 1.5.0: all 96 math commands, eXeLearning normalizer commands, and direct Unicode math symbols convert cleanly.',
+						'Matches @schemd/core 1.5.0. All 96 math commands convert, as do the eXeLearning normalizer commands and Unicode math symbols.',
 					columns: ['Construct', 'Treatment', 'Examples'],
 					rows: [
 						[
@@ -616,7 +507,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						],
 						[
 							'\\mathrm · \\ensuremath{...}',
-							'Unwrapped (core draws upright text)',
+							'Removed, since the compiler draws upright text',
 							'{$1\\,\\mathrm{k}\\Omega$}, 45\\ensuremath{^\\circ}, 25 \\ensuremath{^\\circ}C'
 						],
 						[
@@ -624,10 +515,10 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'Keep text without an arrow',
 							'For inverted sources use V, invert, l=$E$ or I, invert, l=$J$'
 						],
-						['Math spaces', 'Normalized to single space', '\\, · \\; · \\: · \\ '],
+						['Math spaces', 'Becomes a single space', '\\, · \\; · \\: · \\ '],
 						[
-							'Text & Unicode symbols',
-							'Accepted directly in text/math',
+							'Text and Unicode symbols',
+							'Accepted in text and in math',
 							"Letters, digits, .,-+/():' and °×÷±∓·≤≥≠≈∞√∝∠→←↔⇒"
 						],
 						[
@@ -642,7 +533,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						],
 						[
 							'Label keys',
-							'Extracted verbatim (no auto-units)',
+							'Copied as written, with no unit added',
 							'NAME=text, l=text (default placement)'
 						]
 					]
@@ -651,8 +542,8 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					id: 'limits',
 					label: 'Warnings & Limits',
 					intro:
-						'Presentation-only keys emit warnings (errors under strict: true). Resource ceilings guard linear-time safety on untrusted inputs.',
-					columns: ['Category', 'Items / Ceiling', 'Behaviour'],
+						'Keys that only change the look give warnings, or errors under strict: true. Size limits keep the time bounded on untrusted input.',
+					columns: ['Category', 'Item and limit', 'Behaviour'],
 					rows: [
 						[
 							'Presentation flags',
@@ -660,21 +551,25 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 							'Ignored with warning (error when strict: true)'
 						],
 						['Presentation values', 'color=..., line width=...', 'Ignored with warning'],
-						['Source length', '100,000 chars default (max 1,000,000)', 'limit error before lexing'],
 						[
-							'Statements / path elements',
-							'1,024 statements · 4,096 elements/statement',
+							'Source length',
+							'100,000 characters by default, 1,000,000 at most',
+							'limit error before lexing'
+						],
+						[
+							'Statements and path elements',
+							'1,024 statements, with 4,096 elements in each',
 							'limit error before graph construction'
 						],
 						[
-							'Components / junctions',
-							'512 components (incl. grounds) · 512 junctions',
+							'Components and junctions',
+							'512 components, grounds included, and 512 junctions',
 							'limit error before emission'
 						],
 						[
-							'Directions / brace depth',
-							'64 segment directions · 32 brace nesting levels',
-							'limit error preventing quadratic blowup'
+							'Directions and brace depth',
+							'64 segment directions and 32 levels of braces',
+							'limit error, so that the time does not grow quadratically'
 						]
 					]
 				}
@@ -684,80 +579,55 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					code: 'syntax',
 					severity: 'error',
 					summary:
-						'Malformed TeX/TikZ grammar, missing semicolon or braces, >2 decimal places, blank line inside a construct, or duplicate kind/label key.',
+						'TeX that cannot be read: a missing semicolon or brace, more than 2 decimal places, a blank line inside a command, or a repeated kind or label.',
 					remedy:
-						'Fix the underlined token span; the parser recovers at the next semicolon to report every problem in one pass.'
+						'Fix the underlined text. Reading resumes at the next semicolon, so every problem is reported at once.'
 				},
 				{
 					code: 'unsupported',
 					severity: 'error / warning',
 					summary:
-						'Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys warn unless strict mode is enabled.',
+						'Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys give a warning, or an error in strict mode.',
 					remedy:
-						'Use a supported equivalent from the subset table or pass strict: false to keep presentation keys as non-fatal warnings.'
+						'Use an equivalent from the table above, or pass strict: false so that presentation keys give warnings.'
 				},
 				{
 					code: 'geometry',
 					severity: 'error',
 					summary:
-						'Diagonal or <0.84-unit component, overlapping segments, interior T-endpoint, or components too tightly spaced for @schemd/core to route.',
+						'A part that is diagonal or shorter than 0.84 units, segments that overlap, a wire that ends in the middle of another, or parts too close together to route.',
 					remedy:
-						'Split T-junctions at explicit shared coordinates or widen spacing by the TikZ distance reported in the message.'
+						'Divide the wire at the shared coordinate, or widen the spacing by the distance in the message.'
 				},
 				{
 					code: 'reference',
 					severity: 'error',
-					summary: 'Named coordinate (A) used before definition, never defined, or defined twice.',
+					summary:
+						'A named coordinate that is used before it is defined, never defined, or defined twice.',
 					remedy:
-						'Declare each named coordinate once with \\coordinate (A) at (x,y); or inline coordinate (A) before referencing it.'
+						'Declare each named coordinate once, with \\coordinate (A) at (x,y); or an inline coordinate (A), before you use it.'
 				},
 				{
 					code: 'limit',
 					severity: 'error',
 					summary:
-						'Input exceeds a resource budget, exact integer coordinate range, or @schemd/core’s 10,485.76-unit maximum sheet span.',
+						'The input is larger than a size limit, or a coordinate falls outside the 10,485.76 units a sheet can span.',
 					remedy:
-						'Split oversized circuits, shrink extreme coordinates, or raise maxSourceLength up to 1,000,000.'
+						'Divide a large circuit, use smaller coordinates, or raise maxSourceLength to at most 1,000,000.'
 				},
 				{
 					code: 'internal',
 					severity: 'error',
 					summary:
-						'The emitted schemd was unexpectedly refused by @schemd/core or its compiled netlist differed from the TeX topology.',
+						'@schemd/core refused the result, or its connections differ from those in the TeX.',
 					remedy:
-						'Always a converter bug, never a TeX error — report the input on schemd/circuitikz.'
+						'This is always a bug in the converter and never a TeX error. Please report the input on schemd/circuitikz.'
 				}
-			],
-			topics: [
-				[
-					'convertCircuitikz',
-					'Pass one circuitikz environment. The result contains schemd source, sheet settings and a source map. One TikZ unit maps to 100 drawing units.'
-				],
-				[
-					'V · sV · I · sI · battery · R · C · L · lamp · fuse · rmeter · open',
-					'Convert AC and DC sources, passives, diodes, switches, lamps, fuses and meters. Choose resistor styles and earth, signal or chassis grounds.'
-				],
-				[
-					'connectivityOf',
-					'Compare terminal groups independently of routing. Junctions are omitted and open terminals form individual groups.'
-				],
-				[
-					'syntax · reference · unsupported',
-					'Check the reported TeX line and column for malformed input, unresolved coordinates or unsupported constructs.'
-				],
-				[
-					'geometry · limit · internal',
-					'Increase spacing for geometry errors and shorten oversized input. Report internal errors with the original TeX.'
-				],
-				[
-					'strict',
-					'Set strict to true to treat warnings about ignored presentation keys as errors.'
-				]
 			],
 			subpaths: [
 				[
 					'@schemd/circuitikz/types',
-					'Type-only export of CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.'
+					'The types CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.'
 				]
 			]
 		}
@@ -766,7 +636,6 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 		'mcp',
 		{
 			summary: 'Give an MCP client tools to compile, inspect and repair schematics.',
-			language: 'JSON',
 			apiDocs: [
 				{
 					id: 'mcp-stdio',
@@ -775,7 +644,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					importFrom: '@schemd/mcp',
 					signature: `npx -y @schemd/mcp`,
 					summary:
-						'Starts the zero-dependency Model Context Protocol server over stdio, wiring @schemd/core, @schemd/layout, and @schemd/json with bounded compilation limits.',
+						'Starts a Model Context Protocol server over standard input and output. It uses @schemd/core, @schemd/layout and @schemd/json, and limits how much one request can compile.',
 					example: `{
   "mcpServers": {
     "schemd": {
@@ -785,21 +654,6 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
   }
 }`
 				}
-			],
-			topics: [
-				[
-					'schemd_compile',
-					'Pass source and sheet options (including standard: "iec") to render an SVG.'
-				],
-				['schemd_diagnose', 'Inspect compiler diagnostics before proposing a source edit.'],
-				[
-					'schemd_layout · schemd_from_json',
-					'Place a circuit or turn structured tool output into a schematic.'
-				],
-				[
-					'schemd://reference/schema.json',
-					'Read the schema from the server to generate valid component records.'
-				]
 			],
 			capabilityGroups: [
 				{
@@ -821,7 +675,7 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						['schemd_decompile', 'Recover schemd source declarations from full-mode SVG output.'],
 						['schemd_from_json', 'Validate JSON IR and lower it to canonical schemd and SVG.'],
 						['schemd_layout', 'Auto-place coordinate-free diagrams with deterministic spacing.'],
-						['schemd_patch', 'Apply structured semantic edits without fragile string replacement.']
+						['schemd_patch', 'Apply structured edits to the source.']
 					]
 				},
 				{
@@ -867,131 +721,20 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 	]
 ]);
 
-function renderDrawing(
-	source: string,
-	slug: string,
-	version: string,
-	idSuffix: string,
-	standard?: 'ieee' | 'iec'
-) {
-	const title = '@schemd/' + slug;
-	const compiled = compileSchematic(source, {
-		title,
-		bounds: 'auto',
-		...(standard && standard !== 'ieee' ? { standard } : {}),
-		idPrefix: `package-${slug}-${idSuffix}`
-	});
-	return {
-		html: compiled.svg,
-		link: playgroundHref(version, { source, title, standard }),
-		source
-	};
-}
-
-function buildCircuitikzPreview(
-	preset: { title: string; id: string; tex: string } = CIRCUITIKZ_PRESETS[0]!
-): CircuitikzInitialPreview {
-	const converted = convertCircuitikz(preset.tex, { title: preset.title });
-	if (!converted.ok || !converted.source || !converted.fence) {
-		throw new Error('Default CircuiTikZ preset failed conversion.');
-	}
-	const compiled = compileSchematic(converted.source, {
-		...converted.fence,
-		idPrefix: 'package-circuitikz-studio'
-	});
-	const connectivity = connectivityOf(buildNetlist(compiled.document));
-	return {
-		presetId: preset.id,
-		tex: preset.tex,
-		title: preset.title,
-		source: converted.source,
-		svg: compiled.svg,
-		sourceMap: converted.sourceMap,
-		connectivity,
-		diagnostics: converted.diagnostics
-	};
-}
-
 export function packageSummary(slug: string, fallback: string): string {
 	if (slug === 'core') return CORE_SUMMARY;
 	return guides.get(slug)?.summary ?? fallback;
 }
 
-export function example(slug: string, version: string, id?: string | null) {
+/** What sits below a package's functions: its API, its rules and its messages. */
+export function reference(slug: string) {
 	const guide = guides.get(slug);
 	if (!guide) return;
-	// Convert each preset once. Editing switches from its verified SVG to a live preview.
-	const variants: GuideVariant[] = [];
-	const demo =
-		id && ['json', 'layout', 'circuitikz'].includes(slug) ? workflow(slug, version, id) : undefined;
-	if (demo && slug === 'layout') {
-		const code = layoutScript(demo.code);
-		variants.push({
-			id: 'default',
-			label: demo.title,
-			code,
-			highlighted: highlightCodeHtml(code, 'js'),
-			drawing: { html: demo.svg, source: demo.source, link: demo.play }
-		});
-	}
-	if (slug === 'json') {
-		for (const [id, label, document] of [
-			['default', demo?.title ?? 'JSON → schemd', demo ? JSON.parse(demo.code) : documentIR],
-			['iec-json', 'IEC fence IR', iecDocumentIR]
-		] as const) {
-			const result = jsonToSchemd(document);
-			if (!result.ok) throw new Error('Invalid JSON example ' + id);
-			const { source, fence } = result;
-			const compiled = compileSchematic(source, { ...fence, idPrefix: 'package-json-' + id });
-			variants.push({
-				id,
-				label,
-				code: JSON.stringify(document, null, 2),
-				patch: jsonPatch(result),
-				drawing: { html: compiled.svg, source, link: playgroundHref(version, { source, ...fence }) }
-			});
-		}
-	}
-	for (const { id, label, code, input, standard } of guide.layouts ?? []) {
-		if (demo && id === 'default') continue;
-		const result = layoutSchematic(input, {
-			fence: { title: '@schemd/layout', bounds: 'auto', ...(standard ? { standard } : {}) }
-		});
-		if (!result.ok) throw new Error('Invalid layout example ' + id);
-		variants.push({
-			id,
-			label,
-			code,
-			highlighted: highlightCodeHtml(code, 'js'),
-			drawing: renderDrawing(result.source, slug, version, id, standard)
-		});
-	}
-
-	const apiDocs: ApiDocEntry[] = guide.apiDocs.map((entry) => ({
-		...entry,
-		signatureHtml: highlightCodeHtml(
-			entry.signature,
-			entry.kind === 'subpath' && slug === 'mcp' ? 'bash' : 'ts'
-		),
-		exampleHtml: highlightCodeHtml(entry.example, slug === 'mcp' ? 'json' : 'ts')
-	}));
-
 	return {
-		topics: guide.topics,
-		language: guide.language ?? 'JavaScript',
-		variants,
-		apiDocs,
+		apiDocs: guide.apiDocs,
 		subsetSections: guide.subsetSections,
 		diagnosticDocs: guide.diagnosticDocs,
 		capabilityGroups: guide.capabilityGroups,
-		subpaths: guide.subpaths,
-		circuitikzPreview:
-			slug === 'circuitikz'
-				? buildCircuitikzPreview(
-						demo ? { title: demo.title, id: demo.id, tex: demo.code } : undefined
-					)
-				: undefined
+		subpaths: guide.subpaths
 	};
 }
-
-export { circuit, ladder, documentIR };

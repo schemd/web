@@ -122,7 +122,7 @@ VBB.negative -> EG.in #slate [ortho]
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=budget; eyebrow=05 / When it goes wrong; title=Every mistake names its line and its fix; example-title=Reading the resolved coordinates; example-summary=`placements` reports what each relation worked out to. -->
+<!-- schemd-section: id=budget; eyebrow=05 / When it goes wrong; title=Every mistake names its line and its fix; example-title=Reading the resolved coordinates; example-summary=`placements` reports the coordinates each relation gave. -->
 
 `limits.placementDepth` caps the length of a chain and defaults to 64. Every diagnostic carries its line:
 

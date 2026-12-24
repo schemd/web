@@ -130,7 +130,7 @@
 
 {#if open}
 	<div
-		class="scrim"
+		class="palette-scrim"
 		role="presentation"
 		onclick={(event) => {
 			if (event.target === event.currentTarget) close();
@@ -144,33 +144,31 @@
 			aria-labelledby="ide-command-title"
 			onkeydown={trapFocus}
 		>
-			<header>
-				<div>
-					<p id="ide-command-title" class="microlabel">{t('Playground commands')}</p>
-					<input
-						bind:this={input}
-						bind:value={query}
-						onkeydown={onInputKeydown}
-						type="text"
-						role="combobox"
-						aria-label={t('Filter playground commands')}
-						aria-expanded="true"
-						aria-controls="ide-command-results"
-						aria-activedescendant={results[active]
-							? `ide-command-${results[active]!.id}`
-							: undefined}
-						placeholder={t('Type a command…')}
-						autocomplete="off"
-						spellcheck="false"
-					/>
-				</div>
+			<header class="palette-head">
+				<h2 id="ide-command-title" class="visually-hidden">{t('Playground commands')}</h2>
+				<input
+					class="field"
+					bind:this={input}
+					bind:value={query}
+					onkeydown={onInputKeydown}
+					type="text"
+					role="combobox"
+					aria-label={t('Filter playground commands')}
+					aria-expanded="true"
+					aria-controls="ide-command-results"
+					aria-activedescendant={results[active] ? `ide-command-${results[active]!.id}` : undefined}
+					placeholder={t('Type a command…')}
+					autocomplete="off"
+					spellcheck="false"
+				/>
 				<button
+					class="btn"
 					bind:this={closeButton}
 					type="button"
 					onclick={close}
 					aria-label={t('Close playground commands')}
 				>
-					×
+					{t('Close')}
 				</button>
 			</header>
 
@@ -180,6 +178,7 @@
 						<button
 							id={`ide-command-${command.id}`}
 							type="button"
+							class="palette-option"
 							role="option"
 							tabindex="-1"
 							aria-selected={index === active}
@@ -189,18 +188,18 @@
 							onpointerenter={() => (active = index)}
 							onclick={() => void run(command)}
 						>
-							<span>
-								<strong>{t(command.label)}</strong>
-								<small>{t(command.detail)}</small>
-							</span>
+							<span class="entry-title">{t(command.label)}</span>
+							<span class="entry-hint">{t(command.detail)}</span>
 							{#if command.shortcut}<kbd>{t(command.shortcut)}</kbd>{/if}
 						</button>
 					</li>
 				{:else}
-					<li class="empty" role="option" aria-selected="false">{t('No matching command.')}</li>
+					<li class="palette-empty" role="option" aria-selected="false">
+						{t('No matching command.')}
+					</li>
 				{/each}
 			</ul>
-			<footer class="microlabel">
+			<footer class="palette-foot">
 				<span><kbd>↑</kbd><kbd>↓</kbd> {t('navigate')}</span>
 				<span><kbd>{t('Enter')}</kbd> {t('run')}</span>
 				<span><kbd>{t('Esc')}</kbd> {t('close')}</span>
@@ -208,142 +207,3 @@
 		</div>
 	</div>
 {/if}
-
-<style>
-	.scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 95;
-		display: grid;
-		place-items: start center;
-		padding: 12vh var(--space-3) var(--space-3);
-		background: color-mix(in srgb, var(--bg) 68%, transparent);
-		backdrop-filter: blur(3px);
-	}
-
-	.palette {
-		inline-size: min(42rem, calc(100vw - 2rem));
-		max-block-size: min(74vh, 44rem);
-		overflow: hidden;
-		background: var(--bg-raised);
-		border: 1px solid var(--line-strong);
-		box-shadow: 0 22px 64px rgb(0 0 0 / 32%);
-	}
-
-	header {
-		display: flex;
-		align-items: start;
-		gap: var(--space-3);
-		padding: var(--space-3);
-		border-block-end: 1px solid var(--line);
-
-		& > div {
-			flex: 1;
-			min-inline-size: 0;
-		}
-
-		& p {
-			margin: 0 0 var(--space-1);
-			color: var(--ink-faint);
-		}
-
-		& input {
-			inline-size: 100%;
-			box-sizing: border-box;
-			padding: 0.55rem 0;
-			border: 0;
-			outline: 0;
-			background: none;
-			color: var(--ink);
-			font: inherit;
-			font-size: var(--text-lg);
-		}
-
-		& button {
-			padding: var(--space-1);
-			color: var(--ink-faint);
-			font-size: var(--text-lg);
-		}
-	}
-
-	ul {
-		max-block-size: 50vh;
-		overflow-y: auto;
-		margin: 0;
-		padding: var(--space-1);
-		list-style: none;
-
-		& button {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: var(--space-4);
-			inline-size: 100%;
-			padding: var(--space-2) var(--space-3);
-			text-align: start;
-		}
-
-		& button[aria-selected='true'] {
-			background: var(--selection);
-		}
-
-		& button > span {
-			display: grid;
-			min-inline-size: 0;
-		}
-
-		& strong {
-			font-weight: 620;
-		}
-
-		& small {
-			color: var(--ink-faint);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
-		& kbd {
-			flex: none;
-		}
-	}
-
-	.empty {
-		padding: var(--space-4);
-		color: var(--ink-faint);
-	}
-
-	footer {
-		display: flex;
-		gap: var(--space-4);
-		padding: var(--space-2) var(--space-4);
-		border-block-start: 1px solid var(--line);
-		color: var(--ink-faint);
-
-		& span {
-			display: inline-flex;
-			gap: 2px;
-			align-items: center;
-		}
-	}
-
-	@media (max-width: 560px) {
-		.scrim {
-			place-items: start stretch;
-			padding: var(--space-2);
-		}
-
-		.palette {
-			inline-size: 100%;
-			max-block-size: calc(100dvh - 2 * var(--space-2));
-		}
-
-		ul {
-			max-block-size: 65dvh;
-		}
-
-		footer {
-			display: none;
-		}
-	}
-</style>

@@ -1,14 +1,15 @@
 <script lang="ts">
+	import type { SchematicSourceEdit } from '@schemd/core/format';
 	import { partDeclaration } from '#lib/editor-operations.ts';
 	let PartsLibrary = $state<typeof import('./PartsLibrary.svelte').default>();
 	let partsError = $state(false);
 	$effect(() => {
-		if (panelShown && !sheetOpen && !PartsLibrary)
+		if (panelShown === 'parts' && !PartsLibrary)
 			void import('./PartsLibrary.svelte')
 				.then((m) => (PartsLibrary = m.default))
 				.catch(() => (partsError = true));
 	});
-	import JsonStudio from '#lib/components/JsonStudio.svelte';
+	import type JsonStudioView from '#lib/components/JsonStudio.svelte';
 	import { downloadBlob, exportSvg, exportSnippet } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
@@ -43,6 +44,7 @@
 		parsePlaygroundView,
 		playgroundViewKey,
 		serializePlaygroundView,
+		type DraftKind,
 		type EditorMode
 	} from '#lib/playground-view.ts';
 	import type Outputs from './Outputs.svelte';
@@ -50,13 +52,19 @@
 	import type SheetPanelView from './SheetPanel.svelte';
 	import SheetFrame from '#lib/components/SheetFrame.svelte';
 	import CodeEditor, { type CodeEditorApi } from '#lib/components/CodeEditor.svelte';
-	import PlotterBed from '#lib/components/PlotterBed.svelte';
 
 	import type { ClassifiedSchematicDiagnostic } from '@schemd/core/diagnostics';
-	import CircuitikzStudio from '#lib/components/CircuitikzStudio.svelte';
-	import type DrawingWorkbench from './DrawingWorkbench.svelte';
+	import type CircuitikzStudioView from '#lib/components/CircuitikzStudio.svelte';
+	import { CIRCUITS, NOTATIONS, NOTATION_FILES, type Circuit } from '#lib/circuits.ts';
+	import { arrivalLines, type ArrivalSpan } from '#lib/packages/arrival.ts';
+	import { fenceOf } from './fence.ts';
+	import type { OutputId } from './outputs.ts';
+	import { MAX_VERSIONS, type Version } from './versions.ts';
+	import type ConvertStudioView from './ConvertStudio.svelte';
+	import TitleRow from './TitleRow.svelte';
+	import type InspectPanelView from './InspectPanel.svelte';
+	import type VersionsPanelView from './VersionsPanel.svelte';
 	import type IdeCommandPalette from './IdeCommandPalette.svelte';
-	import { pulseSvgWires } from '#lib/plotter-layers.ts';
 	import {
 		compileInBrowser,
 		exportCspSvgInBrowser,
@@ -109,12 +117,16 @@
 	const shared = params?.get('code') ?? null;
 	const sharedTex = params?.get('tex') ?? null;
 	const initialSharedTex = sharedTex !== null ? decodeWorkspaceState(sharedTex) : undefined;
-	const initialSharedJson = params.has('json')
-		? decodeWorkspaceState(params.get('json')!)
-		: undefined;
+	/** Text a link carries in a format other than schemd or CircuiTikZ. */
+	const initialDrafts = Object.fromEntries(
+		(['json', 'spice', 'kicad'] as const).flatMap((kind) => {
+			const text = params.has(kind) ? decodeWorkspaceState(params.get(kind)!) : undefined;
+			return text === undefined ? [] : [[kind, text]];
+		})
+	) as Partial<Record<'json' | 'spice' | 'kicad', string>>;
 	/** Opened from a link and not edited yet. The first edit makes it this tab's own document. */
 	let fromShare = $state(
-		shared !== null || initialSharedTex !== undefined || initialSharedJson !== undefined
+		shared !== null || initialSharedTex !== undefined || Object.keys(initialDrafts).length > 0
 	);
 	const initialStudioStrict = params?.get('strict') === '1';
 	const initialStudioTitle = params?.get('t') ?? undefined;
@@ -131,13 +143,14 @@
 		if (!Number.isFinite(value)) return fallback;
 		return Math.max(64, Math.min(4096, Math.round(value)));
 	}
+	const STARTER_TITLE = untrack(() => data.starterTitle);
 	let source = $state(initialSource());
 	let mode = $state(workspaceOutputMode(params?.get('m')));
 	/* Bounds and title follow a shared/opened example so it renders as authored. */
 	let boundsWidth = $state(initialBound('w', 760));
 	let boundsHeight = $state(initialBound('h', 440));
 	let title = $state(
-		(params?.get('t') ?? 'Workspace schematic').slice(0, COMPILE_LIMITS.maxTitleCharacters)
+		(params?.get('t') ?? STARTER_TITLE).slice(0, COMPILE_LIMITS.maxTitleCharacters)
 	);
 	let draftReady = $state(false);
 	let draftState = $state<'loading' | 'recovered' | 'dirty' | 'saved' | 'shared' | 'unavailable'>(
@@ -250,7 +263,12 @@
 				}
 				const saved = parsePlaygroundView(localStorage.getItem(playgroundViewKey(key)));
 				if (saved) {
-					jsonDraft = data.capabilities.json.installed ? saved.json : undefined;
+					drafts = {
+						json: data.capabilities.json.installed ? saved.json : undefined,
+						spice: saved.spice,
+						kicad: saved.kicad
+					};
+					fileTitles = saved.titles ?? {};
 					if (saved.tex) texDraft = { tex: undefined, title: undefined, ...saved.tex };
 					if (saved.editor !== 'json' || data.capabilities.json.installed)
 						if (saved.editor !== 'circuitikz' || data.capabilities.circuitikz.installed)
@@ -270,10 +288,11 @@
 			 * after an explicit save command. */
 			draftState = 'shared';
 			/* A shared draft is reviewed against the document it arrived beside. */
-			if (jsonDraft !== undefined) bases = { json: JSON.stringify(workspace) };
-			if (texDraft.tex !== undefined) bases = { circuitikz: JSON.stringify(workspace) };
+			const arrived = editorMode === 'schemd' ? undefined : editorMode;
+			if (arrived) bases = { [arrived]: JSON.stringify(workspace) };
 		}
 		opened = snapshot;
+		settled = workspace;
 		draftReady = true;
 	});
 
@@ -285,9 +304,7 @@
 	 */
 	const FENCE_SHELL = /^```schemd([^\n]*)\r?\n([\s\S]*?)\n```\s*$/;
 	const FENCE_ATTR = /\b(bounds|title|labels|standard)="([^"]*)"/g;
-	let autoBounds = $state(
-		params.get('w') === 'auto' || (shared !== null && !params.has('w') && !params.has('h'))
-	);
+	let autoBounds = $state(params.get('w') === 'auto' || (!params.has('w') && !params.has('h')));
 	let labels = $state(workspaceLabelMode(params.get('l')));
 	let standard = $state(workspaceStandard(params.get('s')));
 	const workspace = $derived({
@@ -300,15 +317,29 @@
 		title,
 		mode
 	});
-	const formats: EditorMode[] = ['schemd', 'json', 'circuitikz'];
+	const formats = $derived<{ id: EditorMode; label: string }[]>([
+		{ id: 'schemd', label: NOTATIONS.schemd },
+		...(data.capabilities.circuitikz.installed
+			? [{ id: 'circuitikz' as const, label: NOTATIONS.tex }]
+			: []),
+		...(data.capabilities.json.installed ? [{ id: 'json' as const, label: NOTATIONS.json }] : []),
+		{ id: 'spice', label: NOTATIONS.spice },
+		{ id: 'kicad', label: NOTATIONS.kicad }
+	]);
 	function initialEditorMode(): EditorMode {
-		if (initialSharedJson !== undefined && data.capabilities.json.installed) return 'json';
+		if (initialDrafts.json !== undefined && data.capabilities.json.installed) return 'json';
+		if (initialDrafts.spice !== undefined) return 'spice';
+		if (initialDrafts.kicad !== undefined) return 'kicad';
 		return initialSharedTex !== undefined && data.capabilities.circuitikz.installed
 			? 'circuitikz'
 			: 'schemd';
 	}
 	let editorMode = $state<EditorMode>(initialEditorMode());
-	let jsonDraft = $state(initialSharedJson);
+	let drafts = $state(initialDrafts);
+	/** Names for circuits whose file carries no title of its own. */
+	let fileTitles = $state<Partial<Record<'spice' | 'kicad', string>>>(
+		initialStudioTitle ? { spice: initialStudioTitle, kicad: initialStudioTitle } : {}
+	);
 	let texDraft = $state({
 		tex: initialSharedTex,
 		title: initialStudioTitle,
@@ -316,16 +347,18 @@
 		labels: workspaceLabelMode(params.get('l'))
 	});
 	let studioPreview = $state<Partial<typeof workspace> & { source: string }>();
+	/** Where each generated line came from, when CircuiTikZ was read. */
+	let texSpans = $state.raw<readonly ArrivalSpan[]>([]);
 	/**
-	 * Looking at another format is not editing in it. JSON shows the source and
-	 * follows it until someone types there; CircuiTikZ cannot be written from
-	 * schemd, so it is always a document of its own.
+	 * Looking at another format is not editing in it. JSON and SPICE show the source and follow it
+	 * until someone types there. CircuiTikZ and KiCad schematics cannot be written from schemd, so
+	 * those are always documents of their own.
 	 */
 	const studio = $derived(
-		editorMode === 'circuitikz' || (editorMode === 'json' && jsonDraft !== undefined)
+		editorMode === 'circuitikz' || (editorMode !== 'schemd' && drafts[editorMode] !== undefined)
 	);
-	let bases = $state<Partial<Record<'json' | 'circuitikz', string>>>({});
-	const draftKind = $derived(editorMode === 'circuitikz' ? 'circuitikz' : 'json');
+	let bases = $state<Partial<Record<DraftKind, string>>>({});
+	const draftKind = $derived<DraftKind>(editorMode === 'schemd' ? 'json' : editorMode);
 	const stale = $derived(studio && draftIsStale(bases[draftKind], workspace));
 	$effect(() => {
 		if (!draftReady || !studio) return;
@@ -340,11 +373,79 @@
 		activeId = '';
 		studioPreview = undefined;
 		editorMode = next;
-		workbenchOpen = false;
+	}
+	/** Open text of another format beside the source, which stays as it is. */
+	function openDraft(kind: DraftKind, text: string, name: string) {
+		if (text.length > COMPILE_LIMITS.maxSourceCharacters)
+			return showNotice('File exceeds the playground limit.');
+		if (kind === 'circuitikz') texDraft = { tex: text, title: name, strict: false, labels };
+		else drafts = { ...drafts, [kind]: text };
+		if (kind === 'spice' || kind === 'kicad') fileTitles = { ...fileTitles, [kind]: name };
+		bases = { ...bases, [kind]: JSON.stringify(workspace) };
+		changeMode(kind);
+		phonePane = 'drawing';
+		maximized = false;
+	}
+	/** Another circuit may reuse a part's name, so its nets start afresh. */
+	function forgetNets(next: string) {
+		if (next === source) return;
+		sourceNets = [];
+		followed = '';
+		chosen = false;
+		lost = undefined;
+	}
+	function openCircuit({ from, text, title: name }: Circuit) {
+		if (from !== 'schemd') return openDraft(from === 'tex' ? 'circuitikz' : from, text, name);
+		changeMode('schemd');
+		forgetNets(text);
+		applyEdit({ source: text, title: name, autoBounds: true, labels: 'both', standard: 'ieee' });
+	}
+
+	/* ---------- Files, drops and pastes ---------- */
+	let picker = $state<HTMLInputElement>();
+	const EVERY_FILE = [...new Set(Object.values(NOTATION_FILES).join(',').split(','))].join(',');
+	function openFile(accept = EVERY_FILE) {
+		if (!picker) return;
+		picker.accept = accept + ',.md';
+		picker.click();
+	}
+	function formatOf(text: string, extension = ''): EditorMode | undefined {
+		if (extension === 'kicad_sch' || /^\s*\(kicad_sch/.test(text)) return 'kicad';
+		if (extension === 'json' || /^\s*\{[\s\S]*"components"\s*:/.test(text)) return 'json';
+		if (['tex', 'tikz'].includes(extension) || /\\begin\s*\{circuitikz\}/.test(text))
+			return 'circuitikz';
+		if (['cir', 'net', 'sp', 'spice'].includes(extension) || /^\s*\.end\s*$/im.test(text))
+			return 'spice';
+		return extension ? 'schemd' : undefined;
+	}
+	/** Open text from anywhere in the tab for its format. False when it is ordinary source. */
+	function take(text: string, name = ''): boolean {
+		const dot = name.lastIndexOf('.');
+		const kind = formatOf(text, dot < 0 ? '' : name.slice(dot + 1).toLowerCase());
+		if (!kind) return false;
+		const called = (dot > 0 ? name.slice(0, dot) : name) || title;
+		if (kind !== 'schemd') openDraft(kind, text, called);
+		else {
+			changeMode('schemd');
+			forgetNets(text);
+			applyEdit({ source: text, title: called });
+		}
+		return true;
+	}
+	async function readFile(file: File | undefined) {
+		if (!file) return;
+		if (file.size > 4 * COMPILE_LIMITS.maxSourceCharacters)
+			return showNotice('File exceeds the playground limit.');
+		try {
+			take(await file.text(), file.name);
+		} catch {
+			showNotice('Could not read file.');
+		}
 	}
 	function endDraft() {
 		bases = { ...bases, [draftKind]: undefined };
-		if (editorMode === 'json') jsonDraft = undefined;
+		if (editorMode !== 'schemd' && editorMode !== 'circuitikz')
+			drafts = { ...drafts, [editorMode]: undefined };
 		studioPreview = undefined;
 		changeMode('schemd');
 		queueMicrotask(() => editorApi?.focus());
@@ -372,26 +473,9 @@
 		studio ? { ...workspace, source: '', autoBounds: true, ...studioPreview } : workspace
 	);
 	/** Everything a reader can change, for telling an opened link from an edited one. */
-	const snapshot = $derived(JSON.stringify([workspace, jsonDraft, texDraft]));
+	const snapshot = $derived(JSON.stringify([workspace, drafts, texDraft]));
 	let opened = $state('');
 	let geometryOverlay = $state(false);
-	let explodedPreview = $state(false);
-	let playgroundPlotter = $state<PlotterBed | undefined>();
-	let cancelFlatPulse: (() => void) | undefined;
-
-	/** Fire luminous signal pulses along every routed trace in the preview SVG. */
-	function pulsePreview(): void {
-		if (!browser) return;
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		if (explodedPreview) {
-			playgroundPlotter?.pulse();
-			return;
-		}
-		const svgEl = previewHost?.querySelector('svg');
-		if (!svgEl) return;
-		cancelFlatPulse?.();
-		cancelFlatPulse = pulseSvgWires(svgEl);
-	}
 	function absorbFence(candidate: string): boolean {
 		const match = FENCE_SHELL.exec(candidate.trim());
 		if (!match) return false;
@@ -427,7 +511,16 @@
 	$effect(() => {
 		absorbFence(source);
 	});
-	let panelOpen = $state(false);
+	const PANELS = [
+		{ id: 'parts', label: 'Add part' },
+		{ id: 'inspect', label: 'Inspect' },
+		{ id: 'sheet', label: 'Sheet' },
+		{ id: 'versions', label: 'Versions' }
+	] as const;
+	type PanelId = (typeof PANELS)[number]['id'];
+	let panelOpen = $state<PanelId>();
+	/** The panel a phone shows under Inspect, where one is always open. */
+	let lastPanel = $state<PanelId>('inspect');
 	let partQuery = $state('');
 	let partFamily = $state('');
 	let phonePane = $state<PhonePane>('drawing');
@@ -440,17 +533,27 @@
 		query.addEventListener('change', read);
 		return () => query.removeEventListener('change', read);
 	});
-	const panelShown = $derived(panelOpen || (narrow && phonePane === 'inspect'));
+	const panelShown = $derived(
+		panelOpen ?? (narrow && phonePane === 'inspect' ? lastPanel : undefined)
+	);
+	let InspectPanel = $state<typeof InspectPanelView>();
+	let VersionsPanel = $state<typeof VersionsPanelView>();
+	$effect(() => {
+		if (panelShown === 'inspect' && !InspectPanel)
+			void import('./InspectPanel.svelte').then((module) => (InspectPanel = module.default));
+		if (panelShown === 'versions' && !VersionsPanel)
+			void import('./VersionsPanel.svelte').then((module) => (VersionsPanel = module.default));
+	});
 	let SheetPanel = $state<typeof SheetPanelView>();
 	$effect(() => {
-		if (panelShown && sheetOpen && !SheetPanel)
+		if (panelShown === 'sheet' && !SheetPanel)
 			void import('./SheetPanel.svelte').then((module) => (SheetPanel = module.default));
 	});
 	let outputsOpen = $state(false);
 	let maximized = $state(false);
-	function togglePanel(sheet: boolean) {
-		panelOpen = !(panelOpen && sheetOpen === sheet);
-		sheetOpen = sheet;
+	function togglePanel(id: PanelId) {
+		panelOpen = panelOpen === id ? undefined : id;
+		lastPanel = id;
 	}
 
 	interface CompileState {
@@ -481,39 +584,141 @@
 	}
 
 	let result = $state<CompileState>({ svg: '' });
-	let undoEdit = $state<{ before: typeof workspace; after: string }>();
-	function applyEdit(patch: Partial<typeof workspace>) {
+
+	/* ---------- Undo ----------
+	 * One history for everything that changes the source: typing, dragging, panels and drafts.
+	 * Typing is grouped into one step per pause. The text box keeps its own finer undo.
+	 */
+	type Workspace = typeof workspace;
+	let settled = $state.raw<Workspace>(untrack(() => workspace));
+	let past = $state.raw<readonly Workspace[]>([]);
+	let future = $state.raw<readonly Workspace[]>([]);
+	const changedSince = (state: Workspace) => JSON.stringify(state) !== JSON.stringify(workspace);
+	function settle() {
+		if (!changedSince(settled)) return;
+		past = [...past.slice(-99), settled];
+		future = [];
+		settled = workspace;
+	}
+	$effect(() => {
+		void workspace;
+		if (!draftReady || drag) return;
+		const timer = setTimeout(settle, 500);
+		return () => clearTimeout(timer);
+	});
+	function write(state: Partial<Workspace>) {
+		if (state.source !== undefined) source = state.source;
+		if (state.width !== undefined) boundsWidth = state.width;
+		if (state.height !== undefined) boundsHeight = state.height;
+		if (state.autoBounds !== undefined) autoBounds = state.autoBounds;
+		if (state.labels !== undefined) labels = state.labels;
+		if (state.standard !== undefined) standard = state.standard;
+		if (state.title !== undefined) title = state.title.slice(0, COMPILE_LIMITS.maxTitleCharacters);
+		if (state.mode !== undefined) mode = state.mode;
+	}
+	function applyEdit(patch: Partial<Workspace>) {
 		if ((patch.source?.length ?? 0) > COMPILE_LIMITS.maxSourceCharacters) {
 			showNotice('File exceeds the playground limit.');
 			return;
 		}
+		settle();
+		write(patch);
+		settle();
+	}
+	function undo() {
+		settle();
+		const before = past.at(-1);
+		if (!before) return;
+		future = [settled, ...future];
+		past = past.slice(0, -1);
+		settled = before;
+		write(before);
+	}
+	function redo() {
+		settle();
+		const [next, ...rest] = future;
+		if (!next) return;
+		past = [...past, settled];
+		future = rest;
+		settled = next;
+		write(next);
+	}
+	const canUndo = $derived(!studio && (past.length > 0 || changedSince(settled)));
+	const canRedo = $derived(!studio && future.length > 0 && !changedSince(settled));
+
+	let arranging = $state(false);
+	async function arrange() {
+		if (studio || !current || arranging) return;
 		const before = workspace;
-		if (patch.source !== undefined) source = patch.source;
-		if (patch.width !== undefined) boundsWidth = patch.width;
-		if (patch.height !== undefined) boundsHeight = patch.height;
-		if (patch.autoBounds !== undefined) autoBounds = patch.autoBounds;
-		if (patch.labels !== undefined) labels = patch.labels;
-		if (patch.standard !== undefined) standard = patch.standard;
-		if (patch.title !== undefined) title = patch.title;
-		if (patch.mode !== undefined) mode = patch.mode;
-		undoEdit = { before, after: JSON.stringify(workspace) };
-		if (patch.source !== undefined && before.source !== patch.source) {
-			const previous = before.source.split('\n'),
-				next = patch.source.split('\n');
-			const at = next.findIndex((line, i) => line !== previous[i]);
-			const index = at < 0 ? next.length : at;
-			showNotice(
-				'Line ' +
-					(index + 1) +
-					': ' +
-					(previous[index] ?? '∅').slice(0, 70) +
-					' → ' +
-					(next[index] ?? '∅').slice(0, 70)
-			);
+		arranging = true;
+		try {
+			const { runPackage } = await import('#lib/packages/client.ts');
+			const { answer } = await runPackage({
+				slug: 'layout',
+				functionId: 'layout',
+				circuit: { id: 'mine', from: 'schemd', title: before.title, text: before.source },
+				fence: fenceOf(before)
+			});
+			if (before !== workspace) return;
+			if (answer.draws) {
+				applyEdit({ source: answer.draws, autoBounds: true });
+				showNotice('Parts arranged. Undo puts them back.');
+			}
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Could not arrange the parts.');
+		} finally {
+			arranging = false;
 		}
 	}
+
+	/* ---------- Versions kept in this tab ---------- */
+	let versions = $state.raw<readonly Version[]>([]);
+	let versionId = 0;
+	function keepVersion(opened = false) {
+		if (studio || !current || !result.analysis) return;
+		versions = [
+			...versions.slice(1 - MAX_VERSIONS),
+			{
+				id: ++versionId,
+				at: Date.now(),
+				opened,
+				settings: workspace,
+				analysis: result.analysis,
+				svg: result.svg
+			}
+		];
+	}
+	$effect(() => {
+		if (!versionId && current && !studio && result.analysis) untrack(() => keepVersion(true));
+	});
+	function restoreVersion(version: Version) {
+		applyEdit(version.settings);
+		showNotice('Version restored. Undo brings back what you had.');
+	}
+	async function copyPacket() {
+		const kinds = new Set(
+			workspace.source.split('\n').map((line) => /^\s*([\w-]+):/.exec(line)?.[1])
+		);
+		await copyText(
+			JSON.stringify(
+				{
+					engine: selectedPort ? engineName : data.engineVersion,
+					fence: fenceMarkdown,
+					source: workspace.source,
+					diagnostics: result.failure?.issues ?? result.analysis?.diagnostics ?? [],
+					ports: data.reference
+						.filter((entry) => kinds.has(entry.kind))
+						.map(({ kind, pins }) => ({ kind, pins }))
+				},
+				null,
+				2
+			),
+			'packet'
+		);
+	}
 	let compiling = $state(false);
-	let caretLine = $state(0);
+	/** Set once the reader is in the text; until then no wire is singled out. */
+	let caretLine = $state(-1);
 	let mappedLine = $state<number | undefined>();
 	let previewHost = $state<HTMLElement | undefined>();
 	let compileGeneration = 0;
@@ -765,7 +970,8 @@
 				playgroundViewKey(key),
 				serializePlaygroundView({
 					editor: editorMode,
-					json: jsonDraft,
+					...drafts,
+					titles: fileTitles,
 					tex: texDraft,
 					bases,
 					followed: chosen ? followed : '',
@@ -788,31 +994,19 @@
 	});
 
 	function resetWorkspace(): void {
-		const confirmed = (() => {
-			try {
-				return window.confirm('Discard this draft and restore the verified starter schematic?');
-			} catch {
-				return false;
-			}
-		})();
-		if (!confirmed) return;
-		const key = draftStorageKey;
-		try {
-			if (key) localStorage.removeItem(key);
-		} catch {
-			draftState = 'unavailable';
-		}
-		source = data.sample;
-		autoBounds = false;
-		labels = 'both';
-		standard = 'ieee';
-		boundsWidth = 760;
-		boundsHeight = 440;
-		title = 'Workspace schematic';
-		mode = 'full';
-		followed = '';
-		chosen = false;
-		showNotice('Starter schematic restored.');
+		changeMode('schemd');
+		forgetNets(data.sample);
+		applyEdit({
+			source: data.sample,
+			autoBounds: true,
+			labels: 'both',
+			standard: 'ieee',
+			width: 760,
+			height: 440,
+			title: STARTER_TITLE,
+			mode: 'full'
+		});
+		showNotice('Started again. Undo brings back what you had.');
 		queueMicrotask(() => editorApi?.focus());
 	}
 
@@ -949,54 +1143,7 @@
 		return best?.element;
 	}
 
-	let workbench = $state<DrawingWorkbench>();
-	let Panel = $state<typeof DrawingWorkbench>();
-	let workbenchOpen = $state(false),
-		pendingImport = $state<string>();
-	let firstDrawing = $state.raw<{
-		settings: typeof workspace;
-		analysis: NonNullable<CompileState['analysis']>;
-		svg: string;
-		evidence?: PlotterEvidence;
-	}>();
-	$effect(() => {
-		if (!studio && !firstDrawing && current && result.analysis)
-			firstDrawing = {
-				settings: workspace,
-				analysis: result.analysis,
-				svg: result.svg,
-				evidence: result.evidence
-			};
-	});
-	function openInCircuitikzStudio(tex: string) {
-		texDraft = { tex, title, strict: false, labels };
-		changeMode('circuitikz');
-	}
-	$effect(() => {
-		if (workbenchOpen && !Panel)
-			void import('./DrawingWorkbench.svelte')
-				.then((module) => {
-					Panel = module.default;
-				})
-				.catch(() => {
-					workbenchOpen = false;
-					showNotice('Could not load the comparison editor.');
-				});
-	});
-	$effect(() => {
-		if (workbench && pendingImport !== undefined) {
-			const text = pendingImport;
-			pendingImport = undefined;
-			workbench.importText(text);
-		}
-	});
-	function importIntoWorkbench(text: string) {
-		workbenchOpen = true;
-		pendingImport = text;
-	}
-
 	let zoom = $state(1);
-	let sheetOpen = $state(false);
 	const tools = [
 		{ id: 'move', name: 'Move component', icon: 'M4 3l6 18 3-7 7-3Z' },
 		{
@@ -1052,12 +1199,12 @@
 	);
 	const selected = $derived(result.analysis?.netlist.nodes.find((node) => node.id === activeId));
 	const selectedSchema = $derived(data.reference.find((entry) => entry.kind === selected?.kind));
-	async function patchOption(key: string, value: string) {
-		if (!current || !activeId || !value) return;
+	async function editPart(edit: SchematicSourceEdit) {
+		if (!current || studio) return;
 		const before = workspace;
 		try {
 			const changed =
-				(await formatInBrowser('patch', before, { op: 'set-option', id: activeId, key, value })) ??
+				(await formatInBrowser('patch', before, edit)) ??
 				(await (
 					await fetch('/api/format', {
 						method: 'POST',
@@ -1071,7 +1218,7 @@
 								? { bounds: 'auto' }
 								: { width: before.width, height: before.height }),
 							action: 'patch',
-							edits: [{ op: 'set-option', id: activeId, key, value }]
+							edits: [edit]
 						})
 					})
 				).json());
@@ -1082,6 +1229,17 @@
 			showNotice('Could not reach the format service.');
 		}
 	}
+	const canRotate = $derived(
+		Boolean(selectedSchema?.options.some((option) => option.name === 'orientation'))
+	);
+	function rotatePart() {
+		if (!selected || !canRotate) return;
+		const turns = ['right', 'down', 'left', 'up'];
+		const angle = result.analysis?.orientations[selected.id] ?? 'right';
+		const value = turns[(turns.indexOf(angle) + 1) % 4]!;
+		void editPart({ op: 'set-option', id: selected.id, key: 'orientation', value });
+	}
+	const selectedLine = $derived(result.sourceMap?.nodes.find((node) => node.id === activeId)?.line);
 	function colorPart(color: string) {
 		const line = result.sourceMap?.nodes.find((n) => n.id === activeId)?.line;
 		if (!line || !current || !data.colors.includes(color as (typeof data.colors)[number])) return;
@@ -1167,7 +1325,7 @@
 	let hostWidth = $state(0);
 	let hostHeight = $state(0);
 	const fitWidth = $derived.by(() => {
-		const sheet = result.sheet;
+		const sheet = result.sheet ?? (result.error ? good?.sheet : undefined);
 		if (!sheet || !hostWidth || !hostHeight) return 0;
 		return Math.max(
 			160,
@@ -1177,12 +1335,17 @@
 	const net = $derived(lost ? undefined : nets.find((item) => item.key === followed));
 	const netAtLine = (line: number) => nets.find((item) => item.lines.includes(line))?.key ?? '';
 
-	let jsonText = $state('');
-	const sourceLines = $derived(
-		editorMode === 'circuitikz'
-			? new Map<string, number[]>()
-			: linesByNet(editorMode === 'json' ? jsonText : source, nets)
-	);
+	/** What the editor of another format shows, whether or not it has been edited. */
+	let editorText = $state('');
+	let deckNodes = $state.raw<readonly (readonly [string, string])[]>([]);
+	const sourceLines = $derived.by(() => {
+		if (editorMode === 'schemd') return linesByNet(source, nets);
+		const from = editorMode === 'circuitikz' ? 'tex' : editorMode;
+		const text = from === 'tex' ? (texDraft.tex ?? '') : editorText;
+		return studio && from !== 'json'
+			? arrivalLines(from, text, studioPreview?.source ?? '', nets, texSpans)
+			: linesByNet(text, nets, new Map(deckNodes));
+	});
 	const sourceMarks = $derived(netMarks(sourceLines, nets, [followed, hoveredNet]));
 	const netInSource = (line: number | undefined) =>
 		line === undefined
@@ -1202,13 +1365,45 @@
 			hoveredNet
 		)
 	);
-	const activeNets = $derived([net?.key, hoveredNet].filter((key): key is string => Boolean(key)));
+	const activeNets = $derived([
+		...new Set([net?.key, hoveredNet].filter((key): key is string => Boolean(key)))
+	]);
+	/** The followed net, as the output panes read and change it. */
+	const following = {
+		get followed() {
+			return net?.key ?? '';
+		},
+		get hovered() {
+			return hoveredNet;
+		},
+		set hovered(key: string) {
+			hoveredNet = key;
+		},
+		get active() {
+			return activeNets;
+		},
+		toggle: (key: string) => follow(key === net?.key ? '' : key)
+	};
+	let outputPicks = $state<readonly OutputId[]>(['json', 'spice']);
+	function showOutput(id: OutputId) {
+		if (!outputPicks.includes(id)) outputPicks = [id, outputPicks[1]!];
+		outputsOpen = true;
+		maximized = false;
+		phonePane = 'outputs';
+	}
 
 	$effect(() => {
 		const svg = previewHost?.querySelector('svg');
 		void canvasSvg;
 		if (!svg || !result.evidence || result.error) return;
-		return paintNets(svg, nets, shownNets, activeNets, result.evidence.wires);
+		return paintNets(
+			svg,
+			nets,
+			shownNets,
+			activeNets,
+			result.evidence.wires,
+			cableMode !== 'clean'
+		);
 	});
 
 	function selectNet(event: PointerEvent, point: { x: number; y: number }) {
@@ -1229,6 +1424,21 @@
 		)?.key;
 		if (key) follow(key);
 	}
+
+	/* ---------- Editors for the other formats, loaded when one is opened ---------- */
+	let JsonStudio = $state<typeof JsonStudioView>();
+	let CircuitikzStudio = $state<typeof CircuitikzStudioView>();
+	let ConvertStudio = $state<typeof ConvertStudioView>();
+	$effect(() => {
+		if (editorMode === 'json' && !JsonStudio)
+			void import('#lib/components/JsonStudio.svelte').then((made) => (JsonStudio = made.default));
+		if (editorMode === 'circuitikz' && !CircuitikzStudio)
+			void import('#lib/components/CircuitikzStudio.svelte').then(
+				(made) => (CircuitikzStudio = made.default)
+			);
+		if ((editorMode === 'spice' || editorMode === 'kicad') && !ConvertStudio)
+			void import('./ConvertStudio.svelte').then((made) => (ConvertStudio = made.default));
+	});
 
 	/* ---------- What a draft would change ---------- */
 	let ReviewBar = $state<typeof DraftBar>();
@@ -1270,14 +1480,19 @@
 	});
 
 	/** The last drawing that compiled, so outputs outlive a typing mistake. */
-	let good = $state.raw<{ workspace: typeof workspace; svg: string }>();
+	let good = $state.raw<{
+		workspace: typeof workspace;
+		svg: string;
+		sheet: CompileState['sheet'];
+	}>();
 	$effect(() => {
 		if (current && result.svg && !result.error)
-			good = { workspace: activeWorkspace, svg: result.svg };
+			good = { workspace: activeWorkspace, svg: result.svg, sheet: result.sheet };
 	});
 
 	const canvasSvg = $derived.by(() => {
 		if (result.failure?.ghost) return result.failure.ghost;
+		if (result.error) return good?.svg ?? '';
 		const analysis = result.analysis;
 		if (!analysis || !result.svg) return result.svg;
 		let overlay = '';
@@ -1435,10 +1650,10 @@
 			);
 			applyEdit({ source: lines.join('\n') });
 		}
-		if (dragStart && dragStart.source !== source)
-			undoEdit = { before: dragStart, after: JSON.stringify(workspace) };
+		const moved = dragStart !== undefined;
 		dragStart = undefined;
 		cancelGesture();
+		if (moved) settle();
 	}
 	function cancelGesture() {
 		if (dragStart && drag) source = dragStart.source;
@@ -1449,42 +1664,23 @@
 		drag = undefined;
 		snap = undefined;
 	}
+	const inSource = (event: Event) =>
+		Boolean((event.target as Element)?.closest?.('.pane.source .editor'));
 	function onImportPaste(event: ClipboardEvent) {
-		if (studio) return;
-		const text = event.clipboardData?.getData('text') ?? '';
-		if (
-			!(event.target as Element)?.closest('.pane.source > .editor') ||
-			!(/\\begin\s*\{circuitikz\}/.test(text) || /^\s*\{[\s\S]*"components"\s*:/.test(text))
-		)
-			return;
-		event.preventDefault();
-		importIntoWorkbench(text);
+		if (studio || !inSource(event)) return;
+		if (take(event.clipboardData?.getData('text') ?? '')) event.preventDefault();
 	}
-
+	const carriesFile = (event: DragEvent) =>
+		Boolean(
+			(event.target as Element)?.closest?.('.board') && event.dataTransfer?.types.includes('Files')
+		);
 	function dragImport(event: DragEvent) {
-		if (studio) return;
-		if (
-			(event.target as Element)?.closest('.pane.source > .editor') &&
-			event.dataTransfer?.types.includes('Files')
-		)
-			event.preventDefault();
+		if (carriesFile(event)) event.preventDefault();
 	}
-	async function dropImport(event: DragEvent) {
-		if (studio) return;
-		const file = event.dataTransfer?.files[0];
-		if (!file || !(event.target as Element)?.closest('.pane.source > .editor')) return;
+	function dropImport(event: DragEvent) {
+		if (!carriesFile(event)) return;
 		event.preventDefault();
-		if (file.size > 4 * COMPILE_LIMITS.maxSourceCharacters) {
-			showNotice('File exceeds the playground limit.');
-			return;
-		}
-		try {
-			const text = await file.text();
-			if (text.length <= COMPILE_LIMITS.maxSourceCharacters) importIntoWorkbench(text);
-			else showNotice('File exceeds the playground limit.');
-		} catch {
-			showNotice('Could not read file.');
-		}
+		void readFile(event.dataTransfer?.files[0]);
 	}
 
 	function onPreviewPointerDown(event: PointerEvent): void {
@@ -1519,6 +1715,7 @@
 			result.analysis?.netlist.nodes.find((n) => n.id === id) ??
 			result.placements?.find((placement) => placement.id === id)?.resolved;
 		const origin = declared ?? { x: start.x, y: start.y };
+		settle();
 		dragStart = workspace;
 		drag = { line: Number(rawLine), id, origin, pointer: start };
 		dragNote = undefined;
@@ -1618,7 +1815,13 @@
 		if (studio)
 			return studioUrl(
 				new URL(href('/playground/' + data.version), location.origin),
-				editorMode === 'json' ? { json: jsonDraft } : texDraft,
+				editorMode === 'json'
+					? { json: drafts.json }
+					: editorMode === 'spice'
+						? { spice: drafts.spice }
+						: editorMode === 'kicad'
+							? { kicad: drafts.kicad }
+							: texDraft,
 				mode
 			);
 		return shareableWorkspaceUrl(
@@ -1628,7 +1831,8 @@
 	});
 
 	const shareUrl = $derived(shareEngine(sourceUrl, engine, compare));
-	type CopyAction = 'copy_share' | 'copy_source' | 'copy_fence' | 'copy_embed' | 'snippet';
+	type CopyAction =
+		'copy_share' | 'copy_source' | 'copy_fence' | 'copy_embed' | 'snippet' | 'packet';
 	let copied = $state<CopyAction>();
 	let copyTimer: ReturnType<typeof setTimeout>;
 	async function copyText(text: string, action: CopyAction): Promise<void> {
@@ -1640,6 +1844,7 @@
 		}
 		if (action === 'copy_source') showNotice('Source copied.');
 		else if (action === 'snippet') showNotice('Export snippet copied.');
+		else if (action === 'packet') showNotice('Copied. Paste it to a model with the error.');
 		else trackInteraction(action);
 		copied = action;
 		clearTimeout(copyTimer);
@@ -1656,11 +1861,11 @@
 
 	function copySource() {
 		return copyText(
-			editorMode === 'json'
-				? jsonText
+			editorMode === 'schemd'
+				? source
 				: editorMode === 'circuitikz'
 					? (texDraft.tex ?? '')
-					: source,
+					: editorText,
 			'copy_source'
 		);
 	}
@@ -1820,6 +2025,28 @@
 		}
 	}
 
+	/** Save the drawing as a netlist for another program. */
+	async function downloadNetlist(format: 'spice' | 'kicad') {
+		if (!current || result.error) return;
+		const state = activeWorkspace;
+		try {
+			const { drawCircuit } = await import('#lib/packages/client.ts');
+			const { views } = await drawCircuit({
+				circuit: { id: 'mine', from: 'schemd', title: state.title, text: state.source },
+				fence: fenceOf(state),
+				views: [format]
+			});
+			const made = views[format];
+			if (!made?.text) return showNotice(made?.refused ?? 'Conversion failed');
+			downloadBlob(
+				new Blob([made.text + '\n'], { type: 'text/plain' }),
+				safeFilename() + (format === 'spice' ? '.cir' : '.net')
+			);
+		} catch (error) {
+			showNotice(error instanceof Error ? error.message : 'Conversion failed');
+		}
+	}
+
 	/** Shareable read-only embed URL for the current workspace. */
 	const embedUrl = $derived.by(() => {
 		if (!browser || (studio && !studioPreview)) return undefined;
@@ -1899,7 +2126,7 @@
 			{
 				id: 'outputs',
 				label: outputsOpen ? 'Hide outputs' : 'Show outputs',
-				detail: 'JSON, SVG source, Markdown fence, nets and checks',
+				detail: 'SPICE, KiCad, JSON, SVG source, nets and checks',
 				run: () => {
 					maximized = false;
 					outputsOpen = !outputsOpen;
@@ -1925,6 +2152,47 @@
 				label: 'Freeze coordinates',
 				detail: 'Replace drafted and relative positions with at (x, y)',
 				run: () => void runFormat('materialize')
+			},
+			{ id: 'undo', label: 'Undo', detail: 'Go back one change to the source', run: undo },
+			{ id: 'redo', label: 'Redo', detail: 'Repeat the change you undid', run: redo },
+			{
+				id: 'arrange',
+				label: 'Arrange',
+				detail: 'Place every part again with @schemd/layout',
+				run: () => void arrange()
+			},
+			{
+				id: 'keep-version',
+				label: 'Keep this version',
+				detail: 'Compare with it or go back to it later',
+				run: () => {
+					keepVersion();
+					panelOpen = lastPanel = 'versions';
+				}
+			},
+			{
+				id: 'repair-packet',
+				label: 'Copy for a model to repair',
+				detail: 'The source, its errors and the pins each part has',
+				run: () => void copyPacket()
+			},
+			{
+				id: 'open-file',
+				label: 'Open a file',
+				detail: 'schemd, CircuiTikZ, JSON, SPICE or a KiCad schematic',
+				run: () => openFile()
+			},
+			{
+				id: 'download-spice',
+				label: 'Download SPICE netlist',
+				detail: 'For ngspice, with model cards',
+				run: () => void downloadNetlist('spice')
+			},
+			{
+				id: 'download-kicad',
+				label: 'Download KiCad netlist',
+				detail: 'For a KiCad board',
+				run: () => void downloadNetlist('kicad')
 			},
 			{
 				id: 'copy-source',
@@ -1967,10 +2235,10 @@
 			},
 			{
 				id: 'toggle-reference',
-				label: panelOpen ? 'Hide parts' : 'Show parts',
+				label: panelOpen === 'parts' ? 'Hide parts' : 'Show parts',
 				detail: 'Search every part and its pins',
 				run: () => {
-					togglePanel(false);
+					togglePanel('parts');
 					phonePane = 'inspect';
 				}
 			},
@@ -2015,27 +2283,23 @@
 			{
 				id: 'reset',
 				label: 'Restore starter schematic',
-				detail: 'Discard the local draft after confirmation',
+				detail: 'Undo brings back what you had',
 				run: resetWorkspace
 			}
 		];
-		if (data.capabilities.json.installed)
-			commands.unshift({
-				id: 'toggle-json',
-				label: editorMode === 'json' ? 'Switch to schemd editor' : 'Open JSON editor',
-				detail: '@schemd/json',
-				run: () => changeMode(editorMode === 'json' ? 'schemd' : 'json')
-			});
-		if (data.capabilities.circuitikz.installed) {
-			commands.unshift({
-				id: 'toggle-circuitikz-studio',
-				label: editorMode === 'circuitikz' ? 'Switch to schemd editor' : 'Open CircuiTikZ Studio',
-				detail: 'Live LaTeX circuitikz conversion powered by @schemd/circuitikz',
-				run: () => {
-					changeMode(editorMode === 'circuitikz' ? 'schemd' : 'circuitikz');
-				}
-			});
-		}
+		for (const { id, label } of [...formats].reverse())
+			if (id !== editorMode)
+				commands.unshift({
+					id: 'format-' + id,
+					label: 'Edit as ' + label,
+					detail:
+						id === 'schemd'
+							? 'Back to your source'
+							: id === 'kicad'
+								? 'Open a KiCad schematic'
+								: 'Your source stays as it is until you apply a change',
+					run: () => changeMode(id)
+				});
 		if (result.error?.line !== undefined) {
 			commands.unshift({
 				id: 'diagnostic',
@@ -2049,8 +2313,8 @@
 		return commands.filter(
 			({ id }) =>
 				[
-					'toggle-json',
-					'toggle-circuitikz-studio',
+					...formats.map((format) => 'format-' + format.id),
+					'open-file',
 					'render',
 					'outputs',
 					'mode-focus',
@@ -2062,7 +2326,14 @@
 				].includes(id) ||
 				(current &&
 					!result.error &&
-					['copy-fence', 'download-source', 'download-svg', 'download-png'].includes(id))
+					[
+						'copy-fence',
+						'download-source',
+						'download-svg',
+						'download-png',
+						'download-spice',
+						'download-kicad'
+					].includes(id))
 		);
 	});
 
@@ -2084,29 +2355,28 @@
 		}
 		if (event.key === 'Escape' && !event.defaultPrevented) {
 			if (panelOpen && document.activeElement?.closest('#parts-panel')) {
-				panelOpen = false;
-				document.getElementById(sheetOpen ? 'sheet-toggle' : 'parts-toggle')?.focus();
+				const toggle = panelOpen + '-toggle';
+				panelOpen = undefined;
+				document.getElementById(toggle)?.focus();
 			} else if (maximized) maximized = false;
 		}
 		if (studio) return;
 		const target = event.target;
 		if (
-			event.key.toLowerCase() === 'r' &&
-			!event.repeat &&
-			!event.ctrlKey &&
-			!event.altKey &&
-			!event.metaKey &&
 			target instanceof Element &&
 			!target.closest('textarea,input,select,[contenteditable="true"]') &&
-			selectedSchema?.options.some((o) => o.name === 'orientation') &&
-			current &&
-			selected
+			!event.altKey
 		) {
-			const rotation = ['right', 'down', 'left', 'up'];
-			const angle = result.analysis?.orientations[selected.id] ?? 'right';
-			void patchOption('orientation', rotation[(rotation.indexOf(angle) + 1) % 4]!);
-			event.preventDefault();
-			return;
+			const key = event.key.toLowerCase();
+			const command = event.metaKey || event.ctrlKey;
+			if (command && key === 'z') {
+				event.preventDefault();
+				return event.shiftKey ? redo() : undo();
+			}
+			if (key === 'r' && !command && !event.repeat && canRotate && current && selected) {
+				event.preventDefault();
+				return rotatePart();
+			}
 		}
 		if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 's') {
 			event.preventDefault();
@@ -2121,30 +2391,29 @@
 		}
 	}
 
-	/* The foot of the workspace is the drawing's title block. */
-	const titleBlock = $derived([
-		{
-			label: 'State',
-			value: result.error
-				? `Error${result.error.line ? ` on line ${result.error.line}` : ''}`
+	const editing = $derived(
+		editorMode === 'schemd'
+			? source
+			: editorMode === 'circuitikz'
+				? (texDraft.tex ?? '')
+				: editorText
+	);
+	const lineCount = $derived(editing.trim() ? editing.trimEnd().split('\n').length : 0);
+	const facts = $derived(
+		result.error
+			? result.error.line
+				? t('Error on line {0}', [result.error.line])
+				: t('Error')
+			: result.metrics
+				? t('{0} parts, {1} nets, {2} ms', [
+						result.metrics.components,
+						nets.length,
+						!result.ms || result.ms < 1 ? '<1' : Math.round(result.ms)
+					])
 				: compiling
-					? 'Compiling'
-					: result.metrics
-						? 'Compiled'
-						: 'Ready',
-			tone: result.error ? ('danger' as const) : result.metrics ? ('ok' as const) : undefined
-		},
-		{ label: 'Parts', value: String(result.metrics?.components ?? '—') },
-		{ label: 'Wires', value: String(result.metrics?.connections ?? '—') },
-		{
-			label: 'Output',
-			value: result.metrics ? `${(result.metrics.svgBytes / 1024).toFixed(1)} KB` : '—'
-		},
-		{
-			label: 'Compile',
-			value: result.ms === undefined ? '—' : `${result.ms} ms`
-		}
-	]);
+					? t('Compiling…')
+					: ''
+	);
 
 	/*
 	 * The drawing traces its copper on when its shape changes — a part or a
@@ -2171,615 +2440,149 @@
 	noindex
 />
 
-<h1 class="visually-hidden">{t('Playground')}</h1>
-<Board bind:root={board} bind:pane={phonePane} bind:outputsOpen mode={cableMode} {maximized}>
-	{#snippet sourcePane()}
-		<div class="editor-toolbar">
-			<div class="seg mode-seg" role="radiogroup" aria-label={t('Source mode')}>
-				{#each formats as format (format)}
-					{#if format === 'schemd' || (format === 'json' ? data.capabilities.json.installed : data.capabilities.circuitikz.installed)}
-						<button
-							type="button"
-							role="radio"
-							aria-checked={editorMode === format}
-							onclick={() => changeMode(format)}
-						>
-							{format === 'json' ? 'JSON' : format === 'circuitikz' ? 'CircuiTikZ' : 'schemd'}
-						</button>
-					{/if}
-				{/each}
-			</div>
-			<span class="visually-hidden">
-				{t('Source, compiled by release')}
-				{engineName}
-			</span>
-			{#if !selectedPort && data.version !== data.engineVersion}
-				<span
-					class="engine-note"
-					title={t(
-						'This playground compiles with the installed @schemd/core (v{0}). Historical releases are documented, not re-executed — so the preview below is v{1} output.',
-						[data.engineVersion, data.engineVersion]
-					)}
-				>
-					{t('Docs for')}
-					{t(data.version)}
-				</span>
-			{/if}
+<div class="desk">
+	<input
+		type="file"
+		class="visually-hidden"
+		tabindex="-1"
+		aria-label={t('Open a file')}
+		bind:this={picker}
+		onchange={(event) => {
+			const input = event.currentTarget;
+			void readFile(input.files?.[0]).then(() => (input.value = ''));
+		}}
+	/>
+	<TitleRow
+		title={activeWorkspace.title}
+		circuits={CIRCUITS}
+		format={formats.find((format) => format.id === editorMode)!.label}
+		lines={lineCount}
+		saved={draftState === 'dirty'
+			? t('Saving…')
+			: draftState === 'unavailable'
+				? t('This browser cannot save it.')
+				: draftState === 'shared'
+					? t('Opened from a link. Your first change saves a copy here.')
+					: t('Saved in this browser only.')}
+		status={draftState}
+		{canUndo}
+		{canRedo}
+		canArrange={!studio && current && !result.error && !arranging}
+		onopen={openCircuit}
+		onfile={() => openFile()}
+		onrename={(next) => {
+			if (editorMode === 'spice' || editorMode === 'kicad')
+				fileTitles = { ...fileTitles, [editorMode]: next };
+			else if (editorMode === 'circuitikz') texDraft = { ...texDraft, title: next };
+			if (!studio) applyEdit({ title: next });
+		}}
+		onreset={resetWorkspace}
+		onundo={undo}
+		onredo={redo}
+		onarrange={() => void arrange()}
+		oncommands={() => void openPalette()}
+	>
+		{#snippet actions()}
 			<button
 				type="button"
-				class="command-trigger"
-				onclick={() => void openPalette()}
-				aria-keyshortcuts="F1 Meta+Shift+P Control+Shift+P"
-				title={t('Playground commands (F1 or Command/Control Shift P)')}
+				class="btn"
+				onclick={copyShare}
+				aria-live="polite"
+				disabled={shareUrl === undefined}
+				title={shareUrl === undefined
+					? t('This document is too large for a reliable share link')
+					: t('Copies a link that opens this document')}
 			>
-				<span class="command-name">{t('Commands')}</span> <kbd>{t('F1')}</kbd>
-				<span class="visually-hidden">{t(', opens the playground command palette')}</span>
+				{copied === 'copy_share' ? t('Link copied') : t('Copy link')}
 			</button>
-		</div>
-		{#if studio && ReviewBar}
-			<ReviewBar
-				rows={review}
-				{stale}
-				ready={current && !!studioPreview && !!result.svg && !result.error}
-				onapply={applyDraft}
-				oncancel={endDraft}
-				oncopy={openCopy}
-				onreview={() => (bases = { ...bases, [draftKind]: JSON.stringify(workspace) })}
-			/>
-		{/if}
-		{#if editorMode === 'json'}
-			<JsonStudio
-				bind:draft={jsonDraft}
-				bind:text={jsonText}
-				seed={workspace}
-				version={data.capabilities.json.installedVersion ?? ''}
-				onpreview={(patch) => (studioPreview = patch)}
-				lineNets={sourceMarks}
-				ontrace={(line) => (hoveredNet = netInSource(line))}
-				onpick={followLine}
-			/>
-		{:else if editorMode === 'circuitikz' && data.capabilities.circuitikz.installed}
-			<CircuitikzStudio
-				embedded
-				coreVersion={data.version}
-				draft={texDraft}
-				onDraft={(draft) => (texDraft = draft)}
-				onPreview={(preview) => {
-					studioPreview = preview ? { ...preview, standard: 'ieee', autoBounds: true } : undefined;
-				}}
-				onHighlightLine={(line) => {
-					caretLine = line;
-				}}
-			/>
-		{:else}
-			<CodeEditor
-				bind:value={source}
-				onquickfix={focusDiagnostic}
-				onready={(api) => (editorApi = api)}
-				vocabulary={{
-					kinds: data.kindGroups.flatMap((group) => group.kinds),
-					colors: data.colors,
-					orientations: data.orientations,
-					options: completionOptions,
-					ports: lastPorts
-				}}
-				{mappedLine}
-				lineNets={sourceMarks}
-				ontrace={(line) => (hoveredNet = netInSource(line))}
-				onpick={followLine}
-				errorLine={result.error?.line !== undefined ? result.error.line - 1 : undefined}
-				oncaretline={(line) => (caretLine = line)}
-				oncompile={requestCompile}
-				maxLength={COMPILE_LIMITS.maxSourceCharacters}
-			/>
-		{/if}
-		{#if !studio && undoEdit && undoEdit.after === JSON.stringify(workspace)}<button
-				type="button"
-				class="undo"
-				onclick={() => {
-					if (undoEdit) applyEdit(undoEdit.before);
-					undoEdit = undefined;
-				}}
-			>
-				{t('Undo workspace edit')}
-			</button>{/if}
-		{#if result.error}
-			<section
-				id="compiler-diagnostic"
-				class="diagnostic-panel"
-				aria-label={t('Compiler diagnostics')}
-			>
-				<span class="diagnostic-severity">{t('error')}</span>
-				{#if result.failure?.issues.length}
-					{#each result.failure.issues as issue}<p>
-							{issue.line ? t('Line {0}', [issue.line]) + ': ' : ''}{issue.message}
-							{issue.hint ?? ''}
-						</p>{/each}
-				{:else}<p>{t(result.error.message)}</p>{/if}
-				{#if !studio}{#each result.failure?.repairs ?? [] as repair}
-						<button type="button" disabled={!current} onclick={() => applyEdit(repair.patch)}>
-							{t(repair.label)}
-						</button>
-					{/each}
-					{#if result.error.line !== undefined}
-						<button type="button" onclick={() => editorApi?.focusLine(result.error!.line! - 1)}>
-							{t('Go to line')}
-							{t(result.error.line)} <kbd>{t('F8')}</kbd>
-						</button>
-					{/if}
-				{/if}
-			</section>
-		{/if}
-		<div class="source-foot">
-			<EnginePicker
-				bind:engine
-				bind:compare
-				version={data.engineVersion}
-				ready={current && !!result.svg && !compiling}
-				workspace={activeWorkspace}
-				colors={exportColors}
-				{report}
-			/>
-			{#if !studio}<details class="workbench" bind:open={workbenchOpen}>
-					<summary class="workbench-summary">{t('Compare and import')}</summary>
-					{#if Panel}<Panel
-							{firstDrawing}
-							bind:this={workbench}
-							{workspace}
-							analysis={current ? result.analysis : undefined}
-							evidence={current ? result.evidence : undefined}
-							failure={current ? result.failure : undefined}
-							svg={current ? result.svg : ''}
-							capabilities={data.capabilities}
-							reference={data.reference}
-							apply={applyEdit}
-							notify={showNotice}
-							engine={selectedPort ? engineName : data.engineVersion}
-							fence={fenceMarkdown}
-							onOpenJson={data.capabilities.json.installed
-								? (next) => {
-										jsonDraft = next || undefined;
-										changeMode('json');
-									}
-								: undefined}
-							onOpenStudio={data.capabilities.circuitikz.installed
-								? openInCircuitikzStudio
-								: undefined}
-						/>{/if}
-				</details>{:else}<p class="source-links">
-					<a href={href('/packages/' + editorMode + '#pkg-api')}>{t('API reference')}</a>
-					{#if editorMode === 'circuitikz'}<a href={href('/packages/circuitikz#pkg-subset')}>
-							{t('Supported subset')}
-						</a>{/if}
-					<a href={href('/packages/pipeline?pkg=' + editorMode)}>{t('Try in pipeline')}</a>
-				</p>{/if}
-		</div>
-	{/snippet}
-
-	{#snippet strip()}
-		{#if nets.length}
-			<NetStrip {nets} followed={net?.key ?? ''} bind:hovered={hoveredNet} onfollow={follow} />
-		{/if}
-	{/snippet}
-
-	{#snippet drawing()}
-		<div class="drawing-toolbar">
-			<div class="tool-group panel-toggles">
-				{#if editorMode === 'schemd'}
-					<button
-						type="button"
-						id="parts-toggle"
-						aria-expanded={panelShown && !sheetOpen}
-						aria-controls="parts-panel"
-						onclick={() => togglePanel(false)}
-					>
-						{t('Parts')}
-					</button>
-				{/if}
-				{#if !studio}
-					<button
-						type="button"
-						id="sheet-toggle"
-						aria-expanded={panelShown && sheetOpen}
-						aria-controls="parts-panel"
-						onclick={() => togglePanel(true)}
-					>
-						{t('Sheet')}
-					</button>
-				{/if}
-			</div>
-			{#if !studio}
-				<div class="tool-group toolstrip" role="group" aria-label={t('Drawing controls')}>
-					{#each tools as tool (tool.id)}
-						<button
-							type="button"
-							title={t(tool.name)}
-							aria-label={t(tool.name)}
-							aria-pressed={canvasTool === tool.id}
-							onclick={() => {
-								canvasTool = tool.id;
-								explodedPreview = false;
-							}}
-						>
-							<svg
-								width="18"
-								height="18"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.8"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d={tool.icon} />
-							</svg>
-						</button>
-					{/each}
-				</div>
-			{/if}
-			<div class="seg cable-modes" role="radiogroup" aria-label={t('Net paths')}>
-				{#each CABLE_MODES as id (id)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={cableMode === id}
-						title={t(MODE_HINTS[id])}
-						onclick={() => (cableMode = id)}
-					>
-						{t(MODE_LABELS[id])}
-					</button>
-				{/each}
-			</div>
-			<button
-				type="button"
-				class="maximize"
-				aria-pressed={maximized}
-				onclick={() => (maximized = !maximized)}
-			>
-				{maximized ? t('Restore') : t('Maximize')}
-			</button>
-		</div>
-
-		<div
-			class="sheet-host"
-			class:exploded={explodedPreview && !result.error}
-			bind:clientWidth={hostWidth}
-			bind:clientHeight={hostHeight}
-		>
-			{#if studio && !studioPreview}
-				<p class="blank">{t('The drawing appears when the source is valid.')}</p>
-			{:else}
-				{#if result.error && !result.failure?.ghost}
-					<p class="blank">{t('Fix the highlighted source to see the drawing.')}</p>
-				{/if}
-				{#if result.failure?.ghost}<div class="overflow-note">
-						{t('Dashed outline shows the declared sheet.')}<button
-							type="button"
-							disabled={!current}
-							onclick={() => applyEdit({ autoBounds: true })}
-						>
-							{t('Fit sheet')}
-						</button>
-					</div>{/if}
-				{#if explodedPreview && !result.error}
-					<PlotterBed
-						bind:this={playgroundPlotter}
-						bind:exploded={explodedPreview}
-						grid={geometryOverlay}
-						svg={result.svg}
-						sheetWidth={result.sheet?.width ?? boundsWidth}
-						sheetHeight={result.sheet?.height ?? boundsHeight}
-						evidence={result.evidence}
-						ms={result.ms}
-					/>
-				{:else}
-					<SheetFrame label={t('Drawing sheet')}>
-						{#key traceKey}
-							<div
-								bind:this={previewHost}
-								class="schemd-frame preview-stage trace-on"
-								class:quiet-ink={cableMode !== 'clean'}
-								class:preview-geometry={geometryOverlay}
-								style:width={fitWidth ? fitWidth * zoom + 'px' : zoom * 100 + '%'}
-								class:stale={result.error !== undefined}
-								class:active-tool={canvasTool !== 'move'}
-								role="region"
-								aria-label={t('Compiled schematic preview')}
-								class:is-dragging={drag !== undefined}
-								onpointerover={onPreviewOver}
-								onpointerleave={onPreviewLeave}
-								onpointerdown={onPreviewPointerDown}
-								onpointermove={onPreviewPointerMove}
-								ondblclick={() => {
-									if (canvasTool === 'resize' && !autoBounds) applyEdit({ autoBounds: true });
-								}}
-								onpointerup={finishGesture}
-								onpointercancel={cancelGesture}
-							>
-								<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiled @schemd/core SVG output -->
-								{@html canvasSvg}
-							</div>
-						{/key}
-					</SheetFrame>
-				{/if}
-			{/if}
-		</div>
-		{#if dragNote}
-			<p class="drag-note" aria-live="polite">{t(dragNote)}</p>
-		{/if}
-
-		<div class="drawing-foot">
-			<div
-				class="net-bar"
-				class:wide={lost !== undefined || (!studio && (canvasTool !== 'move' || !!selected))}
-				style={net ? netStyle(net) : undefined}
-			>
-				{#if canvasTool === 'wire' && !studio && result.analysis}
-					{#each ['from', 'to'] as end (end)}<select
-							aria-label={end}
-							value={end === 'from' ? fromPort : toPort}
-							onchange={(e) => {
-								if (end === 'from') fromPort = e.currentTarget.value;
-								else toPort = e.currentTarget.value;
-							}}
-						>
-							<option value="">{end}</option>{#each result.analysis.pins as pin (pin.id)}<option>
-									{pin.id}
-								</option>{/each}
-						</select>{/each}
-					<button
-						type="button"
-						disabled={!current || !fromPort || !toPort || fromPort === toPort}
-						onclick={() => connect(fromPort, toPort)}
-					>
-						{t('Connect')}
-					</button>
-				{:else if canvasTool === 'resize' && !studio}<span>
-						{autoBounds
-							? t('Use fixed bounds to resize the sheet.')
-							: t('Drag the right or bottom edge. Double-click for automatic bounds.')}
-					</span>
-				{:else if canvasTool === 'move' && !studio && selected && selectedSchema}
-					<code>{selected.id}</code>
-					{#each selectedSchema.options.filter((o) => ['orientation', 'type', 'standard', 'core', 'dots', 'labels', 'label-pos'].includes(o.name) && o.values.length) as option (option.name)}
-						<select
-							aria-label={option.name}
-							value=""
-							onchange={(e) => {
-								void patchOption(option.name, e.currentTarget.value);
-								e.currentTarget.value = '';
-							}}
-						>
-							<option value="">{option.name}</option>{#each option.values as v (v)}<option>
-									{v}
-								</option>{/each}
-						</select>
-					{/each}
-					<select
-						aria-label={t('Colour')}
-						value=""
-						onchange={(e) => {
-							colorPart(e.currentTarget.value);
-							e.currentTarget.value = '';
-						}}
-					>
-						<option value="">{t('Colour')}</option>{#each data.colors as c (c)}<option>
-								{c}
-							</option>{/each}
-					</select>
-				{:else if lost}
-					<p role="status">
-						{lost.state === 'gone'
-							? t('The net you followed is no longer in the drawing.')
-							: lost.state === 'split'
-								? t('The net you followed is now separate nets. Choose one:')
-								: t('The net you followed joined another. Follow the joined net:')}
-					</p>
-					{#if lost.state !== 'gone'}
-						{#each lost.choices as choice (choice.key)}
-							<button type="button" style={netStyle(choice)} onclick={() => follow(choice.key)}>
-								<i class="swatch"></i>{choice.name}
-							</button>
-						{/each}
-					{/if}
-					<button type="button" onclick={() => follow('')}>{t('Stop following')}</button>
-				{:else}
-					{#if canvasTool === 'probe' && !studio}
-						<select
-							aria-label={t('Electrical net')}
-							value={net?.key ?? ''}
-							onchange={(event) => follow(event.currentTarget.value)}
-						>
-							<option value="">—</option>
-							{#each nets as item (item.key)}<option value={item.key}>{item.name}</option>{/each}
-						</select>
-					{/if}
-					{#if net}
-						<i class="swatch"></i><strong>{net.name}</strong>
-						<output title={net.pins.join(', ')}>{net.pins.join(', ')}</output>
-						{#if sourceLines.has(net.key)}
-							<button type="button" onclick={showNetInSource}>{t('Show in source')}</button>
-						{/if}
-					{:else}
-						<span>{t('Choose a net or a wire to follow it through every pane.')}</span>
-					{/if}
-				{/if}
-			</div>
-			<div class="canvas-foot">
-				<div class="plotter-actions" role="group" aria-label={t('Plotter controls')}>
-					<button
-						type="button"
-						aria-pressed={geometryOverlay}
-						onclick={() => (geometryOverlay = !geometryOverlay)}
-					>
-						{t('Geometry')}
-					</button>
-					<button
-						type="button"
-						aria-pressed={explodedPreview}
-						onclick={() => (explodedPreview = !explodedPreview)}
-					>
-						{t('Explode')}
-					</button>
-					<button type="button" onclick={pulsePreview}>{t('Pulse')}</button>
-				</div>
-				{#if !explodedPreview}
-					<div class="zoom">
-						<button
-							type="button"
-							aria-label={t('Zoom out')}
-							disabled={zoom <= 0.5}
-							onclick={() => (zoom -= 0.25)}
-						>
-							−
-						</button><button type="button" onclick={() => (zoom = 1)}>
-							{Math.round(zoom * 100)}%
-						</button><button
-							type="button"
-							aria-label={t('Zoom in')}
-							disabled={zoom >= 4}
-							onclick={() => (zoom += 0.25)}
-						>
-							+
-						</button>
-					</div>
-				{/if}
-			</div>
-		</div>
-	{/snippet}
-
-	{#snippet panel()}
-		{#if panelShown && !studio}
-			<aside id="parts-panel" class="panel" aria-label={sheetOpen ? t('Sheet') : t('Parts')}>
-				<header>
-					{#if narrow}
-						<div class="seg" role="group" aria-label={t('Parts and sheet')}>
-							<button type="button" aria-pressed={!sheetOpen} onclick={() => (sheetOpen = false)}>
-								{t('Parts')}
-							</button>
-							<button type="button" aria-pressed={sheetOpen} onclick={() => (sheetOpen = true)}>
-								{t('Sheet')}
-							</button>
-						</div>
-					{:else}
-						<strong>{sheetOpen ? t('Sheet') : t('Parts')}</strong>
-						<button type="button" onclick={() => togglePanel(sheetOpen)}>{t('Close')}</button>
-					{/if}
-				</header>
-				{#if sheetOpen && SheetPanel}
-					<SheetPanel
-						bind:title
-						bind:width={boundsWidth}
-						bind:height={boundsHeight}
-						bind:standard
-						bind:labels
-						bind:mode
-						modes={MODES}
-						{autoBounds}
-						sheet={result.sheet}
-						colors={data.colors}
-						placements={result.placements ?? []}
-						onauto={() => applyEdit({ autoBounds: !autoBounds })}
-						onpin={pinPlacement}
-						onpinall={freezePlacements}
-					/>
-				{:else if !sheetOpen && PartsLibrary}
-					<PartsLibrary
-						{data}
-						insert={insertKind}
-						bind:query={partQuery}
-						bind:family={partFamily}
-					/>
-				{:else if partsError}<p role="alert">
-						{t('Could not load parts. Reopen to retry.')}
-					</p>{/if}
-			</aside>
-		{/if}
-	{/snippet}
-
-	{#snippet outputs()}
-		{#if OutputPanes && good && (outputsOpen || phonePane === 'outputs')}
-			<OutputPanes
-				workspace={good.workspace}
-				svg={good.svg}
-				fence={fenceFor(good.workspace)}
-				{nets}
-				followed={net?.key ?? ''}
-				bind:hovered={hoveredNet}
-				onfollow={follow}
-				older={!!result.error}
-				json={data.capabilities.json.installed}
-				bind:lines={outputLines}
-			>
-				{#snippet checks()}{@render drawingChecks()}{/snippet}
-			</OutputPanes>
-		{:else if phonePane === 'outputs'}
-			<p class="blank">{t('Outputs appear when the source compiles.')}</p>
-		{/if}
-	{/snippet}
-
-	{#snippet cables()}
-		{#if board && !maximized && !narrow}
-			<Cables root={board} {nets} shown={shownNets} active={activeNets} lines={cableLines} />
-		{/if}
-	{/snippet}
-
-	{#snippet status()}
-		<button
-			type="button"
-			class="status-action outputs-toggle"
-			aria-expanded={outputsOpen}
-			onclick={() => {
-				outputsOpen = !outputsOpen;
-				maximized = false;
-			}}
-		>
-			{outputsOpen ? t('Hide outputs') : t('Show outputs')}
-		</button>
-		<dl class="title-cells">
-			{#each titleBlock as cell (cell.label)}
-				<div data-tone={cell.tone}>
-					<dt>{t(cell.label)}</dt>
-					<dd>{t(cell.value)}</dd>
-				</div>
-			{/each}
-		</dl>
-		<div class="status-extra">
-			<span class="draft-status" data-state={draftState}>
-				{draftState === 'dirty'
-					? t('Unsaved changes')
-					: draftState === 'unavailable'
-						? t('Local saving unavailable')
-						: draftState === 'shared'
-							? t('Shared document; save it yourself')
-							: draftState === 'recovered'
-								? t('Recovered draft')
-								: t('Saved in this browser')}
-			</span>
 			<!-- Exports open as a small sheet above the strip; the native popover
 		     gives Escape, outside-click dismissal and focus return for free. -->
 			<button
 				type="button"
-				class="status-action export-btn"
+				class="btn primary export-btn"
 				disabled={studio && (!current || !!result.error)}
 				popovertarget="export-menu"
 			>
 				{t('Export')}
 			</button>
 			<div id="export-menu" class="export-menu" popover>
-				<button type="button" disabled={studio} onclick={() => void runFormat('canonical')}>
-					{t('Format source')}
-				</button>
-				<button type="button" disabled={studio} onclick={() => void runFormat('materialize')}>
-					{t('Freeze coordinates')}
-				</button>
-				<button type="button" onclick={copySource}>
-					{copied === 'copy_source' ? t('Source copied') : t('Copy source')}
-				</button>
-				<button type="button" onclick={copyFence}>
-					{copied === 'copy_fence' ? t('Fence copied') : t('Copy fence')}
-				</button>
+				<div role="group" aria-labelledby="export-save">
+					<p id="export-save">{t('Save a file')}</p>
+					<button type="button" disabled={!current || !result.svg} onclick={downloadSvg}>
+						{t('Download SVG')}
+					</button>
+					<button
+						type="button"
+						disabled={!current || !result.svg}
+						onclick={() => void downloadCspSvg(ui.blueprint === 'negative' ? 'dark' : 'light')}
+					>
+						{t('Download CSP standalone SVG')}
+					</button>
+					<button type="button" disabled={!current || !result.svg} onclick={downloadPng}>
+						{t('Download PNG')}
+					</button>
+					<button
+						type="button"
+						disabled={!current || !result.svg}
+						onclick={() => void downloadNetlist('spice')}
+					>
+						{t('Download SPICE netlist')}
+					</button>
+					<button
+						type="button"
+						disabled={!current || !result.svg}
+						onclick={() => void downloadNetlist('kicad')}
+					>
+						{t('Download KiCad netlist')}
+					</button>
+					<button type="button" onclick={downloadSource}>
+						{t('Download source')}
+					</button>
+					{#if viewerUrl}<a href={viewerUrl} target="_blank" rel="noreferrer">
+							{t('Print or save PDF')}
+						</a>{/if}
+				</div>
+				<div role="group" aria-labelledby="export-copy">
+					<p id="export-copy">{t('Copy')}</p>
+					<button type="button" onclick={copySource}>
+						{copied === 'copy_source' ? t('Source copied') : t('Copy source')}
+					</button>
+					<button type="button" onclick={copyFence}>
+						{copied === 'copy_fence' ? t('Fence copied') : t('Copy fence')}
+					</button>
+					<button
+						type="button"
+						disabled={embedUrl === undefined}
+						onclick={copyEmbed}
+						aria-live="polite"
+						title={embedUrl === undefined
+							? t('This document is too large for a reliable embed address')
+							: t('Copies an iframe you can paste into a page')}
+					>
+						{copied === 'copy_embed' ? t('Embed code copied') : t('Copy embed code')}
+					</button>
+					<button type="button" disabled={!viewerUrl} onclick={() => copyExport('viewer')}>
+						{t('Copy interactive iframe')}
+					</button>
+					<button type="button" disabled={!embedUrl} onclick={() => copyExport('picture')}>
+						{t('Copy GitHub picture')}
+					</button>
+					<button type="button" onclick={() => copyExport('typst')}>
+						{t('Copy Typst include')}
+					</button>
+					<button type="button" onclick={() => copyExport('latex')}>
+						{t('Copy LaTeX include')}
+					</button>
+				</div>
+				<div role="group" aria-labelledby="export-source">
+					<p id="export-source">{t('Tidy the source')}</p>
+					<button type="button" disabled={studio} onclick={() => void runFormat('canonical')}>
+						{t('Format source')}
+					</button>
+					<button type="button" disabled={studio} onclick={() => void runFormat('materialize')}>
+						{t('Freeze coordinates')}
+					</button>
+				</div>
 				<details class="export-colors">
 					<summary>{t('SVG and PNG colours')}</summary>
 					{#each exportColors as color}
@@ -2797,61 +2600,533 @@
 					{/each}
 					<button onclick={() => (customColors = {})}>{t('Reset colours')}</button>
 				</details>
-				<button type="button" disabled={!current || !result.svg} onclick={downloadSvg}>
-					{t('Download SVG')}
-				</button>
-				<button
-					type="button"
-					disabled={!current || !result.svg}
-					onclick={() => void downloadCspSvg(ui.blueprint === 'negative' ? 'dark' : 'light')}
-				>
-					{t('Download CSP standalone SVG')}
-				</button>
-				<button type="button" disabled={!current || !result.svg} onclick={downloadPng}>
-					{t('Download PNG')}
-				</button>
-				<button disabled={!embedUrl} onclick={() => copyExport('picture')}>
-					{t('Copy GitHub picture')}
-				</button>
-				<button disabled={!viewerUrl} onclick={() => copyExport('viewer')}>
-					{t('Copy interactive iframe')}
-				</button>
-				<button onclick={() => copyExport('typst')}>{t('Copy Typst include')}</button><button
-					onclick={() => copyExport('latex')}
-				>
-					{t('Copy LaTeX include')}
-				</button>
-				{#if viewerUrl}<a href={viewerUrl} target="_blank" rel="noreferrer">
-						{t('Print or save PDF')}
-					</a>{/if}
-				<button type="button" onclick={downloadSource}>{t('Download source')}</button>
-				<button
-					type="button"
-					onclick={copyEmbed}
-					aria-live="polite"
-					disabled={embedUrl === undefined}
-					title={embedUrl === undefined
-						? t('This document is too large for a reliable embed address')
-						: t('Copies an iframe you can paste into a page')}
-				>
-					{copied === 'copy_embed' ? t('Embed code copied') : t('Copy embed code')}
-				</button>
 			</div>
+		{/snippet}
+	</TitleRow>
+	<Board bind:root={board} bind:pane={phonePane} bind:outputsOpen mode={cableMode} {maximized}>
+		{#snippet sourcePane()}
+			<div class="editor-toolbar">
+				<div class="seg formats" role="radiogroup" aria-label={t('Source mode')}>
+					{#each formats as { id, label } (id)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={editorMode === id}
+							onclick={() => changeMode(id)}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+				<span class="visually-hidden">
+					{t('Source, compiled by release')}
+					{engineName}
+				</span>
+				{#if editorMode === 'schemd'}
+					<button
+						type="button"
+						class="find"
+						title={t('Find and replace')}
+						onclick={() => editorApi?.openFind(true)}
+					>
+						{t('Find')}
+					</button>
+				{/if}
+			</div>
+			{#if !selectedPort && data.version !== data.engineVersion}
+				<p class="engine-note">
+					{t('These docs are for {0}. The playground compiles with {1}.', [
+						data.version,
+						data.engineVersion
+					])}
+				</p>
+			{/if}
+			{#if studio && ReviewBar}
+				<ReviewBar
+					rows={review}
+					{stale}
+					ready={current && !!studioPreview && !!result.svg && !result.error}
+					onapply={applyDraft}
+					oncancel={endDraft}
+					oncopy={openCopy}
+					onreview={() => (bases = { ...bases, [draftKind]: JSON.stringify(workspace) })}
+				/>
+			{/if}
+			{#if editorMode === 'json'}
+				{#if JsonStudio}
+					<JsonStudio
+						bind:draft={drafts.json}
+						bind:text={editorText}
+						seed={workspace}
+						onpreview={(patch) => (studioPreview = patch)}
+						lineNets={sourceMarks}
+						ontrace={(line) => (hoveredNet = netInSource(line))}
+						onpick={followLine}
+					/>
+				{/if}
+			{:else if editorMode === 'circuitikz' && data.capabilities.circuitikz.installed}
+				{#if CircuitikzStudio}
+					<CircuitikzStudio
+						draft={texDraft}
+						onDraft={(draft) => (texDraft = draft)}
+						onPreview={(preview) => {
+							texSpans = preview?.spans ?? [];
+							studioPreview = preview
+								? {
+										source: preview.source,
+										title: preview.title,
+										labels: preview.labels,
+										standard: 'ieee',
+										autoBounds: true
+									}
+								: undefined;
+						}}
+						lineNets={sourceMarks}
+						ontrace={(line) => (hoveredNet = netInSource(line))}
+						onpick={followLine}
+						onHighlightLine={(line) => {
+							caretLine = line;
+						}}
+					/>
+				{/if}
+			{:else if editorMode === 'spice' || editorMode === 'kicad'}
+				{@const format = editorMode}
+				{#if ConvertStudio}{#key format}
+						<ConvertStudio
+							{format}
+							bind:draft={drafts[format]}
+							bind:text={editorText}
+							bind:nodes={deckNodes}
+							title={fileTitles[format] || title}
+							seed={workspace}
+							nets={sourceNets}
+							onpreview={(patch) => (studioPreview = patch)}
+							lineNets={sourceMarks}
+							ontrace={(line) => (hoveredNet = netInSource(line))}
+							onpick={followLine}
+							onfile={() => openFile(NOTATION_FILES[format])}
+							onexample={() => openCircuit(CIRCUITS.find((circuit) => circuit.from === format)!)}
+							onnetlist={() => showOutput('kicad')}
+							onjson={() => changeMode('json')}
+							onback={() => changeMode('schemd')}
+						/>
+					{/key}{/if}
+			{:else}
+				<CodeEditor
+					bind:value={source}
+					onquickfix={focusDiagnostic}
+					onready={(api) => (editorApi = api)}
+					vocabulary={{
+						kinds: data.kindGroups.flatMap((group) => group.kinds),
+						colors: data.colors,
+						orientations: data.orientations,
+						options: completionOptions,
+						ports: lastPorts
+					}}
+					{mappedLine}
+					lineNets={sourceMarks}
+					ontrace={(line) => (hoveredNet = netInSource(line))}
+					onpick={followLine}
+					errorLine={result.error?.line !== undefined ? result.error.line - 1 : undefined}
+					oncaretline={(line) => {
+						if (document.activeElement?.closest('.pane.source')) caretLine = line;
+					}}
+					oncompile={requestCompile}
+					maxLength={COMPILE_LIMITS.maxSourceCharacters}
+				/>
+			{/if}
+			{#if result.error}
+				<section
+					id="compiler-diagnostic"
+					class="diagnostic-panel"
+					aria-label={t('Compiler diagnostics')}
+				>
+					<span class="diagnostic-severity">{t('error')}</span>
+					{#if result.failure?.issues.length}
+						{#each result.failure.issues as issue}<p>
+								{issue.line ? t('Line {0}', [issue.line]) + ': ' : ''}{issue.message}
+								{issue.hint ?? ''}
+							</p>{/each}
+					{:else}<p>{t(result.error.message)}</p>{/if}
+					{#if !studio}{#each result.failure?.repairs ?? [] as repair}
+							<button type="button" disabled={!current} onclick={() => applyEdit(repair.patch)}>
+								{t(repair.label)}
+							</button>
+						{/each}
+						{#if result.error.line !== undefined}
+							<button type="button" onclick={() => editorApi?.focusLine(result.error!.line! - 1)}>
+								{t('Go to line')}
+								{t(result.error.line)} <kbd>{t('F8')}</kbd>
+							</button>
+						{/if}
+						<button type="button" onclick={() => void copyPacket()}>
+							{t('Copy for a model to repair')}
+						</button>
+					{/if}
+				</section>
+			{/if}
+			<div class="source-foot">
+				<p class="facts-line" class:failed={!!result.error} role="status">{facts}</p>
+				<EnginePicker
+					bind:engine
+					bind:compare
+					version={data.engineVersion}
+					ready={current && !!result.svg && !compiling}
+					workspace={activeWorkspace}
+					colors={exportColors}
+					{report}
+				/>
+			</div>
+		{/snippet}
+
+		{#snippet strip()}
+			{#if nets.length}
+				<NetStrip {nets} followed={net?.key ?? ''} bind:hovered={hoveredNet} onfollow={follow} />
+			{/if}
+		{/snippet}
+
+		{#snippet drawing()}
+			<div class="drawing-toolbar">
+				<div class="tool-group panel-toggles">
+					{#each PANELS as { id, label } (id)}
+						<button
+							type="button"
+							id={id + '-toggle'}
+							disabled={studio}
+							aria-expanded={!studio && panelShown === id}
+							aria-controls="parts-panel"
+							onclick={() => togglePanel(id)}
+						>
+							{t(label)}
+						</button>
+					{/each}
+				</div>
+				<div class="seg cable-modes" role="radiogroup" aria-label={t('Net paths')}>
+					{#each CABLE_MODES as id (id)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={cableMode === id}
+							title={t(MODE_HINTS[id])}
+							onclick={() => (cableMode = id)}
+						>
+							{t(MODE_LABELS[id])}
+						</button>
+					{/each}
+				</div>
+			</div>
+
+			<div class="canvas">
+				<div class="sheet-host" bind:clientWidth={hostWidth} bind:clientHeight={hostHeight}>
+					{#if studio && !studioPreview}
+						<p class="blank">{t('The drawing appears when the source is valid.')}</p>
+					{:else}
+						{#if result.error && !result.failure?.ghost}
+							<p class="blank">
+								{good
+									? t('This is the last drawing that compiled. Fix the source to update it.')
+									: t('Fix the highlighted source to see the drawing.')}
+							</p>
+						{/if}
+						{#if result.failure?.ghost}<div class="overflow-note">
+								{t('Dashed outline shows the declared sheet.')}<button
+									type="button"
+									disabled={!current}
+									onclick={() => applyEdit({ autoBounds: true })}
+								>
+									{t('Fit sheet')}
+								</button>
+							</div>{/if}
+						<SheetFrame label={t('Drawing sheet')}>
+							{#key traceKey}
+								<div
+									bind:this={previewHost}
+									class="schemd-frame preview-stage trace-on"
+									class:quiet-ink={cableMode !== 'clean'}
+									class:preview-geometry={geometryOverlay}
+									style:width={fitWidth ? fitWidth * zoom + 'px' : zoom * 100 + '%'}
+									class:stale={result.error !== undefined}
+									class:active-tool={canvasTool !== 'move'}
+									role="region"
+									aria-label={t('Compiled schematic preview')}
+									class:is-dragging={drag !== undefined}
+									onpointerover={onPreviewOver}
+									onpointerleave={onPreviewLeave}
+									onpointerdown={onPreviewPointerDown}
+									onpointermove={onPreviewPointerMove}
+									ondblclick={() => {
+										if (canvasTool === 'resize' && !autoBounds) applyEdit({ autoBounds: true });
+									}}
+									onpointerup={finishGesture}
+									onpointercancel={cancelGesture}
+								>
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiled @schemd/core SVG output -->
+									{@html canvasSvg}
+								</div>
+							{/key}
+						</SheetFrame>
+					{/if}
+				</div>
+				{#if !studio}
+					<div class="tool-group toolstrip" role="group" aria-label={t('Drawing controls')}>
+						{#each tools as tool (tool.id)}
+							<button
+								type="button"
+								title={t(tool.name)}
+								aria-label={t(tool.name)}
+								aria-pressed={canvasTool === tool.id}
+								onclick={() => (canvasTool = tool.id)}
+							>
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d={tool.icon} />
+								</svg>
+							</button>
+						{/each}
+					</div>
+				{/if}
+				<div class="tool-group zoom" role="group" aria-label={t('Size of the drawing')}>
+					<button
+						type="button"
+						aria-label={t('Zoom out')}
+						disabled={zoom <= 0.5}
+						onclick={() => (zoom -= 0.25)}
+					>
+						−
+					</button>
+					<button
+						type="button"
+						aria-label={t('Zoom in')}
+						disabled={zoom >= 4}
+						onclick={() => (zoom += 0.25)}
+					>
+						+
+					</button>
+					<button type="button" onclick={() => (zoom = 1)}>{t('Fit')}</button>
+					<button
+						type="button"
+						class="maximize"
+						aria-pressed={maximized}
+						onclick={() => (maximized = !maximized)}
+					>
+						{maximized ? t('Restore') : t('Maximize')}
+					</button>
+				</div>
+			</div>
+			{#if dragNote}
+				<p class="drag-note" aria-live="polite">{t(dragNote)}</p>
+			{/if}
+
+			<div class="drawing-foot">
+				<div
+					class="net-bar"
+					class:wide={lost !== undefined || (!studio && canvasTool !== 'move')}
+					style={net ? netStyle(net) : undefined}
+				>
+					{#if canvasTool === 'wire' && !studio && result.analysis}
+						{#each ['from', 'to'] as end (end)}<select
+								aria-label={end}
+								value={end === 'from' ? fromPort : toPort}
+								onchange={(e) => {
+									if (end === 'from') fromPort = e.currentTarget.value;
+									else toPort = e.currentTarget.value;
+								}}
+							>
+								<option value="">{end}</option>{#each result.analysis.pins as pin (pin.id)}<option>
+										{pin.id}
+									</option>{/each}
+							</select>{/each}
+						<button
+							type="button"
+							disabled={!current || !fromPort || !toPort || fromPort === toPort}
+							onclick={() => connect(fromPort, toPort)}
+						>
+							{t('Connect')}
+						</button>
+					{:else if canvasTool === 'resize' && !studio}<span>
+							{autoBounds
+								? t('Use fixed bounds to resize the sheet.')
+								: t('Drag the right or bottom edge. Double-click for automatic bounds.')}
+						</span>
+					{:else if lost}
+						<p role="status">
+							{lost.state === 'gone'
+								? t('The net you followed is no longer in the drawing.')
+								: lost.state === 'split'
+									? t('The net you followed is now separate nets. Choose one:')
+									: t('The net you followed joined another. Follow the joined net:')}
+						</p>
+						{#if lost.state !== 'gone'}
+							{#each lost.choices as choice (choice.key)}
+								<button type="button" style={netStyle(choice)} onclick={() => follow(choice.key)}>
+									<i class="swatch"></i>{choice.name}
+								</button>
+							{/each}
+						{/if}
+						<button type="button" onclick={() => follow('')}>{t('Unpin')}</button>
+					{:else}
+						{#if canvasTool === 'probe' && !studio}
+							<select
+								aria-label={t('Electrical net')}
+								value={net?.key ?? ''}
+								onchange={(event) => follow(event.currentTarget.value)}
+							>
+								<option value="">—</option>
+								{#each nets as item (item.key)}<option value={item.key}>{item.name}</option>{/each}
+							</select>
+						{/if}
+						{#if net}
+							<i class="swatch"></i><strong>{net.name}</strong>
+							<output title={net.pins.join(', ')}>{net.pins.join(', ')}</output>
+							{#if sourceLines.has(net.key)}
+								<button type="button" onclick={showNetInSource}>{t('Show in text')}</button>
+							{/if}
+							<button type="button" onclick={() => follow('')}>{t('Unpin')}</button>
+						{:else}
+							<span>{t('Choose a net or a wire to follow it through every pane.')}</span>
+						{/if}
+					{/if}
+				</div>
+			</div>
+		{/snippet}
+
+		{#snippet panel()}
+			{#if panelShown && !studio}
+				<aside
+					id="parts-panel"
+					class="panel"
+					aria-label={t(PANELS.find((item) => item.id === panelShown)!.label)}
+				>
+					<header>
+						{#if narrow}
+							<div class="seg" role="group" aria-label={t('Panels')}>
+								{#each PANELS as { id, label } (id)}
+									<button
+										type="button"
+										aria-pressed={panelShown === id}
+										onclick={() => {
+											lastPanel = id;
+											if (panelOpen) panelOpen = id;
+										}}
+									>
+										{t(label)}
+									</button>
+								{/each}
+							</div>
+						{:else}
+							<strong>{t(PANELS.find((item) => item.id === panelShown)!.label)}</strong>
+							<button type="button" onclick={() => (panelOpen = undefined)}>{t('Close')}</button>
+						{/if}
+					</header>
+					{#if panelShown === 'sheet' && SheetPanel}
+						<SheetPanel
+							bind:title
+							bind:width={boundsWidth}
+							bind:height={boundsHeight}
+							bind:standard
+							bind:labels
+							bind:mode
+							bind:grid={geometryOverlay}
+							modes={MODES}
+							{autoBounds}
+							sheet={result.sheet}
+							colors={data.colors}
+							placements={result.placements ?? []}
+							onauto={() => applyEdit({ autoBounds: !autoBounds })}
+							onpin={pinPlacement}
+							onpinall={freezePlacements}
+						/>
+					{:else if panelShown === 'inspect' && InspectPanel}
+						<InspectPanel
+							nodes={result.analysis?.netlist.nodes ?? []}
+							bind:selected={activeId}
+							declaration={selectedLine ? (source.split('\n')[selectedLine - 1] ?? '') : ''}
+							line={selectedLine}
+							options={selectedSchema?.options ?? []}
+							colors={data.colors}
+							{nets}
+							followed={net?.key ?? ''}
+							disabled={!current}
+							onfollow={follow}
+							onedit={(edit) => void editPart(edit)}
+							oncolor={colorPart}
+							onrotate={rotatePart}
+						/>
+					{:else if panelShown === 'versions' && VersionsPanel}
+						<VersionsPanel
+							{versions}
+							analysis={current ? result.analysis : undefined}
+							{workspace}
+							disabled={!current || !result.analysis}
+							onkeep={() => keepVersion()}
+							onrestore={restoreVersion}
+						/>
+					{:else if panelShown === 'parts' && PartsLibrary}
+						<PartsLibrary
+							{data}
+							insert={insertKind}
+							bind:query={partQuery}
+							bind:family={partFamily}
+						/>
+					{:else if partsError}<p role="alert">
+							{t('Could not load parts. Reopen to retry.')}
+						</p>{/if}
+				</aside>
+			{/if}
+		{/snippet}
+
+		{#snippet outputs()}
+			{#if OutputPanes && good && (outputsOpen || phonePane === 'outputs')}
+				<OutputPanes
+					workspace={good.workspace}
+					svg={good.svg}
+					fence={fenceFor(good.workspace)}
+					{nets}
+					follow={following}
+					older={!!result.error}
+					bind:picked={outputPicks}
+					bind:lines={outputLines}
+				>
+					{#snippet checks()}{@render drawingChecks()}{/snippet}
+				</OutputPanes>
+			{:else if phonePane === 'outputs'}
+				<p class="blank">{t('Outputs appear when the source compiles.')}</p>
+			{/if}
+		{/snippet}
+
+		{#snippet cables()}
+			{#if board && !maximized && !narrow}
+				<Cables root={board} {nets} shown={shownNets} active={activeNets} lines={cableLines} />
+			{/if}
+		{/snippet}
+
+		{#snippet status()}
 			<button
 				type="button"
-				class="status-action"
-				onclick={copyShare}
-				aria-live="polite"
-				disabled={shareUrl === undefined}
-				title={shareUrl === undefined
-					? t('This document is too large for a reliable share link')
-					: t('Copies a link that opens this document')}
+				class="outputs-toggle"
+				aria-expanded={outputsOpen}
+				onclick={() => {
+					outputsOpen = !outputsOpen;
+					maximized = false;
+				}}
 			>
-				{copied === 'copy_share' ? t('Link copied') : t('Copy link')}
+				<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+					<path d="m4.5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" />
+				</svg>
+				{t('Outputs')}
 			</button>
-		</div>
-	{/snippet}
-</Board>
+		{/snippet}
+	</Board>
+</div>
 
 {#snippet drawingChecks()}
 	{#if result.analysis}
@@ -2893,7 +3168,7 @@
 			</label>
 			<label>
 				<input type="checkbox" bind:checked={showFloating} />
-				{t('Highlight unconnected pins')}
+				{t('Mark unconnected pins')}
 			</label>
 			<label>
 				<input type="checkbox" bind:checked={collisions} />
@@ -2912,54 +3187,58 @@
 <div class="workspace-notice" aria-live="polite" aria-atomic="true">{t(notice)}</div>
 
 <style>
+	.desk {
+		display: flex;
+		flex-direction: column;
+		block-size: calc(100dvh - var(--header-h));
+		min-block-size: 540px;
+	}
 	.editor-toolbar,
 	.drawing-toolbar,
-	.canvas-foot,
 	.net-bar {
 		flex: none;
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		padding: 4px 8px;
-		min-block-size: 40px;
-	}
-	.command-trigger {
-		display: inline-flex;
-		align-items: center;
 		gap: 6px;
-		margin-inline-start: auto;
-		min-block-size: 32px;
-		padding: 2px 8px;
-		border-radius: 4px;
-		color: var(--ink-mute);
-		font-size: 0.8125rem;
+		padding: 4px 8px;
+		min-block-size: 44px;
 	}
-	.command-trigger:hover {
-		background: var(--line);
-		color: var(--ink);
-	}
-	/* Truth in labelling: the preview is always the installed engine's output,
-	   even when the address names a historical version. */
+
 	.engine-note {
-		padding: 1px 8px;
-		border-radius: 4px;
+		flex: none;
+		margin: 0;
+		padding: 6px 12px;
 		background: var(--warn-bg);
 		font-size: 0.8125rem;
-		cursor: help;
 	}
+
 	.seg button {
-		min-block-size: 30px;
+		min-block-size: 32px;
 		padding: 2px 9px;
-		font-size: 0.8125rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
-	.seg button:is([aria-checked='true'], [aria-pressed='true']) {
-		background: var(--accent);
-		color: var(--accent-ink);
+	.formats {
+		flex: 1;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.formats button {
+		flex: none;
+	}
+	.find {
+		flex: none;
+		min-block-size: 32px;
+		padding: 2px 9px;
+		border-radius: 4px;
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
+	.find:hover {
+		background: var(--control);
 	}
 	:global(.board .source > .editor),
-	:global(.board .source > .json-studio),
-	:global(.board .source > .ctkz-studio) {
+	:global(.board .source > :is(.json-studio, .ctkz-studio, .studio)) {
 		flex: 1 1 0;
 		min-block-size: 0;
 		block-size: auto;
@@ -2967,23 +3246,7 @@
 	:global(.board .source > :is(.json-studio, .ctkz-studio)) {
 		overflow: auto;
 	}
-	.source-links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 16px;
-		padding: 8px 12px;
-		font-size: 0.8125rem;
-	}
-	.undo {
-		flex: none;
-		min-block-size: 32px;
-		margin: 6px 8px;
-		border-radius: 4px;
-		background: var(--mark);
-		color: var(--mark-ink);
-		font-size: var(--text-sm);
-		font-weight: 600;
-	}
+
 	.diagnostic-panel {
 		flex: none;
 		display: flex;
@@ -3024,56 +3287,82 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		max-block-size: 60%;
-		overflow: auto;
+		justify-content: space-between;
+		gap: 0 12px;
+		min-block-size: 44px;
+		padding: 4px 12px;
 	}
-	.source-foot > :global(.compiler-row) {
-		flex: 1;
-		flex-wrap: nowrap;
-		border: 0;
-		padding-inline: 8px;
-		white-space: nowrap;
-	}
-	.workbench {
-		padding: 8px 12px;
+	.facts-line {
+		margin: 0;
 		font-size: 0.8125rem;
+		color: var(--ink-mute);
 	}
-	.workbench[open] {
-		flex: 1 0 100%;
-		min-inline-size: 0;
-	}
-	.workbench-summary {
-		cursor: pointer;
+	.facts-line.failed {
 		font-weight: 600;
+		color: var(--danger);
 	}
 
 	.tool-group {
 		display: flex;
 		gap: 2px;
 	}
-	.drawing-toolbar button,
-	.canvas-foot button,
+	.panel-toggles button,
 	.net-bar button {
 		min-block-size: 32px;
 		padding: 2px 9px;
 		border-radius: 4px;
-		font-size: 0.8125rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
 	}
-	.drawing-toolbar button:hover,
-	.canvas-foot button:hover:not(:disabled),
-	.net-bar button:hover:not(:disabled) {
-		background: var(--line);
+	.panel-toggles button:hover:not(:disabled, [aria-expanded='true']) {
+		background: var(--control);
 	}
-	.toolstrip button {
+	.panel-toggles button[aria-expanded='true'] {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+	.net-bar button {
+		background: var(--control);
+	}
+	.net-bar button:hover:not(:disabled) {
+		background: var(--control-hover);
+	}
+	/* Controls that float over the drawing, clear of its corners. */
+	.canvas {
+		position: relative;
+		flex: 1;
+		display: flex;
+		min-block-size: 0;
+	}
+	.canvas > .tool-group {
+		position: absolute;
+		inset-block-end: 10px;
+		z-index: 2;
+	}
+	.zoom {
+		inset-inline-start: 10px;
+	}
+	.toolstrip {
+		inset-inline-end: 10px;
+	}
+	.canvas > .tool-group button {
 		display: grid;
 		place-items: center;
+		min-block-size: 32px;
 		min-inline-size: 32px;
-		padding: 0;
-		color: var(--ink-mute);
+		padding: 2px 9px;
+		border-radius: 4px;
+		background: var(--bg-panel);
+		font-size: var(--text-sm);
+		font-weight: 600;
 	}
-	.drawing-toolbar button:is([aria-pressed='true'], [aria-expanded='true'], [aria-checked='true']),
-	.canvas-foot button[aria-pressed='true'] {
+	.canvas > .toolstrip button {
+		padding: 0;
+	}
+	.canvas > .tool-group button:hover:not(:disabled, [aria-pressed='true']) {
+		background: var(--control);
+	}
+	.canvas > .tool-group button[aria-pressed='true'] {
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
@@ -3133,18 +3422,7 @@
 		flex-wrap: wrap;
 		padding-block-end: 0;
 	}
-	.canvas-foot {
-		margin-inline-start: auto;
-		color: var(--ink-mute);
-	}
-	.plotter-actions,
-	.zoom {
-		display: flex;
-		gap: 2px;
-	}
-	.zoom button:nth-child(2) {
-		min-inline-size: 50px;
-	}
+
 	button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
@@ -3157,12 +3435,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: 14px;
+		padding: 14px 14px 50px;
 		background: var(--bg);
 	}
-	.sheet-host.exploded {
-		display: block;
-	}
+
 	.sheet-host :global(.sheet) {
 		margin-block: auto;
 		flex: none;
@@ -3240,7 +3516,7 @@
 
 	.panel {
 		position: absolute;
-		inset-block: 48px 92px;
+		inset-block: 52px 54px;
 		inset-inline-start: 8px;
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
@@ -3282,75 +3558,31 @@
 		font-weight: 600;
 	}
 
-	.title-cells {
-		display: flex;
-		gap: var(--space-4);
-		min-inline-size: 0;
-		margin: 0;
-		overflow: hidden;
-	}
-	.title-cells div {
-		display: flex;
-		gap: var(--space-1);
-		white-space: nowrap;
-	}
-	.title-cells dt {
-		color: var(--ink-mute);
-	}
-	.title-cells dd {
-		margin: 0;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-	.title-cells [data-tone='danger'] dd {
-		color: var(--danger);
-	}
-	.title-cells [data-tone='ok'] dd {
-		color: var(--ok);
-	}
-	.status-extra {
-		display: flex;
+	.outputs-toggle {
+		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		margin-inline-start: auto;
-		flex: none;
-	}
-	.status-action {
-		flex: none;
-		min-block-size: 32px;
-		padding: 2px 11px;
+		gap: 9px;
+		min-block-size: 36px;
+		padding: 2px 10px;
 		border-radius: 4px;
-		background: var(--bg-panel);
-		font-size: var(--text-sm);
-		font-weight: 600;
+		font-size: var(--text-base);
+		font-weight: 700;
 	}
-	.status-action:hover:not(:disabled) {
-		background: var(--bg);
+	.outputs-toggle:hover {
+		background: var(--control);
 	}
-	.export-btn {
-		background: var(--accent);
-		color: var(--accent-ink);
-	}
-	.export-btn:hover:not(:disabled) {
-		background: var(--ink);
-		color: var(--bg);
-	}
-	.draft-status {
-		font-size: 0.8125rem;
-		color: var(--ink-mute);
-	}
-	.draft-status[data-state='unavailable'] {
-		color: var(--danger);
+	.outputs-toggle[aria-expanded='true'] svg {
+		transform: rotate(90deg);
 	}
 
 	.export-menu {
-		inset: auto var(--space-4) calc(var(--statusbar-h) + var(--space-2)) auto;
+		inset: calc(var(--header-h) + 50px) 20px auto auto;
 		margin: 0;
-		min-inline-size: 13rem;
-		max-block-size: 80dvh;
+		inline-size: min(460px, calc(100vw - 24px));
+		max-block-size: calc(100dvh - var(--header-h) - 70px);
 		overflow: auto;
 		padding: var(--space-2);
-		border: 1px solid var(--line);
+		border: 0;
 		border-radius: 6px;
 		background: var(--bg);
 		color: var(--ink);
@@ -3358,6 +3590,23 @@
 	}
 	.export-menu:popover-open {
 		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px 14px;
+	}
+	.export-menu > div {
+		display: grid;
+		align-content: start;
+	}
+	.export-menu > div:nth-child(1) {
+		grid-row: span 2;
+	}
+	.export-menu p {
+		margin: 0;
+		padding: 6px 12px 4px;
+		font-weight: 700;
+	}
+	.export-colors {
+		grid-column: 1 / -1;
 	}
 	.export-menu :is(button, a),
 	.export-colors {
@@ -3408,14 +3657,13 @@
 		}
 	}
 	@media (max-width: 860px) {
+		.desk {
+			min-block-size: 620px;
+		}
 		.panel-toggles,
 		.outputs-toggle,
-		.maximize {
+		.canvas > .tool-group .maximize {
 			display: none;
-		}
-		.command-name {
-			position: absolute;
-			clip-path: inset(100%);
 		}
 		.panel {
 			position: static;
@@ -3424,39 +3672,27 @@
 			margin: 0 var(--space-3) var(--space-3);
 			box-shadow: none;
 		}
-		.title-cells {
-			flex: 1 1 100%;
-			flex-wrap: wrap;
-			gap: 4px var(--space-4);
-		}
-		.status-extra {
-			flex: 1 1 100%;
-			flex-wrap: wrap;
-		}
-		.draft-status {
+		.panel header .seg {
 			flex: 1;
+			overflow-x: auto;
 		}
 		.seg button,
-		.toolstrip button,
-		.canvas-foot button,
+		.find,
 		.net-bar button,
-		.status-action {
+		.canvas > .tool-group button {
 			min-block-size: 40px;
 		}
-		.toolstrip button {
+		.canvas > .tool-group button {
 			min-inline-size: 40px;
 		}
 		.drawing-foot .net-bar {
 			flex: 1 0 100%;
 		}
-		.canvas-foot {
-			margin-inline-start: 0;
+		.cable-modes {
 			flex: 1;
-			justify-content: space-between;
-			padding-block-start: 0;
 		}
-		.title-cells div:nth-child(n + 4) {
-			display: none;
+		.export-menu {
+			inset: calc(var(--header-h) + 60px) 12px auto auto;
 		}
 	}
 </style>
