@@ -447,7 +447,7 @@ export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc 
 
 	/* Preamble: any prose between the header and the first section is intro. */
 	const firstSection = normalized.search(/<!--\s*schemd-section:/);
-	const headerEnd = normalized.search(/-->/);
+	const headerEnd = normalized.indexOf('-->');
 	const preambleStart = headerEnd === -1 ? 0 : headerEnd + 3;
 	const preamble = normalized
 		.slice(preambleStart, firstSection === -1 ? undefined : firstSection)
