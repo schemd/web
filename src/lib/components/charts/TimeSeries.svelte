@@ -63,13 +63,14 @@
 	/* A viewBox keeps the chart resolution-independent; the element is sized by
 	   CSS, so these are drawing units rather than pixels. */
 	const WIDTH = 720;
-	const PAD_X = 46;
 	const PAD_TOP = 22;
 	const PAD_BOTTOM = 30;
 
-	const plotWidth = WIDTH - PAD_X * 2;
 	const plotHeight = $derived(height - PAD_TOP - PAD_BOTTOM);
 	const peak = $derived(Math.max(1, ...points.map((point) => point.value)));
+	/* The margin fits the longest number on the axis. */
+	const PAD_X = $derived(Math.max(46, 16 + 6.4 * format(Math.round(peak)).length));
+	const plotWidth = $derived(WIDTH - PAD_X * 2);
 
 	const laid = $derived(
 		points.map((point, index) => ({
@@ -242,21 +243,22 @@
 			{#if current}
 				<strong>{format(current.value)}</strong>
 				<span>
-					{t(unit)}, {current.label}{#if current.note}
-						· {current.note}{/if}
+					{t(unit)}, {current.label}{#if current.note}, {current.note}{/if}
 				</span>
 			{:else}
 				<span class="hint">
-					{hint ? t(hint) : t('Hover or focus the chart, then use ← → to step through days.')}
+					{hint
+						? t(hint)
+						: t('Hover or focus the chart, then use the arrow keys to step through days.')}
 				</span>
 			{/if}
 		</p>
 	{:else}
-		<p class="microlabel empty">{t('Not enough observations to plot a series.')}</p>
+		<p class="empty">{t('Not enough observations to plot a series.')}</p>
 	{/if}
 
 	<details class="table-view">
-		<summary class="microlabel">{t('View as table')}</summary>
+		<summary>{t('View as table')}</summary>
 		<div class="table-scroll">
 			<table>
 				<caption class="visually-hidden">{t(summary)}</caption>
@@ -276,6 +278,9 @@
 </div>
 
 <style>
+	.timeseries {
+		max-inline-size: 960px;
+	}
 	svg {
 		inline-size: 100%;
 		block-size: auto;

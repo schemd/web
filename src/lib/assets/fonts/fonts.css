@@ -1,52 +1,80 @@
 /*
- * The vellum design's one family in two cuts, self-hosted (the CSP allows
- * fonts from 'self' only) and cut to the Latin subset, which covers English,
- * Spanish, German, and French. Both are SIL OFL 1.1; the licences sit beside the files.
+ * Three OFL 1.1 families, self-hosted because the CSP allows fonts from 'self'
+ * only, and cut to the Latin subset, which covers English, Spanish, German and
+ * French. The licences sit beside the files.
  *
- *   Atkinson Hyperlegible Next — everything that is not source
- *   Atkinson Hyperlegible Mono — source listings and the editor
+ *   Sofia Sans                 text, labels and controls
+ *   Sofia Sans Semi Condensed  headings and pane names
+ *   Red Hat Mono               source listings, net names and the editor
  *
- * Both are variable on weight (200 to 800). Neither ships an italic here: it
- * would double the download for the few italic words the site sets, and the
- * browser slants the roman.
+ * All three are variable on weight. None ships an italic: the browser slants
+ * the few italic words the site sets.
  */
 
 @font-face {
-	font-family: 'Atkinson Hyperlegible Next';
+	font-family: 'Sofia Sans';
 	font-style: normal;
 	font-display: swap;
-	font-weight: 200 800;
-	src: url('./atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
+	font-weight: 1 1000;
+	src: url('./sofia-sans-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: 'Sofia Sans Semi Condensed';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 1 1000;
+	src: url('./sofia-sans-semi-condensed-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: 'Red Hat Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 300 700;
+	src: url('./red-hat-mono-latin-wght-normal.woff2') format('woff2-variations');
 	unicode-range:
 		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
 		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
- * Until the woff2 arrives the text is set in a local fallback, and a fallback
- * of a different width rewraps the hero and moves everything below it when
- * the real face swaps in (DejaVu Sans on Linux shifted the landing page by
- * 0.19 CLS). Arial, and Liberation Sans, which shares its metrics, are within
- * 3% of Atkinson Next's width at every weight the site uses, so this face
- * borrows them with Atkinson's own vertical metrics (ascent 0.98 em, descent
- * 0.32 em, no line gap) and the swap keeps every line break.
+ * Until a woff2 arrives, text is set in Arial or Liberation Sans scaled to the
+ * same width and line box, so the swap moves nothing. The ratios were measured
+ * in the browser over a sentence and the ten figures.
  */
 @font-face {
-	font-family: 'Atkinson Hyperlegible Next Fallback';
+	font-family: 'Sofia Sans Fallback';
 	src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
-	size-adjust: 99%;
-	ascent-override: 98%;
-	descent-override: 32%;
+	font-weight: 1 549;
+	size-adjust: 96.2%;
+	ascent-override: 93.5%;
+	descent-override: 31.2%;
 	line-gap-override: 0%;
 }
-
 @font-face {
-	font-family: 'Atkinson Hyperlegible Mono';
-	font-style: normal;
-	font-display: swap;
-	font-weight: 200 800;
-	src: url('./atkinson-hyperlegible-mono-latin-wght-normal.woff2') format('woff2-variations');
-	unicode-range:
-		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+	font-family: 'Sofia Sans Fallback';
+	src:
+		local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Arimo Bold');
+	font-weight: 550 1000;
+	size-adjust: 90.8%;
+	ascent-override: 99.1%;
+	descent-override: 33%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Sofia Sans Semi Condensed Fallback';
+	src:
+		local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Arimo Bold');
+	font-weight: 1 1000;
+	size-adjust: 89%;
+	ascent-override: 101.1%;
+	descent-override: 33.7%;
+	line-gap-override: 0%;
 }

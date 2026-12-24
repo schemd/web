@@ -12,9 +12,6 @@ test('package examples type-check independently against the installed public API
 		for (const entry of guide.apiDocs) {
 			examples.set(resolve('guide-' + slug + '-' + entry.id + '.mts'), entry.example);
 		}
-		for (const layout of guide.layouts ?? []) {
-			examples.set(resolve('guide-' + slug + '-' + layout.id + '.mts'), layout.code);
-		}
 	}
 	expect(examples.size).toBeGreaterThan(0);
 	const options: ts.CompilerOptions = {

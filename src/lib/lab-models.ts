@@ -118,7 +118,7 @@ const lfsr: LabModel = (input): LabFrame => {
 		notes: [
 			movedTap
 				? `The taps are no longer primitive: the sequence closes after ${period} states.`
-				: `Primitive taps — all ${period} non-zero states before repeating.`
+				: `Primitive taps: all ${period} non-zero states before repeating.`
 		]
 	};
 };
@@ -152,7 +152,7 @@ const bell: LabModel = (input): LabFrame => {
 		notes: [
 			broken
 				? 'The pair never entangles: each qubit is random on its own and the correlation is classical.'
-				: `CHSH ${chsh.toFixed(3)} — above 2 is a correlation no local model reproduces.`
+				: `CHSH ${chsh.toFixed(3)}: above 2 is a correlation no local model reproduces.`
 		]
 	};
 };

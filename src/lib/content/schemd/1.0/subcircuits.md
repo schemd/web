@@ -19,7 +19,7 @@ and place by name, as often as we like:
 NAME:ID at (x, y) [name=value]
 ```
 
-Inside the braces is the language we already know — components, connections, relative placement, comments. Coordinates written with `at (x, y)` are relative to the block's own origin, and the instance's position moves the whole block. An instance has no label or colour of its own; it is a placement, not a part.
+Inside the braces is the language we already know: components, connections, relative placement and comments. Coordinates written with `at (x, y)` are relative to the block's own origin, and the instance's position moves the whole block. An instance has no label or colour of its own; it is a placement, not a part.
 
 ```schemd bounds="900x540" title="Two high-pass stages"
 subcircuit hp [c="100 nF" r="10 k\Omega"] {
@@ -53,9 +53,9 @@ Outside the block, we never reach for `C` or `R` directly. We wire `H1.out`, a t
 
 <!-- schemd-section: id=parameters; eyebrow=02 / Parameters; title=Vary each copy with parameters; example-title=Status bank; example-summary=One LED-and-resistor block, three colours, three current-limiting values. -->
 
-A block's header declares the parameters an instance may set. Each one either has a default — `r="330 \Omega"` — or is bare, which makes it required: every instance must set it, or the compile fails naming the instance and the parameter.
+A block's header declares the parameters an instance may set. Each one either has a default, such as `r="330 \Omega"`, or is bare, which makes it required: every instance must set it, or the compile fails naming the instance and the parameter.
 
-Inside the block, `{{name}}` is replaced by the instance's value anywhere on a line — in a label, a colour, an option. Double braces are deliberate: a math label's `V_{out}` is never mistaken for a parameter.
+Inside the block, `{{name}}` is replaced by the instance's value anywhere on a line, such as in a label or an option. Double braces are deliberate: a math label's `V_{out}` is never mistaken for a parameter.
 
 ```text
 diode:D "{{name}}" right-of R by 70 #{{tone}} [type=led]
@@ -86,13 +86,13 @@ S2.k -> GND.in #slate [ortho]
 S3.k -> GND.in #slate [ortho]
 ```
 
-The three current-limiting resistors differ because the LEDs' forward voltages do, and that is exactly the kind of difference a parameter should carry — the structure is shared, the values are not.
+The three current-limiting resistors differ because the LEDs' forward voltages do. A parameter should carry this kind of difference: the structure is shared and the values are not.
 
 <!-- /schemd-section -->
 
 <!-- schemd-section: id=nesting; eyebrow=03 / Nesting; title=Build blocks out of blocks; example-title=Two-pole high-pass from nested stages; example-summary=A two-pole block made of two one-pole blocks, with parameters passed straight through. -->
 
-A block may place other blocks, so a two-pole high-pass can be written as two one-pole stages rather than as four parts. Parameters pass through by placeholder — `hp:A at (0, 0) [c="{{c}}" r="{{r1}}"]` hands the outer instance's values to the inner one — and an exposed terminal may name a terminal of a nested instance, which the compiler follows down through every level.
+A block may place other blocks, so a two-pole high-pass can be written as two one-pole stages. Parameters pass through by placeholder: `hp:A at (0, 0) [c="{{c}}" r="{{r1}}"]` hands the outer instance's values to the inner one. An exposed terminal may name a terminal of a nested instance, which the compiler follows down through every level.
 
 ```schemd bounds="960x540" title="Two-pole high-pass from nested stages"
 subcircuit hp [c r] {
@@ -128,18 +128,18 @@ F.ga -> GND.in #slate [ortho]
 F.gb -> GND.in #slate [ortho]
 ```
 
-A block that contains itself — directly, or through a chain of others — is refused, and the diagnostic names the chain: `Subcircuit a contains itself through a -> b -> a`.
+A block that contains itself, directly or through a chain of others, is refused, and the diagnostic names the chain: `Subcircuit a contains itself through a -> b -> a`.
 
 <!-- /schemd-section -->
 
 <!-- schemd-section: id=lowering; eyebrow=04 / Lowering; title=Know exactly what a block becomes; example-title=Open-drain pull-ups; example-summary=Two copies of one pull-up block, which lower to parts named PU_INT_R and PU_RST_R. -->
 
-A sub-circuit is not a new kind of object. Like [relative placement](/docs/1.0/placement), it is lowered to declarations the compiler already understands before anything else reads the document, so every later pass — validation, routing, the netlist, the renderer, the source map — sees an ordinary flat document. It is worth knowing the lowering rules precisely, because they are what we see in the output.
+A sub-circuit is not a new kind of object. Like [relative placement](/docs/1.0/placement), it is lowered to declarations the compiler already understands before anything else reads the document, so every later pass (validation, routing, the netlist, the renderer and the source map) sees an ordinary flat document. It is worth knowing the lowering rules precisely, because they are what we see in the output.
 
 - **Ids are prefixed.** Each inner id becomes the instance id, an underscore, and the inner id: `PU_INT` places `R` as `PU_INT_R`, and a nested instance adds a level, `F_A_R`. Those are the ids the netlist, the SVG's `data-node-id`, and the designators carry.
 - **Positions are offset.** An inner `at (x, y)` moves by the instance's position; an inner relation is re-pointed at the prefixed ids.
 - **Lines are kept.** A copied declaration keeps the line of the definition line that wrote it, so a diagnostic about a body declaration points at the declaration, and the source map sends every copy of `R` to the one line that declares it.
-- **A block reaches only its own parts.** Every id inside the braces is prefixed, so a reference out of the block names a part that does not exist — blocks cannot quietly depend on their surroundings.
+- **A block reaches only its own parts.** Every id inside the braces is prefixed, so a reference out of the block names a part that does not exist. A block therefore cannot depend on its surroundings.
 - **Expansion is budgeted.** The expanded declarations count against the same [`sourceCharacters`](/docs/1.0/limits) limit as the source. An instance is shorthand for the parts it stands for, and without a ceiling three levels of eight instances would turn fourteen lines into 512 parts.
 - **A block that is never placed is an error.** So is one that would shadow a built-in kind, a duplicate definition, one left unclosed, `expose` outside a block, and an id shared by an instance and a part.
 

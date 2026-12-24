@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { failOnClientErrors } from './support';
+import { failOnClientErrors, withoutTelemetry } from './support';
+
+test.beforeEach(({ page }) => withoutTelemetry(page));
 
 for (const locale of ['en', 'es']) {
 	test(`1.3.1 ${locale} docs explain polarity fixes on the canonical minor line`, async ({
@@ -18,12 +20,12 @@ for (const locale of ['en', 'es']) {
 		await expect(
 			page.locator('select[aria-label]').filter({ has: page.locator('option[value="1.3"]') })
 		).toHaveValue('1.3');
-		const article = page.locator('.doc-article');
+		const article = page.locator('main article');
 		await expect(article).toContainText('in = negative');
 		await expect(article).toContainText('out = positive');
 		await page.goto(`${prefix}/docs/1.3.1/component-reference`);
 		await expect(page.locator('#electrical')).toBeVisible();
-		await expect(page.locator('.doc-article')).toContainText('SPICE');
+		await expect(page.locator('main article')).toContainText('SPICE');
 	});
 
 	test(`1.4.0 ${locale} docs explain measured sheets and draft placement on the canonical minor line`, async ({
@@ -90,7 +92,7 @@ for (const locale of ['en', 'es']) {
 		await expect(page.locator('#machine-subpaths')).toContainText(
 			locale === 'es' ? '1.6: gramática opcional' : '1.6: opt-in grammar'
 		);
-		await expect(page.locator('.doc-article')).toContainText('@schemd/core/grammar');
+		await expect(page.locator('main article')).toContainText('@schemd/core/grammar');
 		await page.goto(`${prefix}/docs/1.6/machine-interfaces`);
 		await expect(page.locator('#grammar-subpath')).toBeVisible();
 		await expect(page.locator('#diagnostics-subpath')).toBeVisible();
@@ -130,7 +132,7 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		await expect(page.locator('h1')).toContainText('1.9.0');
 		await expect(page.locator('#inductors-and-transformer')).toBeVisible();
 		const contract = 'https://github.com/schemd/core/releases/download/v1.9.0/schemd-contract.json';
-		const section = page.locator('#inductors-and-transformer ~ ul').first();
+		const section = page.locator('details:has(#inductors-and-transformer) ul').first();
 		await expect(section.locator(`a[href="${contract}"]`)).toBeVisible();
 		await expect(section.locator(`a[href="${contract}.sha256"]`)).toBeVisible();
 		await expect(section).toContainText('primary-in');
@@ -207,11 +209,11 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.7/overview#iec-and-csp$`));
 		await expect(page.locator('h1')).toContainText('1.7.1');
 		await expect(page.locator('#iec-and-csp')).toBeVisible();
-		await expect(page.locator('.doc-article')).toContainText('IEC 60617');
-		await expect(page.locator('.doc-article')).toContainText('standard="iec"');
+		await expect(page.locator('main article')).toContainText('IEC 60617');
+		await expect(page.locator('main article')).toContainText('standard="iec"');
 		await page.goto(`${prefix}/docs/1.7/output-modes#standalone-csp`);
 		await expect(page.locator('#standalone-csp')).toBeVisible();
-		await expect(page.locator('.doc-article')).toContainText('standalone');
+		await expect(page.locator('main article')).toContainText('standalone');
 	});
 
 	test(`1.7.1 ${locale} docs record leaner A* routing and smaller compiler bundles on the canonical minor line`, async ({
@@ -230,29 +232,10 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 	});
 }
 
-test('the source sheet leaves the complete hero drawing visible at desktop widths', async ({
-	page
-}) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	for (const width of [1440, 1024]) {
-		await page.setViewportSize({ width, height: 1000 });
-		await page.goto('/');
-		const source = await page.locator('.source-list textarea').boundingBox();
-		const drawing = await page.locator('[data-hero-drawing] svg').boundingBox();
-		expect(source).not.toBeNull();
-		expect(drawing).not.toBeNull();
-		expect(drawing!.x, `drawing is clear of source at ${width}px`).toBeGreaterThanOrEqual(
-			source!.x + source!.width
-		);
-	}
-});
-
-test('choosing a historical release on the homepage opens that release’s docs', async ({
-	page
-}) => {
-	await page.goto('/');
+test('the version menu opens the same page in an older release', async ({ page }) => {
+	await page.goto('/docs/latest/overview');
 	const version = page.getByRole('combobox', { name: 'Documentation version' });
-	await version.selectOption('0.8.0');
+	await version.selectOption('0.8');
 	await expect(page).toHaveURL(/\/docs\/0\.8\/overview$/);
 	await expect(version).toHaveValue('0.8');
 	await expect(page.locator('h1')).toContainText('0.8');

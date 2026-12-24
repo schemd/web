@@ -16,13 +16,13 @@ qgate:Q1 "U_\theta" at (650, 160) #amber [parameter="\theta \le \pi" phase="e^{-
 port:O1 "\Delta I_L" at (860, 160) #emerald
 ```
 
-Width is estimated, not measured — no font is ever loaded. The estimator is deterministic and deliberately conservative, and a long label enlarges the component's bounds _before_ placement is validated, which is what lets all of this work without an SSR-incompatible `getBBox()`.
+Width is estimated, and no font is ever loaded. The estimator is deterministic and deliberately conservative, and a long label enlarges the component's bounds _before_ placement is validated, which is what lets all of this work without an SSR-incompatible `getBBox()`.
 
 <!-- /schemd-section -->
 
 <!-- schemd-section: id=quantum; eyebrow=02 / Quantum; title=Use polished custom gate rows; example-title=Parameterized quantum register -->
 
-A named rotation gate carries its angle in `parameter`, and `qgate` shares `hadamard`'s exact shell — same stub lengths, corner radius, focus treatment, and ports. Detail rows grow the body deterministically rather than by measurement.
+A named rotation gate carries its angle in `parameter`, and `qgate` shares `hadamard`'s exact shell: the same stub lengths, corner radius, focus treatment, and ports. Detail rows grow the body deterministically, without measurement.
 
 ```schemd bounds="880x330" title="Parameterized rotation chain"
 prepare:P "|0\rangle" at (90, 150) #blue

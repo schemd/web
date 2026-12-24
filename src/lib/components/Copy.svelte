@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t } = useLanguage();
-	let { text }: { text: string } = $props();
+	let { text, disabled = false }: { text: string; disabled?: boolean } = $props();
 	let copied = $state('');
 	let timer: ReturnType<typeof setTimeout>;
 	async function copy(value: string) {
@@ -19,6 +19,7 @@
 <button
 	class="copy"
 	type="button"
+	{disabled}
 	onclick={() => copy(text)}
 	aria-label={copied === text
 		? t('Copied')
@@ -53,7 +54,11 @@
 		color: inherit;
 		border-radius: 6px;
 	}
-	.copy:hover {
+	.copy:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.copy:hover:not(:disabled) {
 		background: color-mix(in srgb, currentColor 10%, transparent);
 	}
 </style>

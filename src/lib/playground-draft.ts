@@ -107,3 +107,31 @@ export function parsePlaygroundDraft(
 		return undefined;
 	}
 }
+
+/**
+ * The circuit someone was last drawing in this browser: this tab's own, else the
+ * newest. It is read from local storage, so using it elsewhere sends nothing.
+ */
+export function latestPlaygroundDraft(): PlaygroundDraft | undefined {
+	try {
+		const own = sessionStorage.getItem(PLAYGROUND_DRAFT_SESSION_KEY);
+		let newest: PlaygroundDraft | undefined;
+		let newestIsOwn = false;
+		for (let index = 0; index < localStorage.length; index += 1) {
+			const key = localStorage.key(index);
+			if (!key?.startsWith(PLAYGROUND_DRAFT_KEY + ':')) continue;
+			const draft = parsePlaygroundDraft(localStorage.getItem(key));
+			if (!draft?.source.trim()) continue;
+			/* One tab keeps a slot per compiler release, so its newest one still has to win. */
+			const isOwn = own !== null && key.endsWith(':' + own);
+			if (newestIsOwn && !isOwn) continue;
+			if (!newest || (isOwn && !newestIsOwn) || draft.savedAt > newest.savedAt) {
+				newest = draft;
+				newestIsOwn = isOwn;
+			}
+		}
+		return newest;
+	} catch {
+		return undefined;
+	}
+}

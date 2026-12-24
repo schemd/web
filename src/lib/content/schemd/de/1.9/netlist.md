@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=netlist; label=Netzlisten-API; title=Die Schaltung prüfen, nicht nur die Zeichnung; summary=Extrahieren Sie Knoten, Netze und Kanten aus einem validierten Dokument und prüfen Sie sieben Entwurfsregeln dagegen.; category=Diagramme erstellen; order=45 -->
+<!-- schemd-doc: id=netlist; label=Netzlisten-API; title=Die Schaltung hinter der Zeichnung prüfen; summary=Extrahieren Sie Knoten, Netze und Kanten aus einem validierten Dokument und prüfen Sie sieben Entwurfsregeln dagegen.; category=Diagramme erstellen; order=45 -->
 
 Die meisten Werkzeuge zur Umwandlung von Text in Diagramme hören beim fertigen Bild auf. schemd muss dort nicht stehen bleiben, da der Parser die Netztopologie bereits auflöst und der Layout-Durchlauf die Ports bereits auflistet, sodass derselbe Quelltext, der gerendert wird, auch geprüft werden kann. `buildNetlist` liefert diese Konnektivität zurück und `verifyNetlist` wendet Entwurfsregeln darauf an. `inspectSchematic` erledigt beides in einem einzigen Aufruf. Alle drei sind reine Funktionen, die nichts rendern, keine Geometrie berechnen und keine Ein-/Ausgabe durchführen.
 

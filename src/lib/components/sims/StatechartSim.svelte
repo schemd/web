@@ -173,7 +173,7 @@
 	<div class="stack">
 		<p class="control-note">
 			{t('The token sits on the')} <strong>{t('Active state')}</strong>{t(
-				'. Let the guarded timers run, or fire the next event by hand — the diagram'
+				'. Let the guarded timers run, or fire the next event by hand. The diagram'
 			)} <em>{t('is')}</em>
 			{t('the machine.')}
 		</p>
@@ -197,7 +197,7 @@
 		{#if motion.reducedMotion && motion.paused}
 			<p class="control-note" role="status">
 				{t(
-					'State-machine animation is paused for your reduced-motion preference. “Run state machine” starts it explicitly.'
+					'State-machine animation is paused for your reduced-motion preference. "Run state machine" starts it.'
 				)}
 			</p>
 		{/if}
@@ -207,7 +207,7 @@
 		<div class="next-event">
 			<span class="microlabel">{t('Enabled transition')}</span>
 			{#if deadlocked}
-				<span class="deadlock">{t('⛔ deadlocked in YELLOW — no guard enabled')}</span>
+				<span class="deadlock">{t('⛔ deadlocked in YELLOW: no guard is enabled')}</span>
 			{:else}
 				<span class="guard">
 					<LiveMath

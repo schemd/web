@@ -135,8 +135,8 @@ Diese Website stellt maschinenfreundliche Text- und JSON-Schnittstellen direkt a
 
 Für die übergeordnete koordinatenfreie Generierung und die Integration über das Model Context Protocol außerhalb des schlanken Kern-Compilers setzen drei Begleitpakete ohne Laufzeitabhängigkeiten auf diesen Subpfaden auf:
 
-- **`@schemd/json`** — validiert die strukturierte JSON IR (`validateSchemdJson`), konvertiert bidirektional (`jsonToSchemd`, `schemdToJson`) und kompiliert JSON direkt (`compileSchemdJson`).
-- **`@schemd/layout`** — deterministisches koordinatenfreies Auto-Layout (`layoutSchematic`) mit Schichtung nach längstem Pfad, semantischen Versorgungs- und Masseschienen, Baryzentrums-Kreuzungsreduktion, exaktem Arial-Abstand und automatischer `label-pos`-Korrektur.
-- **`@schemd/mcp`** — laufzeitunabhängiger MCP-Server nach JSON-RPC 2.0 mit 10 Werkzeugen, 5 Grammatik-, Schema- und UI-Ressourcen sowie 3 Prompts über stdio oder benutzerdefinierte Transporte.
+- **`@schemd/json`** validiert die strukturierte JSON IR (`validateSchemdJson`), konvertiert bidirektional (`jsonToSchemd`, `schemdToJson`) und kompiliert JSON direkt (`compileSchemdJson`).
+- **`@schemd/layout`**: deterministisches koordinatenfreies Auto-Layout (`layoutSchematic`) mit Schichtung nach längstem Pfad, semantischen Versorgungs- und Masseschienen, Baryzentrums-Kreuzungsreduktion, exaktem Arial-Abstand und automatischer `label-pos`-Korrektur.
+- **`@schemd/mcp`**: laufzeitunabhängiger MCP-Server nach JSON-RPC 2.0 mit 10 Werkzeugen, 5 Grammatik-, Schema- und UI-Ressourcen sowie 3 Prompts über stdio oder benutzerdefinierte Transporte.
 
 <!-- /schemd-section -->

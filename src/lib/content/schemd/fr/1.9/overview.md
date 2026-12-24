@@ -2,13 +2,49 @@
 
 Dessinez des inductances fixes IEC 60617 et des transformateurs isolés à quatre bornes aux côtés des normes 1.x existantes et du rendu SVG différé. [Voir les nouveautés de 1.9.0](/docs/1.9/overview#inductors-and-transformer).
 
-<!-- schemd-section: id=install; eyebrow=01 / Installation; title=Compilez sur le serveur; example-title=Préamplificateur de microphone; example-summary=Un condensateur de liaison, une résistance de polarisation et un amplificateur non inverseur au gain d’environ 46. -->
+<!-- schemd-section: id=first-file; draws=js; title=Exécutez d’abord un fichier; example-title=Diviseur de tension -->
 
-Le compilateur s’installe depuis npm et reçoit une chaîne de texte. Sans DOM ni fichier de police, il s’exécute aussi bien lors d’un build que dans un gestionnaire de requête, un worker navigateur ou un test.
+Installez le compilateur, enregistrez ceci sous `draw.mjs` et exécutez-le avec Node.js 24 ou une version ultérieure. Il écrit `divider.svg`, qui s’ouvre dans tout navigateur.
 
 ```sh
 npm i @schemd/core
 ```
+
+```js
+// draw.mjs
+import { writeFileSync } from 'node:fs';
+import { compileSchematic } from '@schemd/core';
+
+const source = `source:V1 "5 V" at (90, 160) #blue [type=voltage-dc orientation=up label-pos=left]
+resistor:R1 "4.7 kΩ" at (250, 80) #amber
+resistor:R2 "1 kΩ" at (410, 160) #cyan [orientation=down label-pos=right]
+ground:G1 at (250, 300) #slate [labels=none]
+
+V1.positive -> R1.in #amber [ortho net=vin]
+R1.out -> R2.in #cyan [ortho net=vout]
+R2.out -> G1.in #slate [ortho]
+V1.negative -> G1.in #slate [ortho]`;
+
+const { svg } = compileSchematic(source, {
+	title: 'Voltage divider',
+	bounds: 'auto',
+	standalone: true,
+	palette: 'light'
+});
+writeFileSync('divider.svg', svg);
+```
+
+```sh
+node draw.mjs
+```
+
+Chaque ligne déclare un composant ou un fil. Modifiez `4.7 kΩ`, relancez le fichier et le dessin suit. Si une ligne ne peut pas être dessinée, l’erreur indique cette ligne et aucun fichier n’est écrit.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=install; eyebrow=01 / Installation; title=Compilez sur le serveur; example-title=Préamplificateur de microphone; example-summary=Un condensateur de liaison, une résistance de polarisation et un amplificateur non inverseur au gain d’environ 46. -->
+
+Le compilateur s’installe depuis npm et reçoit une chaîne de texte. Sans DOM ni fichier de police, il s’exécute aussi bien lors d’un build que dans un gestionnaire de requête, un worker navigateur ou un test.
 
 ```ts
 import { compileSchematic, parseSchematicFence } from '@schemd/core';
@@ -57,7 +93,7 @@ Les deux jonctions `NB` et `NF` ne portent aucune étiquette et n’affichent do
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=migrate; eyebrow=02 / Migration; title=Passez au schéma 1.3; example-title=Échelle RC à deux pôles; example-summary=Deux cellules RC en série ; les jonctions et la masse ne portent pas d’étiquette. -->
+<!-- schemd-section: id=migrate; release=true; eyebrow=02 / Migration; title=Passez au schéma 1.3; example-title=Échelle RC à deux pôles; example-summary=Deux cellules RC en série ; les jonctions et la masse ne portent pas d’étiquette. -->
 
 La version 1.3.0 n’a ajouté aucune syntaxe ni modifié aucun dessin (le correctif 1.3.1 corrige les symboles de polarité des sources). Tous les documents 1.2 ont compilé à l’octet près : les 270 documents du corpus étaient identiques à 1.2.0 et le chemin de compilation a gardé sa taille.
 
@@ -99,11 +135,11 @@ C1.out -> G1.in #slate [ortho]
 C2.out -> G1.in #slate [ortho]
 ```
 
-Les deux jonctions et la masse sont déclarées sans étiquette : seules les valeurs importantes — les deux résistances et les deux condensateurs — apparaissent sur la feuille.
+Les deux jonctions et la masse sont déclarées sans étiquette : seules les valeurs importantes (les deux résistances et les deux condensateurs) apparaissent sur la feuille.
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=draft-and-auto; title=1.4 : feuilles mesurées et placement d’ébauche; example-title=Filtre passe-bas RC ébauché; example-summary=Ni bornes de canevas ni coordonnées ne sont écrites ; le compilateur ébauche chaque composant depuis ses fils et mesure la feuille autour. -->
+<!-- schemd-section: id=draft-and-auto; release=true; title=1.4 : feuilles mesurées et placement d’ébauche; example-title=Filtre passe-bas RC ébauché; example-summary=Ni bornes de canevas ni coordonnées ne sont écrites ; le compilateur ébauche chaque composant depuis ses fils et mesure la feuille autour. -->
 
 La version 1.4.0 supprime deux sources de verbiage. D’abord le canevas : lorsque `bounds` est omis d’un bloc (`schemd title="..."`) ou vaut `bounds="auto"`, les fils se routent sur un canevas ouvert et `compileSchematic` renvoie `sheet: { x, y, width, height }`, mesuré avec une marge de 24 unités autour de chaque composant, étiquette, piste et étiquette de fil.
 
@@ -125,7 +161,7 @@ Un document qui précise explicitement `bounds` et ses coordonnées compile aux 
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=labels-and-math; title=1.5 : étiquettes déclaratives et mathématiques enrichies; example-title=Référence divisée à étiquettes sélectives; example-summary=labels="value" au niveau du bloc masque les repères par défaut ; chaque composant peut surcharger sa visibilité et sa position latérale avec les nouvelles commandes mathématiques. -->
+<!-- schemd-section: id=labels-and-math; release=true; title=1.5 : étiquettes déclaratives et mathématiques enrichies; example-title=Référence divisée à étiquettes sélectives; example-summary=labels="value" au niveau du bloc masque les repères par défaut ; chaque composant peut surcharger sa visibilité et sa position latérale avec les nouvelles commandes mathématiques. -->
 
 La version 1.5.0 permet de choisir quels textes affiche chaque composant non UML et où ils se placent. Définir `labels="value"` sur un bloc `schemd` (ou `labels: 'value'` dans les options) s’applique à toute la feuille parmi `both`, `value`, `id` et `none`. Chaque composant non UML peut surcharger ce choix avec `[labels=...]` et déplacer son texte avec `[label-pos=auto|top|bottom|left|right]`. Les types UML rejettent les deux options, et `@schemd/core/schema` les liste sur chaque schéma non UML. Les étiquettes masquées évitent toute mesure, ne réservent aucun obstacle de routage, resserrent `bounds="auto"` et n’émettent aucun `<text>`.
 
@@ -151,7 +187,7 @@ Ici `R1` réactive `labels=both`, la jonction et la masse masquent tout texte vi
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-5-1; title=1.5.1 : routage plus rapide et paquet npm réduit d’un tiers -->
+<!-- schemd-section: id=patch-1-5-1; release=true; title=1.5.1 : routage plus rapide et paquet npm réduit d’un tiers -->
 
 La version **1.5.1** est un correctif pur de performance, de sortie de build et d’empaquetage par rapport à 1.5.0. Grammaire, API publiques, octets SVG émis, rapports de routage, cartes source et schémas restent inchangés.
 
@@ -163,13 +199,13 @@ Toutes les mesures détaillées figurent sur la page [Performance](/docs/1.9/per
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=machine-subpaths; title=1.6 : grammaire optionnelle, diagnostics structurés et formatage canonique; example-title=Étage passe-bas Sallen-Key audité; example-summary=Un filtre actif ébauché en alimentation simple dont les positions d’étiquettes et le formatage canonique s’auditent sans ajouter un octet au bundle de compilation. -->
+<!-- schemd-section: id=machine-subpaths; release=true; title=1.6 : grammaire optionnelle, diagnostics structurés et formatage canonique; example-title=Étage passe-bas Sallen-Key audité; example-summary=Un filtre actif ébauché en alimentation simple dont les positions d’étiquettes et le formatage canonique s’auditent sans ajouter un octet au bundle de compilation. -->
 
 La version **1.6.0** maintient les bundles compilateur, paquet et schéma racine à **+0 B** minifiés (avec une correction linéaire d’expression régulière d’en-tête `subcircuit` dans `src/parser.ts` conservant tous les SVG de corpus identiques à l’octet près) et exporte trois sous-chemins autonomes pour l’outillage et l’automatisation :
 
-- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) — exporte `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (les 96 symboles vérifiés face à `parseMathLabel`), les schémas de bloc/placement/connexion, `buildSchemdEbnf()`, `buildSchemdGbnf()` (décodage contraint) et `buildSchemdJsonSchema()` (JSON IR Draft 2020-12). Consultables en direct sur [`/grammar`](/grammar).
-- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) — exporte `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 sous-codes typés), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, `checkLabelOverlaps()` (`label-label`, `label-component` et `label-wire` avec `suggestedLabelPos`) et `auditSchematic()`.
-- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) — exporte `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (fige les positions d’ébauche ou relatives en `at (x, y)`) et `patchSchematicSource()` (éditions sémantiques ciblées sans manipulation regex).
+- **`@schemd/core/grammar`** (`3,725 B` gzip / `3,235 B` brotli-11) exporte `SCHEMATIC_LANGUAGE_DESCRIPTOR`, `SCHEMATIC_MATH_COMMANDS` (les 96 symboles vérifiés face à `parseMathLabel`), les schémas de bloc/placement/connexion, `buildSchemdEbnf()`, `buildSchemdGbnf()` (décodage contraint) et `buildSchemdJsonSchema()` (JSON IR Draft 2020-12). Consultables en direct sur [`/grammar`](/grammar).
+- **`@schemd/core/diagnostics`** (`4,145 B` gzip / `3,656 B` brotli-11) exporte `SCHEMATIC_DIAGNOSTIC_SUBCODES` (36 sous-codes typés), `classifyDiagnostic()`, `diagnoseSchematicStructured()`, `checkLabelOverlaps()` (`label-label`, `label-component` et `label-wire` avec `suggestedLabelPos`) et `auditSchematic()`.
+- **`@schemd/core/format`** (`2,934 B` gzip / `2,640 B` brotli-11) exporte `formatSchematicDocument()`, `formatComponentDeclaration()`, `formatConnectionDeclaration()`, `materializePlacements()` (fige les positions d’ébauche ou relatives en `at (x, y)`) et `patchSchematicSource()` (éditions sémantiques ciblées sans manipulation regex).
 
 ```schemd title="Audited Sallen-Key low-pass stage" labels="value"
 port:VIN "V_\text{in}" at (80, 160) #blue [label-pos=left]
@@ -200,7 +236,7 @@ Consultez [Interfaces machine](/docs/1.9/machine-interfaces) pour l’API compl�
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-6-1; title=1.6.1 : indexation spatiale, routage direct en L et bundles réduits -->
+<!-- schemd-section: id=patch-1-6-1; release=true; title=1.6.1 : indexation spatiale, routage direct en L et bundles réduits -->
 
 La version **1.6.1** est un correctif pur de performance, de déduplication du registre et de consolidation des chunks par rapport à 1.6.0. Grammaire, API, octets SVG émis, rapports de routage, cartes source et schémas restent inchangés (`270/270` documents de corpus et `380/380` empreintes étendues identiques à l’octet près).
 
@@ -212,7 +248,7 @@ Les chiffres détaillés figurent sur la page [Performance](/docs/1.9/performanc
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=iec-and-csp; title=1.7 : normes IEC 60617, glyphes d’interrupteurs et SVG autonome compatible CSP; example-title=Verrouillage IEC avec bouton-poussoir et interrupteur fermé; example-summary=Un schéma complet IEC 60617 combinant résistances rectangulaires, bouton-poussoir normalement fermé, interrupteur SPST fermé et surcharge IEEE. -->
+<!-- schemd-section: id=iec-and-csp; release=true; title=1.7 : normes IEC 60617, glyphes d’interrupteurs et SVG autonome compatible CSP; example-title=Verrouillage IEC avec bouton-poussoir et interrupteur fermé; example-summary=Un schéma complet IEC 60617 combinant résistances rectangulaires, bouton-poussoir normalement fermé, interrupteur SPST fermé et surcharge IEEE. -->
 
 La version **1.7.0** intègre les conventions de dessin internationales et les exports autonomes compatibles CSP strict directement dans le compilateur sans aucune dépendance d’exécution :
 
@@ -243,7 +279,7 @@ Consultez [Modes de sortie](/docs/1.9/output-modes#standalone-csp) pour `standal
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-7-1; title=1.7.1 : routage A* allégé et bundle compilateur réduit -->
+<!-- schemd-section: id=patch-1-7-1; release=true; title=1.7.1 : routage A* allégé et bundle compilateur réduit -->
 
 La version **1.7.1** est un correctif dédié aux performances et à la taille du bundle sur la base de 1.7.0. La grammaire, les API publiques, les octets SVG produits et les déclarations TypeScript sont inchangés (`270/270` documents du corpus et `30 000/30 000` schémas de routage aléatoires sont identiques à l’octet près à 1.7.0), ce qui lui permet de partager la documentation 1.7.
 
@@ -253,7 +289,7 @@ La version **1.7.1** est un correctif dédié aux performances et à la taille d
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-8-1; title=1.8.1 : contrat de version portable, parité grammaticale et paquet allégé -->
+<!-- schemd-section: id=patch-1-8-1; release=true; title=1.8.1 : contrat de version portable, parité grammaticale et paquet allégé -->
 
 Pour vérifier la compatibilité d’une autre implémentation avec **1.8.1**, téléchargez [schemd-contract.json](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json) et sa [somme de contrôle SHA-256](https://github.com/schemd/core/releases/download/v1.8.1/schemd-contract.json.sha256). Le contrat couvre 114 types de composants, 277 exemples de bornes (dont 220 avec des alias) et 14 cas de test portant sur la connectivité et les huit catégories de diagnostic.
 
@@ -264,7 +300,7 @@ La taille du paquet npm décompressé passe de 248 177 à 240 524 octets. Les 16
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=patch-1-8-2; title=1.8.2 : analyse, requêtes spatiales et vérifications de mise en page plus rapides -->
+<!-- schemd-section: id=patch-1-8-2; release=true; title=1.8.2 : analyse, requêtes spatiales et vérifications de mise en page plus rapides -->
 
 La version **1.8.2** est un correctif de performance par rapport à 1.8.1. La sortie SVG, les diagnostics, les 16 points d’entrée publics et les budgets de taille restent inchangés.
 
@@ -276,7 +312,7 @@ Sur `darwin-arm64` (Node `v26.13.1`, médianes A/B entrelacées face à `1.8.1` 
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=inductors-and-transformer; title=1.9 : Inductances fixes IEC 60617 et transformateur à quatre bornes; example-title=Filtre IEC isolé avec transformateur à deux enroulements; example-summary=La norme IEC 60617 au niveau de la feuille dessine l’inductance fixe L1 en barre pleine, L2 conserve une surcharge IEEE explicite et le transformateur T1 isole le primaire du secondaire. -->
+<!-- schemd-section: id=inductors-and-transformer; release=true; title=1.9 : Inductances fixes IEC 60617 et transformateur à quatre bornes; example-title=Filtre IEC isolé avec transformateur à deux enroulements; example-summary=La norme IEC 60617 au niveau de la feuille dessine l’inductance fixe L1 en barre pleine, L2 conserve une surcharge IEEE explicite et le transformateur T1 isole le primaire du secondaire. -->
 
 La version **1.9.0** ajoute les inductances fixes IEC 60617 et un type `transformer` dédié à deux enroulements et quatre bornes tout en préservant les déclarations existantes à deux bornes `inductor [type=coupled|transformer]` :
 

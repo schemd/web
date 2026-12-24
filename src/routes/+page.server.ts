@@ -1,23 +1,17 @@
 import type { PageServerLoad } from './$types';
+import { circuit } from '#lib/circuits.ts';
 import { getRegistry } from '#lib/server/registry.ts';
-import { landingFigures } from '#lib/server/landing.ts';
-import { languageCoverage } from '#lib/server/coverage.ts';
-import { loadConformance } from '#lib/server/conformance.ts';
-import junction08 from '#lib/assets/figures/junction-0.8.svg?raw';
+import { specimen, specimenView } from '#lib/server/packages.ts';
 
 export const load: PageServerLoad = async () => {
-	const registry = await getRegistry();
-	const coverage = languageCoverage();
-	const conformance = loadConformance().totals;
-	return {
-		...landingFigures(),
-		junction08,
-		latest: registry.latest,
-		/* Use the same counts as Components and Conformance. */
-		evidence: {
-			kinds: coverage.total,
-			diagrams: conformance.diagrams,
-			clean: conformance.clean
-		}
-	};
+	const divider = circuit('divider')!;
+	const [registry, shown, spice, kicad, json, words] = await Promise.all([
+		getRegistry(),
+		specimen(divider),
+		specimenView(divider, 'spice'),
+		specimenView(divider, 'kicad'),
+		specimenView(divider, 'json'),
+		specimenView(divider, 'words')
+	]);
+	return { latest: registry.latest, shown, views: { spice, kicad, json, words } };
 };

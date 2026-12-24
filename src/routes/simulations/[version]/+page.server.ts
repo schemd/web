@@ -19,31 +19,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		version,
 		map: curriculumMap(listSimulationEnvironments()),
 		environments: listSimulationEnvironments().map(
-			({
-				id,
-				index,
-				title,
-				domain,
-				tier,
-				model,
-				tagline,
-				formulaHtml,
-				inventory,
-				boundaries,
-				curriculum
-			}) => ({
-				id,
-				index,
-				title,
-				domain,
-				tier,
-				model,
-				tagline,
-				formulaHtml,
-				inventory,
-				boundaries,
-				curriculum
-			})
+			({ id, title, domain, tagline, curriculum }) => ({ id, title, domain, tagline, curriculum })
 		)
 	};
 };

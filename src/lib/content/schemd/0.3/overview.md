@@ -1,10 +1,10 @@
 <!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 0.3; summary=Compile rotated, multi-domain engineering diagrams into deterministic accessible SVG.; category=Get started; order=10 -->
 
-`schemd` is pronounced like _“skemd”_ (`/skɛmd/`). Version 0.3 adds exact quarter-turn geometry, first-class nets, and typed electrical, digital, quantum, and UML families — without changing the two-line language.
+`schemd` is pronounced like _"skemd"_ (`/skɛmd/`). Version 0.3 adds exact quarter-turn geometry, first-class nets, and typed electrical, digital, quantum, and UML families. It does this without changing the two-line language.
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Buck converter output stage; example-summary=A vertical catch diode and output capacitor rotated into place. -->
 
-Install the compiler and hand it a string. No DOM, no Canvas, no `getBBox()`, no browser layout pass — so this runs during a build or inside a request handler.
+Install the compiler and hand it a string. No DOM, no Canvas, no `getBBox()`, no browser layout pass. Hence this runs during a build or inside a request handler.
 
 ```sh
 npm i @schemd/core
@@ -20,15 +20,15 @@ const result = compileSchematic(source, {
 });
 ```
 
-The converter beside this is the case quarter-turn geometry was added for. Both the catch diode and the output capacitor are physically vertical, and the rotation is total: the vector, the semantic ports, their outward normals, the collision rectangle, and the routing corridors all turn together. What does _not_ turn is the vocabulary — `D1.anode` is still the anode.
+The converter beside this is the case quarter-turn geometry was added for. Both the catch diode and the output capacitor are physically vertical, and the rotation is total: the vector, the semantic ports, their outward normals, the collision rectangle, and the routing corridors all turn together. What does _not_ turn is the vocabulary: `D1.anode` is still the anode.
 
-Because the topology is declared rather than drawn, we can read the design off it. The inductor current ripple over one switching period is
+Because the topology is declared in text, we can read the design off it. The inductor current ripple over one switching period is
 
 $$
 \Delta I_L = \frac{(V_{in} - V_{out})\,D}{L\,f_{sw}}
 $$
 
-so with $L = 47\,\mu\text{H}$ at $f_{sw} = 500\ \text{kHz}$, a 12 V input at 50% duty gives roughly $128\ \text{mA}$ — which is what sizes the output capacitor.
+so with $L = 47\,\mu\text{H}$ at $f_{sw} = 500\ \text{kHz}$, a 12 V input at 50% duty gives roughly $128\ \text{mA}$, which sizes the output capacitor.
 
 ```schemd bounds="900x520" title="Buck converter output stage"
 source:VIN "V_{in}" at (90, 130) #blue [type=voltage-dc]
@@ -73,6 +73,6 @@ RTOP.out -> RBOT.in #amber [line]
 RBOT.out -> TAP.in #emerald [line marker-end=arrow]
 ```
 
-Nothing there uses a 0.3 feature — no orientation, no net name, no width — which is the point: it compiles unchanged. Continue with the [grammar](/docs/0.3/grammar), the [component API](/docs/0.3/component-reference), the [playground](/playground/latest), or the [release timeline](/changelog).
+Nothing there uses a 0.3 feature: no orientation, no net name and no width. It compiles unchanged. Continue with the [grammar](/docs/0.3/grammar), the [component API](/docs/0.3/component-reference), the [playground](/playground/latest), or the [release timeline](/changelog).
 
 <!-- /schemd-section -->

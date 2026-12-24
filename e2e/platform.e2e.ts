@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_LOCALE, LANGUAGES } from '../src/lib/i18n/locales.ts';
-import { failOnClientErrors } from './support';
+import { PACKAGES } from '../src/lib/packages/catalog.ts';
+import { failOnClientErrors, withoutTelemetry } from './support';
 
 /*
  * Derived, never written down. These assertions used to name `0.4` directly,
@@ -26,6 +27,7 @@ const CURRENT_ENGINE = (
 ).version;
 
 test.beforeEach(async ({ page }) => {
+	await withoutTelemetry(page);
 	failOnClientErrors(page);
 });
 
@@ -45,11 +47,13 @@ test('landing page is SSR-valid, stable, and proves rotated native geometry', as
 	expect(response?.status()).toBe(200);
 	await expect(
 		page.getByRole('heading', {
-			name: 'Schematics from plain text'
+			name: 'Write a circuit once. Follow it into every file.'
 		})
 	).toBeVisible();
-	await expect(page.getByLabel('schemd is pronounced skemd').first()).toContainText('skemd');
-	await expect(page.locator('[data-node-id="C1"]')).toHaveAttribute('data-orientation', 'down');
+	await expect(page.locator('[data-node-id="V1"]').first()).toHaveAttribute(
+		'data-orientation',
+		'up'
+	);
 
 	/* Two blocks now: the site-wide `WebSite` graph and the page's own
 	 * `SoftwareApplication`. Both must parse — a malformed one is silently
@@ -72,84 +76,31 @@ test('landing page is SSR-valid, stable, and proves rotated native geometry', as
 	expect(cumulativeShift).toBeLessThanOrEqual(0.1);
 });
 
-test('hero views switch freely and a traced net lights only its own copper', async ({ page }) => {
-	/* Regression: leaving the drawing view unmounted the drawing, and the focus
-	 * effect then queried a null element ("can't access property querySelectorAll"). */
+test('the home circuit follows an edit into every format and says when it cannot', async ({
+	page
+}) => {
 	await page.goto('/');
-	const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-	for (let round = 0; round < 3; round += 1) {
-		await tab('Netlist').click();
-		await tab('SVG out').click();
-		await tab('Source + drawing').click();
+	const source = page.getByLabel('Source of the voltage divider');
+	const show = page.getByRole('group', { name: 'Show', exact: true });
+	const before = await source.inputValue();
+	await source.fill(before.replace('2 k', '4.7 k'));
+	for (const [option, name, text] of [
+		['SPICE', 'SPICE', /R1 in out 4\.7k/],
+		['KiCad', 'KiCad', /4\.7/],
+		['JSON', 'JSON', /4\.7 k/],
+		['Description', 'Description', /R1/]
+	] as const) {
+		await show.getByRole('button', { name: option, exact: true }).click();
+		await expect(page.getByRole('textbox', { name, exact: true })).toHaveValue(text);
 	}
-	await page.locator('.source-list textarea').hover({ position: { x: 32, y: 16 } });
-	await tab('Netlist').click();
-	await page
-		.getByRole('button', { name: /^Trace net / })
-		.first()
-		.click();
-	await expect(tab('Source + drawing')).toHaveAttribute('aria-selected', 'true');
-
-	const drawing = page.locator('[data-hero-drawing]');
-	await expect(drawing.locator('svg')).toBeVisible();
-	/* Focus fades in, so read it once the transition settles. */
-	await expect
-		.poll(async () =>
-			[
-				...new Set(
-					await drawing
-						.locator('[data-source-line]')
-						.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).opacity))
-				)
-			].sort()
-		)
-		.toEqual(['0.14', '1']);
-});
-
-test('Explode draws the compiler record on four plates and isolates a net', async ({ page }) => {
-	failOnClientErrors(page);
-	/* Reduced motion skips the opening pen plot, so nothing animates under the checks. */
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/');
-	await page.getByRole('button', { name: 'Explode', exact: true }).click();
-
-	await expect(page.locator('.plate-tag')).toHaveText([
-		'01 · Sheet & keep-outs',
-		'02 · Draft',
-		'03 · Route',
-		'04 · Ink'
-	]);
-	/* The hero declares every position on a fixed 840 × 600 fence. */
-	await expect(page.locator('.plate-chip').first()).toHaveText('840×600 · fixed sheet');
-	await expect(page.locator('.plate-chip').nth(1)).toHaveText('11 pinned · 0 relative · 0 drafted');
-	await expect(page.locator('.keep-out')).toHaveCount(11);
-	await expect(page.locator('.net-hit')).toHaveCount(12);
-	await expect(page.locator('.via')).toHaveCount(24);
-
-	/* Net $2 joins R1, N1, U1 and C1 through three wires. */
-	await page.locator('.net-hit[data-net="$2"]').first().dispatchEvent('pointerover');
-	await expect(page.locator('.net-lit')).toHaveCount(3);
-	await expect(page.locator('.part-lit')).toHaveCount(4);
-
-	/* Scrubbing to Draft lifts the draft plate; route and ink are not made yet. */
-	await page
-		.getByRole('group', { name: 'Pipeline stages' })
-		.getByRole('button', { name: '2 · Draft' })
-		.click();
-	await expect(page.locator('.plate-1')).toHaveAttribute('data-state', 'active');
-	await expect(page.locator('.plate-2')).toHaveAttribute('data-state', 'pending');
-
-	const view = (name: string) =>
-		page.getByRole('group', { name: 'View the layers from' }).getByRole('button', { name });
-	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'true');
-	const bed = page.getByRole('application');
-	await bed.focus();
-	await page.keyboard.press('ArrowRight');
-	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'false');
-	await page.keyboard.press('Home');
-	await expect(view('Angle')).toHaveAttribute('aria-pressed', 'true');
-	await view('Plan').click();
-	await expect(view('Plan')).toHaveAttribute('aria-pressed', 'true');
+	await source.fill(before + '\nresistr:R9 "1 k" at (80, 60)');
+	await expect(page.locator('.intro').getByRole('status').first()).toContainText('Line');
+	await expect(page.locator('.intro [data-node-id="R1"]')).toBeVisible();
+	const href = await page
+		.getByRole('link', { name: 'Open this in the playground' })
+		.getAttribute('href');
+	const code = new URL(href!, page.url()).searchParams.get('code')!;
+	expect(Buffer.from(code, 'base64url').toString()).toContain('resistr:R9');
 });
 
 test('version selector preserves the slug and snaps future releases to the documented line', async ({
@@ -190,9 +141,7 @@ test('command palette traps focus and keyboard-navigates the versioned search in
 	page
 }) => {
 	await page.goto('/docs/0.4.0/overview');
-	await expect(
-		page.getByRole('button', { name: /^Search .*opens the command palette$/ })
-	).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled();
 	await page.keyboard.press('Control+K');
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toBeVisible();
@@ -205,45 +154,50 @@ test('command palette traps focus and keyboard-navigates the versioned search in
 	await expect(search).toBeFocused();
 	await page.keyboard.press('Shift+Tab');
 	await expect(close).toBeFocused();
-	for (const title of ['Components', 'Templates', 'Examples', 'Changelog']) {
+	for (const [title, hint] of [
+		['Parts', 'Page'],
+		['Starter templates', 'Tool'],
+		['Examples', 'Page'],
+		['Changelog', 'Tool'],
+		['schemd-kicad', 'Read or write KiCad files']
+	] as const) {
 		await search.fill(title);
-		await expect(dialog.getByRole('option', { name: title + ' route', exact: true })).toHaveCount(
-			1
-		);
+		await expect(dialog.getByRole('option').filter({ hasText: title + ' ' + hint })).toHaveCount(1);
 	}
 	await search.fill('Component API');
 	await search.press('Enter');
 	await expect(page).toHaveURL(/\/docs\/0\.4\/component-reference$/);
 });
 
-test('playground opens valid, maps source to vector, preserves URI state, and exposes raw parity', async ({
+test('playground opens valid, maps source to vector, keeps the sheet across a reload and a release, and shows the SVG source', async ({
 	page
 }) => {
 	await page.goto('/playground/0.4.0');
 	const preview = page.getByRole('region', { name: 'Compiled schematic preview' });
 	await expect(preview.locator('[data-schematic] svg')).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
-	const capacitor = preview.locator('[data-node-id="C1"]');
+	const capacitor = preview.locator('[data-node-id="C2"]');
 	await expect(capacitor).toHaveAttribute('data-orientation', 'down');
 
 	await capacitor.locator('[data-port-id="in"]').hover();
-	await expect(page.locator('.gutter-line').nth(4)).toHaveClass(/mapped/);
-	await page.getByRole('radio', { name: 'SVG source' }).click();
-	await expect(page.locator('.raw-view')).toContainText('<svg');
-	await expect(page.locator('.raw-view')).toContainText('data-orientation="down"');
-	await page.getByRole('radio', { name: 'Drawing' }).click();
-	await expect.poll(() => new URL(page.url()).searchParams.get('m')).toBe('full');
-	const workspaceUrl = new URL(page.url());
-	const sharedCode = workspaceUrl.searchParams.get('code');
-	expect(sharedCode).toBeTruthy();
+	await expect(page.locator('.gutter-line.mapped').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
+	await page.getByLabel('First output').selectOption({ label: 'SVG source' });
+	const svgSource = page.getByRole('textbox', { name: 'SVG source' });
+	await expect(svgSource).toHaveValue(/<svg/);
+	await expect(svgSource).toHaveValue(/data-orientation="down"/);
+	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
+	const written = await editor.inputValue();
 
-	const sheet = page.getByRole('button', { name: 'Sheet', exact: true });
+	const sheet = page.locator('#sheet-toggle');
 	await sheet.click();
+	await page.getByRole('switch', { name: 'Auto sheet' }).click();
 	await page.getByRole('spinbutton', { name: 'width' }).fill('820');
 	await page.getByRole('spinbutton', { name: 'height' }).fill('500');
 	await page.getByRole('textbox', { name: 'title' }).fill('Shared laboratory');
 	await page.getByRole('radio', { name: 'embedded-css' }).click();
-	await expect.poll(() => new URL(page.url()).searchParams.get('m')).toBe('embedded-css');
+	await expect(page.locator('.draft-status')).toContainText('Saved in this browser');
+	expect(new URL(page.url()).search).toBe('');
 	await page.reload();
 	await sheet.click();
 	await expect(page.getByRole('spinbutton', { name: 'width' })).toHaveValue('820');
@@ -256,13 +210,15 @@ test('playground opens valid, maps source to vector, preserves URI state, and ex
 	await expect(preview.locator('svg')).toBeVisible();
 
 	await page.getByRole('combobox', { name: 'Documentation version' }).selectOption('0.2.1');
-	await expect(page).toHaveURL(/\/playground\/0\.2\.1\?/);
-	const versionedUrl = new URL(page.url());
-	expect(versionedUrl.searchParams.get('code')).toBe(sharedCode);
-	expect(versionedUrl.searchParams.get('w')).toBe('820');
-	expect(versionedUrl.searchParams.get('h')).toBe('500');
-	expect(versionedUrl.searchParams.get('t')).toBe('Shared laboratory');
-	expect(versionedUrl.searchParams.get('m')).toBe('embedded-css');
+	await expect(page).toHaveURL(/\/playground\/0\.2\.1$/);
+	await expect(editor).toHaveValue(written);
+	await expect(page.getByRole('spinbutton', { name: 'width' })).toHaveValue('820');
+	await expect(page.getByRole('spinbutton', { name: 'height' })).toHaveValue('500');
+	await expect(page.getByRole('textbox', { name: 'title' })).toHaveValue('Shared laboratory');
+	await expect(page.getByRole('radio', { name: 'embedded-css' })).toHaveAttribute(
+		'aria-checked',
+		'true'
+	);
 });
 
 test('RC laboratory uses native primitives and updates derived physics without regenerating SVG', async ({
@@ -307,19 +263,17 @@ test('release timeline and sitemap expose current and historical platform contex
 	/* The changelog leads with whatever engine this deployment actually installs,
 	   so both assertions read that rather than naming a release. */
 	await expect(
-		page.getByRole('heading', { name: new RegExp(`v${CURRENT_ENGINE.replaceAll('.', '\\.')}`) })
+		page.getByRole('heading', { name: CURRENT_ENGINE, exact: true, level: 2 })
 	).toBeVisible();
-	await expect(page.locator('.stat').filter({ hasText: 'installed engine' })).toContainText(
-		`v${CURRENT_ENGINE}`
-	);
+	await expect(page.locator('.milestone').first()).toContainText('the latest');
 	/*
 	 * The offline seed is generated from npm's own packument now, so it carries
 	 * the tarball size npm reported rather than a hand-typed one. `pending` is
 	 * still the honest answer for a release the snapshot has never seen — that
 	 * rule is pinned as a unit test on `_seedReleases`.
 	 */
-	await expect(page.locator('.stat').filter({ hasText: 'latest install' })).toContainText(
-		/\d[\d.,]* (?:KiB|MiB)|pending/
+	await expect(page.locator('.milestone').first()).toContainText(
+		/\d[\d.,]* (?:KiB|MiB)[\s\S]*\d+ files/
 	);
 	/* Seeded releases carry the compiler's own changelog prose, so the offline
 	 * timeline is a readable history rather than a list of version numbers. */
@@ -418,20 +372,27 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 	expect(card.headers()['content-type']).toContain('image/jpeg');
 });
 
-test('mobile docs expose an accessible index and compiled-example bottom sheet', async ({
+test('mobile docs open their contents and keep the source of the drawing within reach', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/docs/0.4.0/overview');
-	const indexToggle = page.getByRole('button', { name: /Contents: Quickstart/i });
-	await expect(indexToggle).toBeVisible();
-	await indexToggle.click();
-	await expect(indexToggle).toHaveAttribute('aria-expanded', 'true');
-
-	const exampleToggle = page.getByRole('button', { name: 'Show compiled example' });
-	await expect(exampleToggle).toBeVisible();
-	await exampleToggle.click();
-	await expect(page.getByRole('complementary', { name: /Compiled example/ })).toHaveClass(/open/);
+	const contents = page.locator('.contents details.menu');
+	await contents.locator('summary').first().click();
+	await expect(contents.getByRole('link', { name: 'Quickstart' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	/* With no room beside the article, each drawing carries its own source, folded. */
+	await contents.locator('summary').first().click();
+	const source = page.locator('.prose .doc-source').first();
+	await source.locator('summary').click();
+	await expect(source.locator('pre')).toBeVisible();
+	const open = page.locator('.prose .doc-example').first().getByRole('link', {
+		name: 'Open in the playground'
+	});
+	await expect(open).toBeVisible();
+	await expect(open).toHaveAttribute('href', /^\/playground\/\d+\.\d+\.\d+\?code=/);
 });
 
 test('every public page shell fits the mobile viewport without horizontal scroll', async ({
@@ -483,8 +444,22 @@ test('every public page shell fits the mobile viewport without horizontal scroll
 		'/simulations/0.4.0',
 		...laboratories.map((id) => `/simulations/0.4.0/${id}`),
 		'/examples',
+		'/templates',
 		'/coverage',
-		'/changelog'
+		'/changelog',
+		'/showcase',
+		'/tools',
+		'/grammar',
+		'/downloads',
+		'/components',
+		'/components/resistor',
+		'/packages',
+		...PACKAGES.map(({ slug }) => '/packages/' + slug),
+		'/packages/pipeline',
+		'/packages/compatibility',
+		'/packages/releases',
+		'/docs/rust/latest/getting-started',
+		'/inspector/latest'
 	];
 
 	for (const route of routes) {
@@ -561,7 +536,7 @@ for (const [width, height, theme] of [
 	[390, 850, 'negative'],
 	[320, 900, 'paper']
 ] as const) {
-	test(`the plotter readout and view controls fit at ${width}px in ${theme} mode`, async ({
+	test(`the home circuit, its nets and its output fit at ${width}px in ${theme} mode`, async ({
 		page
 	}, info) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -570,14 +545,15 @@ for (const [width, height, theme] of [
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('data-blueprint', theme);
 		await page.evaluate(() => document.fonts.ready);
-		const hud = page.locator('.plotter-hud');
-		await expect(hud).toBeVisible();
-		expect(await hud.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-		const tabs = page.getByRole('tablist', { name: 'Compiler views' }).getByRole('tab');
-		const rows = await tabs.evaluateAll(
-			(items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size
-		);
-		expect(rows).toBe(1);
+		for (const part of [
+			page.locator('.intro figure svg').first(),
+			page.getByRole('group', { name: 'Nets', exact: true }),
+			page.getByRole('textbox', { name: 'SPICE', exact: true })
+		]) {
+			const box = await part.boundingBox();
+			expect(box!.x).toBeGreaterThanOrEqual(0);
+			expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+		}
 		await info.attach('home-' + theme + '-' + width + '.png', {
 			body: await page.screenshot(),
 			contentType: 'image/png'

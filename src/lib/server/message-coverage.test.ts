@@ -24,7 +24,19 @@ function messageLiterals(directory: string): string[] {
 			type?: string;
 			callee?: { name?: string };
 			arguments?: { value?: unknown }[];
+			attributes?: { name?: string; value?: { type?: string; data?: string }[] }[];
 		};
+		// Copy handed to a component as a plain attribute is translated there.
+		if (node.type === 'Component')
+			for (const item of node.attributes ?? [])
+				if (
+					/^(?:ariaLabel|label|title|description|lead)$/.test(item.name ?? '') &&
+					Array.isArray(item.value) &&
+					item.value.length === 1 &&
+					item.value[0].type === 'Text' &&
+					item.value[0].data?.includes(' ')
+				)
+					result.push(item.value[0].data.replace(/\s+/g, ' ').trim());
 		if (
 			node.type === 'CallExpression' &&
 			node.callee?.name === 't' &&

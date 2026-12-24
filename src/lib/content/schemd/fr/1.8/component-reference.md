@@ -10,8 +10,8 @@ Chaque famille orientée utilise par défaut `orientation=right`. Un nœud ident
 | Type                    | Variantes de `type`                                                                                                | Bornes stables                                                                                |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive` ; les sources liées ajoutent `control-positive`, `control-negative`    |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                        |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                                   |
+| `junction`, `testpoint` | aucun                                                                                                              | `node`                                                                                        |
+| `connector`             | aucun                                                                                                              | `in`, `out`                                                                                   |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                          |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out` ; SPDT : `common`, `normally-open`, `normally-closed` ; relais : `coil1`, `coil2` |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                                   |
@@ -75,14 +75,14 @@ Les portes classiques sont `and`, `or`, `not`, `nand`, `nor`, `xor` et `xnor`. E
 | -------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1` ; trois états ajoute `enable`                          |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                                |
-| `clock`              | —                                                                       | `out`                                                                |
+| `clock`              | aucun                                                                   | `out`                                                                |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `q`, `nq`, `preset` ; entrées propres à chaque variante (ci-dessous) |
 | `mux`                | `mux`, `demux`                                                          | bornes de données indexées, `select`, `enable`                       |
-| `encoder`, `decoder` | —                                                                       | entrées/sorties indexées                                             |
-| `register`           | —                                                                       | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear` ; `width`   |
-| `counter`            | —                                                                       | sortie indexée, `clock`, `enable`, `clear`                           |
+| `encoder`, `decoder` | aucun                                                                   | entrées/sorties indexées                                             |
+| `register`           | aucun                                                                   | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear` ; `width`   |
+| `counter`            | aucun                                                                   | sortie indexée, `clock`, `enable`, `clear`                           |
 | `adder`              | `half`, `full`                                                          | entrées/sorties indexées                                             |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                       |
+| `comparator`         | aucun                                                                   | `in1`, `in2`, `gt`, `eq`, `lt`                                       |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap`, ou branches indexées ; `width=2..256`                  |
 
 Chaque borne d’un bloc numérique dispose de son propre emplacement : entrées de données à gauche, sorties à droite, `clock`, `enable` et `select` en bas, `preset` et `clear` en haut, chacune avec son amorce. Tous les blocs sauf `buffer`, `logic` et `clock` acceptent [`fit=wires`](/docs/1.8/fit) pour aligner leurs bornes gauches et droites sur leurs fils. Une bascule n’accepte que les entrées de sa variante :

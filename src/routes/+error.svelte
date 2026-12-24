@@ -1,360 +1,90 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	const { t, href } = useLanguage();
 
-	/**
-	 * Ultra-premium error surface, rendered as a compiler diagnostic.
-	 *
-	 * schemd is a compiler, so an unroutable URL is presented the way the engine
-	 * presents an unroutable net: a dead-ended schematic trace plus a source-line
-	 * diagnostic in the compiler's own voice. The status band selects the copy;
-	 * everything is theme-aware, vanilla-CSS, and reduced-motion safe.
-	 */
-	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
-
 	const status = $derived(page.status);
-	const path = $derived(page.url.pathname);
-	const detail = $derived(page.error?.message ?? 'Unknown fault');
-
-	/** Status-banded diagnostic identity. */
-	const band = $derived.by(() => {
-		if (status === 404)
-			return {
-				code: 'ENOROUTE',
-				headline: 'No route to this node',
-				note: 'The path you followed resolves to no component in the document. It may have moved, been renamed, or never been laid out.',
-				hint: 'net not found'
-			};
-		if (status >= 500)
-			return {
-				code: 'EFAULT',
-				headline: 'The compiler faulted',
-				note: 'A pass raised before it could emit. This is on us, not on you — the request was well-formed but the server tripped.',
-				hint: 'unexpected throw in render pass'
-			};
-		if (status === 403)
-			return {
-				code: 'EACCESS',
-				headline: 'This port is closed',
-				note: 'You reached a real node, but its terminal is not exposed on the public net.',
-				hint: 'terminal not exported'
-			};
-		return {
-			code: 'ESIGNAL',
-			headline: 'Unexpected signal',
-			note: 'The request completed, but the response carried a status the client could not route.',
-			hint: 'unhandled status'
-		};
-	});
-
+	const words = $derived(
+		status === 404
+			? {
+					title: 'Nothing is connected here',
+					note: 'This address leads to no page. It may have moved or been renamed.'
+				}
+			: status === 403
+				? {
+						title: 'This page is closed',
+						note: 'It exists, but it is not open to visitors.'
+					}
+				: status >= 500
+					? {
+							title: 'The site made a mistake',
+							note: 'Your request was fine and the server failed. Try again in a moment.'
+						}
+					: {
+							title: 'This address could not be used',
+							note: 'Something in it could not be read. Check the link or start again.'
+						}
+	);
 	const links = [
-		{ href: '/', label: 'Home', key: 'h', kbd: 'H' },
-		{ href: '/docs/latest/overview', label: 'Docs', key: 'd', kbd: 'D' },
-		{ href: '/playground/latest', label: 'Playground', key: 'p', kbd: 'P' }
+		{ href: '/playground/latest', label: 'Open the playground' },
+		{ href: '/docs/latest/overview', label: 'Read the docs' },
+		{ href: '/', label: 'Go to the home page' }
 	];
-
-	/** Single-key recovery shortcuts, ignored while the user is typing. */
-	function onKey(event: KeyboardEvent): void {
-		if (event.metaKey || event.ctrlKey || event.altKey) return;
-		const target = event.target;
-		if (target instanceof HTMLElement && target.isContentEditable) return;
-		if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
-		const match = links.find((link) => link.key === event.key.toLowerCase());
-		if (match) {
-			event.preventDefault();
-			void goto(href(match.href));
-		}
-	}
 </script>
 
-<svelte:window onkeydown={onKey} />
-
 <svelte:head>
-	<title>{t(status)} · {t(band.headline)} {t('· schemd')}</title>
+	<title>{t(words.title)} · schemd</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<section class="fault grid-backdrop" aria-labelledby="fault-title">
-	<div class="fault-inner">
-		<!-- Dead-ended schematic trace: a signal enters, bridges a crossing, and
-		     terminates at an open node — the visual grammar of an unrouted net. -->
-		<svg
-			class="motif"
-			viewBox="0 0 320 120"
-			role="img"
-			aria-label={t('A schematic trace ending at an open, unconnected terminal')}
-		>
-			<defs>
-				<pattern id="fault-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-					<path class="motif-grid" d="M20 0H0V20" />
-				</pattern>
-			</defs>
-			<rect x="0" y="0" width="320" height="120" fill="url(#fault-grid)" />
-
-			<!-- Source terminal -->
-			<circle class="motif-node" cx="26" cy="60" r="5" />
-			<!-- Live trace with an engineering bridge over a crossing -->
-			<path class="motif-wire" d="M31 60 H120 A5 5 0 0 1 130 60 H150 A5 5 0 0 0 160 60 H214" />
-			<!-- Crossing signal (vertical) -->
-			<path class="motif-cross" d="M140 20 V100" />
-			<!-- Animated signal pulse riding the trace up to the break -->
-			<path class="motif-pulse" d="M31 60 H214" />
-			<!-- The break: an open terminal, unconnected -->
-			<circle class="motif-open" cx="224" cy="60" r="9" />
-			<path class="motif-slash" d="M218 54 L230 66 M230 54 L218 66" />
-			<!-- Dangling stub past the break -->
-			<path class="motif-stub" d="M233 60 H300" stroke-dasharray="4 6" />
-		</svg>
-
-		<p class="microlabel">{t('Error')} {t(status)}: {t(band.code)}</p>
-		<h1 id="fault-title">
-			<span class="status-code">{t(status)}</span>
-			<span class="headline">{t(band.headline)}</span>
-		</h1>
-		<p class="note">{t(band.note)}</p>
-
-		<!-- The compiler's own diagnostic idiom, applied to the failed request. -->
-		<figure class="diagnostic" aria-label={t('Compiler-style diagnostic')}>
-			<pre><code
-					><span class="d-head">schemd: {band.code.toLowerCase()}: {detail}</span>
-<span class="d-gutter">  request │</span> <span class="d-verb">GET</span> {path}
-<span class="d-gutter">        │</span> <span class="d-caret"
-						>{'^'.repeat(Math.min(path.length, 48))}</span
-					> <span class="d-hint">{band.hint}</span></code
-				></pre>
-		</figure>
-
-		<nav class="actions" aria-label={t('Recover')}>
-			{#each links as link, index (link.href)}
-				<a class="action" class:primary={index === 0} href={href(link.href)}>
-					<span>{t(link.label)}</span>
-					<kbd>{t(link.kbd)}</kbd>
-				</a>
-			{/each}
-		</nav>
-	</div>
+<section class="fault" aria-labelledby="fault-title">
+	<h1 id="fault-title">{t(words.title)}</h1>
+	<p class="lead">{t(words.note)}</p>
+	<svg viewBox="0 0 640 90" aria-hidden="true">
+		<path d="M0 45h150l10-18 16 36 16-36 16 36 16-36 16 36 8-18h112" />
+		<path class="gone" d="M440 45h200" />
+		<circle cx="366" cy="45" r="6" />
+		<circle cx="434" cy="45" r="6" />
+	</svg>
+	<p class="note">
+		{t('Error {0} at {1}', [status, page.url.pathname])}{#if page.error?.message},
+			{t(page.error.message)}{/if}
+	</p>
+	<nav aria-label={t('Recover')}>
+		{#each links as link, index (link.href)}
+			<a class="btn" class:primary={index === 0} href={href(link.href)}>{t(link.label)}</a>
+		{/each}
+	</nav>
 </section>
 
 <style>
 	.fault {
-		inline-size: min(100% - 2 * var(--space-4), var(--page-max));
-		margin-inline: auto;
-		padding-block: var(--space-12) var(--space-16);
+		max-inline-size: 760px;
+		min-block-size: 60dvh;
+		padding-block: 6vh;
 	}
-
-	.fault-inner {
-		inline-size: min(100%, 620px);
-		display: grid;
-		justify-items: start;
-		gap: var(--space-4);
-	}
-
-	/* ---------- Schematic motif ---------- */
-	.motif {
-		inline-size: min(100%, 340px);
-		block-size: auto;
-		margin-block-end: var(--space-2);
-	}
-
-	.motif-grid {
-		fill: none;
-		stroke: var(--grid-dot);
-		stroke-width: 1;
-		opacity: 0.5;
-	}
-
-	.motif-wire,
-	.motif-cross,
-	.motif-stub {
-		fill: none;
-		stroke: var(--ink-mute);
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.motif-cross {
-		opacity: 0.4;
-	}
-
-	.motif-node {
-		fill: var(--ink);
-	}
-
-	.motif-open {
-		fill: var(--bg);
-		stroke: var(--danger);
-		stroke-width: 2;
-	}
-
-	.motif-slash {
-		stroke: var(--danger);
-		stroke-width: 2;
-		stroke-linecap: round;
-	}
-
-	/* A signal pulse that races the live trace and stops dead at the break. */
-	.motif-pulse {
+	svg {
+		display: block;
+		inline-size: 100%;
+		margin-block: 32px 20px;
 		fill: none;
 		stroke: var(--ink);
 		stroke-width: 2.5;
-		stroke-linecap: round;
-		stroke-dasharray: 26 999;
-		animation: fault-signal 2.6s var(--ease-precise) infinite;
+		stroke-linejoin: round;
 	}
-
-	@keyframes fault-signal {
-		0% {
-			stroke-dashoffset: 210;
-			opacity: 0;
-		}
-		12% {
-			opacity: 1;
-		}
-		62%,
-		100% {
-			stroke-dashoffset: 0;
-			opacity: 0;
-		}
+	.gone {
+		opacity: 0.35;
 	}
-
-	/* ---------- Headline ---------- */
-	h1 {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-		margin: 0;
+	circle {
+		fill: var(--field, var(--bg));
 	}
-
-	.status-code {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: clamp(3.5rem, 14vw, 6rem);
-		line-height: 0.9;
-		font-weight: 700;
-		color: var(--ink);
-	}
-
-	.headline {
-		font-size: clamp(var(--text-lg), 4vw, var(--text-2xl));
-		font-weight: 600;
-		color: var(--ink);
-	}
-
 	.note {
-		margin: 0;
-		max-inline-size: 46ch;
-		color: var(--ink-mute);
-		line-height: 1.6;
+		overflow-wrap: anywhere;
 	}
-
-	/* ---------- Compiler diagnostic card ---------- */
-	.diagnostic {
-		margin: var(--space-2) 0 0;
-		inline-size: 100%;
-		text-align: start;
-		background: var(--bg-inset);
-		border: 1px solid var(--line);
-		border-inline-start: 3px solid var(--danger);
-		overflow-x: auto;
-
-		& pre {
-			margin: 0;
-			padding: var(--space-3) var(--space-4);
-			font-family: var(--font-mono);
-			font-size: var(--text-2xs);
-			line-height: 1.7;
-			color: var(--ink-mute);
-			white-space: pre;
-		}
-	}
-
-	.d-head {
-		color: var(--danger);
-	}
-
-	.d-gutter {
-		color: var(--ink-faint);
-	}
-
-	.d-verb {
-		color: var(--ink);
-	}
-
-	.d-caret {
-		color: var(--danger);
-	}
-
-	.d-hint {
-		color: var(--ink-faint);
-		font-style: italic;
-	}
-
-	/* ---------- Recovery actions ---------- */
-	.actions {
+	nav {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin-block-start: var(--space-2);
-	}
-
-	.action {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		padding: 0.55rem 0.9rem;
-		font-size: var(--text-sm);
-		font-weight: 560;
-		color: var(--ink);
-		background: var(--bg-panel);
-		border: 1px solid var(--line-strong);
-		transition:
-			border-color var(--dur-fast) var(--ease-precise),
-			transform var(--dur-fast) var(--ease-precise),
-			background-color var(--dur-fast) var(--ease-precise);
-
-		&:hover {
-			text-decoration: none;
-			transform: translateY(-2px);
-			border-color: var(--ink);
-		}
-
-		&.primary {
-			color: var(--bg);
-			background: var(--ink);
-			border-color: var(--ink);
-		}
-
-		& kbd {
-			font-family: var(--font-mono);
-			font-size: var(--text-2xs);
-			padding: 0.05em 0.4em;
-			color: var(--ink-faint);
-			background: var(--bg-inset);
-			border: 1px solid var(--line);
-			border-radius: 3px;
-		}
-
-		&.primary kbd {
-			color: var(--bg);
-			background: transparent;
-			border-color: transparent;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.fault-inner {
-			animation: none;
-		}
-
-		.motif-pulse,
-		.motif-open {
-			animation: none;
-		}
-
-		.motif-pulse {
-			opacity: 0;
-		}
+		gap: 8px;
+		margin-block-start: 24px;
 	}
 </style>

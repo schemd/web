@@ -4,7 +4,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { getRegistry, resolveReleaseVersion, WEBSITE_CORE_VERSION } from '#lib/server/registry.ts';
 import { COMPONENT_KINDS, SCHEMATIC_ORIENTATIONS, SEMANTIC_COLORS } from '@schemd/core';
-import { RC_FILTER_SOURCE } from '#lib/diagrams.ts';
+import { CIRCUITS } from '#lib/circuits.ts';
 /*
  * The component vocabulary and its grouping are read straight from the
  * installed compiler via one shared catalogue, so the reference panel is always
@@ -14,7 +14,8 @@ import { serializableKindGroups } from '#lib/server/kinds.ts';
 import { componentReference, FAMILY_LABEL, FAMILY_ORDER } from '#lib/server/components.ts';
 
 /** Default workspace program shown before the visitor types or shares. */
-export const _PLAYGROUND_SAMPLE = RC_FILTER_SOURCE;
+const STARTER = CIRCUITS.find((circuit) => circuit.id === 'sallen-key')!;
+export const _PLAYGROUND_SAMPLE = STARTER.text;
 
 export const load: PageServerLoad = async ({ params, url }) => {
 	const registry = await getRegistry();
@@ -39,6 +40,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		engineVersion: WEBSITE_CORE_VERSION,
 		capabilities: (await getEcosystem()).capabilities,
 		sample: _PLAYGROUND_SAMPLE,
+		starterTitle: STARTER.title,
 		kindGroups: serializableKindGroups(),
 		kindCount: COMPONENT_KINDS.length,
 		colors: [...SEMANTIC_COLORS],

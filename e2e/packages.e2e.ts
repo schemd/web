@@ -1,7 +1,9 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PACKAGES } from '../src/lib/packages/catalog.ts';
 import ports from '../src/lib/server/port-snapshot.json' with { type: 'json' };
-const rust = ports.find((p) => p.language === 'Rust')!;
-import { expect, test } from '@playwright/test';
 import { failOnClientErrors } from './support';
+
+const rust = ports.find((p) => p.language === 'Rust')!;
 
 test.beforeEach(async ({ page }) => {
 	// Exercise the same privacy opt-out a visitor can use. Batch navigation across
@@ -10,374 +12,272 @@ test.beforeEach(async ({ page }) => {
 	failOnClientErrors(page);
 });
 
-test('the package directory follows the registry and distinguishes source previews', async ({
+/** The text a package page shows for the function that is chosen. */
+const result = (page: Page) => page.getByRole('textbox', { name: 'Result', exact: true });
+const live = (page: Page) => page.getByRole('complementary', { name: 'Live result' });
+
+test('the chooser covers every package, npm and Rust, and installs the one that is picked', async ({
 	page,
 	request,
 	context
 }) => {
-	const catalog = await (await request.get('/api/ecosystem')).json();
 	const sitemap = await (await request.get('/sitemap.xml')).text();
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/packages');
-	const list = page.locator('.catalog ul');
-	await expect(list.locator('li[data-registry=npm]')).toHaveCount(catalog.packages.length);
-	await expect(list.locator('li[data-registry=cargo]')).toContainText([
-		'schemd-core',
-		'schemd-spice',
-		'schemd-kicad'
-	]);
-	for (const pkg of catalog.packages) {
-		const item = list.locator('li[data-registry=npm]').filter({ hasText: pkg.name });
-		const expectedHref = pkg.slug === 'core' ? '/' : '/packages/' + pkg.slug;
-		await expect(item.locator('.entry')).toHaveAttribute('href', expectedHref);
-		if (pkg.slug !== 'core') {
-			expect(sitemap).toContain('/packages/' + pkg.slug + '</loc>');
-			expect(sitemap).toContain('/es/packages/' + pkg.slug + '</loc>');
-		}
-		if (!pkg.published) {
-			await expect(item).toContainText('Preview');
-			await expect(item.getByRole('button')).toHaveCount(0);
-		}
+	const tasks = page.getByRole('navigation', { name: 'Tasks' });
+	await expect(tasks.getByRole('link')).toHaveCount(PACKAGES.length);
+	for (const { slug, name } of PACKAGES) {
+		await expect(tasks.locator(`a[href="/packages?tool=${slug}"]`)).toContainText(name);
+		expect(sitemap).toContain('/packages/' + slug + '</loc>');
+		expect(sitemap).toContain('/es/packages/' + slug + '</loc>');
 	}
-	await page.getByRole('button', { name: 'pnpm', exact: true }).click();
-	await list.getByRole('button', { name: 'Copy pnpm add @schemd/json' }).click();
-	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('pnpm add @schemd/json');
-	await page
-		.getByRole('navigation', { name: 'Package connections' })
-		.getByRole('link', { name: 'json' })
-		.click();
-	await expect(page.getByRole('heading', { name: '@schemd/json' })).toBeVisible();
-	await expect(page.locator('.setup code')).toContainText('pnpm add');
+	await tasks.locator('a[href="/packages?tool=kicad"]').click();
+	const picked = page.getByRole('region', { name: 'schemd-kicad', exact: true });
+	await expect(picked).toContainText('cargo add schemd-kicad');
+	await tasks.locator('a[href="/packages?tool=json"]').click();
+	await page.getByRole('combobox', { name: 'Package manager' }).selectOption('pnpm');
+	const json = page.getByRole('region', { name: '@schemd/json', exact: true });
+	await expect(json).toContainText('pnpm add @schemd/json');
+	await json.getByRole('button', { name: 'Copy' }).first().click();
+	await expect
+		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+		.toMatch(/^pnpm add @schemd\/json/);
+	await json.getByRole('link', { name: 'Open @schemd/json' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('@schemd/json');
+	await expect(live(page).getByRole('combobox', { name: 'Package manager' })).toHaveValue('pnpm');
 	expect((await request.get('/packages/missing')).status()).toBe(404);
 });
 
-test('each drawing deep-links to its worked source and MCP provides a usable client configuration', async ({
-	page,
-	request
-}) => {
-	const coreRedirect = await request.get('/packages/core', { maxRedirects: 0 });
-	expect(coreRedirect.status()).toBe(308);
-	expect(coreRedirect.headers()['location']).toBe('/');
-	const esCoreRedirect = await request.get('/es/packages/core', { maxRedirects: 0 });
-	expect(esCoreRedirect.status()).toBe(308);
-	expect(esCoreRedirect.headers()['location']).toBe('/es');
-	for (const slug of ['layout', 'json', 'circuitikz']) {
-		await page.goto('/packages/' + slug);
-		await expect(page.locator('.drawing svg')).toBeVisible();
-		const url = new URL(
-			(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
-			page.url()
+for (const entry of PACKAGES)
+	test(`${entry.name} runs every function on its page`, async ({ page }) => {
+		await page.goto('/packages/' + entry.slug);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(entry.name);
+		await expect(live(page).locator('.drawn svg').first()).toBeVisible();
+		await expect(live(page)).toContainText(
+			entry.registry === 'npm' ? 'npm install ' + entry.name : 'cargo add ' + entry.name
 		);
-		expect(url.searchParams.get('w')).toBe('auto');
-		const source = Buffer.from(url.searchParams.get('code')!, 'base64url').toString();
-		expect(source).toContain('resistor:R1');
-		if (slug === 'layout') expect(source).toContain(' at (');
-		if (slug === 'circuitikz') {
-			expect(source).toContain('source:B1 at (80, 180)');
-			expect(source).toContain('B1.negative -> R1.in');
+		const functions = page.locator('nav.functions a');
+		await expect(functions).toHaveCount(entry.functions.length);
+		for (const [index, fn] of entry.functions.entries()) {
+			await functions.nth(index).click();
+			await expect(page).toHaveURL(new RegExp('fn=' + fn.id));
+			await expect(functions.nth(index)).toHaveAttribute('aria-current', 'true');
+			await expect(live(page).locator('.result')).toHaveAttribute('aria-busy', 'false');
+			/* Every function answers: with text, or with a refusal that says why. */
+			await expect(live(page).locator('.result textarea, .result .refused').first()).toBeVisible();
+			await expect(live(page).getByRole('region', { name: 'Call' })).not.toBeEmpty();
 		}
-	}
+	});
+
+test('a KiCad sheet and a SPICE netlist from disk are read in the page and never uploaded', async ({
+	page
+}) => {
+	const bodies: string[] = [];
+	page.on('request', (r) => bodies.push(r.url() + (r.postData() ?? '')));
+	await page.goto('/packages/spice?fn=import');
+	const deck = 'divider\nVsecret top 0 DC 5\nR1 top mid 4k7\nR2 mid 0 3k3\n.end\n';
+	await live(page)
+		.locator('input[type=file]')
+		.setInputFiles({ name: 'divider.cir', mimeType: 'text/plain', buffer: Buffer.from(deck) });
+	await expect(live(page)).toContainText('It is not uploaded.');
+	await expect(result(page)).toHaveValue(/resistor:R1/);
+	await expect(live(page).locator('.drawn [data-node-id="R2"]')).toBeVisible();
+	await page.goto('/packages/kicad?fn=import');
+	await expect(live(page).getByRole('button', { name: 'Use my circuit' })).toBeDisabled();
+	await expect(live(page).locator('input[type=file]')).toHaveAttribute('accept', /kicad_sch/);
+	await expect(result(page)).toHaveValue(/ at \(/);
+	expect(bodies.filter((sent) => /secret|4k7/.test(sent))).toEqual([]);
+});
+
+test('a net followed on a package page is marked in the drawing and in the result', async ({
+	page
+}) => {
+	await page.goto('/packages/kicad?fn=netlist');
+	const nets = live(page).getByRole('group', { name: 'Nets', exact: true });
+	const out = nets.getByRole('button', { name: /^GND/ });
+	if ((await out.getAttribute('aria-pressed')) !== 'true') await out.click();
+	await expect(out).toHaveAttribute('aria-pressed', 'true');
+	await expect(live(page).locator('.result .net-on').first()).toBeVisible();
+	await expect(result(page)).toHaveValue(/\(net /);
+});
+
+test('MCP lists its tools, prompts and resources with a client configuration', async ({ page }) => {
 	await page.goto('/packages/mcp');
-	expect(
-		JSON.parse((await page.locator('.demo pre').textContent())!).mcpServers.schemd.args
-	).toContain('@schemd/mcp');
+	await expect(
+		page.getByRole('navigation', { name: 'Tools', exact: true }).getByRole('link')
+	).toHaveCount(10);
+	await expect(page.getByRole('region', { name: 'MCP client configuration' })).toContainText(
+		'@schemd/mcp'
+	);
+	const resources = page.locator('#mcp-resources');
+	await resources.locator('summary').click();
+	await expect(resources).toContainText('schemd://reference/grammar.ebnf');
+	const prompts = page.locator('#mcp-prompts');
+	await prompts.locator('summary').click();
+	await expect(prompts).toContainText('design_circuit');
 });
 
-test('package guides stay localized and within a narrow screen', async ({ page }) => {
+test('package pages stay localized and within a narrow screen', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
-	await page.goto('/es/packages');
-	await expect(page.getByRole('heading', { name: 'Paquetes', exact: true })).toBeVisible();
-	await page.locator('.entry[href="/es/packages/circuitikz"]').click();
-	await expect(page.locator('.detail')).toContainText('Convierte un entorno');
-	await expect(page.getByRole('link', { name: 'Abrir en el área de pruebas' })).toHaveAttribute(
-		'href',
-		/^\/es\/playground\//
-	);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+	for (const slug of ['', ...PACKAGES.map((entry) => '/' + entry.slug)]) {
+		await page.goto('/es/packages' + slug);
+		await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+			slug
+		).toBeLessThanOrEqual(360);
+	}
+	await page.goto('/es/packages/circuitikz');
+	await expect(page.locator('.lead')).toContainText('CircuiTikZ');
+	await expect(page.getByRole('heading', { name: 'Resultado', exact: true })).toBeVisible();
 });
 
-test('inspect a pipeline, round-trip JSON and invalidate results after edits', async ({ page }) => {
+test('the pipeline carries every input format through the packages and stops at a mistake', async ({
+	page
+}) => {
 	await page.goto('/packages/pipeline');
-	const stages = page.getByRole('group', { name: 'Pipeline stages' });
-	const image = page.getByRole('img', { name: 'Compiled drawing' });
-	await expect(image).toBeVisible();
-	expect(await image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-	await page.getByRole('button', { name: 'View SVG' }).click();
-	await expect(page.locator('.result pre')).toContainText('--schematic-color-amber');
-	await stages.getByRole('button', { name: /JSON IR/ }).click();
-	const json = JSON.parse(await page.locator('.result pre').innerText());
-	expect(json.components).toHaveLength(4);
-	const jsonLink = page.getByRole('link', { name: 'Edit JSON in playground' });
-	const encoded = new URL((await jsonLink.getAttribute('href'))!, page.url()).searchParams.get(
-		'json'
-	)!;
-	expect(JSON.parse(Buffer.from(encoded, 'base64url').toString())).toEqual(json);
-	await stages.getByRole('button', { name: /Layout/ }).click();
-	await expect(page.locator('.result pre')).toContainText('resistor:');
-	await page.getByLabel('Input format').selectOption('json');
-	await expect(stages.getByRole('button', { name: /SVG/ })).toBeDisabled();
-	const input = page.getByLabel('Pipeline source');
+	const steps = page.getByRole('list', { name: 'Pipeline steps' });
+	const drawing = steps.locator('[data-step] .drawn svg');
+	const formats = page.getByRole('group', { name: 'Input format' });
+	for (const name of ['schemd', 'CircuiTikZ', 'JSON', 'SPICE', 'KiCad']) {
+		await formats.getByRole('button', { name, exact: true }).click();
+		await expect(formats.getByRole('button', { name, exact: true })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(steps).toHaveAttribute('aria-busy', 'false');
+		await expect(drawing, name).toBeVisible();
+		await expect(steps.getByRole('alert')).toHaveCount(0);
+	}
+	await formats.getByRole('button', { name: 'JSON', exact: true }).click();
+	const input = steps.getByRole('textbox', { name: 'Input', exact: true });
+	const json = JSON.parse(await input.inputValue());
 	await input.fill('{"components":');
-	await page.getByRole('button', { name: 'Run pipeline' }).click();
-	await expect(page.locator('.suite [role=alert]')).toContainText('JSON IR');
+	await expect(steps.getByRole('alert')).toBeVisible();
+	await expect(drawing).toHaveCount(0);
 	await input.fill(
-		JSON.stringify({ ...json, fence: { bounds: 'auto', title: 'Sheet Δ', labels: 'id' } })
+		JSON.stringify({ ...json, fence: { ...json.fence, title: 'Sheet Δ', labels: 'id' } })
 	);
-	await page.locator('#direction').selectOption('keep');
-	await page.getByRole('button', { name: 'Run pipeline' }).click();
-	await expect(image).toBeVisible();
+	await expect(drawing).toBeVisible();
 	const link = new URL(
-		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
+		(await steps.getByRole('link', { name: 'Open in the playground' }).getAttribute('href'))!,
 		page.url()
 	);
 	expect(link.searchParams.get('t')).toBe('Sheet Δ');
 	expect(link.searchParams.get('l')).toBe('id');
-	await input.fill('{}');
-	await expect(image).toHaveCount(0);
+	const saved = page.waitForEvent('download');
+	await steps.getByRole('button', { name: 'Download SVG' }).click();
+	expect((await saved).suggestedFilename()).toMatch(/\.svg$/);
 });
 
 test('MCP resolves transitive peers and incompatible pins block commands', async ({ page }) => {
 	await page.goto('/packages/compatibility?pkg=mcp');
-	const command = page.locator('.suite .terminal').first();
-	await expect(command).toContainText('@schemd/layout@');
-	await expect(command).toContainText('@schemd/json@');
+	const verdict = page.locator('.verdict');
+	await expect(verdict).toContainText('@schemd/layout@');
+	await expect(verdict).toContainText('@schemd/json@');
 	await page.getByLabel('@schemd/core version').selectOption('1.0.2');
-	await expect(page.getByText('Version conflict')).toBeVisible();
-	await expect(page.locator('.suite')).not.toContainText('npm install');
-	await page.getByRole('button', { name: /Use @schemd\/core@/ }).click();
-	await page.getByRole('button', { name: 'pnpm', exact: true }).click();
-	await expect(command).toContainText('pnpm add --save-exact');
-	await page.getByRole('checkbox', { name: '@schemd/mcp' }).uncheck();
-	await expect(command).not.toContainText('@schemd/json');
-	await page.getByRole('checkbox', { name: '@schemd/layout' }).check();
+	await expect(verdict).toContainText('requires @schemd/core');
+	await expect(verdict).not.toContainText('npm install');
+	await verdict.getByRole('button', { name: /Use @schemd\/core@/ }).click();
+	await verdict.getByRole('combobox', { name: 'Package manager' }).selectOption('pnpm');
+	await expect(verdict).toContainText('pnpm add --save-exact');
+	await page.getByLabel('@schemd/mcp version').selectOption('');
+	await expect(verdict).not.toContainText('@schemd/json');
+	await page.getByLabel('@schemd/layout version').selectOption({ index: 1 });
 	await page.getByRole('link', { name: 'Link to selection' }).click();
 	await expect(page).toHaveURL(/compatibility\?core=[\d.]+&layout=/);
 	await page.reload();
-	await expect(command).toContainText('@schemd/layout');
-	await expect(command).not.toContainText('@schemd/mcp');
+	await expect(verdict).toContainText('@schemd/layout');
+	await expect(verdict).not.toContainText('@schemd/mcp');
 });
 
 test('release ranges and package links preserve version context', async ({ page }) => {
 	await page.goto('/packages/releases?pkg=core&to=1.6.1');
-	await page.getByRole('combobox', { name: 'From', exact: true }).selectOption('1.3.0');
-	await expect(page.locator('.suite')).toContainText('SVG output changed in 1.3.1');
-	await page.locator('.suite nav a').filter({ hasText: 'json' }).click();
-	await expect(page.locator('.suite')).toContainText('JSON conversion');
+	const from = page.getByRole('combobox', { name: 'From', exact: true });
+	await from.selectOption('1.3.0');
+	await expect(page.locator('main')).toContainText('SVG output changed in 1.3.1');
+	await page
+		.getByRole('navigation', { name: 'Package release histories' })
+		.getByRole('link', { name: '@schemd/json' })
+		.click();
+	await expect(page).toHaveURL(/pkg=json/);
 	await page.getByRole('link', { name: 'Check versions' }).click();
-	await expect(page.locator('.suite .terminal').first()).toContainText('@schemd/json@');
+	await expect(page.locator('.verdict')).toContainText('@schemd/json@');
 	await page.setViewportSize({ width: 360, height: 790 });
-	for (const route of ['pipeline', 'releases', 'compatibility']) {
+	for (const [route, title] of [
+		['pipeline', /Flujo|Cadena|Canal/],
+		['releases', /Versiones/],
+		['compatibility', /Compatibilidad/]
+	] as const) {
 		await page.goto('/es/packages/' + route);
-		await expect(page.locator('.suite h1')).toHaveText(/Flujo|Versiones|Compatibilidad/);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
 		expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(360);
 	}
 });
 
-test('package tools carry the selected package without duplicate links', async ({ page }) => {
+test('package tools carry the selected package between them', async ({ page }) => {
 	await page.goto('/packages/json');
-	await page.getByRole('link', { name: 'Pipeline', exact: true }).click();
-	await expect(page.getByLabel('Input format')).toHaveValue('json');
-	await page
-		.getByRole('navigation', { name: 'Package tools' })
-		.getByRole('link', { name: 'Releases' })
-		.click();
+	const packages = page.getByRole('navigation', { name: 'Packages', exact: true }).first();
+	await packages.getByRole('link', { name: 'Pipeline', exact: true }).click();
+	await expect(
+		page.getByRole('group', { name: 'Input format' }).getByRole('button', { name: 'JSON' })
+	).toHaveAttribute('aria-pressed', 'true');
+	await packages.getByRole('link', { name: 'Releases' }).click();
 	await expect(page).toHaveURL(/releases\?pkg=json/);
 	await page.goto('/packages/compatibility?core=9.9.9');
-	await expect(page.locator('.suite')).toContainText('No published version matches');
-	await expect(page.locator('.suite .grid .terminal')).toHaveCount(0);
-	await expect(page.locator('.suite .terminal')).toContainText(
-		'cargo add schemd-core@=' + rust.version
-	);
+	await expect(page.locator('.verdict')).toContainText('No published version matches');
+	await expect(page.locator('.verdict')).not.toContainText('npm install');
+	await page.goto('/packages/core-rs');
+	await expect(live(page)).toContainText('cargo add schemd-core@=' + rust.version);
 });
 
-test('ecosystem switcher, stack composer, datasheet variants, MCP capabilities and CSP embed work end-to-end', async ({
-	page,
+test('an embedded drawing keeps its standard and description under a strict policy', async ({
 	request
 }) => {
-	await page.goto('/');
-	await expect(
-		page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Packages' })
-	).toHaveCount(0);
-	const switcher = page.getByRole('button', { name: 'Switch @schemd package' });
-	await expect(switcher).toBeVisible();
-	await switcher.click();
-	const menu = page.getByRole('region', { name: '@schemd packages' });
-	await expect(menu).toBeVisible();
-	await menu.getByRole('link', { name: /@schemd\/layout/ }).click();
-	await expect(page).toHaveURL(/\/packages\/layout$/);
-	await expect(page.getByRole('heading', { name: '@schemd/layout' })).toBeVisible();
-
-	await page.getByRole('button', { name: 'IEC standard', exact: true }).click();
-	const iecLink = new URL(
-		(await page.getByRole('link', { name: 'Open in playground' }).getAttribute('href'))!,
-		page.url()
-	);
-	expect(iecLink.searchParams.get('s')).toBe('iec');
-
-	await switcher.click();
-	await page
-		.getByRole('region', { name: '@schemd packages' })
-		.getByRole('link', { name: /@schemd\/core/ })
-		.click();
-	await expect(page).toHaveURL(/\/$/);
-
-	await page.goto('/packages');
-	const composer = page.getByRole('region', { name: 'Compose a package stack' });
-	await composer.getByRole('button', { name: 'AI Agent (MCP)' }).click();
-	const stackCode = composer.locator('.stack-cmd code');
-	await expect(stackCode).toContainText('@schemd/core');
-	await expect(stackCode).toContainText('@schemd/layout');
-	await expect(stackCode).toContainText('@schemd/json');
-	await expect(stackCode).toContainText('@schemd/mcp');
-
-	await page.goto('/packages/mcp');
-	const tabs = page.getByRole('tablist', { name: 'MCP capabilities' });
-	await expect(tabs.getByRole('tab', { name: '10 Tools' })).toHaveAttribute(
-		'aria-selected',
-		'true'
-	);
-	await tabs.getByRole('tab', { name: '5 Resources' }).click();
-	await expect(page.locator('.capabilities')).toContainText('schemd://reference/grammar.ebnf');
-	await tabs.getByRole('tab', { name: '3 Prompts' }).click();
-	await expect(page.locator('.capabilities')).toContainText('design_circuit');
-
 	const code = Buffer.from('resistor:R1 "10 k\\Omega" at (140, 100) #amber').toString('base64url');
-	const cspRes = await request.get(`/embed/1.7.0?s=iec&csp=1&desc=IEC+resistor&code=${code}`);
-	expect(cspRes.status()).toBe(200);
-	const cspSvg = await cspRes.text();
-	expect(cspSvg.startsWith('<svg ')).toBe(true);
-	expect(cspSvg).not.toContain('<style');
-	expect(cspSvg).toContain('symbol-resistor-iec');
-	expect(cspSvg).toContain('<desc id="embed-description">IEC resistor</desc>');
+	const response = await request.get(`/embed/1.7.0?s=iec&csp=1&desc=IEC+resistor&code=${code}`);
+	expect(response.status()).toBe(200);
+	const svg = await response.text();
+	expect(svg.startsWith('<svg ')).toBe(true);
+	expect(svg).not.toContain('<style');
+	expect(svg).toContain('symbol-resistor-iec');
+	expect(svg).toContain('<desc id="embed-description">IEC resistor</desc>');
 });
 
-test('circuitikz package studio, API docs, subset explorer and playground CircuiTikZ Studio work end-to-end', async ({
+test('the CircuiTikZ options decide what is read, and applying it moves the labels too', async ({
 	page
 }) => {
-	await page.goto('/packages/circuitikz');
-	await expect(
-		page.getByRole('heading', { name: '@schemd/circuitikz', exact: true })
-	).toBeVisible();
-	await expect(page.locator('#pkg-api .api-card')).toHaveCount(5);
-	await expect(page.locator('.drawing svg')).toBeVisible();
-
-	// Switch to Zener regulator preset and inspect canonical nets & source map
-	const presets = page.getByRole('combobox', { name: 'CircuiTikZ presets' });
-	await presets.selectOption({ label: 'Zener regulator' });
-	await expect(page.getByLabel('CircuiTikZ LaTeX input')).toHaveValue(/zD/);
-	await expect(page.locator('#pkg-sandbox')).toContainText('6 components and 7 connections');
-	const outTabs = page.getByRole('tablist', { name: 'Converter output view' });
-	await outTabs.getByRole('tab', { name: /Nets/ }).click();
-	await expect(page.locator('#pkg-sandbox .net-list li')).toHaveCount(3);
-	await outTabs.getByRole('tab', { name: /schemd/ }).click();
-	await page.getByLabel('Generated schemd').click({ position: { x: 30, y: 14 } });
-	await expect(page.locator('#pkg-sandbox')).toContainText('← TeX L');
-
-	// Test the published converter through the same path visitors use.
+	await page.goto('/playground/latest');
+	await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
+	const studio = page.getByRole('region', { name: 'CircuiTikZ editor' });
+	const presets = studio.getByRole('combobox', { name: 'CircuiTikZ presets' });
+	await studio.locator('summary').filter({ hasText: 'Options' }).click();
+	await studio.locator('summary').filter({ hasText: 'Generated schemd' }).click();
+	const generated = studio.getByLabel('Generated schemd', { exact: true });
 	await presets.selectOption('label-sides');
-	await expect(page.getByRole('button', { name: 'Strict', exact: true })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await expect(page.getByLabel('Generated schemd')).toHaveValue(
-		/label-pos=top[\s\S]*label-pos=bottom/
-	);
-	await page
-		.locator('#pkg-sandbox')
-		.getByRole('combobox', { name: 'Labels', exact: true })
-		.selectOption('value');
-	await outTabs.getByRole('tab', { name: 'TS', exact: true }).click();
-	await expect(page.locator('.snippet-view textarea')).toHaveValue(
-		/convertCircuitikz\(tex, .*labels: 'value'/
-	);
+	await expect(generated).toHaveValue(/label-pos=top[\s\S]*label-pos=bottom/);
 	await presets.selectOption('buttons');
-	await outTabs.getByRole('tab', { name: /schemd/ }).click();
-	await expect(page.getByLabel('Generated schemd')).toHaveValue(
+	await expect(generated).toHaveValue(
 		/type=spst-closed[\s\S]*type=pushbutton\][\s\S]*type=pushbutton-nc/
 	);
-
-	// Strict warnings preset escalates warnings into blocking errors when strict mode is enabled
-	await outTabs.getByRole('tab', { name: 'Drawing' }).click();
-	await presets.selectOption({ label: 'Strict warnings' });
-	await expect(page.locator('#pkg-sandbox')).toContainText('unsupported');
-	await page.getByRole('button', { name: 'Strict', exact: true }).click();
-	await expect(page.locator('#pkg-sandbox')).toContainText('No partial output');
-	await page.getByRole('button', { name: 'Strict', exact: true }).click();
-
-	// Supported subset explorer tab switch & filter
-	const subsetTabs = page.getByRole('tablist', { name: 'Supported subset sections' });
-	await subsetTabs.getByRole('tab', { name: 'Labels & Math' }).click();
-	await page.getByLabel('Filter subset table').fill('ensuremath');
-	await expect(page.locator('#pkg-subset tbody tr')).not.toHaveCount(0);
-
-	// Deep-link straight into Playground CircuiTikZ Studio via ?tex=
-	await presets.selectOption({ label: 'Series battery' });
-	const editTexLink = page.getByRole('link', { name: /Edit TeX in playground/ });
-	await expect(editTexLink).toHaveAttribute('href', /\/playground\/[^?]+\?tex=/);
-	await expect(editTexLink).toHaveAttribute('href', /[&?]l=value/);
-	await editTexLink.click();
-	await expect(
-		page.locator('.ctkz-studio').getByRole('combobox', { name: 'Labels', exact: true })
-	).toHaveValue('value');
-
-	await expect(page.getByRole('region', { name: 'CircuiTikZ Studio' })).toBeVisible();
+	await presets.selectOption('sources');
+	await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
+	const direction = studio.getByRole('combobox', { name: 'Voltage direction' });
+	await direction.selectOption('RP');
+	await expect(generated).toHaveValue(/V1\.negative -> I2\.negative/);
+	await direction.selectOption('EF');
+	await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
+	await presets.selectOption('resistors');
+	await direction.selectOption('old');
+	await expect(generated).toHaveValue(/standard=iec/);
+	await presets.selectOption({ label: 'Zener regulator' });
+	await studio.getByRole('combobox', { name: 'Labels', exact: true }).selectOption('value');
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
-
-	// Switch preset inside Playground CircuiTikZ Studio and adopt into schemd editor
-	await page
-		.getByRole('combobox', { name: 'CircuiTikZ presets' })
-		.selectOption({ label: 'Zener regulator' });
-	await expect(page.locator('.preview-stage svg')).toBeVisible();
-	await page.getByRole('button', { name: /Adopt into schemd editor/ }).click();
+	await page.getByRole('button', { name: 'Apply to source' }).click();
 	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
-	await expect(editor).toHaveValue(/diode:D1/);
-	await expect(editor).toHaveValue(/type=zener/);
-	await page.getByRole('button', { name: 'Sheet', exact: true }).click();
-	await expect(
-		page.locator('.sheet-settings').getByRole('combobox', { name: 'Labels' })
-	).toHaveValue('value');
-});
-
-test('CircuiTikZ source conventions work in both editors', async ({ page }) => {
-	for (const url of ['/packages/circuitikz', '/playground/latest']) {
-		await page.goto(url);
-		const docked = url.startsWith('/playground');
-		if (docked) await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
-		const presets = page.getByRole('combobox', { name: 'CircuiTikZ presets' });
-		await presets.selectOption('sources');
-		if (!docked) await page.getByRole('tab', { name: /schemd & map/ }).click();
-		const generated = page.getByLabel('Generated schemd', { exact: true });
-		await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
-		const direction = page.getByRole('combobox', { name: 'Voltage direction' });
-		await direction.selectOption('RP');
-		await expect(generated).toHaveValue(/V1\.negative -> I2\.negative/);
-		await expect(generated).toHaveValue(/I1\.negative -> B1\.negative/);
-		await direction.selectOption('EF');
-		await expect(generated).toHaveValue(/V1\.positive -> I2\.negative/);
-		await expect(generated).toHaveValue(/I1\.negative -> B1\.negative/);
-		await presets.selectOption('resistors');
-		await direction.selectOption('old');
-		await expect(generated).toHaveValue(/standard=iec/);
-	}
-});
-test('Rust guides keep the chosen drawing across tabs, downloads and the playground', async ({
-	page
-}) => {
-	await page.goto('/packages/core-rs');
-	const select = page.getByRole('combobox', { name: 'Example', exact: true });
-	await select.selectOption({ index: 1 });
-	await expect(page).toHaveURL(/example=/);
-	const source = await page.getByLabel('diagram.schemd', { exact: true }).inputValue();
-	await page.getByRole('link', { name: 'Typed builder' }).click();
-	await expect(page.getByLabel('examples/builder.rs', { exact: true })).toHaveValue(
-		/SchematicBuilder/
+	await expect(editor).toHaveValue(/diode:D1[\s\S]*type=zener/);
+	await page.locator('#sheet-toggle').click();
+	await expect(page.locator('#parts-panel').getByRole('combobox', { name: 'Labels' })).toHaveValue(
+		'value'
 	);
-	await page.getByRole('button', { name: 'diagram.schemd' }).click();
-	await expect(page.getByLabel('diagram.schemd', { exact: true })).toHaveValue(source);
-	const download = page.waitForEvent('download');
-	await page.getByRole('button', { name: /Download project/ }).click();
-	expect((await download).suggestedFilename()).toBe('schemd-example.zip');
-	await expect(page.locator('.guide .bar a')).toHaveAttribute('href', /engine=rust/);
-	await page.setViewportSize({ width: 375, height: 740 });
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

@@ -1,5 +1,6 @@
 import { rustTopics } from '#lib/server/rust-guide.ts';
-import { getEcosystem } from '#lib/server/ecosystem.ts';
+import { PACKAGES } from '#lib/packages/catalog.ts';
+import { packageHref } from '#lib/package-href.ts';
 /**
  * Multi-version automated sitemap.
  *
@@ -43,7 +44,7 @@ function xmlEscape(value: string): string {
 }
 
 export const GET: RequestHandler = async ({ url }) => {
-	const [registry, { packages }] = await Promise.all([getRegistry(), getEcosystem()]);
+	const registry = await getRegistry();
 	const origin = url.origin;
 	const latest = registry.latest;
 	/* The newest publication date is the best evidence this site changed: the
@@ -63,16 +64,14 @@ export const GET: RequestHandler = async ({ url }) => {
 		{ path: '/components', lastmod, priority: '0.8' },
 		{ path: '/grammar', lastmod, priority: '0.8' },
 		{ path: '/templates', lastmod, priority: '0.8' },
+		{ path: '/showcase', lastmod, priority: '0.8' },
+		{ path: '/tools', lastmod, priority: '0.7' },
 		{ path: '/packages', priority: '0.8' },
-		{ path: '/packages/spice', priority: '0.7' },
-		{ path: '/packages/core-rs', priority: '0.8' },
 		...rustTopics.map(({ path }) => ({ path, priority: '0.7' })),
 		{ path: '/packages/pipeline', priority: '0.7' },
 		{ path: '/packages/compatibility', priority: '0.7' },
 		{ path: '/packages/releases', priority: '0.7' },
-		...packages
-			.filter((pkg) => pkg.slug !== 'core')
-			.map((pkg) => ({ path: '/packages/' + pkg.slug, priority: '0.7' })),
+		...PACKAGES.map(({ slug }) => ({ path: packageHref(slug), priority: '0.8' })),
 		...componentIndex().map((component) => ({
 			path: `/components/${component.kind}`,
 			lastmod,

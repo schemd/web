@@ -213,7 +213,7 @@ export interface CompiledSimulation extends SimEnvironment {
  * nodes by `<role>_<bit>` regardless of geometry.
  */
 function adderSource(): { source: string; width: number; height: number } {
-	const lines: string[] = ['// 8-bit ripple-carry adder — vertical stack, carry ripples downward'];
+	const lines: string[] = ['// 8-bit ripple-carry adder: vertical stack, carry ripples downward'];
 	const bits = 8;
 	const rowHeight = 250;
 	const top = 130;
@@ -353,7 +353,7 @@ RLOAD.out -> RETURN.node #slate [ortho]
 VIN.negative -> RETURN.node #slate [ortho]
 RETURN.node -> GND.in #slate [ortho]`;
 
-const STATECHART_SOURCE = `// Traffic-signal controller — an executable UML state machine
+const STATECHART_SOURCE = `// Traffic-signal controller: an executable UML state machine
 initial:START "start" at (100, 120) #slate
 state:RED "Red" at (330, 120) #f2555a
 state:GREEN "Green" at (640, 120) #emerald
@@ -364,7 +364,7 @@ RED.right -> GREEN.left #emerald [ortho label="t > T_red" marker-end=arrow]
 GREEN.bottom -> YELLOW.top #amber [ortho label="t > T_green" marker-end=arrow]
 YELLOW.left -> RED.bottom #f2555a [ortho label="t > T_yellow" marker-end=arrow]`;
 
-const QEC_SOURCE = `// 3-qubit bit-flip code — encode, inject an error, extract a syndrome, correct
+const QEC_SOURCE = `// 3-qubit bit-flip code: encode, inject an error, extract a syndrome, correct
 prepare:PSI "|ψ⟩" at (80, 120) #purple
 ic:ENC "Encode" at (320, 240) #cyan [left="d" right="o0,o1,o2"]
 ic:ERR "Channel" at (600, 240) #f2555a [left="i0,i1,i2" right="o0,o1,o2"]
@@ -386,7 +386,7 @@ SYN.s0 -> COR.s0 #slate [line]
 SYN.s1 -> COR.s1 #slate [line]
 COR.d -> MOUT.in #emerald [ortho]`;
 
-const WIEN_SOURCE = `// Wien-bridge oscillator — op-amp with an RC frequency-selective positive-feedback network
+const WIEN_SOURCE = `// Wien-bridge oscillator: op-amp with an RC frequency-selective positive-feedback network
 amplifier:U1 "A" at (470, 250) #purple [type=opamp]
 resistor:RF "R_f" at (330, 150) #amber [orientation=down]
 resistor:RG "R_g" at (150, 250) #amber [orientation=down]
@@ -416,7 +416,7 @@ VN.node -> U1.negative #amber [ortho]
 VN.node -> RG.in #amber [ortho]
 RG.out -> GND.in #amber [ortho]`;
 
-const LFSR_SOURCE = `// 4-bit Fibonacci LFSR — maximal-length m-sequence, taps at stages 3 and 4
+const LFSR_SOURCE = `// 4-bit Fibonacci LFSR: maximal-length m-sequence, taps at stages 3 and 4
 clock:CLK "clk" at (110, 300) #amber
 xor:FB "XOR" at (1090, 80) #purple [inputs=2]
 flipflop:Q1 "D1" at (360, 300) #blue [type=d]
@@ -437,7 +437,7 @@ Q2.q -> Q3.d #cyan [line]
 Q3.q -> Q4.d #emerald [line]
 Q4.q -> OUT.in #emerald [line]`;
 
-const GROVER_SOURCE = `// Grover 3-qubit search — uniform superposition, oracle marking, amplitude amplification
+const GROVER_SOURCE = `// Grover 3-qubit search: uniform superposition, oracle marking, amplitude amplification
 port:Q0 "q_0" at (80, 130) #blue
 port:Q1 "q_1" at (80, 230) #blue
 port:Q2 "q_2" at (80, 330) #blue
@@ -463,7 +463,7 @@ DIFF.o0 -> M0.in #amber [ortho]
 DIFF.o1 -> M1.in #amber [line]
 DIFF.o2 -> M2.in #amber [ortho]`;
 
-const TDR_SOURCE = `// Transmission line — a step launched into a lossless line, drawn as its distributed L–C ladder
+const TDR_SOURCE = `// Transmission line: a step launched into a lossless line, drawn as its distributed L–C ladder
 source:VS "V_s" at (80, 250) #amber [type=voltage-pulse]
 resistor:RS "R_s" at (200, 110) #amber
 junction:NEAR "near end" at (320, 110) #amber
@@ -497,7 +497,7 @@ C2.out -> G2.in #slate [line]
 RL.out -> G3.in #slate [line]
 VS.negative -> G0.in #slate [ortho]`;
 
-const PLL_SOURCE = `// Phase-locked loop — phase detector, RC loop filter, voltage-controlled oscillator
+const PLL_SOURCE = `// Phase-locked loop: phase detector, RC loop filter, voltage-controlled oscillator
 source:REF "f_{ref}" at (90, 200) #amber [type=voltage-ac]
 xor:PD "PD" at (280, 160) #purple [inputs=2]
 resistor:RF "R" at (440, 160) #cyan
@@ -519,7 +519,7 @@ VCO.osc -> FOUT.node #emerald [line]
 FOUT.node -> OUT.in #emerald [ortho]
 FOUT.node -> PD.in2 #emerald [ortho label="feedback"]`;
 
-const CLASSD_SOURCE = `// Class-D amplifier — comparator PWM, half-bridge switch, LC output filter, speaker
+const CLASSD_SOURCE = `// Class-D amplifier: comparator PWM, half-bridge switch, LC output filter, speaker
 source:AUD "audio" at (70, 150) #cyan [type=voltage-ac]
 source:TRI "carrier" at (180, 340) #amber [type=voltage-pulse]
 amplifier:CMP "PWM" at (280, 230) #purple [type=comparator]
@@ -545,7 +545,7 @@ RTN.node -> GND.in #slate [line]
 AUD.negative -> GNDS.in #slate [ortho]
 TRI.negative -> GNDS.in #slate [ortho]`;
 
-const PID_SOURCE = `// DC motor speed loop — error, parallel P, I and D paths, driver, motor, tachometer feedback
+const PID_SOURCE = `// DC motor speed loop: error, parallel P, I and D paths, driver, motor, tachometer feedback
 port:SET "ω_{set}" at (70, 240) #amber
 ic:ERR "Σ" at (210, 240) #purple [left="sp,fb" right="e"]
 ic:KP "K_p" at (400, 70) #purple [left="e" right="u"]
@@ -568,7 +568,7 @@ DRV.v -> M.in #amber [ortho]
 M.out -> TACH.shaft #emerald [ortho label="shaft ω"]
 TACH.fb -> ERR.fb #emerald [ortho label="feedback"]`;
 
-const SIGMADELTA_SOURCE = `// Sigma-delta modulator — integrate the error, decide one bit, feed the bit back
+const SIGMADELTA_SOURCE = `// Sigma-delta modulator: integrate the error, decide one bit, feed the bit back
 source:VIN "x" at (80, 170) #cyan [type=voltage-ac]
 ic:SUM "Σ" at (240, 150) #cyan [left="x,fb" right="e"]
 ic:INT "∫" at (400, 150) #purple [left="e" right="y"]
@@ -592,7 +592,7 @@ FF.q -> DAC.d #amber [ortho]
 DAC.v -> SUM.fb #amber [ortho label="feedback"]
 DEC.y -> OUT.in #emerald [line]`;
 
-const UART_SOURCE = `// UART link — transmitter frames a byte, one wire carries it, receiver samples mid-bit
+const UART_SOURCE = `// UART link: transmitter frames a byte, one wire carries it, receiver samples mid-bit
 port:BYTE "byte" at (70, 150) #blue
 clock:TCLK "baud_{tx}" at (70, 290) #amber
 ic:TX "UART TX" at (260, 190) #purple [left="data,clk" right="tx"]
@@ -610,7 +610,7 @@ RCLK.out -> RX.clk #amber [ortho]
 RX.data -> DATA.in #emerald [ortho]
 RX.err -> ERR.in #f2555a [ortho]`;
 
-const KICKBACK_SOURCE = `// Phase kickback — H, a controlled phase onto an eigenstate, H, measure the control
+const KICKBACK_SOURCE = `// Phase kickback: H, a controlled phase onto an eigenstate, H, measure the control
 prepare:C0 "|0⟩" at (80, 140) #purple
 prepare:T0 "|1⟩" at (80, 230) #cyan
 hadamard:H1 "H" at (240, 140) #purple
@@ -683,9 +683,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		],
 		fault: 'carry chain stuck-at-0',
 		pedagogy: {
-			aha: 'Addition is fast, but the carry is a rumour — and a rumour has to travel.',
+			aha: 'Addition is fast, but the carry has to travel from bit to bit.',
 			principle:
-				'Each bit of the answer needs two facts: the sum $S_i = A_i \\oplus B_i \\oplus C_i$ and the carry it hands upward, $C_{i+1} = A_iB_i + C_i(A_i \\oplus B_i)$. The $\\oplus$ (XOR) tells you the bit; the AND/OR pair tells you whether a $1$ spilled over. Here is the catch a newcomer never sees on paper: **bit $i$ cannot finish until bit $i-1$ has decided its carry.** So the truth does not appear everywhere at once — it *ripples*, one cell at a time, from the least significant bit to the most. That travel time is exactly why real processors abandon this circuit for carry-lookahead.',
+				'Each bit of the answer needs two facts: the sum $S_i = A_i \\oplus B_i \\oplus C_i$ and the carry it hands upward, $C_{i+1} = A_iB_i + C_i(A_i \\oplus B_i)$. The $\\oplus$ (XOR) tells you the bit; the AND/OR pair tells you whether a $1$ spilled over. One thing is hard to see on paper: **bit $i$ cannot finish until bit $i-1$ has decided its carry.** The correct sum therefore *ripples*, one cell at a time, from the least significant bit to the most. That travel time is why real processors use carry-lookahead.',
 			steps: [
 				{
 					label: 'Type two numbers and watch the front move.',
@@ -695,7 +695,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 				{
 					label: 'Toggle carry-in with an all-ones operand.',
 					detail:
-						'Set $A = 11111111$ and $B = 0$, then toggle $C_{in}$. A single carry sweeps all the way to $C_{out}$ — one bit of input, eight cells of consequence. This is the worst case, $t \\propto n$.'
+						'Set $A = 11111111$ and $B = 0$, then toggle $C_{in}$. A single carry travels all the way to $C_{out}$, so one input bit affects eight cells. This is the worst case, $t \\propto n$.'
 				},
 				{
 					label: 'Diagnose a missing overflow before inspecting the relay.',
@@ -723,22 +723,22 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		pedagogy: {
 			aha: 'A capacitor is a bucket. Slow signals fill it; fast ones wiggle away before it can respond.',
 			principle:
-				'The capacitor needs time to charge through $R$, and that time sets a verdict. Below the cutoff $f_c = \\frac{1}{2\\pi RC}$ the bucket keeps up and the output follows the input. Above it, the signal reverses before the bucket fills, so the amplitude collapses as $|H(j\\omega)| = \\frac{1}{\\sqrt{1 + (f/f_c)^2}}$. At $f = f_c$ exactly, the output has dropped to $\\frac{1}{\\sqrt 2} \\approx 0.707$ of the input — the famous **−3 dB point**, the frequency where the filter says *"this is where I start giving up."*',
+				'The capacitor needs time to charge through $R$, and that time decides which signals pass. Below the cutoff $f_c = \\frac{1}{2\\pi RC}$ the capacitor charges in time and the output follows the input. Above it, the signal reverses before the capacitor is charged, so the amplitude falls as $|H(j\\omega)| = \\frac{1}{\\sqrt{1 + (f/f_c)^2}}$. At $f = f_c$ exactly, the output has dropped to $\\frac{1}{\\sqrt 2} \\approx 0.707$ of the input. This is the **−3 dB point**.',
 			steps: [
 				{
 					label: 'Sweep the frequency slider past the cutoff.',
 					detail:
-						'Watch the output trace fade and its dash-pattern stretch as $f$ climbs past $f_c$ — the fading *is* the attenuation, drawn in real physical proportion.'
+						'Watch the output trace fade and its dash-pattern stretch as $f$ climbs past $f_c$. The fading *is* the attenuation, drawn to scale.'
 				},
 				{
 					label: 'Halve C and watch the cutoff move.',
 					detail:
-						'Smaller bucket, faster response: $f_c$ doubles. The filter now passes signals it used to block — you moved the verdict by changing one component.'
+						'A smaller capacitor responds faster: $f_c$ doubles. The filter now passes signals it used to block, and only one component has changed.'
 				},
 				{
 					label: 'Diagnose why attenuation disappears.',
 					detail:
-						'Inject the disturbance and sweep frequency. If the output tracks the input everywhere, use the missing pole—not the switch label—to identify which energy-storage path stopped participating.'
+						'Inject the disturbance and sweep frequency. If the output tracks the input everywhere, use the missing pole, and not the switch label, to identify which energy-storage path stopped participating.'
 				}
 			]
 		}
@@ -764,14 +764,14 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['4 Bell states', 'amplitudes ±1/√2', 'CHSH witness S ∈ [0, 2√2]'],
 		fault: 'CNOT entangler offline',
 		pedagogy: {
-			aha: 'Measure one qubit and you instantly know the other — not because a signal raced across, but because they were never really two things.',
+			aha: 'Measure one qubit and you know the other at once. No signal passes between them, because the pair has a single state.',
 			principle:
-				'Start with $|00\\rangle$, apply $H$ to the first qubit, then a CNOT, and you reach $|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt 2}$. Notice what is missing: there is **no** $|01\\rangle$ and **no** $|10\\rangle$. The two qubits have no state of their own — only the *pair* has a state. A skeptic says "they were secretly agreed in advance," like two gloves in sealed boxes. Quantum mechanics answers with the CHSH test: local hidden agreements can never push the correlation witness $S$ above $2$, yet this state reaches $S = 2\\sqrt 2 \\approx 2.83$. Watching $S$ climb past $2$ is watching local realism fail in front of you.',
+				'Start with $|00\\rangle$, apply $H$ to the first qubit, then a CNOT, and you reach $|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt 2}$. Notice what is missing: there is **no** $|01\\rangle$ and **no** $|10\\rangle$. The two qubits have no state of their own; only the *pair* has a state. One could object that the outcomes were agreed in advance, like two gloves in sealed boxes. The CHSH test answers this: local hidden agreements can never push the correlation witness $S$ above $2$, yet this state reaches $S = 2\\sqrt 2 \\approx 2.83$. A value of $S$ above $2$ shows that local realism fails.',
 			steps: [
 				{
 					label: 'Prepare $|\\Phi^+\\rangle$ and measure ×64 repeatedly.',
 					detail:
-						'Only $00$ and $11$ ever appear, roughly half each — perfectly correlated outcomes from a state with no definite value beforehand.'
+						'Only $00$ and $11$ ever appear, roughly half each. The outcomes are perfectly correlated, yet the state had no definite value beforehand.'
 				},
 				{
 					label: 'Run the CHSH witness.',
@@ -808,17 +808,17 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		pedagogy: {
 			aha: 'A clock is just a capacitor climbing between two lines, forever losing its patience at the top and giving up at the bottom.',
 			principle:
-				'The 555 watches one voltage: the charge on $C_T$. It charges through $R_A + R_B$ until it touches $\\tfrac{2}{3}V_{cc}$, then discharges through $R_B$ until it sags to $\\tfrac{1}{3}V_{cc}$, then repeats — a triangle wave feeding two comparators. Because the RC climb is **exponential**, not linear, the high and low times are unequal, giving $f = \\frac{1.44}{(R_A + 2R_B)\\,C}$ and a duty always above 50%. Flip to **monostable** mode and the same climb happens exactly once per trigger: one pulse of width $t = 1.1\\,R_A C$ — a circuit that holds its breath for a precise, tunable moment.',
+				'The 555 watches one voltage: the charge on $C_T$. It charges through $R_A + R_B$ until it touches $\\tfrac{2}{3}V_{cc}$, then discharges through $R_B$ until it falls to $\\tfrac{1}{3}V_{cc}$, then repeats. The result is a triangle wave that feeds two comparators. Because the RC climb is **exponential**, the high and low times are unequal, giving $f = \\frac{1.44}{(R_A + 2R_B)\\,C}$ and a duty always above 50%. Flip to **monostable** mode and the same climb happens exactly once per trigger: one pulse of width $t = 1.1\\,R_A C$, which you can tune.',
 			steps: [
 				{
 					label: 'Watch $V_C$ ride between the two thresholds.',
 					detail:
-						'The timing wire thickens with the instantaneous capacitor voltage. It is not a metaphor — that stroke *is* $V_C(t)$ sweeping from $\\tfrac{1}{3}$ to $\\tfrac{2}{3}V_{cc}$.'
+						'The timing wire thickens with the instantaneous capacitor voltage. That stroke *is* $V_C(t)$ as it moves from $\\tfrac{1}{3}$ to $\\tfrac{2}{3}V_{cc}$.'
 				},
 				{
 					label: 'Grow $R_B$ and watch the duty cycle approach 50%.',
 					detail:
-						'Charging goes through $R_A + R_B$ but discharging only through $R_B$. As $R_B$ dominates, the two times become more alike, so duty approaches—but never reaches—$50\\%$ in this topology.'
+						'Charging goes through $R_A + R_B$ but discharging only through $R_B$. As $R_B$ dominates, the two times become more alike, so duty approaches $50\\%$ in this topology and never reaches it.'
 				},
 				{
 					label: 'Switch to monostable and fire a single shot.',
@@ -837,7 +837,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		model: 'stepped three-qubit protocol',
 		tagline: 'Step a three-qubit register through the full teleportation script.',
 		summary:
-			'Alice’s state |ψ⟩ is parameterised on the Bloch angles. Stepped playback advances the register through entanglement, Bell measurement, and the classically controlled X^{m₂}/Z^{m₁} corrections; hovering any gate reveals its action in Dirac notation.',
+			"Alice's state |ψ⟩ is parameterised on the Bloch angles. Stepped playback advances the register through entanglement, Bell measurement, and the classically controlled X^{m₂}/Z^{m₁} corrections; hovering any gate reveals its action in Dirac notation.",
 		formula:
 			'|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle \\;\\cdot\\; \\alpha = \\cos\\tfrac{\\theta}{2},\\ \\beta = e^{i\\phi}\\sin\\tfrac{\\theta}{2}',
 		inventory: [
@@ -849,24 +849,24 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['Bloch θ ∈ [0, π], φ ∈ [0, 2π]', '6-step protocol', 'fidelity F = |⟨ψ|ψ_out⟩|²'],
 		fault: 'classical correction link cut',
 		pedagogy: {
-			aha: 'You never move the qubit. You move its *description* — and the original is destroyed in the act.',
+			aha: 'The qubit never moves. Its *description* does, and the original is destroyed in the process.',
 			principle:
-				'The no-cloning theorem forbids copying an unknown $|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle$, so teleportation does something stranger. Alice entangles her mystery qubit with half of a shared Bell pair and measures both in the Bell basis. Her measurement **destroys** the original and yields two classical bits $m_1, m_2$ — pure randomness that says nothing about $\\alpha, \\beta$. She phones those two bits to Bob, who applies $X^{m_2}Z^{m_1}$ to his half, and the exact state re-materialises on his side. Nothing carrying $\\alpha$ and $\\beta$ ever crossed the gap; the entanglement was pre-laid, and two classical bits finished the job. Fidelity $F = |\\langle\\psi|\\psi_{out}\\rangle|^2 = 1$ — bit-for-bit, provably the same state.',
+				'The no-cloning theorem forbids copying an unknown $|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle$, so teleportation uses another method. Alice entangles her unknown qubit with half of a shared Bell pair and measures both in the Bell basis. Her measurement **destroys** the original and yields two classical bits $m_1, m_2$, which are random and say nothing about $\\alpha, \\beta$. She sends those two bits to Bob, who applies $X^{m_2}Z^{m_1}$ to his half, and the exact state appears on his side. Nothing carrying $\\alpha$ and $\\beta$ ever travelled between them. The entanglement was shared beforehand, and two classical bits completed the transfer. Fidelity $F = |\\langle\\psi|\\psi_{out}\\rangle|^2 = 1$, so it is provably the same state.',
 			steps: [
 				{
 					label: 'Dial an arbitrary $|\\psi\\rangle$ on the Bloch sphere.',
 					detail:
-						'Pick any $\\theta, \\phi$. This is Alice’s unknown state — and neither she nor Bob is allowed to read it.'
+						"Pick any $\\theta, \\phi$. This is Alice's unknown state, and neither she nor Bob may read it."
 				},
 				{
 					label: 'Step through the protocol and read the fidelity.',
 					detail:
-						'After the Bell measurement and Bob’s $X^{m_2}Z^{m_1}$ correction, the output fidelity locks to $F = 1$. The state arrived, exactly, on two classical bits of help.'
+						"After the Bell measurement and Bob's $X^{m_2}Z^{m_1}$ correction, the output fidelity locks to $F = 1$. The state arrived exactly, with the help of two classical bits."
 				},
 				{
-					label: 'Diagnose why Bob’s fidelity no longer reaches one.',
+					label: "Diagnose why Bob's fidelity no longer reaches one.",
 					detail:
-						'Inject the disturbance, preserve Alice’s measurement record, and compare it with Bob’s applied corrections. Infer the missing dependency before inspecting the relay.'
+						"Inject the disturbance, preserve Alice's measurement record, and compare it with Bob's applied corrections. Infer the missing dependency before inspecting the relay."
 				}
 			]
 		}
@@ -893,12 +893,12 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		pedagogy: {
 			aha: 'Chop a voltage fast enough, and an inductor plus a capacitor remember only its average.',
 			principle:
-				'A resistor divider would burn the excess voltage as heat. A buck converter refuses to waste it: the switch turns the input fully on and fully off at high frequency, and the $L$–$C$ pair acts as a flywheel that averages the chopping. Sit in continuous conduction and the average obeys the beautifully simple $v_o = D\\,V_{in}$ — the output is just the input scaled by the fraction of time the switch is closed. The governing pair $\\dot i_L = \\frac{DV_{in}-v_o}{L},\\ \\dot v_o = \\frac{i_L - v_o/R}{C}$ shows the inductor current and output voltage chasing each other toward that average, with efficiency the divider could never touch.',
+				'A resistor divider would turn the excess voltage into heat. A buck converter avoids this loss. The switch turns the input fully on and fully off at high frequency, and the $L$–$C$ pair averages the switched voltage. In continuous conduction the average obeys $v_o = D\\,V_{in}$: the output is the input scaled by the fraction of time the switch is closed. The governing pair $\\dot i_L = \\frac{DV_{in}-v_o}{L},\\ \\dot v_o = \\frac{i_L - v_o/R}{C}$ shows the inductor current and output voltage settling toward that average, at a much higher efficiency than the divider.',
 			steps: [
 				{
 					label: 'Sweep the duty cycle $D$.',
 					detail:
-						'The regulated rail tracks $D\\,V_{in}$ almost exactly — you are setting an output voltage by setting a *fraction of time*, not by dissipating the difference.'
+						'The regulated rail tracks $D\\,V_{in}$ almost exactly. You set the output voltage by setting a *fraction of time*, and the difference is not lost as heat.'
 				},
 				{
 					label: 'Drop the load current until conduction goes discontinuous.',
@@ -923,7 +923,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		model: 'event-driven finite-state executor',
 		tagline: 'Fire events and watch a token walk the transitions of a running UML machine.',
 		summary:
-			'A traffic-signal controller drawn as a genuine UML state machine — initial pseudostate, three states, four guarded transitions. Firing an event (or letting the timer run) moves a live token: the active state glows, the taken transition pulses, and an event-trace log records the run. The diagram is not a picture of the machine; it *is* the machine.',
+			'A traffic-signal controller drawn as a UML state machine with an initial pseudostate, three states and four guarded transitions. Firing an event (or letting the timer run) moves a live token: the active state glows, the taken transition pulses, and an event-trace log records the run. The diagram *is* the machine.',
 		formula:
 			'\\delta : S \\times \\Sigma \\rightarrow S \\;\\cdot\\; (s, e) \\mapsto s_{\\text{next}} \\text{ if guard}(e)',
 		inventory: [
@@ -935,9 +935,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['deterministic δ', 'one active state', 'guarded, timed transitions'],
 		fault: 'transition guard inverted (deadlock)',
 		pedagogy: {
-			aha: 'The boxes-and-arrows diagram is not documentation of the machine — run an event through it and it *is* the machine.',
+			aha: 'Send an event through this diagram and it behaves as the machine it describes.',
 			principle:
-				'A finite-state machine is a transition function $\\delta : S \\times \\Sigma \\rightarrow S$: given the current state $s$ and an event $e$, it names exactly one next state — but only if the transition’s **guard** is satisfied. That is the whole of it. A traffic light is $S = \\{\\text{Red}, \\text{Green}, \\text{Yellow}\\}$ and the events are timer expiries. What schemd lets you see, that a textbook cannot, is that the *drawing* and the *behaviour* are the same object: the token sitting on Red is the machine’s state, and firing $t > T_{red}$ literally advances $\\delta$ along the arrow you drew. Composability, unreachable states, and deadlocks stop being abstractions — they are places the token can or cannot go.',
+				"A finite-state machine is a transition function $\\delta : S \\times \\Sigma \\rightarrow S$: given the current state $s$ and an event $e$, it names exactly one next state, provided the transition's **guard** is satisfied. A traffic light is $S = \\{\\text{Red}, \\text{Green}, \\text{Yellow}\\}$ and the events are timer expiries. Here the *drawing* and the *behaviour* are the same object: the token on Red is the machine's state, and firing $t > T_{red}$ advances $\\delta$ along the arrow you drew. An unreachable state or a deadlock is then a place the token cannot reach or leave.",
 			steps: [
 				{
 					label: 'Fire the timer events in sequence.',
@@ -947,7 +947,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 				{
 					label: 'Try to fire an event with no matching transition.',
 					detail:
-						'Nothing happens — and that *nothing* is meaningful. A well-formed machine simply has no arrow for an impossible input; the token holds.'
+						'Nothing happens, and that is correct. A well-formed machine has no arrow for an impossible input, so the token stays.'
 				},
 				{
 					label: 'Diagnose the state that cannot make progress.',
@@ -966,7 +966,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		model: 'stabilizer parity + syndrome decoder',
 		tagline: 'Protect a qubit you are forbidden to read by measuring only disagreement.',
 		summary:
-			'The 3-qubit bit-flip code: one logical qubit is spread across three physical qubits, a bit-flip error is injected on any line, and two ancilla qubits extract a syndrome that names the culprit — without ever measuring the data. A majority-vote correction restores the logical state and the fidelity returns to one.',
+			'The 3-qubit bit-flip code: one logical qubit is spread across three physical qubits, a bit-flip error is injected on any line, and two ancilla qubits extract a syndrome that names the damaged qubit without a measurement of the data. A majority-vote correction restores the logical state and the fidelity returns to one.',
 		formula:
 			'|0\\rangle_L = |000\\rangle,\\ |1\\rangle_L = |111\\rangle \\;\\cdot\\; s = (q_0{\\oplus}q_1,\\ q_1{\\oplus}q_2)',
 		inventory: [
@@ -982,14 +982,14 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		],
 		fault: 'syndrome decoder miswired',
 		pedagogy: {
-			aha: 'You can protect a qubit you are not even allowed to look at — by measuring only whether the copies *disagree*, never what they say.',
+			aha: 'You can protect a qubit you may not read. Measure only whether the copies *disagree* and leave their values unknown.',
 			principle:
-				'Measuring a qubit destroys its superposition, so the classical trick of "read it and fix it" is off the table. The bit-flip code sidesteps this beautifully. Encode $\\alpha|0\\rangle + \\beta|1\\rangle$ as $\\alpha|000\\rangle + \\beta|111\\rangle$ — the amplitudes are untouched, just spread across three qubits. Now measure two **parities**: $s_0 = q_0 \\oplus q_1$ and $s_1 = q_1 \\oplus q_2$. A parity reveals whether two qubits *differ*, never their actual values, so the delicate $\\alpha, \\beta$ survive. Yet the syndrome $(s_0, s_1)$ points straight at the flipped qubit: $10$ means $q_0$, $11$ means $q_1$, $01$ means $q_2$, $00$ means clean. Flip it back and the logical state is exactly restored. This is the whole reason scalable quantum computing is believed possible.',
+				'Measuring a qubit destroys its superposition, so reading the qubit in order to correct it is impossible. The bit-flip code avoids the problem. Encode $\\alpha|0\\rangle + \\beta|1\\rangle$ as $\\alpha|000\\rangle + \\beta|111\\rangle$: the amplitudes are untouched and spread across three qubits. Now measure two **parities**: $s_0 = q_0 \\oplus q_1$ and $s_1 = q_1 \\oplus q_2$. A parity shows whether two qubits *differ* and hides their actual values, so $\\alpha, \\beta$ survive. Yet the syndrome $(s_0, s_1)$ names the flipped qubit: $10$ means $q_0$, $11$ means $q_1$, $01$ means $q_2$, $00$ means clean. Flip it back and the logical state is exactly restored. Error correction of this kind is why scalable quantum computing is believed possible.',
 			steps: [
 				{
 					label: 'Inject a bit-flip on any one line.',
 					detail:
-						'Pick $q_0$, $q_1$, or $q_2$. The physical state is now corrupted — but you are forbidden from reading the data to find out how.'
+						'Pick $q_0$, $q_1$, or $q_2$. The physical state is now corrupted, and you may not read the data to learn how.'
 				},
 				{
 					label: 'Read the syndrome, not the data.',
@@ -1013,7 +1013,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		model: 'second-order loop with amplitude limiting',
 		tagline: 'An amplifier with just enough positive feedback sings a pure tone out of noise.',
 		summary:
-			'A non-inverting op-amp wrapped in a Wien RC network. When the loop gain crosses unity at exactly one frequency, thermal noise is amplified into a clean sinusoid; a nonlinear gain limiter parks the amplitude on a stable limit cycle. The phase portrait shows the oscillation being born — a Hopf bifurcation you can trigger with a knob.',
+			'A non-inverting op-amp wrapped in a Wien RC network. When the loop gain crosses unity at exactly one frequency, thermal noise is amplified into a clean sinusoid; a nonlinear gain limiter holds the amplitude on a stable limit cycle. The phase portrait shows how the oscillation starts, which is a Hopf bifurcation you can trigger with a knob.',
 		formula: 'f_0 = \\dfrac{1}{2\\pi RC} \\;\\cdot\\; A\\beta = 1 \\text{ (Barkhausen), gain } = 3',
 		inventory: [
 			'op-amp gain stage',
@@ -1024,14 +1024,14 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['gain 2.8 – 3.2', 'f₀ from RC', 'Hopf onset at gain = 3'],
 		fault: 'gain-set resistor open (latch-up)',
 		pedagogy: {
-			aha: 'Feed an amplifier a whisper of its own output — in phase, at one special frequency — and it will build a pure tone from nothing but noise.',
+			aha: 'Feed an amplifier a small part of its own output, in phase and at one frequency, and it builds a pure tone from noise.',
 			principle:
-				'The Barkhausen criterion is deceptively simple: for sustained oscillation the signal must travel around the loop and come back **exactly in phase and exactly the same size**, i.e. loop gain $A\\beta = 1$. The Wien network passes only one frequency $f_0 = \\frac{1}{2\\pi RC}$ with zero phase shift and a $\\frac{1}{3}$ attenuation, so the amplifier must supply a gain of exactly $3$ to close the loop there and nowhere else. Set the gain a hair above $3$ and any noise at $f_0$ grows exponentially; a gentle nonlinearity then pulls it back, and the amplitude settles onto a **limit cycle**. Cross the gain through $3$ and you have crossed a Hopf bifurcation — a fixed point becoming a stable oscillation, drawn live in the phase portrait.',
+				'The Barkhausen criterion is short: for sustained oscillation the signal must travel around the loop and come back **exactly in phase and exactly the same size**, i.e. loop gain $A\\beta = 1$. The Wien network passes only one frequency $f_0 = \\frac{1}{2\\pi RC}$ with zero phase shift and a $\\frac{1}{3}$ attenuation, so the amplifier must supply a gain of exactly $3$ to close the loop at that frequency only. Set the gain slightly above $3$ and any noise at $f_0$ grows exponentially; a weak nonlinearity then limits it, and the amplitude settles onto a **limit cycle**. Cross the gain through $3$ and you have crossed a Hopf bifurcation, where a fixed point becomes a stable oscillation. The phase portrait draws it live.',
 			steps: [
 				{
 					label: 'Raise the gain from below 3.',
 					detail:
-						'Under $3$, disturbances decay — the output dies to silence. That is a stable fixed point.'
+						'Under $3$, disturbances decay and the output falls to zero. That is a stable fixed point.'
 				},
 				{
 					label: 'Cross gain = 3 and watch the tone ignite.',
@@ -1056,7 +1056,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		tagline:
 			'Four flip-flops and one XOR make a stream that looks random but repeats after exactly 15.',
 		summary:
-			'A 4-bit Fibonacci linear-feedback shift register with taps at stages 3 and 4 — the primitive polynomial x⁴ + x³ + 1. Each clock edge shifts the register and feeds back the XOR of the tapped bits. The result cycles through all 15 non-zero states before repeating: a deterministic sequence wearing the disguise of randomness.',
+			'A 4-bit Fibonacci linear-feedback shift register with taps at stages 3 and 4, the primitive polynomial x⁴ + x³ + 1. Each clock edge shifts the register and feeds back the XOR of the tapped bits. The result cycles through all 15 non-zero states before repeating. The sequence is deterministic, although it looks random.',
 		formula: 'x^4 + x^3 + 1 \\;\\cdot\\; \\text{period} = 2^n - 1 = 15',
 		inventory: [
 			'shared clock',
@@ -1067,14 +1067,14 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['period 2⁴ − 1 = 15', 'all-zero state forbidden', 'primitive polynomial taps'],
 		fault: 'feedback tap moved (short cycle)',
 		pedagogy: {
-			aha: 'A handful of flip-flops and a single XOR generate a stream that passes for random — yet is perfectly deterministic and repeats after exactly $2^n - 1$ steps.',
+			aha: 'A handful of flip-flops and a single XOR generate a stream that looks random. It is deterministic, however, and repeats after exactly $2^n - 1$ steps.',
 			principle:
-				'Each clock edge, the register shifts one place and a new bit enters from the left: the XOR of a chosen set of **taps**. Over the field $\\text{GF}(2)$ this is just repeated multiplication, and if the tap positions correspond to a *primitive polynomial* — here $x^4 + x^3 + 1$ — the register visits **every** non-zero 4-bit state before returning home. That is $2^4 - 1 = 15$ states in a fixed but scrambled order: a maximal-length sequence. It looks statistically random (equal 0s and 1s, flat autocorrelation) which is why LFSRs sit inside CRCs, spread-spectrum radios, and cheap noise sources — yet knowing the taps and one state predicts all of it forever. The all-zero state is the one trap: it maps to itself, a dead register.',
+				'Each clock edge, the register shifts one place and a new bit enters from the left: the XOR of a chosen set of **taps**. Over the field $\\text{GF}(2)$ this is repeated multiplication, and if the tap positions correspond to a *primitive polynomial*, here $x^4 + x^3 + 1$, the register visits **every** non-zero 4-bit state before it returns to the first. That is $2^4 - 1 = 15$ states in a fixed but scrambled order: a maximal-length sequence. It looks statistically random (equal 0s and 1s, flat autocorrelation) which is why LFSRs are used in CRCs, spread-spectrum radios and low-cost noise sources. Whoever knows the taps and one state, however, can predict the whole sequence. The all-zero state is the one trap: it maps to itself, a dead register.',
 			steps: [
 				{
 					label: 'Single-step the clock and read the state.',
 					detail:
-						'Each edge produces a new 4-bit pattern. Write them down — you will pass through all 15 non-zero values with no repeats until the cycle closes.'
+						'Each edge produces a new 4-bit pattern. Write them down. You will see all 15 non-zero values with no repeats until the cycle closes.'
 				},
 				{
 					label: 'Confirm the period is exactly 15.',
@@ -1096,9 +1096,10 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		domain: 'Quantum',
 		tier: 'Frontier',
 		model: 'amplitude amplification over 8 states',
-		tagline: 'Rotate the whole haystack toward the needle — √N queries, not N.',
+		tagline:
+			'Rotate the state toward the marked item with √N queries. A classical search needs about N.',
 		summary:
-			'Grover’s algorithm searching an 8-item space with 3 qubits. Uniform superposition, then repeated rounds of oracle (phase-flip the target) and diffusion (invert about the mean) rotate the state vector toward the marked item. Real 8-amplitude linear algebra drives a live bar chart; after the optimal ⌊π√8/4⌋ = 2 rounds the target probability peaks near 94%.',
+			"Grover's algorithm searching an 8-item space with 3 qubits. Uniform superposition, then repeated rounds of oracle (phase-flip the target) and diffusion (invert about the mean) rotate the state vector toward the marked item. Real 8-amplitude linear algebra drives a live bar chart; after the optimal ⌊π√8/4⌋ = 2 rounds the target probability peaks near 94%.",
 		formula:
 			'|s\\rangle \\to (D\\,U_f)^k|s\\rangle,\\quad k \\approx \\dfrac{\\pi}{4}\\sqrt{N} \\;\\cdot\\; N = 8',
 		inventory: [
@@ -1110,17 +1111,17 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['N = 8 search space', 'optimal k = 2 rounds', 'peak P(target) ≈ 0.945'],
 		fault: 'oracle marks the wrong state',
 		pedagogy: {
-			aha: 'You cannot find the needle faster by looking harder — but you can rotate the entire haystack until the needle is all that remains.',
+			aha: 'More guesses do not make this search faster, but you can rotate the whole state until the marked item is almost certain.',
 			principle:
-				'Classically, finding one marked item among $N$ takes about $N/2$ guesses; there is no cleverer way to check an unstructured list. Grover’s insight is geometric. Put all $N = 8$ states in equal superposition $|s\\rangle$, then repeat two reflections. The **oracle** $U_f$ flips the *sign* of the target’s amplitude only — a phase nudge you cannot see by measuring. The **diffusion** operator $2|s\\rangle\\langle s| - I$ reflects every amplitude about their mean, which converts that hidden sign into a *taller bar*. Each round rotates the state vector by a fixed angle toward the target, so the target’s probability grows like $\\sin^2\\!\\big((2k{+}1)\\theta\\big)$. After the optimal $k \\approx \\frac{\\pi}{4}\\sqrt N = 2$ rounds it peaks near $94\\%$ — a quadratic $\\sqrt N$ speedup you can watch happen bar by bar. Run too many rounds and it rotates *past* the target and back down.',
+				"Classically, finding one marked item among $N$ takes about $N/2$ guesses; no classical method is faster for an unstructured list. Grover's method is geometric. Put all $N = 8$ states in equal superposition $|s\\rangle$, then repeat two reflections. The **oracle** $U_f$ flips the *sign* of the target's amplitude only, which a measurement cannot show. The **diffusion** operator $2|s\\rangle\\langle s| - I$ reflects every amplitude about their mean, which turns that hidden sign into a *taller bar*. Each round rotates the state vector by a fixed angle toward the target, so the target's probability grows like $\\sin^2\\!\\big((2k{+}1)\\theta\\big)$. After the optimal $k \\approx \\frac{\\pi}{4}\\sqrt N = 2$ rounds it peaks near $94\\%$, a quadratic $\\sqrt N$ speedup you can watch happen bar by bar. With too many rounds it rotates *past* the target and the probability falls.",
 			steps: [
 				{
 					label: 'Choose a target and apply one Grover round.',
 					detail:
-						'The oracle flips the target’s sign; diffusion turns that into height. One round already lifts the target bar well above the uniform $\\tfrac{1}{8}$.'
+						"The oracle flips the target's sign; diffusion turns that into height. One round already lifts the target bar well above the uniform $\\tfrac{1}{8}$."
 				},
 				{
-					label: 'Apply the second round — the optimum.',
+					label: 'Apply the second round, which is the optimum.',
 					detail:
 						'For $N = 8$ the optimal count is $k = 2$. The target probability peaks near $0.945$. This is $\\sqrt N$ scaling made visible: two rounds, not four guesses.'
 				},
@@ -1152,9 +1153,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['Z_L 5 Ω – 5 kΩ', 'Z₀ 25 – 150 Ω', 'time 0 – 10 t_d'],
 		fault: 'load connector open',
 		pedagogy: {
-			aha: 'A wire is not instant. For one trip of the line the source cannot know what is at the far end — and the reflection is the far end’s answer.',
+			aha: 'A wire is not instant. For one trip of the line the source cannot know what is at the far end. The reflection brings that information back.',
 			principle:
-				'Long enough wires stop behaving like a single node. A step enters the line seeing only its characteristic impedance $Z_0 = \\sqrt{L/C}$, so it launches $V_1 = V_s\\,\\frac{Z_0}{R_s+Z_0}$ whatever the load is. One delay $t_d$ later the wave reaches the load, which reflects the fraction $\\Gamma_L = \\frac{Z_L - Z_0}{Z_L + Z_0}$ back toward the source; there $\\Gamma_S$ reflects it again. An open end ($\\Gamma = +1$) doubles the voltage, a short ($\\Gamma = -1$) cancels it, and a **matched** load ($Z_L = Z_0$, $\\Gamma = 0$) swallows the wave so the line behaves as if it went on forever. The near-end trace is a map of the line: each step is an echo, and its time tells you how far away the mismatch is.',
+				'Long enough wires stop behaving like a single node. A step enters the line seeing only its characteristic impedance $Z_0 = \\sqrt{L/C}$, so it launches $V_1 = V_s\\,\\frac{Z_0}{R_s+Z_0}$ whatever the load is. One delay $t_d$ later the wave reaches the load, which reflects the fraction $\\Gamma_L = \\frac{Z_L - Z_0}{Z_L + Z_0}$ back toward the source; there $\\Gamma_S$ reflects it again. An open end ($\\Gamma = +1$) doubles the voltage, a short ($\\Gamma = -1$) cancels it, and a **matched** load ($Z_L = Z_0$, $\\Gamma = 0$) absorbs the wave, so the line behaves as if it had no end. The near-end trace is a map of the line: each step is an echo, and its time tells you how far away the mismatch is.',
 			steps: [
 				{
 					label: 'Sweep the load and read the echo.',
@@ -1169,7 +1170,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 				{
 					label: 'Diagnose a far end that answers wrongly.',
 					detail:
-						'Inject the disturbance and read the echo’s sign and size. Work out $\\Gamma_L$ from the near-end step, then infer what the load must now look like.'
+						"Inject the disturbance and read the echo's sign and size. Calculate $\\Gamma_L$ from the near-end step, then infer what the load must now look like."
 				}
 			]
 		}
@@ -1195,9 +1196,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['f_ref, f₀ 8 – 12 kHz', 'hold range ±K_vK_d = ±1.2 kHz', 'τ = RC 0.05 – 2 ms'],
 		fault: 'loop filter shorted to ground',
 		pedagogy: {
-			aha: 'Lock is not equal frequencies by luck — it is the loop holding a constant phase error, because a constant error is exactly the voltage the VCO needs.',
+			aha: 'In lock, the loop holds a constant phase error, because a constant error gives exactly the voltage the VCO needs.',
 			principle:
-				'The detector outputs $K_d\\sin\\theta_e$, the filter averages it into $v_c$, and the VCO runs at $\\omega_0 + K_v v_c$. If the reference sits above the free-running frequency, the VCO needs a positive control voltage to keep up, and the only way to make one is a **steady phase lead**: $\\sin\\theta_e = \\frac{\\omega_{ref}-\\omega_0}{K_vK_d}$. That is why a locked loop shows a fixed offset between the two waves, not zero. Push the detuning past the hold range $|\\omega_{ref}-\\omega_0| < K_vK_d$ and no phase can produce enough voltage: the error grows without bound and the loop **slips cycles**, which the phase portrait shows as an orbit instead of a point.',
+				'The detector outputs $K_d\\sin\\theta_e$, the filter averages it into $v_c$, and the VCO runs at $\\omega_0 + K_v v_c$. If the reference sits above the free-running frequency, the VCO needs a positive control voltage to keep up, and the only way to make one is a **steady phase lead**: $\\sin\\theta_e = \\frac{\\omega_{ref}-\\omega_0}{K_vK_d}$. That is why a locked loop shows a fixed offset between the two waves. Push the detuning past the hold range $|\\omega_{ref}-\\omega_0| < K_vK_d$ and no phase can produce enough voltage: the error grows without bound and the loop **slips cycles**, which the phase portrait shows as an orbit.',
 			steps: [
 				{
 					label: 'Retune the reference and watch the loop follow.',
@@ -1207,7 +1208,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 				{
 					label: 'Push the reference beyond the hold range.',
 					detail:
-						'Detune past $K_vK_d$. The phase error now runs away, $v_c$ beats instead of settling, and the portrait traces a closed orbit: cycle slipping.'
+						'Detune past $K_vK_d$. The phase error now grows without limit, $v_c$ beats and never settles, and the portrait traces a closed orbit. This is cycle slipping.'
 				},
 				{
 					label: 'Diagnose a loop that never pulls in.',
@@ -1224,9 +1225,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		domain: 'Power electronics',
 		tier: 'Advanced',
 		model: 'natural-sampling PWM + 2nd-order LC filter',
-		tagline: 'Chop audio into a square wave, then filter the music back out — and listen to both.',
+		tagline: 'Turn audio into a square wave, recover the music with a filter and listen to both.',
 		summary:
-			'A comparator turns the audio and a triangle carrier into a two-level PWM wave, a half-bridge switches it at full power, and a Butterworth LC filter recovers the audio. The filter’s gain at the audio and carrier frequencies is computed live, and the Listen button plays the actual signal so the carrier whine is audible when the filter fails to remove it.',
+			"A comparator turns the audio and a triangle carrier into a two-level PWM wave, a half-bridge switches it at full power, and a Butterworth LC filter recovers the audio. The filter's gain at the audio and carrier frequencies is computed live, and the Listen button plays the actual signal so the carrier can be heard when the filter fails to remove it.",
 		formula:
 			'|H(f)| = \\dfrac{1}{\\sqrt{(1 - r^2)^2 + 2r^2}},\\; r = \\dfrac{f}{f_c} \\;\\cdot\\; f_c = \\dfrac{1}{2\\pi\\sqrt{LC}}',
 		inventory: [
@@ -1242,9 +1243,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		],
 		fault: 'output filter capacitor open',
 		pedagogy: {
-			aha: 'The transistors only ever know two states — fully on or fully off — and the music lives in how long each one lasts.',
+			aha: 'The transistors have two states, fully on and fully off, and the music is in how long each one lasts.',
 			principle:
-				'A linear amplifier wastes power by holding its transistors half-on. A class-D stage never does: the comparator outputs $+1$ while the audio exceeds a triangle carrier and $-1$ otherwise, so the **duty cycle** follows the audio. The switched wave carries the audio at low frequency plus the carrier and its harmonics high above it. A second-order $LC$ low-pass with $f_c = \\frac{1}{2\\pi\\sqrt{LC}}$ passes the first and attenuates the second by about $40\\,\\mathrm{dB}$ per decade. Put $f_c$ well above the audio and well below the carrier and the speaker hears music; let the carrier through and it hears a whine. Real amplifiers switch at hundreds of kilohertz; this one is slowed into earshot so you can hear exactly what the filter removes.',
+				'A linear amplifier loses power because its transistors stay half-on. In a class-D stage they are fully on or off. The comparator outputs $+1$ while the audio exceeds a triangle carrier and $-1$ otherwise, so the **duty cycle** follows the audio. The switched wave carries the audio at low frequency plus the carrier and its harmonics high above it. A second-order $LC$ low-pass with $f_c = \\frac{1}{2\\pi\\sqrt{LC}}$ passes the first and attenuates the second by about $40\\,\\mathrm{dB}$ per decade. Put $f_c$ well above the audio and well below the carrier and the speaker plays the music; let the carrier through and it plays a whine. Real amplifiers switch at hundreds of kilohertz; this one is slow enough for you to hear what the filter removes.',
 			steps: [
 				{
 					label: 'Lower the filter cutoff below the carrier.',
@@ -1302,7 +1303,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 				{
 					label: 'Diagnose a loop that runs away.',
 					detail:
-						'Inject the disturbance and watch the actuator trace. If more gain makes things worse rather than better, ask which way the controller now believes the error points.'
+						'Inject the disturbance and watch the actuator trace. If more gain makes things worse, ask which way the controller now believes the error points.'
 				}
 			]
 		}
@@ -1314,7 +1315,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		domain: 'Mixed-signal',
 		tier: 'Frontier',
 		model: '1st/2nd-order ΔΣ modulator + FFT',
-		tagline: 'One bit, sampled fast, can carry sixteen — if you push the noise somewhere else.',
+		tagline: 'One bit, sampled fast, can carry sixteen if the noise is moved to other frequencies.',
 		summary:
 			'A sine passes through one or two integrators, a one-bit quantizer, and a one-bit DAC in feedback. A 4096-sample FFT of the bitstream shows the quantization noise shaped up and out of the signal band, and the in-band SNR and effective number of bits follow the order and oversampling ratio.',
 		formula:
@@ -1328,9 +1329,9 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['amplitude 0.05 – 0.7', 'OSR 8 – 128', 'order 1 or 2'],
 		fault: 'integrator leaks charge',
 		pedagogy: {
-			aha: 'A one-bit converter is terribly wrong at every instant — but it is wrong in a way that averages out, and the error is pushed to frequencies you are about to throw away.',
+			aha: 'A one-bit converter has a large error at every instant. The error averages out, however, and most of it moves to frequencies the filter removes.',
 			principle:
-				'A one-bit quantizer can only say $+1$ or $-1$, an error as large as the signal. The loop fixes it in time rather than in amplitude: the integrator accumulates the difference between the input and every bit already sent, and the next bit is chosen to pay that debt back. Over many samples the **density of ones** tracks the input. In frequency terms the error is multiplied by $(1 - z^{-1})^L$, which is near zero at low frequency and large near $f_s/2$: **noise shaping**. Oversample by $\\mathrm{OSR}$, filter away everything above the signal band, and each doubling of OSR buys about $3(2L+1)\\,\\mathrm{dB}$; a second integrator ($L = 2$) makes that slope much steeper.',
+				'A one-bit quantizer can only say $+1$ or $-1$, an error as large as the signal. The loop corrects it over time. The integrator accumulates the difference between the input and every bit already sent, and the next bit is chosen to cancel that difference. Over many samples the **density of ones** tracks the input. In frequency terms the error is multiplied by $(1 - z^{-1})^L$, which is near zero at low frequency and large near $f_s/2$: **noise shaping**. Oversample by $\\mathrm{OSR}$, filter away everything above the signal band, and each doubling of OSR buys about $3(2L+1)\\,\\mathrm{dB}$; a second integrator ($L = 2$) makes that slope much steeper.',
 			steps: [
 				{
 					label: 'Switch to a second-order loop.',
@@ -1373,7 +1374,7 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		pedagogy: {
 			aha: 'The receiver only hears the start edge. After that it is counting in the dark, and a few percent of clock error is enough to land in the wrong bit.',
 			principle:
-				'A UART line idles high. A **start bit** pulls it low; that falling edge is the receiver’s only timing reference. It then waits half a bit and samples, and again every $T_{bit}$ by its own clock, through eight data bits (least significant first), an optional **parity** bit, and a **stop bit** that must read high. If the receiver’s clock is off by $\\varepsilon$, its $k$-th sample lands at $(k + \\frac12)T_{bit}(1+\\varepsilon)$: the error grows with every bit, and once it exceeds half a bit the sample reads a neighbour. With ten bits per frame that allows roughly $|\\varepsilon| < 5\\%$; real links budget about $2\\%$ to share between both ends.',
+				"A UART line idles high. A **start bit** pulls it low; that falling edge is the receiver's only timing reference. It then waits half a bit and samples, and again every $T_{bit}$ by its own clock, through eight data bits (least significant first), an optional **parity** bit, and a **stop bit** that must read high. If the receiver's clock is off by $\\varepsilon$, its $k$-th sample lands at $(k + \\frac12)T_{bit}(1+\\varepsilon)$: the error grows with every bit, and once it exceeds half a bit the sample reads a neighbour. With ten bits per frame that allows roughly $|\\varepsilon| < 5\\%$; real links budget about $2\\%$ to share between both ends.",
 			steps: [
 				{
 					label: 'Detune the receiver clock until bits slip.',
@@ -1414,24 +1415,24 @@ const SIM_ENVIRONMENTS_RAW: readonly (Omit<
 		boundaries: ['φ ∈ [0, 2π]', 'targets |0⟩, |1⟩, |+⟩, |−⟩', 'purity |r| ∈ [0, 1]'],
 		fault: 'target prepared off its eigenstate',
 		pedagogy: {
-			aha: 'A controlled gate is symmetric about which qubit “owns” the phase: if the target is an eigenstate, the phase lands on the control instead.',
+			aha: 'A controlled gate is symmetric about which qubit "owns" the phase: if the target is an eigenstate, the phase appears on the control.',
 			principle:
-				'A controlled-phase gate multiplies only $|11\\rangle$ by $e^{i\\varphi}$. Put the control in $|+\\rangle$ and the target in $|1\\rangle$, an **eigenstate** of the phase gate, and the state factorises: $\\tfrac{1}{\\sqrt2}(|0\\rangle + e^{i\\varphi}|1\\rangle)\\otimes|1\\rangle$. The target is untouched, and the phase has been **kicked back** onto the control’s relative phase, where the final Hadamard turns it into a measurable probability $P(1) = \\sin^2\\frac{\\varphi}{2}$. This is the engine of phase estimation and of Grover’s oracle. If the target is not an eigenstate, the two qubits entangle instead: the control’s Bloch vector shrinks toward the centre and the clean interference fringe washes out.',
+				"A controlled-phase gate multiplies only $|11\\rangle$ by $e^{i\\varphi}$. Put the control in $|+\\rangle$ and the target in $|1\\rangle$, an **eigenstate** of the phase gate, and the state factorises: $\\tfrac{1}{\\sqrt2}(|0\\rangle + e^{i\\varphi}|1\\rangle)\\otimes|1\\rangle$. The target is untouched, and the phase has **moved** onto the control's relative phase, where the final Hadamard turns it into a measurable probability $P(1) = \\sin^2\\frac{\\varphi}{2}$. Phase estimation and Grover's oracle both depend on it. If the target is not an eigenstate, the two qubits entangle: the control's Bloch vector shrinks toward the centre and the interference fringe disappears.",
 			steps: [
 				{
 					label: 'Sweep the phase angle and read the control.',
 					detail:
-						'With the target in $|1\\rangle$, the control’s Bloch vector turns around the equator by exactly $\\varphi$, and $P(1)$ follows $\\sin^2\\frac{\\varphi}{2}$ from $0$ to $1$.'
+						"With the target in $|1\\rangle$, the control's Bloch vector turns around the equator by exactly $\\varphi$, and $P(1)$ follows $\\sin^2\\frac{\\varphi}{2}$ from $0$ to $1$."
 				},
 				{
 					label: 'Prepare the target in |+⟩ instead.',
 					detail:
-						'Now the target is not an eigenstate. The Bloch vector shortens: purity falls below $1$, and the control has become entangled with the target instead of simply rotating.'
+						'Now the target is not an eigenstate. The Bloch vector shortens: purity falls below $1$, and the control has become entangled with the target.'
 				},
 				{
 					label: 'Diagnose a fringe that has lost contrast.',
 					detail:
-						'Inject the disturbance with the target set to $|1\\rangle$. Compare the Bloch vector’s length with the ideal case, and infer what the target must really be.'
+						"Inject the disturbance with the target set to $|1\\rangle$. Compare the Bloch vector's length with the ideal case, and infer what the target must really be."
 				}
 			]
 		}
@@ -1665,7 +1666,7 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 					label: 'The oscillator speeds up and spends a larger fraction high.',
 					correct: false,
 					feedback:
-						'Increasing $R_B$ lengthens the RC time constant. It also reduces the relative influence of $R_A$, moving duty downward toward—not away from—$50\\%$.'
+						'Increasing $R_B$ lengthens the RC time constant. It also reduces the relative influence of $R_A$, moving duty downward toward $50\\%$.'
 				}
 			]
 		},
@@ -1715,12 +1716,12 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 					label: 'It remains $1$ because entanglement already carried the complete state.',
 					correct: false,
 					feedback:
-						'Entanglement alone cannot signal or select Bob’s Pauli frame. If this were true, teleportation would permit faster-than-light communication.'
+						"Entanglement alone cannot signal, nor can it select Bob's Pauli frame. If this were true, teleportation would permit faster-than-light communication."
 				}
 			]
 		},
 		diagnosisPrompt:
-			'Disturb one communication path, step to the end, and compare the measurement bits with Bob’s corrections. Which required dependency is absent?'
+			"Disturb one communication path, step to the end, and compare the measurement bits with Bob's corrections. Which required dependency is absent?"
 	},
 	buck: {
 		curriculum: {
@@ -2081,7 +2082,7 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 		],
 		prediction: {
 			prompt:
-				'The loop is locked to a reference $500\\ \\mathrm{Hz}$ above the VCO’s free-running frequency. What is the steady phase error $\\theta_e$?',
+				"The loop is locked to a reference $500\\ \\mathrm{Hz}$ above the VCO's free-running frequency. What is the steady phase error $\\theta_e$?",
 			choices: [
 				{
 					id: 'nonzero-offset',
@@ -2222,7 +2223,7 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 		],
 		prediction: {
 			prompt:
-				'A one-bit modulator’s quantization error is as large as the signal. Where does a sigma-delta loop put most of that error?',
+				"A one-bit modulator's quantization error is as large as the signal. Where does a sigma-delta loop put most of that error?",
 			choices: [
 				{
 					id: 'pushed-high',
@@ -2236,7 +2237,7 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 					label: 'Spread evenly across all frequencies, like plain quantization.',
 					correct: false,
 					feedback:
-						'That is an open-loop quantizer. Feedback through the integrator shapes the error spectrum instead of leaving it white.'
+						'That is an open-loop quantizer. Feedback through the integrator shapes the error spectrum, which would otherwise stay white.'
 				}
 			]
 		},
@@ -2265,18 +2266,18 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 			)
 		],
 		prediction: {
-			prompt: 'The receiver’s clock runs $4\\%$ fast. Which bits of the frame are most at risk?',
+			prompt: "The receiver's clock runs $4\\%$ fast. Which bits of the frame are most at risk?",
 			choices: [
 				{
 					id: 'last-bits',
-					label: 'The last ones — the error accumulates from the start edge.',
+					label: 'The last ones, because the error accumulates from the start edge.',
 					correct: true,
 					feedback:
 						'Yes. The sample for bit $k$ is off by about $(k+\\tfrac12)\\varepsilon$ bit times, so the stop bit sees the largest drift.'
 				},
 				{
 					id: 'first-bits',
-					label: 'The first ones — the receiver has not locked on yet.',
+					label: 'The first ones, because the receiver has not locked yet.',
 					correct: false,
 					feedback:
 						'The start edge resynchronises the receiver exactly, so the first samples are the most accurate. Drift grows from there.'
@@ -2335,7 +2336,7 @@ const LEARNING_DESIGN: Readonly<Record<string, LearningDesignRaw>> = {
 			]
 		},
 		diagnosisPrompt:
-			'Inject the disturbance with the target set to $|1\\rangle$. Compare the Bloch vector’s length and the fringe contrast with the ideal case: what must the target really be?'
+			"Inject the disturbance with the target set to $|1\\rangle$. Compare the Bloch vector's length and the fringe contrast with the ideal case: what must the target really be?"
 	}
 };
 
@@ -2411,7 +2412,7 @@ const DETAIL_MATH_COPY: Readonly<Record<string, DetailMathCopy>> = {
 	},
 	teleport: {
 		summary:
-			'Alice’s state $|\\psi\\rangle$ is parameterised on the Bloch angles. Stepped playback advances the register through entanglement, Bell measurement, and the classically controlled $X^{m_2}/Z^{m_1}$ corrections; hovering any gate reveals its action in Dirac notation.',
+			"Alice's state $|\\psi\\rangle$ is parameterised on the Bloch angles. Stepped playback advances the register through entanglement, Bell measurement, and the classically controlled $X^{m_2}/Z^{m_1}$ corrections; hovering any gate reveals its action in Dirac notation.",
 		inventory: [
 			'$3\\times$ qubit trace $(\\psi,A,B)$',
 			'$H$ + CNOT preparation',
@@ -2458,7 +2459,7 @@ const DETAIL_MATH_COPY: Readonly<Record<string, DetailMathCopy>> = {
 	},
 	wien: {
 		summary:
-			'A non-inverting op-amp wrapped in a Wien $RC$ network. When the loop gain crosses unity at exactly one frequency, thermal noise is amplified into a clean sinusoid; a nonlinear gain limiter parks the amplitude on a stable limit cycle. The phase portrait shows the oscillation being born — a Hopf bifurcation you can trigger with a knob.',
+			'A non-inverting op-amp wrapped in a Wien $RC$ network. When the loop gain crosses unity at exactly one frequency, thermal noise is amplified into a clean sinusoid; a nonlinear gain limiter holds the amplitude on a stable limit cycle. The phase portrait shows how the oscillation starts, which is a Hopf bifurcation you can trigger with a knob.',
 		inventory: [
 			'op-amp gain stage',
 			'series + shunt $RC$ bridge',
@@ -2469,7 +2470,7 @@ const DETAIL_MATH_COPY: Readonly<Record<string, DetailMathCopy>> = {
 	},
 	lfsr: {
 		summary:
-			'A 4-bit Fibonacci linear-feedback shift register with taps at stages 3 and 4 — the primitive polynomial $x^4+x^3+1$. Each clock edge shifts the register and feeds back the XOR of the tapped bits. The result cycles through all 15 non-zero states before repeating: a deterministic sequence wearing the disguise of randomness.',
+			'A 4-bit Fibonacci linear-feedback shift register with taps at stages 3 and 4, the primitive polynomial $x^4+x^3+1$. Each clock edge shifts the register and feeds back the XOR of the tapped bits. The result cycles through all 15 non-zero states before repeating. The sequence is deterministic, although it looks random.',
 		inventory: [
 			'shared clock',
 			'$4\\times$ D flip-flop chain',
@@ -2480,7 +2481,7 @@ const DETAIL_MATH_COPY: Readonly<Record<string, DetailMathCopy>> = {
 	},
 	grover: {
 		summary:
-			'Grover’s algorithm searching an $8$-item space with $3$ qubits. Uniform superposition, then repeated rounds of oracle (phase-flip the target) and diffusion (invert about the mean) rotate the state vector toward the marked item. Real $8$-amplitude linear algebra drives a live bar chart; after the optimal $\\lfloor\\pi\\sqrt{8}/4\\rfloor=2$ rounds the target probability peaks near $94\\%$.',
+			"Grover's algorithm searching an $8$-item space with $3$ qubits. Uniform superposition, then repeated rounds of oracle (phase-flip the target) and diffusion (invert about the mean) rotate the state vector toward the marked item. Real $8$-amplitude linear algebra drives a live bar chart; after the optimal $\\lfloor\\pi\\sqrt{8}/4\\rfloor=2$ rounds the target probability peaks near $94\\%$.",
 		inventory: [
 			'$3$-qubit uniform superposition',
 			'oracle $U_f$ (phase flip)',
@@ -2525,7 +2526,7 @@ const DETAIL_MATH_COPY: Readonly<Record<string, DetailMathCopy>> = {
 	},
 	classd: {
 		summary:
-			'A comparator turns the audio and a triangle carrier into a two-level PWM wave, a half-bridge switches it, and a Butterworth $LC$ filter with $f_c=1/(2\\pi\\sqrt{LC})$ recovers the audio. The filter gain at the audio and carrier frequencies is computed live, and Listen plays the actual signal, so the carrier whine is audible when the filter fails to remove it.',
+			'A comparator turns the audio and a triangle carrier into a two-level PWM wave, a half-bridge switches it, and a Butterworth $LC$ filter with $f_c=1/(2\\pi\\sqrt{LC})$ recovers the audio. The filter gain at the audio and carrier frequencies is computed live, and Listen plays the actual signal, so the carrier can be heard when the filter fails to remove it.',
 		inventory: [
 			'audio + triangle carrier',
 			'PWM comparator',

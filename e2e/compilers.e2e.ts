@@ -9,7 +9,7 @@ test('switch engines on one drawing, compare, export and restore a link', async 
 	});
 	await page.goto('/playground/latest');
 	const picker = page.getByLabel('Compiler', { exact: true });
-	const editor = page.locator('.editor-pane > .editor textarea').first();
+	const editor = page.getByRole('textbox', { name: 'schemd source editor' });
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 	const before = await editor.inputValue();
 	expect(fetched).toBe(0);
@@ -53,23 +53,27 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 }) => {
 	failOnClientErrors(page);
 	await page.goto('/packages/core-rs');
-	await page.getByRole('button', { name: 'Run with Rust' }).click();
-	await expect(page.locator('.guide .scope [role=status]')).toContainText('SVG matches TypeScript');
-	await page.locator('.guide .bar a').click();
+	await expect(page.getByRole('complementary', { name: 'Live result' })).toContainText(
+		'the same as @schemd/core wrote'
+	);
+	await page.goto('/docs/rust/latest/getting-started');
+	await page.locator('a[href*="code="][href*="engine=rust"]').first().click();
 	const picker = page.getByLabel('Compiler', { exact: true });
 	await expect(picker).toHaveValue('rust');
 	await page.getByRole('radio', { name: 'JSON', exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'JSON source' })).toHaveValue(/"components"/);
-	await expect(page).toHaveURL(/json=.*engine=rust/);
+	/* The opened link stays as it arrived. Looking at it as JSON writes nothing into it. */
+	await expect(page).toHaveURL(/\?code=.*engine=rust/);
+	expect(new URL(page.url()).searchParams.has('json')).toBe(false);
 	await page.getByRole('radio', { name: 'CircuiTikZ', exact: true }).click();
 	await expect(picker).toHaveValue('rust');
-	await expect(page).toHaveURL(/tex=.*engine=rust/);
+	expect(new URL(page.url()).searchParams.has('tex')).toBe(false);
+	await expect(page).toHaveURL(/engine=rust/);
 	await picker.selectOption('typescript');
 	await picker.selectOption('rust');
 	await page.goto('/docs/latest/math-labels');
-	await expect(page.getByLabel('Compiler', { exact: true })).toHaveValue('rust');
-	await expect(page.getByRole('link', { name: /open in playground/i }).first()).toHaveAttribute(
-		'href',
-		/engine=rust/
-	);
+	await page.getByRole('link', { name: 'Open in the playground' }).first().click();
+	/* The choice belongs to the reader, so a drawing from the docs opens in it too. */
+	await expect(picker).toHaveValue('rust');
+	await expect(page.locator('.preview-stage svg')).toBeVisible();
 });

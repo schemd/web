@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { renderReleaseNotes, scanDocSections, stripReleaseMarkdown } from './markdown';
+import {
+	renderMarkdownDoc,
+	renderReleaseNotes,
+	scanDocSections,
+	stripReleaseMarkdown
+} from './markdown';
 
 describe('documentation metadata scan', () => {
 	test('extracts navigation without parsing prose or compiling fences', () => {
@@ -17,6 +22,39 @@ Body.
 			{ id: 'first', title: 'First pass' },
 			{ id: 'second', title: 'second' }
 		]);
+	});
+});
+
+describe('documentation page order', () => {
+	const section = (attributes: string, body: string) =>
+		`<!-- schemd-section: ${attributes} -->\n${body}\n<!-- /schemd-section -->\n`;
+	const drawing = (id: string) =>
+		'```schemd bounds="auto" title="' + id + '"\nport:' + id + ' "' + id + '" #blue\n```';
+	const page = renderMarkdownDoc(
+		'<!-- schemd-doc: id=sample; title=Sample -->\n' +
+			section('id=older; title=Older; release=true', drawing('A')) +
+			section('id=newer; title=Newer; release=true', drawing('B')) +
+			section('id=start; title=Start; draws=js', '```js\nconst source = `port:C "C" #blue`;\n```'),
+		'sample'
+	);
+
+	test('puts release notes last, newest first, folded', () => {
+		expect(page.sections.map(({ id }) => id)).toEqual(['start', 'newer', 'older']);
+		const at = ['id="start"', 'id="newer"', 'id="older"'].map((id) => page.html.indexOf(id));
+		expect(at).toEqual([...at].sort((a, b) => a - b));
+		expect(page.html.match(/<details class="release-note">/g)).toHaveLength(2);
+	});
+	test('numbers documented drawings by their place in the file', () => {
+		const numbered = page.examples.filter(({ id }) => /-example-\d+$/.test(id));
+		expect(numbered.map(({ id, sectionId }) => [id, sectionId])).toEqual([
+			['sample-example-1', 'older'],
+			['sample-example-2', 'newer']
+		]);
+	});
+	test('draws a complete file from its own source, outside the numbering', () => {
+		const file = page.examples.find(({ sectionId }) => sectionId === 'start');
+		expect(file).toMatchObject({ id: 'sample-start', source: 'port:C "C" #blue' });
+		expect(file!.svg).toContain('<svg');
 	});
 });
 

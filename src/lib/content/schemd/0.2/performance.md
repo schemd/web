@@ -12,7 +12,7 @@ Every schemd document is fenced in more than one sense of the word. There are ha
 | Wire crossings |             32,768 |
 | SVG output     |    2,097,152 bytes |
 
-The orthogonal router carries its own bounded search, too. A route it cannot complete comes back as an _error_ — never a hang, and never a wire drawn straight through a component as though the obstacle were not there.
+The orthogonal router carries its own bounded search, too. A route it cannot complete comes back as an _error_. It never hangs, and it never draws a wire straight through a component.
 
 Compile on the server or during a build; cache the diagrams that do not change; and resist recompiling on every client keystroke unless the editor is debounced. Determinism is only a gift if you stop paying for it twice.
 
@@ -31,9 +31,9 @@ G1.out -> OUT.in #emerald [line marker-end=arrow]
 
 <!-- schemd-section: id=budget-calculator; eyebrow=02 / Measure; title=Check a real output budget; example-title=Budget reference; example-summary=Use the controls below to measure the emitted document.; widget=budget-calculator -->
 
-Numbers beat intuition, so measure rather than guess. The reference beside this section is compiled on the server, and the figures worth watching are source bytes, SVG bytes, level-nine gzip size, and the true count of SVG elements the document emits.
+Measure before you decide. The reference beside this section is compiled on the server, and the figures worth watching are source bytes, SVG bytes, level-nine gzip size, and the true count of SVG elements the document emits.
 
-Read them as measurements of _this_ topology and mode — not as a universal benchmark. Labels, routes, markers, and interaction metadata each move the total, which is exactly why the honest answer to "how big is a schemd diagram?" is always "compile the one you mean and look."
+Read them as measurements of _this_ topology and mode only. Labels, routes, markers, and interaction metadata each move the total, which is exactly why the honest answer to "how big is a schemd diagram?" is always "compile the one you mean and look."
 
 ```schemd bounds="760x300" title="Budget reference"
 port:IN "Input" at (60, 150) #blue

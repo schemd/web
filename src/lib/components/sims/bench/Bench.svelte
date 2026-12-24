@@ -65,15 +65,13 @@
 <style>
 	.bench {
 		display: grid;
-		gap: 1px;
-		border: 1px solid var(--line-strong);
-		background: var(--line-strong);
+		gap: 8px;
 	}
 
 	.bench-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 1px;
+		gap: 8px;
 	}
 
 	@media (min-width: 1180px) {
@@ -86,7 +84,9 @@
 		display: grid;
 		grid-template-rows: auto 1fr auto;
 		min-inline-size: 0;
+		border-radius: var(--radius-md);
 		background: var(--bg-panel);
+		overflow: hidden;
 	}
 
 	.stage-bar {
@@ -95,8 +95,7 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: var(--space-2) var(--space-4);
-		padding: var(--space-3) var(--space-4);
-		border-block-end: 1px solid var(--line);
+		padding: 9px 14px;
 	}
 
 	.state {
@@ -112,7 +111,6 @@
 			block-size: 7px;
 			border-radius: 50%;
 			background: var(--accent);
-			box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
 		}
 	}
 
@@ -121,13 +119,31 @@
 		min-inline-size: 0;
 		overflow-x: auto;
 		overscroll-behavior-inline: contain;
-		padding: clamp(var(--space-3), 3vw, var(--space-8));
+		padding: clamp(var(--space-2), 2vw, var(--space-6));
+		background: var(--bg);
+	}
+	/* The page names the lab; the compiler's caption is still read aloud. */
+	.bench :global(.sim-stage figure) {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+	.bench :global(.sim-stage figcaption) {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.bench :global(.sim-stage .schematic-grid) {
+		display: none;
 	}
 
 	.stage-hint {
 		margin: 0;
 		padding: var(--space-2) var(--space-4) var(--space-3);
-		font: var(--text-xs) / 1.5 var(--font-sans);
+		font: var(--text-sm) / 1.5 var(--font-sans);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-mute);
 	}
@@ -137,7 +153,8 @@
 		align-content: start;
 		gap: var(--space-5);
 		min-inline-size: 0;
-		padding: var(--space-4);
+		padding: 14px;
+		border-radius: var(--radius-md);
 		background: var(--bg-panel);
 	}
 
@@ -146,7 +163,8 @@
 		flex-wrap: wrap;
 		align-items: flex-start;
 		gap: var(--space-4) var(--space-6);
-		padding: var(--space-4);
+		padding: 14px;
+		border-radius: var(--radius-md);
 		background: var(--bg-panel);
 	}
 

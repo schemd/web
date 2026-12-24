@@ -174,7 +174,7 @@
 			expectedAction.kind !== 'fault' || (activatedFault && control.matches(activeSelector));
 		if (!matches || !matchesRequiredFault) {
 			if (nextProgress !== progress) publish(nextProgress);
-			mismatch = `That changed “${controlName(control)}”. This step asks you to ${expectedAction.instruction}.`;
+			mismatch = `That changed "${controlName(control)}". This step asks you to ${expectedAction.instruction}.`;
 			return;
 		}
 		if (expectedAction.outcome) {
@@ -267,7 +267,7 @@
 				{/each}
 			</p>
 		{:else}
-			<p class="prerequisites"><span>{t('Prerequisite:')}</span> {t('none — start here.')}</p>
+			<p class="prerequisites"><span>{t('Prerequisite:')}</span> {t('none. Start here.')}</p>
 		{/if}
 	</div>
 
@@ -398,7 +398,7 @@
 						<span class="diagnosis-state">{t('Diagnosis attempt recorded. Authored answer:')}</span>
 						<strong>{t(fault)}</strong>
 						<span class="diagnosis-state">
-							{t('Compare the evidence—not your wording—to decide what you missed.')}
+							{t('Compare the evidence, and not your wording, to decide what you missed.')}
 						</span>
 					</div>
 				{:else if expectedAction}
@@ -493,8 +493,6 @@
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: baseline;
 		gap: var(--space-3);
-		padding-block: var(--space-2);
-		border-block: 1px solid var(--line);
 
 		& p {
 			margin: 0;
@@ -515,9 +513,8 @@
 		display: grid;
 		gap: var(--space-3);
 		padding: clamp(var(--space-4), 3vw, var(--space-6));
-		border: 1px solid var(--line);
-		border-inline-start: 4px solid var(--ink);
-		background: var(--wash);
+		border-radius: var(--radius-md);
+		background: var(--bg-panel);
 
 		& h2 {
 			max-inline-size: 45ch;
@@ -546,16 +543,15 @@
 		& button {
 			min-block-size: 3.2rem;
 			padding: var(--space-3) var(--space-4);
-			border: 1px solid var(--line-strong);
-			background: var(--bg-raised);
+			border-radius: var(--radius-sm);
+			background: var(--control);
 			color: var(--ink);
 			text-align: start;
 			font-size: var(--text-sm);
 			line-height: 1.45;
 
 			&:hover {
-				border-color: var(--ink);
-				background: var(--wash);
+				background: var(--control-hover);
 			}
 		}
 	}
@@ -585,8 +581,8 @@
 	.aha {
 		margin: 0;
 		padding: var(--space-4) var(--space-5);
-		background: var(--wash);
-		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		background: var(--bg);
 		display: grid;
 		gap: var(--space-2);
 
@@ -687,9 +683,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 1px;
-		background: var(--line);
-		border: 1px solid var(--line);
+		gap: 2px;
 	}
 
 	.guided-step {

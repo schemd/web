@@ -80,13 +80,13 @@ const groverStages: readonly SimulationStage[] = [
 	),
 	stage(
 		'Round 1 · oracle',
-		'Uƒ flips only the marked state’s phase. Its probability is unchanged, but its sign is now different.',
+		"Uƒ flips only the marked state's phase. Its probability is unchanged, but its sign is now different.",
 		['ORACLE'],
 		['H0.out', 'H1.out', 'H2.out', 'ORACLE.o0', 'ORACLE.o1', 'ORACLE.o2']
 	),
 	stage(
 		'Round 1 · mean',
-		'The diffuser computes the mean amplitude—the reflection axis for amplification.',
+		'The diffuser computes the mean amplitude, which is the reflection axis for amplification.',
 		['DIFF'],
 		['ORACLE.o0', 'ORACLE.o1', 'ORACLE.o2']
 	),
@@ -227,19 +227,19 @@ export const SIMULATION_TIMELINES: Readonly<Record<string, readonly SimulationSt
 		),
 		stage(
 			'Create the Bell resource',
-			'H and CNOT entangle Alice’s and Bob’s resource qubits.',
+			"H and CNOT entangle Alice's and Bob's resource qubits.",
 			['H1', 'CX1'],
 			['A.out', 'B.out', 'H1.out', 'CX1.out1', 'CX1.out2']
 		),
 		stage(
 			'Bell-basis transform',
-			'The unknown state interferes with Alice’s entangled qubit before measurement.',
+			"The unknown state interferes with Alice's entangled qubit before measurement.",
 			['CX2', 'H2'],
 			['PSI.out', 'CX1.out1', 'CX2.out1', 'CX2.out2', 'H2.out']
 		),
 		stage(
 			'Send two classical bits',
-			'Alice’s measurements contain the correction recipe, not a copy of ψ.',
+			"Alice's measurements contain the correction to apply. They hold no copy of ψ.",
 			['MZ1', 'MZ2'],
 			['H2.out', 'CX2.out2']
 		),
@@ -389,7 +389,7 @@ export const SIMULATION_TIMELINES: Readonly<Record<string, readonly SimulationSt
 		),
 		stage(
 			'Commit all four stages',
-			'Q1 accepts feedback while Q2, Q3, and Q4 accept the previous neighboring bits on the same edge—not as a serial ripple.',
+			'Q1 accepts feedback while Q2, Q3, and Q4 accept the previous neighboring bits on the same edge, all at once.',
 			['Q1', 'Q2', 'Q3', 'Q4'],
 			['FB.out1', 'Q1.q', 'Q2.q', 'Q3.q', 'Q4.q', 'CLK.out']
 		),
@@ -538,7 +538,7 @@ export const SIMULATION_TIMELINES: Readonly<Record<string, readonly SimulationSt
 		),
 		stage(
 			'Decide one bit',
-			'On each clock the quantizer outputs +1 or −1 by the integrator’s sign, and the flip-flop holds it for one period.',
+			"On each clock the quantizer outputs +1 or −1 by the integrator's sign, and the flip-flop holds it for one period.",
 			['Q', 'FF', 'CLK'],
 			['INT.y', 'Q.out', 'CLK.out', 'GND.in']
 		),
@@ -602,13 +602,13 @@ export const SIMULATION_TIMELINES: Readonly<Record<string, readonly SimulationSt
 		),
 		stage(
 			'Apply the controlled phase',
-			'CP multiplies only |11⟩ by the phase; with the target in |1⟩ that phase lands on the control’s relative phase.',
+			"CP multiplies only |11⟩ by the phase; with the target in |1⟩ that phase lands on the control's relative phase.",
 			['CP'],
 			['H1.out', 'T0.out', 'CP.out1', 'CP.out2']
 		),
 		stage(
 			'Interfere the control',
-			'The second H turns the control’s relative phase into a measurable population difference.',
+			"The second H turns the control's relative phase into a measurable population difference.",
 			['H2'],
 			['CP.out1', 'H2.out']
 		),

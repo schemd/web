@@ -1,9 +1,12 @@
 import { rust } from '#lib/server/rust-guide.ts';
+import converter from '#lib/convert/module.json';
+import { PACKAGES } from '#lib/packages/catalog.ts';
+import { toolLinks } from '#lib/tools.ts';
 import { getEcosystem } from '#lib/server/ecosystem.ts';
 import { packageHref } from '#lib/package-href.ts';
 import { packageSummary } from '../routes/packages/guides.server';
 import { messagesFor } from '#lib/server/message-catalog.ts';
-import { localeOf, unlocalized } from '#lib/i18n/index.ts';
+import { localeOf } from '#lib/i18n/index.ts';
 import type { LayoutServerLoad } from './$types';
 import { getRegistry } from '#lib/server/registry.ts';
 import { DOC_SLUGS_BY_LINE, docSearchIndex } from '#lib/server/docs.ts';
@@ -13,19 +16,7 @@ import {
 	resolveDocVersion
 } from '#lib/server/versions.ts';
 
-const references = [
-	{ href: '/grammar', title: 'Grammar' },
-	{ href: '/coverage', title: 'Coverage' },
-	{ href: '/conformance', title: 'Conformance' }
-];
-const sections = [
-	references,
-	[
-		{ href: '/changelog', title: 'Changelog' },
-		{ href: '/downloads', title: 'Downloads' },
-		{ href: '/packages/releases', title: 'Compare releases' }
-	]
-];
+const { crates } = converter;
 
 export const load: LayoutServerLoad = async ({ params, url }) => {
 	const locale = localeOf(url.pathname);
@@ -38,11 +29,6 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 		LATEST_DOCUMENTED_VERSION;
 	return {
 		locale,
-		sectionLinks: sections.find((group) =>
-			group.some(
-				(link) => link.href === unlocalized(url.pathname) && !link.href.startsWith('/packages/')
-			)
-		),
 		messages: messagesFor(url.pathname, locale),
 		versions,
 		latest,
@@ -63,50 +49,31 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 				capability: pkg.capability,
 				summary: packageSummary(pkg.slug, pkg.description)
 			})),
-			{
-				name: rust.name,
-				slug: 'core-rs',
-				latest: rust.version,
+			...PACKAGES.filter((entry) => entry.registry === 'crates.io').map((entry) => ({
+				name: entry.name,
+				slug: entry.slug,
+				latest: entry.slug === 'core-rs' ? rust.version : crates[entry.name as keyof typeof crates],
 				installedVersion: undefined,
 				published: true,
-				capability: 'compiler',
-				summary: 'Rust · crates.io'
-			},
-			{
-				name: 'schemd-spice',
-				slug: 'spice',
-				latest: '0.1.0',
-				installedVersion: undefined,
-				published: true,
-				capability: 'netlist',
-				summary: 'SPICE · crates.io'
-			}
+				capability: 'rust',
+				summary: entry.task
+			}))
 		],
 		paletteEntries: [
-			{ title: 'Landing', hint: `@schemd/core · v${latest}`, href: '/' },
-			{ title: 'Playground', hint: `route · v${latest}`, href: `/playground/${latest}` },
-			{ title: 'Simulation Lab', hint: `route · v${latest}`, href: `/simulations/${latest}` },
-			{ title: 'Components', hint: 'route', href: '/components' },
-			{ title: 'Templates', hint: 'route', href: '/templates' },
-			{ title: 'Examples', hint: 'route', href: '/examples' },
-			...references.map((link) => ({ ...link, hint: 'route' })),
-			{ title: 'Inspector', hint: 'route', href: `/inspector/${latest}` },
-			{ title: 'Diagram diff', hint: 'route', href: `/diff/${latest}` },
-			{ title: 'Changelog', hint: 'route', href: '/changelog' },
-			{ title: 'Install telemetry', hint: 'route · live npm', href: '/downloads' },
-			{ title: 'SPICE netlists', hint: 'schemd-spice · crates.io', href: '/packages/spice' },
-			{ title: 'Rust by example', hint: 'schemd-core', href: '/packages/core-rs' },
-			{ title: 'Packages', hint: 'npm', href: '/packages' },
-			{ title: 'Pipeline', hint: 'Packages', href: '/packages/pipeline' },
-			{ title: 'Compatibility', hint: 'Packages', href: '/packages/compatibility' },
-			{ title: 'Releases', hint: 'Packages', href: '/packages/releases' },
-			...packages
-				.filter((pkg) => pkg.slug !== 'core')
-				.map((pkg) => ({
-					title: pkg.name,
-					hint: pkg.latest ? 'npm · v' + pkg.latest : 'GitHub',
-					href: packageHref(pkg.slug)
-				})),
+			{ title: 'Home', hint: 'Page', href: '/' },
+			{ title: 'Playground', hint: 'Page', href: `/playground/${latest}` },
+			{ title: 'Packages', hint: 'Page', href: '/packages' },
+			{ title: 'Parts', hint: 'Page', href: '/components' },
+			{ title: 'Labs', hint: 'Page', href: `/simulations/${latest}` },
+			{ title: 'Examples', hint: 'Page', href: '/examples' },
+			{ title: 'Showcase', hint: 'Page', href: '/showcase' },
+			{ title: 'Tools', hint: 'Page', href: '/tools' },
+			...toolLinks(latest).map(({ title, href }) => ({ title, hint: 'Tool', href })),
+			...PACKAGES.map((entry) => ({
+				title: entry.name,
+				hint: entry.task,
+				href: packageHref(entry.slug)
+			})),
 			...docSearchIndex(activeVersion, locale)
 		]
 	};

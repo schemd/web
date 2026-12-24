@@ -1,0 +1,22 @@
+[workspace]
+
+[package]
+name = "schemd-convert-browser"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+schemd-core = { version = "=0.2.1", default-features = false }
+schemd-spice = "=0.1.0"
+schemd-kicad = "=0.1.0"
+
+[profile.release]
+opt-level = "s"
+strip = "symbols"
+codegen-units = 1
+lto = true
+panic = "abort"

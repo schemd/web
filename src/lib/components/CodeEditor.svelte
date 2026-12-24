@@ -11,7 +11,12 @@
 	 * position; source is rendered as Svelte text nodes, never injected HTML.
 	 */
 	import { onMount, tick } from 'svelte';
-	import { sourceTokens, type SourceLanguage } from '#lib/source-tokens.ts';
+	import {
+		readsWhole,
+		sourceLines as readLines,
+		sourceTokens,
+		type SourceLanguage
+	} from '#lib/source-tokens.ts';
 	import type { Snippet } from 'svelte';
 	import { type SchemdTokenLine } from '#lib/tokenizer.ts';
 	import {
@@ -57,12 +62,13 @@
 		ontrace?: (line: number | undefined) => void;
 		onpick?: (line: number) => void;
 		paint?: Snippet;
-		serverTokens?: HTMLElement;
 
 		value?: string;
 		vocabulary?: CompletionVocabulary | undefined;
 		mappedLine?: number | undefined;
 		mappedLines?: ReadonlySet<number>;
+		/** Zero-based lines that belong to a net, with its colour and whether it is followed. */
+		lineNets?: ReadonlyMap<number, { readonly style: string; readonly on: boolean }>;
 		reveal?: number | undefined;
 		invalid?: boolean;
 		errorLine?: number | undefined;
@@ -92,10 +98,10 @@
 		ontrace,
 		onpick,
 		paint,
-		serverTokens,
 		vocabulary = undefined,
 		mappedLine = undefined,
 		mappedLines,
+		lineNets,
 		reveal,
 		errorLine = undefined,
 		invalid = false,
@@ -135,6 +141,7 @@
 	 * line.
 	 */
 	function tokenizeSource(lines: readonly string[]): readonly SchemdTokenLine[] {
+		if (readsWhole(language)) return readLines(lines.join('\n'), language);
 		const nextCache: Record<string, SchemdTokenLine | undefined> = Object.create(null);
 		const tokenized = lines.map((line) => {
 			const key = language + ':' + line;
@@ -151,9 +158,7 @@
 	const highlightingEnabled = $derived(
 		value.length <= HIGHLIGHT_CHARACTER_BUDGET && lineCount <= HIGHLIGHT_LINE_BUDGET
 	);
-	const tokenLines = $derived(
-		!paint && !serverTokens && highlightingEnabled ? tokenizeSource(sourceLines) : []
-	);
+	const tokenLines = $derived(!paint && highlightingEnabled ? tokenizeSource(sourceLines) : []);
 	const firstGutterLine = $derived(
 		Math.max(0, Math.min(lineCount - 1, Math.floor(scrollTop / measuredLineHeight) - 2))
 	);
@@ -245,7 +250,7 @@
 	}
 
 	function runLineEdit(kind: 'indent' | 'outdent' | 'comment'): void {
-		if (kind === 'comment' && (language === 'json' || language === 'plain')) return;
+		if (kind === 'comment' && (language === 'json' || language === 'text')) return;
 		const current = selection();
 		const edit =
 			kind === 'indent'
@@ -457,15 +462,18 @@
 
 	// Keep a linked drawing's selection visible without moving keyboard focus.
 	$effect(() => {
-		if (readonly && reveal !== undefined && reveal >= 0) revealOffset(reveal);
+		if (readonly && reveal !== undefined && reveal >= 0) revealOffset(reveal, true);
 	});
-	function revealOffset(offset: number): void {
+	/** Scroll to an offset only if it is out of view: to the nearest edge, or to the middle. */
+	function revealOffset(offset: number, middle = false): void {
 		const field = textarea;
 		if (!field) return;
 		const position = positionAtOffset(value, offset);
 		const top = position.line * measuredLineHeight;
 		const bottom = top + measuredLineHeight;
-		if (top < field.scrollTop) field.scrollTop = top;
+		if (middle && (top < field.scrollTop || bottom > field.scrollTop + field.clientHeight))
+			field.scrollTop = Math.max(0, top - field.clientHeight / 2);
+		else if (top < field.scrollTop) field.scrollTop = top;
 		else if (bottom > field.scrollTop + field.clientHeight) {
 			field.scrollTop = Math.max(0, bottom - field.clientHeight);
 		}
@@ -543,7 +551,7 @@
 	data-error={invalid || errorLine !== undefined}
 >
 	{#if !readonly}<p id={uid + '-help'} class="sr-only">
-			{language === 'json' || language === 'plain'
+			{language === 'json' || language === 'text'
 				? t(
 						'Tab indents. Shift+Tab outdents. Press Escape then Tab to leave the editor. Control or Command F opens find.'
 					)
@@ -676,13 +684,12 @@
 		<pre
 			class="highlight"
 			aria-hidden="true"
-			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if serverTokens}<span
-					{@attach (node) => {
-						if (serverTokens) node.append(...serverTokens.childNodes);
-					}}
-				></span>{:else if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
+			style={`transform: translate(${-scrollLeft}px, ${-scrollTop}px)`}>{#if paint}{@render paint()}{:else if highlightingEnabled}{#each tokenLines as line, lineIndex (lineIndex)}<span
 						class="code-line"
 						class:traced={lineIndex === mappedLine || mappedLines?.has(lineIndex)}
+						class:netted={lineNets?.has(lineIndex)}
+						class:net-on={lineNets?.get(lineIndex)?.on}
+						style={lineNets?.get(lineIndex)?.style}
 						>{#each line.tokens as token, tokenIndex (tokenIndex)}<span
 								class={token.cls ? `tok-${token.cls}` : undefined}>{token.text}</span
 							>{/each}</span
@@ -780,7 +787,11 @@
 		</ul>
 	{/if}
 
-	{#if !readonly && !compact}<div class="position" aria-hidden="true">
+	{#if !readonly && !compact}<div
+			class="position"
+			class:plain={!highlightingEnabled}
+			aria-hidden="true"
+		>
 			{t('Ln')}
 			{t(caretLine + 1)}{t(', Col')}
 			{t(caretColumn + 1)}{highlightingEnabled ? t('') : t(', plain large-file mode')}
@@ -788,7 +799,7 @@
 	{/if}{#if !highlightingEnabled}
 		<p class="sr-only" role="status">
 			{t(
-				'Syntax highlighting paused for this large source. Editing and compilation remain available.'
+				'Syntax colouring is paused for this large source. Editing and compilation remain available.'
 			)}
 		</p>
 	{/if}
@@ -851,9 +862,14 @@
 		/* Preserve token contrast in both themes. The solid marker belongs in the gutter. */
 		background: color-mix(in srgb, var(--mark) 10%, transparent);
 	}
-	.highlight :global(span[style*='--shiki-']) {
-		color: var(--shiki);
-		background: transparent !important;
+	/* The underline carries the net's colour; the fill marks the one being followed. */
+	.code-line.netted {
+		padding-block-end: 1px;
+		box-shadow: inset 0 -2px color-mix(in srgb, var(--net) 60%, transparent);
+	}
+	.code-line.net-on {
+		background: color-mix(in srgb, var(--net) 13%, transparent);
+		box-shadow: inset 0 -2px var(--net);
 	}
 	textarea::placeholder {
 		color: var(--ink-mute);
@@ -1084,6 +1100,11 @@
 		border: 1px solid var(--line);
 		font-size: var(--text-2xs);
 		pointer-events: none;
+	}
+
+	/* Where the caret is matters while typing. Otherwise it only covers the source. */
+	.editor:not(:focus-within) .position:not(.plain) {
+		display: none;
 	}
 
 	@media (max-width: 560px) {

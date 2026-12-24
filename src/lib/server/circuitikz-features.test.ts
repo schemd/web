@@ -8,7 +8,7 @@ const guide = guides.get('circuitikz')!;
 it('converts the documented label example in strict mode and preserves values when hidden', () => {
 	const entry = guide.apiDocs.find((doc) => doc.id === 'convertCircuitikz')!;
 	expect(entry.fields?.some((field) => field.name === 'options.labels')).toBe(true);
-	const preset = CIRCUITIKZ_PRESETS.find((p) => p.id === entry.presetId)!;
+	const preset = CIRCUITIKZ_PRESETS.find((p) => p.id === 'label-sides')!;
 	expect(entry.example).toContain(preset.tex);
 	const visible = convertCircuitikz(preset.tex, { strict: true, labels: 'value' });
 	expect(visible.diagnostics).toEqual([]);

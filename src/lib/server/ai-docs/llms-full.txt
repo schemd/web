@@ -1,4 +1,4 @@
-# schemd — Complete Machine Reference (`@schemd/core@1.9.0`, docs v1.9)
+# schemd: complete machine reference (`@schemd/core@1.9.0`, docs v1.9)
 
 Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 1), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
@@ -36,8 +36,8 @@ For validation, routing, source maps or netlists without SVG, use `compileSchema
 ### Hosted HTTP endpoints
 
 - `GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor` (add `&download=1` for attachment headers)
-- `POST https://schemd.johnowolabiidogun.dev/api/verify` — `{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }` returning rules, `labelOverlaps`, `sheet`, or 422 `structuredDiagnostics`
-- `POST https://schemd.johnowolabiidogun.dev/api/format` — `{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }`
+- `POST https://schemd.johnowolabiidogun.dev/api/verify` takes `{ source, bounds?: "auto", width?, height?, title?, labels?, standard? }` and returns rules, `labelOverlaps`, `sheet`, or 422 `structuredDiagnostics`
+- `POST https://schemd.johnowolabiidogun.dev/api/format` takes `{ source, action: "canonical"|"materialize"|"patch", includeRelative?, edits?, bounds?, title?, labels?, standard? }`
 
 ## 3. DSL grammar summary
 
@@ -163,8 +163,8 @@ V1.negative -> G1.in #slate [ortho]
 | `port` | in, out | width:integer[1..256] (default 1); orientation=right|down|left|up (default right) |
 | `ground` | in | style=chassis|earth|signal (default signal); orientation=right|down|left|up (default right) |
 | `source` | negative, positive | type=voltage-dc|voltage-ac|voltage-pulse|current-dc|current-ac|battery|vcvs|vccs|ccvs|cccs (default voltage-dc); orientation=right|down|left|up (default right) |
-| `junction` | node | — |
-| `testpoint` | node | — |
+| `junction` | node | none |
+| `testpoint` | node | none |
 | `connector` | in, out | orientation=right|down|left|up (default right) |
 | `power` | in | type=vcc|vdd|vss|positive|negative (default vcc); orientation=right|down|left|up (default right) |
 | `switch` | in, out | type=spst|spst-closed|spdt|pushbutton|pushbutton-nc|relay (default spst); orientation=right|down|left|up (default right) |
@@ -240,48 +240,48 @@ V1.negative -> G1.in #slate [ortho]
 | --- | --- | --- |
 | `class` | left, right, top, bottom | attributes:rows(semicolon,max 64); operations:rows(semicolon,max 64); stereotype:text; width:number[24..2048] |
 | `interface` | left, right, top, bottom | attributes:rows(semicolon,max 64); operations:rows(semicolon,max 64); stereotype:text; width:number[24..2048] |
-| `provided-interface` | left, right, top, bottom | — |
-| `required-interface` | left, right, top, bottom | — |
+| `provided-interface` | left, right, top, bottom | none |
+| `required-interface` | left, right, top, bottom | none |
 | `enumeration` | left, right, top, bottom | attributes:rows(semicolon,max 64); operations:rows(semicolon,max 64); stereotype:text; width:number[24..2048] |
 | `datatype` | left, right, top, bottom | attributes:rows(semicolon,max 64); operations:rows(semicolon,max 64); stereotype:text; width:number[24..2048] |
 | `object` | left, right, top, bottom | attributes:rows(semicolon,max 64); operations:rows(semicolon,max 64); stereotype:text; width:number[24..2048] |
 | `component` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `component-port` | left, right, top, bottom | — |
+| `component-port` | left, right, top, bottom | none |
 | `artifact` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `node` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `device` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `execution` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `system` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `actor` | left, right, top, bottom | — |
+| `actor` | left, right, top, bottom | none |
 | `usecase` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `state` | left, right, top, bottom | details:rows(semicolon,max 64); width:number[24..2048] |
 | `lifeline` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `action` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `decision` | left, right, top, bottom | — |
-| `merge` | left, right, top, bottom | — |
-| `fork` | left, right, top, bottom | — |
-| `join` | left, right, top, bottom | — |
-| `activity-final` | left, right, top, bottom | — |
-| `flow-final` | left, right, top, bottom | — |
+| `decision` | left, right, top, bottom | none |
+| `merge` | left, right, top, bottom | none |
+| `fork` | left, right, top, bottom | none |
+| `join` | left, right, top, bottom | none |
+| `activity-final` | left, right, top, bottom | none |
+| `flow-final` | left, right, top, bottom | none |
 | `object-node` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `send-signal` | left, right, top, bottom | — |
-| `receive-signal` | left, right, top, bottom | — |
+| `send-signal` | left, right, top, bottom | none |
+| `receive-signal` | left, right, top, bottom | none |
 | `partition` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `activation` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `destruction` | left, right, top, bottom | — |
+| `destruction` | left, right, top, bottom | none |
 | `fragment` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `interaction` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `gate` | left, right, top, bottom | — |
-| `found` | left, right, top, bottom | — |
-| `lost` | left, right, top, bottom | — |
-| `choice` | left, right, top, bottom | — |
-| `state-junction` | left, right, top, bottom | — |
+| `gate` | left, right, top, bottom | none |
+| `found` | left, right, top, bottom | none |
+| `lost` | left, right, top, bottom | none |
+| `choice` | left, right, top, bottom | none |
+| `state-junction` | left, right, top, bottom | none |
 | `history` | left, right, top, bottom | type=shallow|deep (default shallow) |
-| `entry` | left, right, top, bottom | — |
-| `exit` | left, right, top, bottom | — |
-| `terminate` | left, right, top, bottom | — |
+| `entry` | left, right, top, bottom | none |
+| `exit` | left, right, top, bottom | none |
+| `terminate` | left, right, top, bottom | none |
 | `region` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `note` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
 | `package` | left, right, top, bottom | width:number[24..2048]; height:number[24..2048] |
-| `initial` | left, right, top, bottom | — |
-| `final` | left, right, top, bottom | — |
+| `initial` | left, right, top, bottom | none |
+| `final` | left, right, top, bottom | none |

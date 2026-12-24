@@ -13,7 +13,7 @@
 		doc?: string;
 		source: string;
 	};
-	let { title, items }: { title: string; items: readonly Entry[] } = $props();
+	let { title, lead, items }: { title: string; lead: string; items: readonly Entry[] } = $props();
 	let query = $state('');
 	let group = $state('');
 	const needle = $derived(query.trim().toLowerCase());
@@ -57,357 +57,217 @@
 </script>
 
 <svelte:window onkeydown={navigate} />
-<article class="desk">
-	<header class="desk-title">
-		<div class="heading">
-			<h1>{title}</h1>
-			<span class="desk-count" aria-live="polite">{visible.length}</span>
-			{#if items[0]?.doc}<a class="peer" href={href('/templates')}>
-					{t('Templates')} <span aria-hidden="true">→</span>
-				</a>
-			{:else}<a class="peer" href={href('/examples')}>
-					{t('Examples')} <span aria-hidden="true">→</span>
-				</a>{/if}
-		</div>
-		<div class="filters">
-			<label>
-				{t('Filter')}
-				<select bind:value={group}>
-					<option value="">{t('All')}</option>
-					{#each [...new Set(items.map((item) => item.group))] as name}<option value={name}>
-							{t(name)}
-						</option>{/each}
-				</select>
-			</label>
-			<input
-				class="desk-search"
-				type="search"
-				aria-label={t('Search diagrams')}
-				placeholder={t('Search titles and source code')}
-				bind:value={query}
-			/>
-		</div>
-	</header>
-	<div class="catalogue">
-		{#each visible as item, index (item.id)}
-			<article class="sample" class:example={!!item.doc}>
-				<div class="drawing dot-paper">
-					{#if selected !== item}
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output from repository examples -->
-						{@html item.svg}
-					{/if}
-				</div>
-				<button
-					class="expand"
-					type="button"
-					aria-label={t('Preview {0}', [t(item.title)])}
-					aria-haspopup="dialog"
-					onclick={() => preview(index)}
-				>
-					<svg
-						width="16"
-						height="16"
-						viewBox="0 0 18 18"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.6"
-						aria-hidden="true"
-					>
-						<path d="M2 7V2H7M11 2H16V7M16 11V16H11M7 16H2V11" />
-					</svg>
-				</button>
-				<div class="caption">
-					<span>{t(item.group)}</span>
-					<h2>{t(item.title)}</h2>
-					{#if item.description}<p>{t(item.description)}</p>{/if}
-					<div class="actions">
-						{#if item.doc}<a href={href('/docs/latest/' + item.doc)}>{t('Docs')}</a>{/if}
-						<a
-							class="open"
-							href={href(item.href)}
-							aria-label={item.doc ? t('Open {0}', [t(item.title)]) : undefined}
-						>
-							{item.doc ? t('Open') : t('Open template')} <span aria-hidden="true">↗</span>
-						</a>
-					</div>
-				</div>
-			</article>
-		{:else}
-			<div class="empty">
-				<p>{t('No matches')}</p>
-				<button
-					class="btn"
-					onclick={() => {
-						query = '';
-						group = '';
-					}}
-				>
-					{t('Reset filters')}
-				</button>
-			</div>{/each}
-	</div>
-	<dialog bind:this={viewer} aria-labelledby="sample-title" onclose={() => (current = undefined)}>
-		{#if selected && current !== undefined}
-			<header class="viewer-heading">
-				<div aria-live="polite">
-					<span class="counter">{current + 1} / {visible.length} · {t(selected.group)}</span>
-					<h2 id="sample-title">{t(selected.title)}</h2>
-				</div>
-				<button type="button" onclick={() => viewer.close()}>
-					{t('Close')} <span aria-hidden="true">×</span>
-				</button>
-			</header>
-			{#key selected.id}
-				<div class="large dot-paper" class:listing={sourceVisible}>
-					{#if sourceVisible}
-						<CodeEditor
-							readonly
-							fit
-							compact
-							value={selected.source}
-							ariaLabel={t(selected.title)}
-						/>
-					{:else}
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- same compiler output moved out of the grid to preserve unique SVG IDs -->
-						{@html selected.svg}
-					{/if}
-				</div>
-			{/key}
-			<div class="viewer-tools">
-				<div class="move">
-					<button
-						type="button"
-						disabled={visible.length < 2}
-						aria-label={t('Previous')}
-						onclick={() => step(-1)}
-					>
-						←
-					</button>
-					<button
-						type="button"
-						disabled={visible.length < 2}
-						aria-label={t('Next')}
-						onclick={() => step(1)}
-					>
-						→
-					</button>
-				</div>
-				<button type="button" onclick={() => (sourceVisible = !sourceVisible)}>
-					{sourceVisible ? t('Drawing') : t('View source')}
-				</button>
-				<a class="btn btn-solid" href={href(selected.href)}>
-					{t('Open in playground')} <span aria-hidden="true">↗</span>
-				</a>
+<header class="phead">
+	<h1>{title}</h1>
+	<p class="lead">{lead}</p>
+</header>
+<div class="filters">
+	<label class="finder">
+		{t('Find an example')}
+		<input class="field" type="search" bind:value={query} />
+	</label>
+	<label>
+		{t('Group')}
+		<select class="field" bind:value={group}>
+			<option value="">{t('All')}</option>
+			{#each [...new Set(items.map((item) => item.group))] as name (name)}
+				<option value={name}>{t(name)}</option>
+			{/each}
+		</select>
+	</label>
+	<span role="status">{t('{0} shown', [visible.length])}</span>
+</div>
+<div class="catalogue">
+	{#each visible as item, index (item.id)}
+		<article class="sample">
+			<div class="drawing ink-only">
+				{#if selected !== item}
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- compiler output from repository examples -->
+					{@html item.svg}
+				{/if}
 			</div>
-		{/if}
-	</dialog>
-</article>
+			<h2>
+				<a class="open" href={href(item.href)}>{t(item.title)}</a>
+			</h2>
+			<p>
+				{#if item.doc}<a href={href('/docs/latest/' + item.doc)}>{t(item.group)}</a>
+				{:else}{t(item.group)}{/if}
+			</p>
+			<button
+				class="btn expand"
+				type="button"
+				aria-label={t('Look closer at {0}', [t(item.title)])}
+				aria-haspopup="dialog"
+				onclick={() => preview(index)}
+			>
+				{t('Look closer')}
+			</button>
+		</article>
+	{:else}
+		<div class="empty">
+			<p>{t('No example matches.')}</p>
+			<button
+				class="btn"
+				onclick={() => {
+					query = '';
+					group = '';
+				}}
+			>
+				{t('Show all examples')}
+			</button>
+		</div>
+	{/each}
+</div>
+<dialog bind:this={viewer} aria-labelledby="sample-title" onclose={() => (current = undefined)}>
+	{#if selected && current !== undefined}
+		<header class="viewer-heading">
+			<div aria-live="polite">
+				<h2 id="sample-title">{t(selected.title)}</h2>
+				<p>
+					{selected.description
+						? t(selected.description)
+						: t('{0} of {1}', [current + 1, visible.length])}
+				</p>
+			</div>
+			<button type="button" class="btn" onclick={() => viewer.close()}>{t('Close')}</button>
+		</header>
+		{#key selected.id}
+			<div class="large quiet-ink" class:listing={sourceVisible}>
+				{#if sourceVisible}
+					<CodeEditor readonly fit compact value={selected.source} ariaLabel={t(selected.title)} />
+				{:else}
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- same compiler output moved out of the grid to preserve unique SVG IDs -->
+					{@html selected.svg}
+				{/if}
+			</div>
+		{/key}
+		<div class="viewer-tools">
+			<button type="button" class="btn" disabled={visible.length < 2} onclick={() => step(-1)}>
+				{t('Previous')}
+			</button>
+			<button type="button" class="btn" disabled={visible.length < 2} onclick={() => step(1)}>
+				{t('Next')}
+			</button>
+			<button type="button" class="btn" onclick={() => (sourceVisible = !sourceVisible)}>
+				{sourceVisible ? t('Show the drawing') : t('Show the source')}
+			</button>
+			<a class="btn primary" href={href(selected.href)}>{t('Open in the playground')}</a>
+		</div>
+	{/if}
+</dialog>
 
 <style>
-	.catalogue {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-		gap: 2rem clamp(1rem, 2vw, 1.75rem);
-	}
-	.filters,
-	.caption > span,
-	p {
-		font-size: 0.84rem;
-		color: var(--ink-mute);
-	}
-	.peer {
-		font-size: var(--text-sm);
-		font-weight: 600;
-		margin-left: 0.5rem;
-	}
-	.heading {
+	.filters {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px;
 		align-items: center;
+		gap: 10px 18px;
+		margin-block-end: 22px;
 	}
-	.filters label {
+	.filters label:not(.finder) {
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		font-weight: 600;
 	}
-	.filters select {
-		font: inherit;
-		background: var(--bg);
-		color: var(--ink);
-		border: 1px solid var(--line);
-		border-radius: 6px;
-		padding: 7px;
-		min-height: 42px;
-		max-width: 15em;
+	.filters [role='status'] {
+		color: var(--ink-mute);
+	}
+	.catalogue {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+		gap: 22px 12px;
 	}
 	.sample {
 		position: relative;
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		border-top: 1px solid var(--line-strong);
-		overflow: hidden;
+		min-inline-size: 0;
 		content-visibility: auto;
-		contain-intrinsic-size: auto 330px;
-	}
-	.sample:is(:hover, :focus-within) {
-		border-color: var(--accent);
+		contain-intrinsic-size: auto 210px;
 	}
 	.drawing {
-		height: clamp(11rem, 15vw, 14rem);
-		background: var(--canvas-dots), var(--bg);
-		--schematic-surface: transparent;
 		display: grid;
 		place-items: center;
-		border-bottom: 1px solid var(--line);
+		block-size: 140px;
 		padding: 10px;
+		border-radius: var(--radius-md);
+		background: var(--bg);
+		overflow: hidden;
+	}
+	.drawing :global(figure) {
+		display: grid;
+		inline-size: 100%;
+		margin: 0;
+		padding: 0;
 	}
 	.drawing :global(svg) {
-		stroke-width: 1.8;
-		width: 100%;
-		height: clamp(9rem, 13vw, 12rem);
-		max-width: 100%;
+		stroke-width: 2.4;
+		inline-size: 100%;
+		block-size: 120px;
+		max-inline-size: 100%;
 	}
-	.caption {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		align-items: flex-start;
-		padding: 0.8rem 0.1rem 0.25rem;
-		overflow-wrap: anywhere;
+	.sample:has(.open:hover, .open:focus-visible) .drawing {
+		box-shadow: 0 0 0 2px var(--accent);
 	}
-	.caption > span {
-		font: 0.76rem var(--font-mono);
+	.sample h2 {
+		margin: 8px 0 0;
+		font-size: 1rem;
+		line-height: 1.3;
 	}
-	.caption h2 {
-		margin: 4px 0 8px;
+	.sample :is(h2, p) a {
+		display: inline-block;
+		min-block-size: 24px;
 	}
-	p {
-		margin: 0 0 12px;
+	.sample p {
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--ink-mute);
 	}
-	.actions {
-		display: flex;
-		gap: 18px;
-		font-size: 0.87rem;
-		font-weight: 640;
-		margin-top: auto;
+	.open {
+		color: var(--ink);
 	}
-
-	@media (max-width: 680px) {
-		.example {
-			display: grid;
-			grid-template-columns: 36% minmax(0, 1fr);
-			contain-intrinsic-size: auto 140px;
-		}
-		.example .drawing {
-			height: auto;
-			min-width: 0;
-			border-bottom: 0;
-			border-right: 1px solid var(--line);
-			padding: 5px;
-		}
-		.example .drawing :global(svg) {
-			height: 112px;
-		}
-		.example .caption {
-			padding: 12px 0.25rem 0.75rem 0.75rem;
-		}
-		.example .caption > span {
-			padding-right: 1.9rem;
-		}
-		.example .expand {
-			top: 0.25rem;
-			right: 0;
-		}
-		.example h2 {
-			font-size: 1rem;
-		}
-		.catalogue {
-			gap: 12px;
-		}
-	}
-
-	.filters {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		flex-wrap: wrap;
-		max-width: 100%;
-	}
-	.filters input {
-		width: 295px;
-		max-width: 100%;
-	}
-
+	/* The drawing opens it too. */
 	.open::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 	}
-	.actions a:not(.open) {
+	.sample p a {
 		position: relative;
 		z-index: 1;
+		color: inherit;
 	}
-	@media (max-width: 680px) {
-		.filters {
-			width: 100%;
-			flex-direction: column-reverse;
-			align-items: stretch;
-		}
-		.filters input {
-			width: 100%;
-		}
-		.filters label {
-			min-width: 0;
-		}
-		.filters select {
-			flex: 1;
-			min-width: 0;
-			max-width: none;
-		}
-	}
-
 	.expand {
 		position: absolute;
-		top: 0.5rem;
-		right: 0.5rem;
+		inset-block-start: 6px;
+		inset-inline-end: 6px;
 		z-index: 1;
-		display: grid;
-		place-items: center;
-		width: 34px;
-		height: 34px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-		background: var(--bg);
-		color: var(--ink-mute);
+		min-block-size: 30px;
+		padding: 0 10px;
+		font-size: var(--text-sm);
 	}
-	.expand:hover,
-	.expand:focus-visible {
-		background: var(--ink);
-		color: var(--bg);
+	@media (hover: hover) {
+		.expand:not(:focus-visible) {
+			opacity: 0;
+		}
+		.sample:hover .expand {
+			opacity: 1;
+		}
 	}
 	.empty {
-		grid-column: 1/-1;
-		padding-block: 3rem;
-		text-align: center;
-		border-block: 1px solid var(--line);
-	}
-	.empty p {
-		font-size: var(--text-base);
+		grid-column: 1 / -1;
 	}
 	dialog {
-		width: min(68rem, 94vw);
-		max-height: 94dvh;
+		inline-size: min(68rem, 94vw);
+		max-block-size: 94dvh;
 		padding: 0;
-		background: var(--bg);
-		color: var(--ink);
-		border: 1px solid var(--line);
+		border: 0;
 		border-radius: var(--radius-md);
+		background: var(--bg-panel);
+		color: var(--ink);
 		box-shadow: var(--shadow-overlay);
 	}
 	dialog::backdrop {
-		background: rgb(12 14 10 / 55%);
+		background: rgb(12 18 20 / 55%);
 	}
 	:global(html:has(.catalogue + dialog[open])) {
 		overflow: hidden;
@@ -415,97 +275,75 @@
 	.viewer-heading,
 	.viewer-tools {
 		display: flex;
-		gap: 0.6rem 1rem;
+		flex-wrap: wrap;
 		align-items: center;
+		gap: 8px;
+		padding: 12px 16px;
+	}
+	.viewer-heading {
+		flex-wrap: nowrap;
+		align-items: start;
 		justify-content: space-between;
-		padding: 1rem 1.25rem;
 	}
-	.viewer-heading h2 {
+	.viewer-heading :is(h2, p) {
 		margin: 0;
-		line-height: 1.25;
 	}
-	.counter {
-		font: var(--text-xs) var(--font-mono);
+	.viewer-heading p {
 		color: var(--ink-mute);
 	}
 	.large {
-		background: var(--canvas-dots), var(--bg);
 		--schematic-surface: transparent;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		height: min(59dvh, 38rem);
-		grid-template-rows: minmax(0, 1fr);
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		align-items: center;
-		padding: 1.5rem;
-		border-block: 1px solid var(--line);
+		block-size: min(62dvh, 40rem);
+		padding: 18px;
+		background: var(--bg);
 	}
-	.large :global(figure.schematic-frame) {
-		height: 100%;
-		min-height: 0;
+	.large :global(figure) {
+		block-size: 100%;
+		min-block-size: 0;
+		margin: 0;
 		grid-template-rows: minmax(0, 1fr);
+	}
+	.large :global(figcaption),
+	.large :global(.schematic-grid) {
+		display: none;
 	}
 	.large :global(svg) {
-		width: 100%;
-		height: 100%;
-		min-height: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		min-block-size: 0;
 	}
 	.large.listing {
-		padding: 0;
-		align-items: start;
 		--editor-max: 100%;
-		background: var(--wash);
-		grid-template-rows: minmax(0, 1fr);
+		align-items: start;
+		padding: 0;
 	}
-	.listing :global(.editor) {
+	.listing :global(.editor.editor) {
 		border: 0;
 		border-radius: 0;
 	}
-	.viewer-tools {
-		flex-wrap: wrap;
-	}
-	.move {
-		display: flex;
-		gap: 0.25rem;
-	}
-	.viewer-heading button,
-	.viewer-tools button {
-		font-size: var(--text-sm);
-		font-weight: 600;
-		padding: 0.45rem;
-		min-height: 40px;
-		white-space: nowrap;
-	}
-	.viewer-heading span[aria-hidden] {
-		margin-left: 0.25rem;
-		font-size: 1.25rem;
-	}
-	.viewer-tools .move button {
-		min-width: 42px;
-		font-size: 1.1rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-sm);
-	}
-	.viewer-tools button:hover,
-	.viewer-heading button:hover {
-		background: var(--wash);
-		color: var(--accent);
-	}
-	.viewer-tools .btn {
-		margin-left: auto;
-		font-size: var(--text-sm);
+	.viewer-tools .primary {
+		margin-inline-start: auto;
 	}
 	@media (max-width: 540px) {
-		.viewer-heading,
-		.viewer-tools {
-			padding: 0.75rem;
+		.filters > label {
+			inline-size: 100%;
+		}
+		.catalogue {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.drawing {
+			block-size: 108px;
+			padding: 6px;
+		}
+		.drawing :global(svg) {
+			block-size: 96px;
 		}
 		.large {
-			height: 42dvh;
-			padding: 0.4rem;
-		}
-		.viewer-tools .btn {
-			width: 100%;
-			justify-content: center;
+			block-size: 46dvh;
+			padding: 6px;
 		}
 	}
 </style>

@@ -85,6 +85,8 @@ export const WORKSPACE_QUERY_KEYS = [
 	's',
 	'tex',
 	'json',
+	'spice',
+	'kicad',
 	'engine',
 	'compare',
 	'strict'
@@ -92,7 +94,7 @@ export const WORKSPACE_QUERY_KEYS = [
 
 /** Write the complete reproducible workspace state into an existing URL. */
 export function writeWorkspaceQuery(url: URL, state: WorkspaceQueryState): URL {
-	for (const key of ['tex', 'json', 'strict']) url.searchParams.delete(key);
+	for (const key of ['tex', 'json', 'spice', 'kicad', 'strict']) url.searchParams.delete(key);
 	url.searchParams.set('code', encodeWorkspaceState(state.source));
 	if (state.autoBounds) {
 		url.searchParams.set('w', 'auto');
@@ -151,26 +153,17 @@ export function playgroundHref(
 	return `/playground/${version}?${params.toString()}`;
 }
 
-/** Build a `/playground/<version>?tex=...` href that opens directly in CircuiTikZ Studio mode. */
-export function playgroundTexHref(
-	version: string,
-	options: {
-		readonly tex: string;
-		readonly title?: string;
-		readonly strict?: boolean;
-		readonly labels?: WorkspaceLabelMode;
-	}
-): string {
-	return '/playground/' + version + '?' + studioQuery(options);
-}
-
 type StudioInput =
 	| { json: string | undefined }
+	| { spice: string | undefined }
+	| { kicad: string | undefined }
 	| { tex: string | undefined; title?: string; strict?: boolean; labels?: WorkspaceLabelMode };
 function studioQuery(input: StudioInput) {
 	const params = new URLSearchParams();
-	if ('json' in input) params.set('json', encodeWorkspaceState(input.json ?? ''));
-	else {
+	if (!('tex' in input)) {
+		for (const [format, text] of Object.entries(input))
+			params.set(format, encodeWorkspaceState(text ?? ''));
+	} else {
 		params.set('tex', encodeWorkspaceState(input.tex ?? ''));
 		if (input.title?.trim()) params.set('t', input.title.trim());
 		if (input.strict) params.set('strict', '1');
@@ -180,7 +173,7 @@ function studioQuery(input: StudioInput) {
 }
 
 export function studioUrl(base: URL, input: StudioInput, mode: WorkspaceOutputMode) {
-	const text = 'json' in input ? input.json : input.tex;
+	const text = 'tex' in input ? input.tex : Object.values(input)[0];
 	if (text === undefined || text.length > MAX_WORKSPACE_URL_CHARACTERS) return undefined;
 	const url = new URL(base);
 	url.search = studioQuery(input).toString();

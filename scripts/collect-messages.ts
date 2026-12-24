@@ -11,9 +11,11 @@ const inventory = new Map<string, Set<string>>();
 function group(file: string): string {
 	const route = /^src\/routes\/([^/]+)/.exec(file)?.[1];
 	if (route) return route.startsWith('+') ? 'home' : route;
-	if (/\/sims\/|\/labs\/|simulation|lab-manifest|lab-model/.test(file)) return 'simulations';
+	if (/\/sims\/|\/labs\/|simulation|lab-manifest|lab-model|curriculum-map/i.test(file))
+		return 'simulations';
 	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
 		return 'packages';
+	if (file.endsWith('/server/rust-topics.ts')) return 'docs';
 	if (/\/server\/components\.ts$/.test(file)) return 'components';
 	if (/\/server\/templates\.ts$/.test(file)) return 'templates';
 	return 'global';
@@ -28,6 +30,9 @@ function add(value: string, file: string, required = false): void {
 			/^(?:https?:|\/|[.#@]|--)/.test(source))
 	)
 		return;
+	// Files and markup that code writes, and lists of words a scanner looks for, are not copy.
+	if (!required && /^(?:\(kicad|<|\* |\[package|use |viewBox|function |import |M\d+ )/.test(source))
+		return;
 	if (!required && !source.includes(' ') && !/^[A-Z][a-zA-Z]+[.!?:]?$/.test(source)) return;
 	const groups = inventory.get(source) ?? new Set<string>();
 	groups.add(
@@ -36,19 +41,25 @@ function add(value: string, file: string, required = false): void {
 			: group(file)
 	);
 	if (file.endsWith('/server/components.ts')) groups.add('playground');
+	if (file.endsWith('/packages/catalog.ts')) {
+		// Long descriptions that most pages never show; the menu's short task is added on its own.
+		groups.delete('global');
+		for (const page of ['packages', 'showcase', 'playground', 'home']) groups.add(page);
+	}
 	inventory.set(source, groups);
 }
 function javascript(source: string, file: string): void {
 	const ast = ts.createSourceFile(file + '.ts', source, ts.ScriptTarget.Latest, true);
 	function visit(node: ts.Node): void {
-		// Raw TeX is executable example input. Treating it as translated copy
+		// Raw text is example input: TeX, netlists and code. Treating it as translated copy
 		// also decodes the backslash in the environment name as a backspace.
+		if (ts.isTaggedTemplateExpression(node) && node.tag.getText(ast) === 'String.raw') return;
 		if (
-			ts.isTaggedTemplateExpression(node) &&
-			node.tag.getText(ast) === 'String.raw' &&
-			file.endsWith('/circuitikz-presets.ts')
+			ts.isPropertyAssignment(node) &&
+			node.name.getText(ast) === 'task' &&
+			ts.isStringLiteral(node.initializer)
 		)
-			return;
+			add(node.initializer.text, 'src/routes/+layout.ts');
 		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) add(node.text, file);
 		else if (ts.isTemplateExpression(node))
 			add(
@@ -72,12 +83,22 @@ function scan(directory: string): void {
 			// These contain Rust source templates and separately versioned guide content.
 			!file.endsWith('/compilers/rust.ts') &&
 			!file.endsWith('/server/rust-guide.ts') &&
-			!file.endsWith('/server/package-workflows.ts')
+			!file.endsWith('/server/companion-guide.ts') &&
+			!/\/(?:source|script)-tokens\.ts$/.test(file) &&
+			!/\/packages\/(?:run|runnable|pipeline)\.ts$/.test(file)
 		) {
 			const source = readFileSync(file, 'utf8');
 			if (file.endsWith('.svelte')) {
 				// Parse validates the source; TypeScript's scanner also finds messages inside markup expressions.
 				const ast = parse(source, { modern: true });
+				function literals(value: unknown): void {
+					if (!value || typeof value !== 'object') return;
+					if (Array.isArray(value)) return value.forEach(literals);
+					const node = value as { type?: string; value?: unknown };
+					if (node.type === 'Literal' && typeof node.value === 'string') add(node.value, file);
+					for (const [key, child] of Object.entries(value))
+						if (!['loc', 'metadata', 'callee'].includes(key)) literals(child);
+				}
 				function visit(value: unknown): void {
 					if (!value || typeof value !== 'object') return;
 					if (Array.isArray(value)) {
@@ -88,7 +109,20 @@ function scan(directory: string): void {
 						type?: string;
 						callee?: { name?: string };
 						arguments?: { type?: string; value?: unknown }[];
+						attributes?: { name?: string; value?: { type?: string; data?: string }[] }[];
 					};
+					// A loop over literal labels, such as the choices in a row of buttons.
+					if (node.type === 'EachBlock') literals((value as { expression?: unknown }).expression);
+					// Components translate the copy they are given, so a plain attribute is a message too.
+					if (node.type === 'Component')
+						for (const item of node.attributes ?? [])
+							if (
+								/^(?:ariaLabel|label|title|description|lead)$/.test(item.name ?? '') &&
+								Array.isArray(item.value) &&
+								item.value.length === 1 &&
+								item.value[0].type === 'Text'
+							)
+								add(item.value[0].data ?? '', file);
 					if (
 						node.type === 'CallExpression' &&
 						node.callee?.name === 't' &&
@@ -119,6 +153,18 @@ export async function collectMessages(): Promise<void> {
 	scan('src');
 	for (const label of ['left', 'right', 'top', 'bottom', 'electrical', 'digital', 'quantum', 'uml'])
 		add(label, 'src/lib/shared.ts', true);
+	// Example titles live in code fences that every language shares, so a page translates the name.
+	const docs = 'src/lib/content/schemd';
+	const newest = readdirSync(docs)
+		.filter((line) => /^\d+\.\d+$/.test(line))
+		.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+		.at(-1)!;
+	for (const file of readdirSync(join(docs, newest)))
+		for (const [, title] of readFileSync(join(docs, newest, file), 'utf8').matchAll(
+			/^```schemd.*?title="([^"]+)"/gm
+		))
+			for (const page of ['examples', 'docs', 'components'])
+				add(title, `src/routes/${page}/+page.svelte`, true);
 	// This simulation domain is a hyphenated label, which the single-word filter skips.
 	add('Mixed-signal', 'src/lib/server/simulations.ts', true);
 	// A collision must fail the build, never silently display an unrelated message.

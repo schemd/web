@@ -5,8 +5,8 @@
 	import type { PageProps } from './$types';
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
-	import { playTick } from '#lib/audio.ts';
-	import { ui } from '#lib/ui.svelte.ts';
+	import { playSuccess } from '#lib/audio.ts';
+	import { setAudio, ui } from '#lib/ui.svelte.ts';
 	import {
 		SIMULATION_PROGRESS_EVENT,
 		browserSimulationProgressStorage,
@@ -16,18 +16,11 @@
 		readSimulationProgress,
 		type SimulationProgress
 	} from '#lib/simulation-progress.ts';
-	import 'katex/dist/katex.min.css';
 	import CurriculumMap, { type MapLab } from '#lib/components/sims/CurriculumMap.svelte';
 
 	let { data }: PageProps = $props();
 
 	const environments = $derived(data.environments);
-	type TierFilter = 'All' | 'Core' | 'Advanced' | 'Frontier';
-	const tiers: readonly TierFilter[] = ['All', 'Core', 'Advanced', 'Frontier'];
-	let tier = $state<TierFilter>('All');
-	const visibleEnvironments = $derived(
-		tier === 'All' ? environments : environments.filter((environment) => environment.tier === tier)
-	);
 	const environmentIds = $derived(environments.map((environment) => environment.id));
 	let progress = $state<SimulationProgress>(emptySimulationProgress());
 	const completionCount = $derived(completedLabCount(progress, environmentIds));
@@ -77,12 +70,8 @@
 								{
 									id: environment.id,
 									node,
-									index: environment.index,
 									title: environment.title,
-									tagline: environment.tagline,
 									objective: environment.curriculum.objective,
-									tier: environment.tier,
-									domain: environment.domain,
 									href: `/simulations/${data.version}/${environment.id}`,
 									done: isLabComplete(progress, environment.id)
 								}
@@ -101,232 +90,166 @@
 					environment.curriculum.prerequisites.every((id) => isLabComplete(progress, id))
 			)?.id
 	);
+
+	/* ---------- The list ---------- */
+	const TRACKS = [
+		['Digital', /digital/i],
+		['Quantum', /quantum/i],
+		['Analog', /./]
+	] as const;
+	/** A lab belongs to the track its first prerequisite is on. */
+	function trackOf(id: string): string {
+		const lab = environments.find((environment) => environment.id === id)!;
+		const parent = lab.curriculum.prerequisites[0];
+		return parent ? trackOf(parent) : TRACKS.find(([, domain]) => domain.test(lab.domain))![0];
+	}
+	const inOrder = $derived(
+		[...environments].sort((a, b) => a.curriculum.order - b.curriculum.order)
+	);
+	function toggleSound(event: Event & { currentTarget: HTMLInputElement }): void {
+		setAudio(event.currentTarget.checked);
+		if (event.currentTarget.checked) playSuccess();
+	}
 </script>
 
 <Seo
-	title={t('Simulation laboratory · schemd v{0}', [data.version])}
+	title={t('Labs · schemd {0}', [data.version])}
 	description={t(
-		'{0} interactive circuit laboratories spanning digital logic, analog filters, quantum protocols, power electronics, error correction, and power electronics — each compiled from schemd source and instrumented with fault injection.',
+		'{0} interactive circuit laboratories spanning digital logic, analog filters, quantum protocols, error correction and power electronics. Each one is compiled from schemd source and instrumented with fault injection.',
 		[environments.length]
 	)}
 	canonicalPath={`/simulations/${data.latest}`}
 	{jsonLd}
 />
 
-<div class="desk">
-	<header class="desk-title">
-		<h1>{t('Simulation labs')}</h1>
-		<a class="btn" href={href(`/simulations/${data.version}/new`)}>
-			{t('Describe one of your own')}
+<header class="phead">
+	<h1>{t('Labs')}</h1>
+	<p class="lead">
+		{t('{0} working experiments. Predict, change the circuit, then find the fault.', [
+			environments.length
+		])}
+	</p>
+</header>
+<div class="bar">
+	{#if nextLab}
+		<a class="btn primary" href={href(`/simulations/${data.version}/${nextLab}`)}>
+			{completionCount
+				? t('Continue with {0}', [t(titleFor(nextLab))])
+				: t('Start with {0}', [t(titleFor(nextLab))])}
 		</a>
-	</header>
-	<section class="progress-panel">
-		<div>
-			<p class="completion-summary" role="status">
-				{completionCount}
-				{t('of')}
-				{environments.length}
-				{t('experiments completed on this device')}
-			</p>
-			<progress value={completionCount} max={environments.length} aria-label={t('Progress')}
-			></progress>
-		</div>
-		{#if nextLab}<a href={href(`/simulations/${data.version}/${nextLab}`)}>
-				{t('Next')} · {t(titleFor(nextLab))} →
-			</a>{/if}
-	</section>
-	{#if data.map}<details class="map">
-			<summary>{t('Curriculum map')}</summary><CurriculumMap
-				svg={data.map.svg}
-				labs={mapLabs}
-				next={nextLab}
-			/>
-		</details>{/if}
-	<div class="desk-bar">
-		<div class="selector-tabs" role="group" aria-label={t('Filter simulations by complexity tier')}>
-			{#each tiers as option}<button
-					type="button"
-					aria-pressed={tier === option}
-					onclick={() => (tier = option)}
-				>
-					{t(option)}
-				</button>{/each}
-		</div>
-		<span class="desk-count">{visibleEnvironments.length} {t('labs')}</span>
-	</div>
+	{/if}
+	<a class="btn" href={href(`/simulations/${data.version}/new`)}>{t('Build your own lab')}</a>
+	<a class="btn" href="#list">{t('See them as a list')}</a>
+	<p role="status">
+		{completionCount
+			? t('{0} of {1} finished on this device.', [completionCount, environments.length])
+			: t('None finished on this device yet.')}
+	</p>
+	<label class="sound">
+		<input type="checkbox" checked={ui.audio} onchange={toggleSound} />
+		{t('Sounds')}
+	</label>
+</div>
+{#if data.map}<CurriculumMap svg={data.map.svg} labs={mapLabs} next={nextLab} />{/if}
 
-	<ul class="lab-list" aria-label={t('Simulation environments')}>
-		{#each visibleEnvironments as environment, index (environment.id)}
-			<li class="lab-row plate" style={`--i: ${index}`}>
-				<span class="lab-index">{environment.index} · {t(environment.domain)}</span>
-				<div class="lab-info">
-					<a class="lab-titlelink" href={href(`/simulations/${data.version}/${environment.id}`)}>
-						<h2>{t(environment.title)}</h2>
-					</a>
-					<p class="tagline">{t(environment.tagline)}</p>
-					<details>
-						<summary>{t('Model and prerequisites')}</summary>
-						<p class="curriculum-objective">
-							<span>{t('Lab')} {t(environment.curriculum.order)} {t('objective:')}</span>
-							{t(environment.curriculum.objective)}
-						</p>
-						<p class="curriculum-prerequisites">
-							{#if environment.curriculum.prerequisites.length === 0}
-								{t('No prerequisite')}
-							{:else}
-								{t('Builds on')}
-								{environment.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')}
-							{/if}
-						</p>
-						<div class="model-line">
-							<span class:frontier={environment.tier === 'Frontier'}>{t(environment.tier)}</span>
-							<code>{t(environment.model)}</code>
-						</div>
-						<div class="lab-formula">{@html environment.formulaHtml}</div>
-						<div class="lab-meta">
-							<ul class="chips">
-								{#each environment.inventory as item (item)}
-									<li>{t(item)}</li>
-								{/each}
-							</ul>
-							<p class="bounds-inline microlabel">
-								{environment.boundaries.map((item) => t(item)).join('; ')}
-							</p>
-						</div>
-					</details>
-				</div>
-				<div class="lab-action">
-					{#if isLabComplete(progress, environment.id)}<span class="completion-state is-complete">
-							{t('Completed on this device')}
-						</span>{/if}
-					<a
-						class="btn init"
-						href={href(`/simulations/${data.version}/${environment.id}`)}
-						onmouseenter={() => ui.audio && playTick(520 + index * 30)}
-					>
-						<span class="init-label">
-							{isLabComplete(progress, environment.id) ? t('Revisit the lab') : t('Open the lab')}
-						</span>
-					</a>
-				</div>
-			</li>
-		{/each}
-	</ul>
+<div id="list" tabindex="-1">
+	{#each ['Digital', 'Analog', 'Quantum'] as track (track)}
+		<section aria-labelledby={'track-' + track}>
+			<h2 id={'track-' + track}>{t(track)}</h2>
+			<ul>
+				{#each inOrder.filter((lab) => trackOf(lab.id) === track) as lab (lab.id)}
+					{@const done = isLabComplete(progress, lab.id)}
+					<li>
+						<a href={href(`/simulations/${data.version}/${lab.id}`)}>
+							<b>{t(lab.title)}</b>
+							<span>{t(lab.tagline)}</span>
+							<small class:done>
+								{#if done}{t('Finished')}
+								{:else if lab.curriculum.prerequisites.length}
+									{t('After {0}', [
+										lab.curriculum.prerequisites.map((id) => t(titleFor(id))).join(', ')
+									])}
+								{/if}
+							</small>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
 </div>
 
 <style>
-	.progress-panel,
-	.lab-row {
-		display: grid;
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 20px;
+		gap: 8px;
+		margin-block-end: 18px;
 	}
-	.progress-panel {
-		grid-template-columns: 1fr auto;
-		background: var(--terminal);
-		color: var(--terminal-ink);
-		border: 1px solid var(--line);
-		padding: 20px;
-		border-radius: var(--radius-md);
+	.bar p {
+		margin: 0 8px;
 	}
-	.progress-panel a {
-		color: var(--terminal-accent);
-
-		font-weight: 650;
+	.sound {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-block-size: 36px;
+		margin-inline-start: auto;
 	}
-	progress {
-		display: block;
-		width: 100%;
-		accent-color: var(--terminal-accent);
-		appearance: none;
-		border: none;
-		border-radius: 8px;
-		overflow: hidden;
-		background: color-mix(in srgb, var(--terminal-ink) 30%, transparent);
-		height: 10px;
+	section {
+		display: grid;
+		grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+		gap: 8px 32px;
+		margin-block-start: 40px;
 	}
-	.completion-summary {
-		margin: 0 0 7px;
-		font-size: 0.9rem;
+	#list {
+		outline: none;
+		scroll-margin-block-start: calc(var(--header-h) + 8px);
 	}
-	summary {
-		color: var(--accent);
-		font-weight: 600;
-		cursor: pointer;
-		min-height: 32px;
-	}
-	.lab-list,
-	.chips {
+	ul {
+		display: grid;
+		gap: 2px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.lab-row {
-		grid-template-columns: 15% minmax(0, 1fr) auto;
-		padding: 18px 4px;
-		border: 0;
-		border-bottom: 1px solid var(--line);
-		border-radius: 0;
-	}
-	.lab-index {
-		font: 0.8rem var(--font-mono);
-		color: var(--ink-mute);
-		align-self: start;
-		padding-top: 5px;
-	}
-	.lab-info h2 {
-		margin: 0;
-	}
-	.lab-info p,
-	.lab-info summary,
-	.lab-action {
-		font-size: 0.87rem;
-	}
-	.lab-info p {
-		margin: 5px 0;
-		color: var(--ink-mute);
-	}
-	.lab-info summary {
-		padding-block: 4px;
-	}
-	.lab-formula {
-		overflow: auto;
-		padding: 12px 0;
-	}
-	.lab-action {
+	li a {
 		display: grid;
-		gap: 8px;
-		justify-items: end;
+		grid-template-columns: minmax(0, 250px) minmax(0, 1fr) minmax(0, 210px);
+		align-items: baseline;
+		gap: 2px 24px;
+		padding: 12px 16px;
+		border-radius: var(--radius-sm);
+		background: var(--bg-panel);
+		color: var(--ink);
+
+		&:hover {
+			background: var(--control-hover);
+			text-decoration: none;
+		}
 	}
-	.completion-state {
+	b {
+		font-weight: 600;
+	}
+	li span,
+	small {
+		color: var(--ink-mute);
+	}
+	li a:hover :is(span, small) {
+		color: var(--ink);
+	}
+	small {
+		font-size: var(--text-sm);
+	}
+	small.done {
 		color: var(--ok);
+		font-weight: 600;
 	}
-	.chips,
-	.model-line {
-		display: flex;
-		gap: 12px;
-		flex-wrap: wrap;
-		font-size: 0.83rem;
-	}
-	@media (max-width: 740px) {
-		.lab-row,
-		.progress-panel {
+	@media (max-width: 819px) {
+		section,
+		li a {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 6px;
 		}
-		.lab-action {
-			display: flex;
-			align-items: center;
-			flex-wrap: wrap;
-		}
-	}
-	progress::-webkit-progress-bar {
-		background: transparent;
-	}
-	progress::-webkit-progress-value {
-		background: var(--terminal-accent);
-	}
-	progress::-moz-progress-bar {
-		background: var(--terminal-accent);
 	}
 </style>

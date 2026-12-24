@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=netlist; label=Netlist API; title=Inspect the circuit, not just the drawing; summary=Extract nodes, nets, and edges from a validated document and check seven design rules against them.; category=Author diagrams; order=45 -->
+<!-- schemd-doc: id=netlist; label=Netlist API; title=Inspect the circuit behind the drawing; summary=Extract nodes, nets, and edges from a validated document and check seven design rules against them.; category=Author diagrams; order=45 -->
 
 Most text-to-diagram tools stop at a picture. schemd need not, because the parser already resolves the net topology and the layout pass already lists the ports, so the source that renders can also be inspected. `buildNetlist` returns that connectivity and `verifyNetlist` runs design rules over it. `inspectSchematic` does both in one call. All three are pure functions that render nothing, compute no geometry and perform no I/O.
 

@@ -23,8 +23,8 @@
 	}
 </script>
 
-<section class="files" aria-label={t('Cargo project')}>
-	<div class="names">
+<section class="files pane" aria-label={t('Cargo project')}>
+	<div class="names pane-bar">
 		{#each Object.keys(files) as file (file)}
 			<button aria-pressed={path === file} onclick={() => (active = file)}>
 				{file.split('/').pop()}
@@ -45,63 +45,47 @@
 		{/key}
 	</div>
 	<footer>
-		<Copy text={value} /><button class="btn" onclick={download}>{t('Download project')} ↓</button>
+		<Copy text={value} /><button class="btn" onclick={download}>{t('Download project')}</button>
 	</footer>
 </section>
 
 <style>
-	.files {
-		min-width: 0;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-md);
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		background: var(--bg-panel);
-	}
-	.names,
-	footer {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0 0.65rem;
-		padding: 0 0.85rem;
-		background: var(--bg-inset);
-	}
 	.names {
-		border-bottom: 1px solid var(--line);
+		flex-wrap: wrap;
+		gap: 4px;
 	}
 	.names button {
-		font: var(--text-xs) var(--font-mono);
-		color: var(--ink-mute);
-		padding: 0.85rem 0;
-		border-bottom: 2px solid transparent;
+		min-block-size: 32px;
+		padding: 0 10px;
+		border-radius: var(--radius-sm);
+		font: var(--text-sm) var(--font-mono);
 	}
-	.names button[aria-pressed='true'],
 	.names button:hover {
-		color: var(--accent);
-		border-color: currentColor;
+		background: var(--control);
+	}
+	.names button[aria-pressed='true'] {
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.body {
-		flex: 1;
-		min-height: 20rem;
 		position: relative;
+		flex: 1;
+		min-block-size: 20rem;
 	}
 	.body :global(.editor) {
 		position: absolute;
 		inset: 0;
-		width: 100%;
-		height: 100%;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+	footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 8px 10px;
 	}
 	:global(.bench) .files {
-		border: 0;
-		border-radius: 0;
-		min-height: clamp(24rem, 50vh, 34rem);
-	}
-
-	footer {
-		justify-content: space-between;
-		padding-block: 0.65rem;
-		border-top: 1px solid var(--line);
+		min-block-size: clamp(24rem, 50vh, 34rem);
 	}
 </style>

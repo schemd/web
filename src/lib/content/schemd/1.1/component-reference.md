@@ -3,15 +3,15 @@
 <!-- schemd-expect-page: unconnected-component, disconnected-subcircuit -->
 <!-- A reference shows each primitive in isolation; wiring every example would obscure the symbol it demonstrates. -->
 
-Every direction-sensitive family defaults to `orientation=right`; a rotationally symmetric node such as `junction` rejects the option outright. Aliases are still accepted, but the names in these tables are the ones the compiler emits — an alias is rewritten to its canonical terminal before anything downstream sees it, so these are the names a host must key on.
+Every direction-sensitive family defaults to `orientation=right`; a rotationally symmetric node such as `junction` rejects the option outright. Aliases are still accepted, but the names in these tables are the ones the compiler emits. An alias is rewritten to its canonical terminal before anything downstream sees it. Hence these are the names a host must key on.
 
 <!-- schemd-section: id=electrical; eyebrow=01 / Electrical; title=Sources, connectivity, switching, and instruments; example-title=Typed pump drive -->
 
 | Kind                    | `type` variants                                                                                                    | Stable ports                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive`; dependent sources add `control-positive`, `control-negative`     |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                   |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                              |
+| `junction`, `testpoint` | none                                                                                                               | `node`                                                                                   |
+| `connector`             | none                                                                                                               | `in`, `out`                                                                              |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                     |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out`; SPDT: `common`, `normally-open`, `normally-closed`; relay: `coil1`, `coil2` |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                              |
@@ -35,7 +35,7 @@ V5.out -> P5.in #emerald [line marker-end=arrow]
 S5.out -> TP5.node #cyan [ortho]
 ```
 
-A relay is two circuits in one symbol: `in`/`out` carry the load, `coil1`/`coil2` carry the control that closes it, so a relay never needs a second component to be honest about what switches it. The pushbutton above is the simpler case — one circuit, opened and closed by hand.
+A relay is two circuits in one symbol: `in`/`out` carry the load, `coil1`/`coil2` carry the control that closes it, so a relay never needs a second component to be honest about what switches it. The pushbutton above is the simpler case, one circuit, opened and closed by hand.
 
 <!-- /schemd-section -->
 
@@ -61,7 +61,7 @@ diode:DS5 "Schottky" at (670, 150) #blue [type=schottky]
 transistor:QP5 "p-MOS" at (860, 150) #emerald [type=pmos orientation=up]
 ```
 
-Note that the variant changes the symbol, never the port contract. An LDR and a fixed resistor are both wired `in` to `out`, so swapping one for the other is a one-word edit rather than a rewiring.
+Note that the variant changes the symbol, never the port contract. An LDR and a fixed resistor are both wired `in` to `out`, so swapping one for the other is a one-word edit and the wires stay as they are.
 
 <!-- /schemd-section -->
 
@@ -73,14 +73,14 @@ Classical gates are `and`, `or`, `not`, `nand`, `nor`, `xor`, and `xnor`; they u
 | -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1`; tri-state adds `enable`                            |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                             |
-| `clock`              | —                                                                       | `out`                                                             |
+| `clock`              | none                                                                    | `out`                                                             |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `q`, `nq`, `preset`; each variant's own inputs (below)            |
 | `mux`                | `mux`, `demux`                                                          | indexed data ports, `select`, `enable`                            |
-| `encoder`, `decoder` | —                                                                       | indexed inputs/outputs                                            |
-| `register`           | —                                                                       | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
-| `counter`            | —                                                                       | indexed output, `clock`, `enable`, `clear`                        |
+| `encoder`, `decoder` | none                                                                    | indexed inputs/outputs                                            |
+| `register`           | none                                                                    | `in`, `in2…`, `out`, `out2…`, `clock`, `enable`, `clear`; `width` |
+| `counter`            | none                                                                    | indexed output, `clock`, `enable`, `clear`                        |
 | `adder`              | `half`, `full`                                                          | indexed inputs/outputs                                            |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
+| `comparator`         | none                                                                    | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap`, or indexed branches; `width=2..256`                 |
 
 Every terminal of a digital block has a slot of its own: data inputs on the left, outputs on the right, clock, enable and select below, preset and clear above, and each has a lead drawn to it. Every block except `buffer`, `logic` and `clock` accepts [`fit=wires`](/docs/1.1/fit), which lines its left and right terminals up with their wires. A flip-flop accepts only its own variant's letters:
@@ -93,7 +93,7 @@ Every terminal of a digital block has a slot of its own: data inputs on the left
 | `sr-latch` | `s`, `r` | `enable` | `preset`          |
 | `d-latch`  | `d`      | `clock`  | `preset`          |
 
-`j` on a D flip-flop is rejected with its line — 0.8 drew it on the first input, on top of `d`.
+`j` on a D flip-flop is rejected with its line, whereas 0.8 drew it on the first input, on top of `d`.
 
 ```schemd bounds="1140x560" title="Undervoltage lockout datapath"
 port:VSN "V_{sense}" at (80, 130) #blue
@@ -114,7 +114,7 @@ CLK5.out -> LT5.clock #amber [digital ortho]
 SEL5.out1 -> LOCK.in #emerald [digital ortho marker-end=arrow]
 ```
 
-A comparator publishes three answers — `gt`, `eq`, `lt` — rather than one boolean, so a datapath that cares about _which_ way a threshold was crossed — here, falling below it on `lt` — does not need a second gate to find out.
+A comparator publishes three answers: `gt`, `eq` and `lt`. A datapath that needs to know _which_ way a threshold was crossed, such as falling below it on `lt` here, does not need a second gate.
 
 <!-- /schemd-section -->
 
@@ -133,7 +133,7 @@ Single-qubit shells are `hadamard`, `qgate`, `xgate`, `ygate`, `zgate`, `sgate`,
 | `classical-bit`                                                     | `in`, `out`                                                                                                                                            |
 | `classical-register`                                                | `in`, `out`, `width=2..256`                                                                                                                            |
 
-`cnot` always owns exactly two continuous qubit rails. Use the indexed through-ports when composing a circuit; `control` and `target` address the marker locations for compatibility and interaction metadata. `initial` and `final` belong to UML state/activity diagrams—they are not quantum state boundaries. Start a quantum rail with `prepare`, and terminate it with `measure` or a system `port` when it remains unmeasured.
+`cnot` always owns exactly two continuous qubit rails. Use the indexed through-ports when composing a circuit; `control` and `target` address the marker locations for compatibility and interaction metadata. `initial` and `final` belong to UML state/activity diagrams. They have no meaning as quantum state boundaries. Start a quantum rail with `prepare`, and terminate it with `measure` or a system `port` when it remains unmeasured.
 
 ```schemd bounds="1000x520" title="Controlled-Z with classical readout"
 prepare:Z0 "|1\rangle" at (80, 110) #blue
@@ -150,9 +150,9 @@ CCZ.out3 -> MZ5.in #purple [quantum ortho]
 MZ5.classical -> CZ5.in #cyan [classical line marker-end=arrow]
 ```
 
-The rails are indexed and continuous: `inN` enters, `outN` leaves, and the operator sits across all of them. `measure` is the only place a quantum rail becomes classical, which is why its `classical` port — not its `out` — feeds the classical bit.
+The rails are indexed and continuous: `inN` enters, `outN` leaves, and the operator sits across all of them. `measure` is the only place a quantum rail becomes classical, which is why its `classical` port feeds the classical bit.
 
-`cnot` is the two-track case of the same rule, and the one most often written wrongly. It owns exactly two continuous rails: the control enters at `in1` and leaves unchanged at `out1`, the target enters at `in2` and leaves at `out2`. The legacy `control` and `target` names still resolve — they address the marker positions — but a composed circuit should use the indexed through-ports, because those are the terminals the netlist and the full-mode metadata carry. Its rails sit 18 units apart unless we write [`fit=wires`](/docs/1.1/fit), which puts them on the qubits, as below.
+`cnot` is the two-track case of the same rule, and the one most often written wrongly. It owns exactly two continuous rails: the control enters at `in1` and leaves unchanged at `out1`, the target enters at `in2` and leaves at `out2`. The legacy `control` and `target` names still resolve and address the marker positions, but a composed circuit should use the indexed through-ports, because those are the terminals the netlist and the full-mode metadata carry. Its rails sit 18 units apart unless we write [`fit=wires`](/docs/1.1/fit), which puts them on the qubits, as below.
 
 ```schemd bounds="900x340" title="Fitted CNOT rails"
 prepare:FC "|1\rangle" at (90, 100) #blue
@@ -192,6 +192,6 @@ CI5.right270 -> CDN5.left270 #cyan [line asynchronous label="purge cache"]
 SITE5.bottom -> CDN5.top #emerald [ortho dependency label="static assets"]
 ```
 
-A lifeline exposes `leftNN` and `rightNN`, placing a port exactly `NN` units below its top edge — which is what lets three messages sit at three exact heights without a layout engine deciding for us.
+A lifeline exposes `leftNN` and `rightNN`, placing a port exactly `NN` units below its top edge. Three messages can therefore sit at three exact heights without a layout engine.
 
 <!-- /schemd-section -->

@@ -9,6 +9,8 @@ import { katexModernFonts } from './src/lib/server/katex-css.ts';
  * `svelte.config.js` is an error. What used to sit under `kit` is top-level.
  */
 export default defineConfig({
+	/* The package worker loads each package only when it is asked for. */
+	worker: { format: 'es' },
 	plugins: [
 		compactMessages(),
 		katexModernFonts(),

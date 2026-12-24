@@ -56,7 +56,7 @@
 		return value.toString(2).padStart(8, '0');
 	}
 	function glyph(value: number): string {
-		return value >= 0x20 && value < 0x7f ? `“${String.fromCharCode(value)}”` : '';
+		return value >= 0x20 && value < 0x7f ? `"${String.fromCharCode(value)}"` : '';
 	}
 	const names = $derived([
 		'S',

@@ -8,11 +8,14 @@
  * compiled `schemd` fence) is cached for the lifetime of the `adapter-node`
  * server.
  */
+import { buildNetlist, parseSchematic } from '@schemd/core';
+import { traceNets, type TracedNet } from '../continuity/nets.ts';
 import {
 	renderMarkdownDoc,
 	parseDocFrontmatter,
 	scanDocSections,
 	type DocSection,
+	type DocExample,
 	type RenderedDoc
 } from './markdown';
 import {
@@ -181,4 +184,36 @@ export function docSearchIndex(
 			})) ?? [];
 		return [root, ...children];
 	});
+}
+
+/** A documented drawing as the reader page needs it. The drawing itself is in the page's HTML. */
+export interface ReaderExample extends Pick<
+	DocExample,
+	'id' | 'fenceTitle' | 'bounds' | 'labels' | 'standard' | 'source'
+> {
+	readonly wires: readonly { readonly line: number; readonly d: string }[];
+	readonly nets: readonly TracedNet[];
+}
+const readable = new WeakMap<RenderedDoc, readonly ReaderExample[]>();
+
+export function readerExamples(doc: RenderedDoc): readonly ReaderExample[] {
+	let made = readable.get(doc);
+	if (!made) {
+		made = doc.examples.map(
+			({ id, fenceTitle, bounds, labels, standard, source, evidence }): ReaderExample => ({
+				id,
+				fenceTitle,
+				bounds,
+				labels,
+				standard,
+				source,
+				wires: evidence.wires.map(({ line, d }) => ({ line, d })),
+				nets: traceNets(
+					buildNetlist(parseSchematic(source, { title: fenceTitle, bounds, labels, standard }))
+				)
+			})
+		);
+		readable.set(doc, made);
+	}
+	return made;
 }

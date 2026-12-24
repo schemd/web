@@ -37,7 +37,7 @@ Un diagnóstico incluye un código que puede comprobarse, una gravedad y los ele
 
 | Código                    | Gravedad  | Falla cuando                                                                                             |
 | ------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `shorted-supply`          | `error`   | Dos líneas de alimentación —el positivo de una fuente, una alimentación o una tierra— comparten una red. |
+| `shorted-supply`          | `error`   | Dos líneas de alimentación (el positivo de una fuente, una alimentación o una tierra) comparten una red. |
 | `width-mismatch`          | `error`   | Una red contiene conexiones que declaran anchos de bus distintos.                                        |
 | `domain-mismatch`         | `error`   | Una red mezcla dominios de señal, como cuántico y digital.                                               |
 | `unconnected-component`   | `warning` | Un componente declarado no participa en ninguna conexión.                                                |

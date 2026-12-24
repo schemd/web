@@ -16,7 +16,7 @@ qgate:Q9 "R_{\mathrm{th}}" at (590, 150) #purple [parameter="\hbar\omega" phase=
 port:O9 "\langle\psi\otimes\phi\rangle" at (820, 150) #emerald
 ```
 
-La largeur est mesurée depuis une table et jamais par le navigateur, sans charger de fichier de police. Le compilateur embarque les chasses d’Arial — partagées par Helvetica, Liberation Sans et Arimo — et déclare cette pile comme police SVG par défaut. En 1.5.0, la table compacte d’avances passe de 19 à 38 glyphes larges et étroits stockés sur un octet ASCII (`charCode - 24`). Le texte n’est comprimé via `textLength` que s’il risque de déborder, et il n’est jamais étiré. Une étiquette longue agrandit les bornes du composant avant la vérification du placement, ce qui permet de fonctionner sans `getBBox()`, indisponible côté serveur. Une page dont le CSS impose une police plus large sur le SVG verra toutefois les étiquettes dépasser l’espace mesuré pour elles.
+La largeur est mesurée depuis une table et jamais par le navigateur, sans charger de fichier de police. Le compilateur embarque les chasses d’Arial (partagées par Helvetica, Liberation Sans et Arimo) et déclare cette pile comme police SVG par défaut. En 1.5.0, la table compacte d’avances passe de 19 à 38 glyphes larges et étroits stockés sur un octet ASCII (`charCode - 24`). Le texte n’est comprimé via `textLength` que s’il risque de déborder, et il n’est jamais étiré. Une étiquette longue agrandit les bornes du composant avant la vérification du placement, ce qui permet de fonctionner sans `getBBox()`, indisponible côté serveur. Une page dont le CSS impose une police plus large sur le SVG verra toutefois les étiquettes dépasser l’espace mesuré pour elles.
 
 <!-- /schemd-section -->
 

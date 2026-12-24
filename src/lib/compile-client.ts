@@ -113,7 +113,15 @@ function loadWorker(): Worker | undefined {
 }
 
 function runWorker<T>(
-	kind: 'compile' | 'inspect' | 'canonical' | 'materialize' | 'patch' | 'export-csp',
+	kind:
+		| 'compile'
+		| 'inspect'
+		| 'canonical'
+		| 'materialize'
+		| 'patch'
+		| 'export-csp'
+		| 'to-json'
+		| 'from-json',
 	request: CompileRequest,
 	signal?: AbortSignal,
 	extra?: {
@@ -121,6 +129,7 @@ function runWorker<T>(
 		readonly edit?: SchematicSourceEdit;
 		readonly palette?: 'light' | 'dark';
 		readonly description?: string;
+		readonly document?: unknown;
 	}
 ): Promise<T | undefined> {
 	if (signal?.aborted) return Promise.resolve(undefined);
@@ -152,7 +161,8 @@ function runWorker<T>(
 				reference: extra?.reference,
 				edit: extra?.edit,
 				palette: extra?.palette,
-				description: extra?.description
+				description: extra?.description,
+				document: extra?.document
 			});
 		} catch {
 			resetWorker(true);
@@ -225,4 +235,17 @@ export async function exportCspSvgInBrowser(
 		undefined,
 		options
 	);
+}
+
+/** False once this browser has failed to start the worker, so callers may use the endpoint. */
+export const browserCompilerAvailable = (): boolean => loadWorker() !== undefined;
+
+/** Read a drawing as JSON without sending it anywhere. */
+export function readJsonInBrowser(request: CompileRequest) {
+	return runWorker<import('./json-studio').JsonRead>('to-json', request);
+}
+
+/** Turn edited JSON into schemd, keeping the author's own lines in `base` where possible. */
+export function writeJsonInBrowser(document: unknown, base: CompileRequest) {
+	return runWorker<import('./json-studio').JsonWrite>('from-json', base, undefined, { document });
 }

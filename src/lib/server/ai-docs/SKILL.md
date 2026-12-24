@@ -13,7 +13,7 @@ Use this skill whenever generating or editing engineering diagrams targeting `sc
 2. **Prefer `[ortho]` on electrical and digital wires** so the PathFinder router avoids obstacles, adds junction dots on multi-terminal nets, and inserts bridge arcs at crossings. Use `[line]` for straight quantum rails.
 3. **Do not invent pixel math when relations or drafting work.** Use `right-of`, `left-of`, `above`, `below` (with `by 140..180` for label room), `aligned-y with REF.port at ownPort`, `fit=wires` for multi-track blocks/CNOTs, or omit coordinates entirely to let the draft pass or `@schemd/layout` place them.
 4. **Check exact port names before wiring.** Passives use `in`/`out`; two-winding `transformer` uses `primary-in`/`primary-out`/`secondary-in`/`secondary-out`; diodes use `anode`/`cathode`; sources use `positive`/`negative`; grounds/power use `in`; junctions/testpoints use `node`; BJT transistors use `base`/`collector`/`emitter`; FETs use `gate`/`drain`/`source`; op-amps use `positive`/`negative`/`out`/`v+`/`v-`; ICs use their declared pin names.
-5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** instead of duplicating declarations.
+5. **Factor repeated blocks into `subcircuit ... { ... expose ... }`** so that no declaration is written twice.
 6. **Avoid label crowding.** Leave at least 140 units horizontally between labelled parts, or adjust with `label-pos=top|bottom|left|right` and `labels=value|id|none`.
 7. **Escape backslashes carefully** in JavaScript/JSON strings (`"1 k\\Omega"` in JS → `"1 k\Omega"` in `.schemd`).
 

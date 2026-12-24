@@ -11,7 +11,7 @@ kind:ID "label" at (x, y) #color [options]
 kind:ID "label" right-of VIN by 150 #color [options]
 ```
 
-Both forms are first-class and can appear in the same document. If we never write a relation, nothing changes — our diagram compiles to exactly the bytes it did before.
+Both forms are first-class and can appear in the same document. If we never write a relation, nothing changes, and our diagram compiles to exactly the bytes it did before.
 
 ```schemd bounds="900x560" title="Relative placement"
 // Only VBAT states coordinates.
@@ -45,9 +45,9 @@ There are six relations. Each takes a component or one of its terminals, the fou
 | `aligned-x with REF` | x, copied from the reference                         | no   |
 | `aligned-y with REF` | y, copied from the reference                         | no   |
 
-Either alignment can end `at PORT` to line up one of our own terminals instead of our origin — the [next section](#terminals) is about that.
+Either alignment can end `at PORT` to line up one of our own terminals, which the [next section](#terminals) explains.
 
-Two details matter. A direction measures from the **body**, not the origin, so `by 150` is 150 units of clear space between facing edges — the room we actually asked for, and still correct when the reference is rotated. Omit `by` and we get the axis default: 160 horizontally, 140 vertically.
+Two details matter. A direction measures from the **body**, so `by 150` is 150 units of clear space between facing edges. That is the room we asked for, and it stays correct when the reference is rotated. Omit `by` and we get the axis default: 160 horizontally, 140 vertically.
 
 And an axis that no relation sets is **inherited from the first reference**, so `right-of A` puts us beside A and level with it. An alignment overrides that, which is how a part takes its column from one component and its row from another:
 
@@ -76,7 +76,7 @@ and:G2 "G" right-of R2 by 80 aligned-y with R2.out at in2 #blue [inputs=2]
 
 The part lands wherever puts its `in2` level with `R2.out`. Either side may be a terminal: `REF.port` measures from the reference's terminal, `at PORT` from ours. The terminal is folded to its canonical name, so `at out` on a gate is reported as `out1`, and one the part does not have is reported with its line: `R1 has no terminal named nowhere to line up with G1. Name one of R1's terminals, or remove at nowhere to align its centre.`
 
-For a part that spans several wires — a CNOT, an IC — lining up one terminal is not enough. That is what [`fit=wires`](/docs/1.1/fit) is for.
+For a part that spans several wires, such as a CNOT or an IC, lining up one terminal is not enough. That is what [`fit=wires`](/docs/1.1/fit) is for.
 
 ```schemd bounds="900x420" title="Terminal to terminal"
 port:IA "a" at (100, 130) #blue
@@ -96,9 +96,9 @@ RB2.out -> GB2.in2 #amber [ortho]
 
 <!-- schemd-section: id=lowering; eyebrow=04 / How it works; title=Relations resolve before anything else sees them; example-title=Mixed forms; example-summary=Absolute and relative declarations, resolved together. -->
 
-This is not a layout engine. It never decides where a part goes — every coordinate follows from a relation we wrote. Relations resolve to one `at (x, y)` _before the AST is finished_, so the netlist, the design rules, the source map, and the renderer never learn relative placement exists. The compiler's test suite pins that: a relative document and the absolute one it resolves to compile to byte-identical SVG.
+This is not a layout engine. It never decides where a part goes, since every coordinate follows from a relation we wrote. Relations resolve to one `at (x, y)` _before the AST is finished_, so the netlist, the design rules, the source map, and the renderer never learn relative placement exists. The compiler's test suite pins that: a relative document and the absolute one it resolves to compile to byte-identical SVG.
 
-Resolution is one topological sort and one pass of arithmetic — no solver, no iteration. So:
+Resolution is one topological sort and one pass of arithmetic, with no solver and no iteration. So:
 
 - **Forward references work.** We can place a part against one declared further down.
 - **A cycle is an error**, and the diagnostic names its members: `Placement cycle: A -> C -> B -> A.`
@@ -120,7 +120,7 @@ VGG.negative -> SGND.in #slate [ortho]
 
 <!-- /schemd-section -->
 
-<!-- schemd-section: id=budget; eyebrow=05 / When it goes wrong; title=Every mistake names its line and its fix; example-title=Reading the resolved coordinates; example-summary=`placements` reports what each relation worked out to. -->
+<!-- schemd-section: id=budget; eyebrow=05 / When it goes wrong; title=Every mistake names its line and its fix; example-title=Reading the resolved coordinates; example-summary=`placements` reports the coordinates each relation gave. -->
 
 `limits.placementDepth` caps how long a chain may be, and defaults to 64. Every diagnostic carries its line:
 
@@ -136,7 +136,7 @@ VGG.negative -> SGND.in #slate [ortho]
 
 [`diagnoseSchematic`](/docs/1.1/diagnostics) reports every broken relation at once, each at the columns of the reference at fault, and a cycle once, at its first stuck line; nothing placed against a broken declaration is blamed again. Since 1.0.2 that includes a declaration whose own line failed, such as one with an unknown option: what is placed against it is left unplaced, not reported as referencing something undeclared. Placement arithmetic is in integer milli-units, so a relation and its mirror image land exactly opposite each other.
 
-A relation that pushes a part off the canvas is not a new kind of error — it reaches the same out-of-bounds diagnostic a bad `at (x, y)` would, naming a coordinate that fits.
+A relation that pushes a part off the canvas is not a new kind of error. It reaches the same out-of-bounds diagnostic a bad `at (x, y)` would, naming a coordinate that fits.
 
 The compilation carries the resolved numbers:
 

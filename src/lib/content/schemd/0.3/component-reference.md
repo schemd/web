@@ -10,8 +10,8 @@ Every direction-sensitive family defaults to `orientation=right`. `junction` and
 | Kind                    | `type` variants                                                                                                    | Stable ports                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `source`                | `voltage-dc`, `voltage-ac`, `voltage-pulse`, `current-dc`, `current-ac`, `battery`, `vcvs`, `vccs`, `ccvs`, `cccs` | `negative`, `positive`; dependent sources add `control-positive`, `control-negative`     |
-| `junction`, `testpoint` | —                                                                                                                  | `node`                                                                                   |
-| `connector`             | —                                                                                                                  | `in`, `out`                                                                              |
+| `junction`, `testpoint` | none                                                                                                               | `node`                                                                                   |
+| `connector`             | none                                                                                                               | `in`, `out`                                                                              |
 | `power`                 | `vcc`, `vdd`, `vss`, `positive`, `negative`                                                                        | `in`                                                                                     |
 | `switch`                | `spst`, `spdt`, `pushbutton`, `relay`                                                                              | `in`, `out`; SPDT: `common`, `normally-open`, `normally-closed`; relay: `coil1`, `coil2` |
 | `protection`            | `fuse`, `breaker`                                                                                                  | `in`, `out`                                                                              |
@@ -71,14 +71,14 @@ Classical gates are `and`, `or`, `not`, `nand`, `nor`, `xor`, and `xnor`; they u
 | -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `buffer`             | `plain`, `tristate`, `tristate-inverter`, `schmitt`, `schmitt-inverter` | `in1`, `out1`; tri-state adds `enable`                            |
 | `logic`              | `high`, `low`, `unknown`, `high-z`                                      | `out`                                                             |
-| `clock`              | —                                                                       | `out`                                                             |
+| `clock`              | none                                                                    | `out`                                                             |
 | `flipflop`           | `sr-latch`, `d-latch`, `d`, `jk`, `t`                                   | `clock`, `enable`, `preset`, `clear`, `q`, `nq`, plus type inputs |
 | `mux`                | `mux`, `demux`                                                          | indexed data ports, `select`, `enable`                            |
-| `encoder`, `decoder` | —                                                                       | indexed inputs/outputs                                            |
-| `register`           | —                                                                       | `in`, `out`, `clock`, `enable`, `clear`; `width=2..256`           |
-| `counter`            | —                                                                       | indexed output, `clock`, `enable`, `clear`                        |
+| `encoder`, `decoder` | none                                                                    | indexed inputs/outputs                                            |
+| `register`           | none                                                                    | `in`, `out`, `clock`, `enable`, `clear`; `width=2..256`           |
+| `counter`            | none                                                                    | indexed output, `clock`, `enable`, `clear`                        |
 | `adder`              | `half`, `full`                                                          | indexed inputs/outputs                                            |
-| `comparator`         | —                                                                       | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
+| `comparator`         | none                                                                    | `in1`, `in2`, `gt`, `eq`, `lt`                                    |
 | `bus`                | `tap`, `splitter`, `joiner`                                             | `bus`, `tap`, or indexed branches; `width=2..256`                 |
 
 ```schemd bounds="1020x430" title="Registered bus pipeline"
@@ -115,7 +115,7 @@ Single-qubit shells are `hadamard`, `qgate`, `xgate`, `ygate`, `zgate`, `sgate`,
 | `classical-bit`                                                     | `in`, `out`                                                                                                            |
 | `classical-register`                                                | `in`, `out`, `width=2..256`                                                                                            |
 
-`cnot` always owns exactly two continuous qubit rails. Use the indexed through-ports when composing a circuit; `control` and `target` address the marker locations for compatibility and interaction metadata. `initial` and `final` belong to UML state/activity diagrams—they are not quantum state boundaries. Start a quantum rail with `prepare`, and terminate it with `measure` or a system `port` when it remains unmeasured.
+`cnot` always owns exactly two continuous qubit rails. Use the indexed through-ports when composing a circuit; `control` and `target` address the marker locations for compatibility and interaction metadata. `initial` and `final` belong to UML state/activity diagrams. They have no meaning as quantum state boundaries. Start a quantum rail with `prepare`, and terminate it with `measure` or a system `port` when it remains unmeasured.
 
 ```schemd bounds="980x460" title="Teleportation entangler"
 prepare:A "|\psi\rangle" at (90, 110) #blue
@@ -132,7 +132,7 @@ C.out -> E.in2 #blue [quantum line]
 E.out1 -> SW.in2 #purple [quantum ortho]
 ```
 
-`cnot` owns exactly two continuous rails — control in at `in1` and out at `out1`, target in at `in2` and out at `out2`. Use the indexed through-ports when composing; `control` and `target` remain accepted, but they address the marker positions rather than the rails.
+`cnot` owns exactly two continuous rails: control in at `in1` and out at `out1`, target in at `in2` and out at `out2`. Use the indexed through-ports when composing; `control` and `target` remain accepted, but they address the marker positions and miss the rails.
 
 <!-- /schemd-section -->
 

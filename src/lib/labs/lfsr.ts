@@ -14,7 +14,7 @@ export const lfsrLab: LabManifest = {
 	domain: 'digital',
 	model: 'lfsr',
 	formula: 'b_{next} = Q_3 \\oplus Q_4',
-	source: `// 4-bit Fibonacci LFSR — maximal-length m-sequence, taps at stages 3 and 4
+	source: `// 4-bit Fibonacci LFSR: maximal-length m-sequence, taps at stages 3 and 4
 clock:CLK "clk" at (110, 300) #amber
 xor:FB "XOR" at (1090, 80) #purple [inputs=2]
 flipflop:Q1 "D1" at (360, 300) #blue [type=d]
@@ -56,7 +56,7 @@ Q4.q -> OUT.in #emerald [line]`,
 			key: 'movedTap',
 			label: 'relocate one feedback tap',
 			reveal:
-				'The taps are no longer a primitive polynomial. The register still shifts, but it closes into a short cycle instead of visiting all fifteen non-zero states.'
+				'The taps are no longer a primitive polynomial. The register still shifts, but it closes into a short cycle and misses some of the fifteen non-zero states.'
 		}
 	],
 	instruments: [

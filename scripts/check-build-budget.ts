@@ -20,7 +20,12 @@ const MANIFEST_PATH = join(CLIENT_ROOT, '.vite/manifest.json');
  * under Svelte 5.57.2 to 24.09 KiB gzip (24,671 B, 64.39 kB raw) with no added
  * application code.
  */
-const MAX_SINGLE_JS_GZIP = 25 * 1024;
+/* Raised to 25.5 KiB for the Continuity redesign: the page's extra bindings keep 0.17 KiB
+ * more of that same Svelte chunk, measured 25.07 KiB. The playground's own chunk is 24.1. */
+/* Raised to 28.5 KiB for the full playground, measured 27.9: five source formats, undo history,
+ * file opening and netlist export share one page state. Its panels, outputs and the editors for
+ * the other formats are separate chunks that load when opened. */
+const MAX_SINGLE_JS_GZIP = 28.5 * 1024;
 /*
  * The compiler is the one chunk allowed to be large, because it is the one
  * chunk nobody downloads unless they start an authoring surface. It runs in a
@@ -92,7 +97,18 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
 // gzip), reflecting IEC 60617 drafting standards, switch glyphs, standalone/palette CSP rendering
 // and the `export-csp` worker action. Stays off every document's eager path.
 // Optional geometry snapshots for cross-compiler comparison measured 66.1 KiB.
-const MAX_COMPILER_JS_GZIP = 67 * 1024;
+// Raised to 72 KiB, measured 71.0: the worker now also reads and writes `@schemd/json`,
+// so a private circuit viewed as JSON is converted in the browser instead of on the server.
+// Raised to 76 KiB, measured 74.1: the worker now loads its JSON and diagnostics code as chunks
+// of its own, which compress less well apart. The figure covers the worker and those chunks.
+const MAX_COMPILER_JS_GZIP = 76 * 1024;
+/*
+ * The second worker runs every companion package (layout, JSON, CircuiTikZ, MCP) beside its own
+ * copy of the compiler. A page starts it only when a visitor runs a package, opens another format
+ * or asks for an output, so it is budgeted apart from the documents. Measured 104.7 KiB.
+ */
+const PACKAGES_WORKER = /\/workers\/packages\.worker-[^/]+\.js$/;
+const MAX_PACKAGES_JS_GZIP = 108 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -222,9 +238,12 @@ const MAX_COMPILER_JS_GZIP = 67 * 1024;
 // comparison dialog across all routes. No WebAssembly is bundled into JS.
 // Package directory, linked circuit inspector and SPICE reader. The optional
 // local adapter stays in a worker. Keep the single-chunk limit unchanged.
-const MAX_DOCUMENT_JS_GZIP = 333 * 1024;
-/* Exactly the sum of the two ceilings above, as the compiler note says. */
-const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP;
+// Raised to 350 KiB for the Continuity redesign, measured 347.5 across all routes combined:
+// net identity and paths, drafts with a review, the outputs pane and the home page's
+// followed net. Outputs, Parts, Sheet, the draft bar and the command palette load on demand.
+const MAX_DOCUMENT_JS_GZIP = 350 * 1024;
+/* Exactly the sum of the three ceilings above, as the compiler note says. */
+const MAX_ALL_JS_GZIP = MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP + MAX_PACKAGES_JS_GZIP;
 /*
  * Prediction, evidence validation, progression, and the selected lab's async
  * loader are SSR-critical shell code. Keep the hard raw ceiling tight enough
@@ -342,7 +361,11 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // Compiler comparison and downloads measured 1,773 KiB excluding
 // content-addressed Wasm modules, which have separate bounds below.
 // Includes the styles and lazy chunks for the package guides and trace controls.
-const MAX_CLIENT_OUTPUT = 1_812 * 1024;
+// Raised to 1,880 KiB for the Continuity redesign, measured 1,870.6: the JSON reader in the
+// worker, the lazy playground panes and their scoped styles.
+// Raised to 2,040 KiB for the full redesign, measured 2,025.6: the packages worker and its chunks
+// (every companion package) are the rise. No page loads them until a package runs.
+const MAX_CLIENT_OUTPUT = 2_040 * 1024;
 // The 18 labs each have one lazy entry. Reference manifests for
 // bespoke labs are test fixtures and should never produce additional entries.
 const EXPECTED_SIMULATIONS = SIM_ENVIRONMENTS.length;
@@ -385,6 +408,29 @@ assertBudget(
 );
 const compilerWorker = compilerWorkers[0]!;
 const compilerWorkerName = relative(CLIENT_ROOT, compilerWorker).replaceAll('\\', '/');
+/** A worker and every chunk it can load, found by following the names inside each file. */
+async function workerGraph(entry: string): Promise<ReadonlySet<string>> {
+	const chunks = javascript.filter((file) =>
+		file.replaceAll('\\', '/').includes('/workers/chunks/')
+	);
+	const found = new Set([entry]);
+	for (const file of found) {
+		const source = await readFile(file, 'utf8');
+		for (const chunk of chunks)
+			if (source.includes(chunk.replaceAll('\\', '/').split('/').at(-1)!)) found.add(chunk);
+	}
+	return found;
+}
+const packagesWorkers = javascript.filter((file) =>
+	PACKAGES_WORKER.test(`/${relative(CLIENT_ROOT, file).replaceAll('\\', '/')}`)
+);
+assertBudget(packagesWorkers.length === 1, 'expected one packages worker');
+const compilerGraph = await workerGraph(compilerWorker);
+const packagesGraph = await workerGraph(packagesWorkers[0]!);
+assertBudget(
+	![...packagesGraph].some((file) => compilerGraph.has(file)),
+	'the two workers share a chunk, so starting one would load part of the other'
+);
 const compilerFacade = Object.values(manifest).find((entry) => entry.name === 'compile-client');
 assertBudget(compilerFacade, 'the compiler worker facade is missing from the client manifest');
 assertBudget(
@@ -401,6 +447,7 @@ for (const subpath of ['grammar.js', 'diagnostics.js', 'format.js']) {
 let allJavascriptGzip = 0;
 let documentJavascriptGzip = 0;
 let compilerGzip = 0;
+let packagesGzip = 0;
 let largestDocumentJavascript = { file: '', gzip: 0 };
 const compilerReferences: string[] = [];
 for (const file of javascript) {
@@ -408,8 +455,14 @@ for (const file of javascript) {
 	const emittedName = relative(CLIENT_ROOT, file).replaceAll('\\', '/');
 	const compressed = gzipSync(source).byteLength;
 	allJavascriptGzip += compressed;
-	if (file === compilerWorker) {
-		compilerGzip = compressed;
+	if (compilerGraph.has(file)) {
+		compilerGzip += compressed;
+		continue;
+	}
+	if (packagesGraph.has(file)) {
+		packagesGzip += compressed;
+		if (source.includes(compilerWorkerName.split('/').at(-1)!))
+			compilerReferences.push(emittedName);
 		continue;
 	}
 	documentJavascriptGzip += compressed;
@@ -431,6 +484,10 @@ assertBudget(
 assertBudget(
 	compilerGzip <= MAX_COMPILER_JS_GZIP,
 	`the lazily loaded compiler chunk is ${kib(compilerGzip)} gzip; limit ${kib(MAX_COMPILER_JS_GZIP)}`
+);
+assertBudget(
+	packagesGzip <= MAX_PACKAGES_JS_GZIP,
+	`the lazily loaded packages worker is ${kib(packagesGzip)} gzip; limit ${kib(MAX_PACKAGES_JS_GZIP)}`
 );
 assertBudget(
 	documentJavascriptGzip <= MAX_DOCUMENT_JS_GZIP,
@@ -487,7 +544,9 @@ const modules = clientFiles.filter((file) => file.endsWith('.wasm'));
 for (const file of modules) {
 	const bytes = await readFile(file);
 	assertBudget(
-		/\/compilers\/(?:local\/)?[a-f0-9]{64}\.wasm$/.test(file.replaceAll('\\', '/')) &&
+		/\/(?:compilers\/(?:local\/)?[a-f0-9]{64}|assets\/convert[.-][\w-]+)\.wasm$/.test(
+			file.replaceAll('\\', '/')
+		) &&
 			bytes.length < 600 * 1024 &&
 			gzipSync(bytes).length < 220 * 1024,
 		'Unexpected or oversized Wasm module: ' + file
@@ -512,6 +571,7 @@ console.info(
 		`${kib(documentJavascriptGzip)} document JS gzip`,
 		`${kib(largestDocumentJavascript.gzip)} largest document JS chunk`,
 		`${kib(compilerGzip)} lazy compiler worker`,
+		`${kib(packagesGzip)} lazy packages worker`,
 		`${simulationImports.length} lazy simulation chunks`,
 		`${kib(modernMathFontBytes)} WOFF2 math fonts`
 	].join(' · ')

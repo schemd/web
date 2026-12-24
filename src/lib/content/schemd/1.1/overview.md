@@ -1,10 +1,10 @@
 <!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, and inspect the circuit behind them.; category=Get started; order=10 -->
 
-`schemd` is pronounced like _“skemd”_ (`/skɛmd/`). Version 1.1 lets a part take its height from its wires: [`fit=wires`](/docs/1.1/fit) lines a CNOT's rails up with its qubits and an IC's pins up with the wires that feed them, and an alignment can now line up a [terminal](/docs/1.1/placement#terminals) rather than a centre. Underneath is 1.0's compiler — every net routed as one tree, wires that meet at a [junction](/docs/1.1/nets) part, text measured rather than estimated, and every problem in a document reported at once with its [columns](/docs/1.1/diagnostics).
+`schemd` is pronounced like _"skemd"_ (`/skɛmd/`). Version 1.1 lets a part take its height from its wires: [`fit=wires`](/docs/1.1/fit) lines a CNOT's rails up with its qubits and an IC's pins up with the wires that feed them, and an alignment can now line up a [terminal](/docs/1.1/placement#terminals). Underneath is 1.0's compiler: every net routed as one tree, wires that meet at a [junction](/docs/1.1/nets) part, text measured from a table, and every problem in a document reported at once with its [columns](/docs/1.1/diagnostics).
 
 <!-- schemd-section: id=install; eyebrow=01 / Install; title=Compile on the server; example-title=Photodiode front end; example-summary=A photodiode into a transimpedance amplifier, an RC anti-alias filter, and the converter. -->
 
-Install the compiler and hand it a string. There is no DOM to wait for, no font to load, no layout pass to measure — so this runs during a build, inside a request handler, in a browser worker, or in a test.
+Install the compiler and hand it a string. There is no DOM to wait for, no font to load, no layout pass to measure. Hence this runs during a build, inside a request handler, in a browser worker, or in a test.
 
 ```sh
 npm i @schemd/core
@@ -19,13 +19,13 @@ const { svg, document, metrics, sourceMap, routing } = compileSchematic(source, 
 
 Several things come back from one pass. `svg` is the vector and `document` the validated model behind it; `metrics` is what the compilation cost; `sourceMap` ties every part and wire to the line that declared it; and `routing` says how hard the router had to work. The model is never re-derived by parsing our own output.
 
-The diagram beside this is a photodiode front end: the diode's current into a transimpedance amplifier whose feedback resistor turns it into a voltage, a single-pole anti-alias filter, then the converter. Because the topology is declared rather than drawn, we can reason about it. The filter's corner sits at
+The diagram beside this is a photodiode front end: the diode's current into a transimpedance amplifier whose feedback resistor turns it into a voltage, a single-pole anti-alias filter, then the converter. Because the topology is declared in text, we can reason about it. The filter's corner sits at
 
 $$
 f_c = \frac{1}{2\pi R_a C_b}
 $$
 
-and with $R_a = 1.5\,\text{k}\Omega$ and $C_b = 4.7\,\text{nF}$ that lands near $22.6\ \text{kHz}$ — above the light signal we care about, below half the sample rate.
+and with $R_a = 1.5\,\text{k}\Omega$ and $C_b = 4.7\,\text{nF}$ that lands near $22.6\ \text{kHz}$, above the light signal we care about, below half the sample rate.
 
 ```schemd bounds="960x560" title="Photodiode front end"
 source:PD "I_{pd}" at (90, 170) #blue [type=current-dc orientation=up]
@@ -54,13 +54,13 @@ Notice the three wires at `NB`. Each one runs straight into the junction, becaus
 
 <!-- schemd-section: id=migrate; eyebrow=02 / Migration; title=Move to 1.1 without redrawing anything; example-title=Bell pair, fitted; example-summary=One option, and the CNOT's rails sit on the qubits. -->
 
-1.1 adds; it does not redraw. Every 1.0 document compiles to the same bytes — the compiler's 270-document corpus is byte-identical to 1.0.2 — and fitting happens only where a document asks for it. Three things are still worth knowing before we upgrade.
+1.1 adds; it does not redraw. Every 1.0 document compiles to the same bytes: the compiler's 270-document corpus is byte-identical to 1.0.2. Fitting happens only where a document asks for it. Three things are still worth knowing before we upgrade.
 
 **Two new things to write.** `fit=wires` on a [multi-qubit gate or a block](/docs/1.1/fit) lines its terminals up with their wires, and `aligned-y with B.out at in2` places a part by one of its own [terminals](/docs/1.1/placement#terminals). Both are opt-in.
 
 **One terminal faces a new way.** The vertical terminal on the lowest rail of a `cz`, `cphase`, `toffoli`, `controlled` or `swap` now faces down. It faced up, so a wire to it ran through every terminal above it. A host that reads `resolvePortGeometry(...).normal` for those terminals sees the change; no drawing in the corpus wires one.
 
-**A crash is gone.** A repeated connection between two junction ends, on a net whose copper ran straight through one of them, threw a `TypeError` instead of a diagnostic. It now draws along the copper. The compile path is 43.6 KiB gzip, 1.8 KiB more than 1.0.2, for fitting, terminal alignment and their diagnostics.
+**A crash is gone.** A repeated connection between two junction ends, on a net whose copper ran straight through one of them, threw a `TypeError` where a diagnostic was due. It now draws along the copper. The compile path is 43.6 KiB gzip, 1.8 KiB more than 1.0.2, for fitting, terminal alignment and their diagnostics.
 
 ```schemd bounds="860x380" title="Bell pair, fitted"
 prepare:BA "|0\rangle" at (90, 110) #blue
@@ -111,6 +111,6 @@ JMP.out -> JMPO.out #emerald [ortho net=ADDRESS]
 CS.out -> CSO.out #rose [ortho net=SELECT]
 ```
 
-The chip select belongs to a different net, so where it crosses the address lines it hops on its vertical run. The vertical jumper belongs to the same net as the two lines it crosses — they are one conductor — so each crossing is marked with a dot instead.
+The chip select belongs to a different net, so where it crosses the address lines it hops on its vertical run. The vertical jumper belongs to the same net as the two lines it crosses. They are one conductor, so each crossing is marked with a dot.
 
 <!-- /schemd-section -->

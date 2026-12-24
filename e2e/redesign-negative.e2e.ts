@@ -11,6 +11,12 @@ const pages = [
 	'/packages',
 	'/packages/layout',
 	'/packages/mcp',
+	'/packages/spice',
+	'/packages/kicad',
+	'/packages/core-rs',
+	'/showcase',
+	'/tools',
+	'/grammar',
 	'/packages/pipeline',
 	'/packages/releases',
 	'/packages/compatibility',
@@ -45,8 +51,11 @@ test('converted pages remain readable and accessible in Negative mode', async ({
 		await expect(page.locator('html')).toHaveAttribute('data-blueprint', 'negative');
 		// The pipeline selects each stage as it completes. Audit the final output.
 		if (path === '/packages/pipeline') {
-			await expect(page.getByRole('img', { name: 'Compiled drawing' })).toBeVisible();
+			await expect(page.locator('[data-step] .drawn svg')).toBeVisible();
 		}
+		/* The first compile switches the toolbar on. Audit it once it has settled. */
+		if (path.startsWith('/playground/'))
+			await expect(page.getByRole('button', { name: 'Arrange', exact: true })).toBeEnabled();
 		const visible = await page.locator('#main').innerText();
 		expect(
 			(visible.match(/@[a-z0-9]+/g) ?? []).filter((value) => messageKeys.has(value)),

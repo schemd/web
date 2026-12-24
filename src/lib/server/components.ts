@@ -9,12 +9,9 @@
  */
 import {
 	COMPONENT_KINDS,
-	compileSchematic,
 	componentObstacleRectangle,
 	componentTextAnchors,
-	parseSchematic,
-	resolvePortGeometry,
-	type SchematicFence
+	parseSchematic
 } from '@schemd/core';
 import {
 	describeComponentPorts,
@@ -23,6 +20,17 @@ import {
 	type SchematicComponentSchema,
 	type SchematicOptionSchema
 } from '@schemd/core/schema';
+import {
+	baseOptions,
+	CENTRE,
+	declaration,
+	FAMILY_COLOR,
+	fence,
+	pins,
+	specimen,
+	type PinRow,
+	type Specimen
+} from '../specimen.ts';
 
 export const FAMILY_ORDER: readonly SchematicComponentFamily[] = [
 	'electrical',
@@ -37,29 +45,6 @@ export const FAMILY_LABEL: Readonly<Record<SchematicComponentFamily, string>> = 
 	quantum: 'Quantum',
 	uml: 'UML'
 };
-
-/* Each family prints in one of the compiler's own colours. */
-const FAMILY_COLOR: Readonly<Record<SchematicComponentFamily, string>> = {
-	electrical: 'amber',
-	digital: 'purple',
-	quantum: 'blue',
-	uml: 'slate'
-};
-
-const CANVAS = { width: 1200, height: 900 } as const;
-const CENTRE = { x: 600, y: 450 } as const;
-
-export interface Specimen {
-	/** The cropped drawing. */
-	readonly svg: string;
-	/** The one line of schemd that draws it. */
-	readonly source: string;
-}
-
-export interface PinRow {
-	readonly name: string;
-	readonly side: 'left' | 'right' | 'top' | 'bottom';
-}
 
 export interface OptionRow {
 	readonly name: string;
@@ -103,109 +88,9 @@ export interface ComponentSummary {
 	readonly variants: number;
 	readonly pins: number;
 	readonly pinNames: readonly string[];
-	readonly snippet: string;
+	/** Values its options accept, so a search for `npn` finds the transistor. */
+	readonly words: string;
 	readonly svg: string;
-}
-
-/** A designator a reader would expect: R1 for a resistor, U1 for most blocks. */
-function designator(kind: string): string {
-	const known: Readonly<Record<string, string>> = {
-		resistor: 'R1',
-		capacitor: 'C1',
-		inductor: 'L1',
-		transformer: 'T1',
-		diode: 'D1',
-		transistor: 'Q1',
-		ground: 'G1',
-		source: 'V1',
-		switch: 'S1',
-		junction: 'J1',
-		port: 'P1'
-	};
-	return known[kind] ?? 'U1';
-}
-
-/** Options a specimen needs before it is valid at all: an IC needs pins. */
-function baseOptions(schema: SchematicComponentSchema): Record<string, string> {
-	return schema.requiresOneOf === undefined ? {} : { left: 'IN1,IN2', right: 'OUT' };
-}
-
-function declaration(
-	kind: string,
-	color: string,
-	options: Readonly<Record<string, string>>,
-	at: { readonly x: number; readonly y: number } = CENTRE
-): string {
-	const written = Object.entries(options).map(([name, value]) =>
-		/^[A-Za-z0-9_.+-]+$/.test(value) ? `${name}=${value}` : `${name}="${value}"`
-	);
-	return `${kind}:${designator(kind)} at (${at.x}, ${at.y}) #${color}${written.length === 0 ? '' : ` [${written.join(' ')}]`}`;
-}
-
-const fence = (title: string): SchematicFence => ({ bounds: { ...CANVAS }, title });
-
-/** Text that is safe inside SVG markup. */
-function escape(value: string): string {
-	return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/**
- * Compile one part alone and crop the drawing to it, its designator and its
- * label row. With `pinLabels`, each pin's name is printed beside its end, as a
- * datasheet's pin diagram does, at the position the compiler reports.
- */
-function specimen(
-	schema: SchematicComponentSchema,
-	options: Readonly<Record<string, string>>,
-	idPrefix: string,
-	{ scale = 1, pinLabels = false }: { readonly scale?: number; readonly pinLabels?: boolean } = {}
-): Specimen {
-	const color = FAMILY_COLOR[schema.family];
-	const line = declaration(schema.kind, color, { ...baseOptions(schema), ...options });
-	const title = `${schema.kind} specimen`;
-	const component = parseSchematic(line, fence(title)).components[0]!;
-	const body = componentObstacleRectangle(component, 0);
-	const text = componentTextAnchors(component);
-	const halfText = Math.max(text.designatorWidth, text.labelWidth) / 2;
-	/* An IC prints its pin names inside its body already. */
-	const labelled = pinLabels && schema.kind !== 'ic';
-	const pinNames = labelled
-		? describeComponentPorts(schema.kind, { ...baseOptions(schema), ...options })
-		: [];
-	/* Room for the longest pin name beside its pin, at about 5.5 units a character. */
-	const margin = 16 + Math.max(0, ...pinNames.map((name) => name.length * 5.5 + 8));
-	const minX = Math.min(body.minX, component.x - halfText) - margin;
-	const maxX = Math.max(body.maxX, component.x + halfText) + margin;
-	const minY = Math.min(body.minY, component.y + text.designatorY - 14) - margin;
-	const maxY = Math.max(body.maxY, component.y + text.labelY) + margin;
-	const width = Math.round(maxX - minX);
-	const height = Math.round(maxY - minY);
-	let labels = '';
-	for (const name of pinNames) {
-		const { point, normal } = resolvePortGeometry(component, name);
-		/* Side pins are labelled past their end; top and bottom pins beside it,
-		   clear of the designator and label rows above and below the part. */
-		const across = normal.x !== 0;
-		const x = across ? point.x + normal.x * 6 : point.x + 5;
-		const y = across ? point.y + 3.5 : point.y + (normal.y < 0 ? 8 : -2);
-		const anchor = normal.x < 0 ? 'end' : 'start';
-		labels += `<text class="pin-label" x="${x}" y="${y}" text-anchor="${anchor}" font-size="9" stroke="none">${escape(name)}</text>`;
-	}
-	const svg = compileSchematic(line, { ...fence(title), idPrefix })
-		.svg.replace(
-			`viewBox="0 0 ${CANVAS.width} ${CANVAS.height}" width="${CANVAS.width}" height="${CANVAS.height}"`,
-			`viewBox="${Math.round(minX)} ${Math.round(minY)} ${width} ${height}" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}"`
-		)
-		.replace('</svg>', `${labels}</svg>`);
-	return {
-		svg,
-		source: declaration(
-			schema.kind,
-			color,
-			{ ...baseOptions(schema), ...options },
-			{ x: Math.max(120, Math.ceil(CENTRE.x - minX)), y: Math.max(80, Math.ceil(CENTRE.y - minY)) }
-		)
-	};
 }
 
 function accepts(option: SchematicOptionSchema): string {
@@ -257,25 +142,6 @@ function optionRow(option: SchematicOptionSchema): OptionRow {
 	};
 }
 
-function side(normal: { readonly x: number; readonly y: number }): PinRow['side'] {
-	if (normal.x < 0) return 'left';
-	if (normal.x > 0) return 'right';
-	return normal.y < 0 ? 'top' : 'bottom';
-}
-
-function pins(
-	schema: SchematicComponentSchema,
-	variant: Readonly<Record<string, string>> = {}
-): PinRow[] {
-	const options = { ...baseOptions(schema), ...variant };
-	const component = parseSchematic(declaration(schema.kind, 'slate', options), fence('pins'))
-		.components[0]!;
-	return describeComponentPorts(schema.kind, options).map((name) => ({
-		name,
-		side: side(resolvePortGeometry(component, name).normal)
-	}));
-}
-
 const sheets = new Map<string, ComponentSheet>();
 
 /** The datasheet of one kind, or `undefined` for a kind the compiler does not know. */
@@ -307,8 +173,8 @@ export function componentSheet(kind: string): ComponentSheet | undefined {
 							value,
 							pins: pins(schema, { [variantOption.name]: value }),
 							...specimen(schema, { [variantOption.name]: value }, `spec-${kind}-${value}`, {
-								scale: 1.2,
-								pinLabels: true
+								scale: 0.95,
+								bare: true
 							})
 						}))
 					},
@@ -330,12 +196,7 @@ export function componentIndex(): readonly ComponentSummary[] {
 				option.type === 'enum' &&
 				(option.name === 'type' || option.name === 'style' || option.name === 'core')
 		);
-		const opts = baseOptions(schema);
-		const pinNames = describeComponentPorts(kind, opts);
-		const snippet = declaration(kind, FAMILY_COLOR[schema.family], opts, { x: 0, y: 0 }).replace(
-			' at (0, 0)',
-			''
-		);
+		const pinNames = describeComponentPorts(kind, baseOptions(schema));
 		return {
 			kind,
 			family: schema.family,
@@ -343,8 +204,8 @@ export function componentIndex(): readonly ComponentSummary[] {
 			variants: variant?.type === 'enum' ? variant.values.length : 0,
 			pins: pinNames.length,
 			pinNames,
-			snippet,
-			svg: specimen(schema, {}, `atlas-${kind}`, { scale: 0.9, pinLabels: false }).svg
+			words: schema.options.flatMap((o) => (o.type === 'enum' ? o.values : [])).join(' '),
+			svg: specimen(schema, {}, `atlas-${kind}`, { scale: 0.8, bare: true }).svg
 		};
 	});
 	return indexCache;

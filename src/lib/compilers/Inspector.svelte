@@ -64,27 +64,32 @@
 		</p>
 	{:else if files}
 		<p>
-			schemd-core {runtime?.version} · {t(
+			{t(
 				'Extract the project and run cargo run. The builder uses fixed positions. The source retains placement rules.'
 			)}
 		</p>
 		<Project {files} />
-		<a href={href('/docs/rust/latest/builder')}>{t('Read the builder guide')} →</a>
+		<a href={href('/docs/rust/latest/builder')}>{t('Read the builder guide')}</a>
 	{:else}
 		<div class="runs">
 			<section>
 				<b>TypeScript {version}</b>
-				{#if ref?.svg}<p>{ref.bytes.toLocaleString()} B · {ref.ms} ms</p>{:else}<p>
+				{#if ref?.svg}<p>
+						{t('{0} bytes in {1} ms', [ref.bytes.toLocaleString(), ref.ms])}
+					</p>{:else}<p>
 						{ref?.message ?? t('Reference unavailable')}
 					</p>{/if}
 			</section>
 			<section>
-				<b>{runtime?.language} {runtime?.version} · Wasm</b>
+				<b>{runtime?.language} {runtime?.version}</b>
 				{#if native.ok}<p>
-						{new TextEncoder().encode(native.svg).length.toLocaleString()} B · {native.ms} ms
+						{t('{0} bytes in {1} ms', [
+							new TextEncoder().encode(native.svg).length.toLocaleString(),
+							native.ms
+						])}
 					</p>
 				{:else}{#each native.issues as issue, i (i + ':' + issue.line + ':' + issue.subcode)}<p>
-							{#if issue.line > 0}Line {issue.line} ·
+							{#if issue.line > 0}{t('Line {0}', [issue.line])}:
 							{/if}{issue.subcode}<br />{issue.message}
 							{issue.hint}
 						</p>{/each}{/if}
@@ -101,7 +106,7 @@
 		{/each}
 		{#if native.ok && ref?.svg}
 			<div class="overlay" style:--split={slider + '%'}>
-				<img alt="TypeScript drawing" src={image(ref.svg)} />
+				<img alt={t('TypeScript drawing')} src={image(ref.svg)} />
 				<img alt={runtime?.language + ' drawing'} src={image(native.svg)} />
 			</div>
 			<input aria-label={t('Reveal TypeScript drawing')} type="range" bind:value={slider} />
@@ -123,13 +128,13 @@
 		width: min(46rem, 94vw);
 		max-height: 90dvh;
 		overflow: auto;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
+		border: 0;
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-overlay);
 		padding: clamp(0.85rem, 3vw, 1.5rem);
-		font-size: var(--text-sm);
 	}
 	dialog::backdrop {
-		background: rgb(0 0 0/0.4);
+		background: color-mix(in srgb, var(--table) 70%, transparent);
 	}
 	header,
 	.check {
@@ -141,7 +146,8 @@
 		margin-bottom: 1rem;
 	}
 	h2 {
-		font-size: var(--text-md);
+		margin: 0;
+		font-size: var(--text-lg);
 	}
 	p {
 		color: var(--ink-mute);
@@ -155,15 +161,13 @@
 		gap: 1rem;
 	}
 	.check {
-		padding: 0.45rem 0;
-		border-top: 1px solid var(--line);
+		padding: 0.3rem 0;
 	}
 	strong {
-		font-weight: 500;
+		font-weight: 600;
 	}
-	.diff,
-	a {
-		color: var(--accent);
+	.diff {
+		color: var(--danger);
 	}
 	a {
 		display: block;

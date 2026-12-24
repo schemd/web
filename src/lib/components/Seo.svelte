@@ -91,7 +91,7 @@
 				'@context': 'https://schema.org',
 				'@type': 'WebSite',
 				name: 'schemd',
-				alternateName: 'schemd — the vector schematic compiler',
+				alternateName: 'schemd, the vector schematic compiler',
 				url: `${origin}${href('/')}`,
 				inLanguage: locale(),
 				publisher: {
@@ -132,7 +132,7 @@
 	<meta property="og:image" content={imageUrl} />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content={t('schemd — schematics compiled from plain text')} />
+	<meta property="og:image:alt" content={t('schemd: schematics compiled from plain text')} />
 
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content={t(title)} />

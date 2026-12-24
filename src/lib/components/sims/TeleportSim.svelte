@@ -409,7 +409,7 @@
 				{fidelity === undefined
 					? t('run the protocol')
 					: corrupted
-						? t('correction lost — state degraded')
+						? t('correction lost, state degraded')
 						: t('state reconstructed exactly')}
 			</span>
 			<span class="visually-hidden">

@@ -2,7 +2,30 @@ import { describe, expect, it } from 'vitest';
 import * as core from '@schemd/core';
 import { compileSchematic, componentObstacleRectangle } from '@schemd/core';
 import { plotterEvidence } from './plotter-evidence.ts';
-import { HERO_SPEC } from './server/landing.ts';
+
+const FILTER = `source:VIN "V_{in}" at (100, 230) #blue [type=voltage-ac orientation=up]
+resistor:R1 "10 k\\Omega" at (240, 160) #amber
+junction:N1 "V_{c}" at (360, 160) #amber
+capacitor:C1 "1 nF" at (360, 260) #cyan [orientation=down]
+amplifier:U1 "OPA192" at (560, 173) #purple [type=opamp]
+junction:FB "V_{fb}" at (460, 290) #purple
+resistor:RF "100 k\\Omega" at (620, 290) #amber
+resistor:RG "10 k\\Omega" at (460, 360) #amber [orientation=down]
+junction:VOUT "V_{out}" at (740, 173) #emerald
+ground:G "0 V" at (360, 460) #slate
+ground:G2 "0 V" at (460, 510) #slate
+VIN.positive -> R1.in #blue [ortho]
+R1.out -> N1.node #amber [ortho]
+N1.node -> U1.positive #amber [ortho]
+N1.node -> C1.in #cyan [ortho]
+U1.negative -> FB.node #purple [ortho]
+FB.node -> RF.in #purple [ortho]
+RF.out -> VOUT.node #emerald [ortho]
+U1.out -> VOUT.node #emerald [ortho]
+FB.node -> RG.in #purple [ortho]
+RG.out -> G2.in #slate [ortho]
+C1.out -> G.in #slate [ortho]
+VIN.negative -> G.in #slate [ortho]`;
 
 const DRAFTED = `source:VS "5 V" #slate [type=voltage-dc]
 resistor:RS "10 k\\Omega" #amber
@@ -26,8 +49,8 @@ function evidenceFor(source: string, bounds: core.SchematicFence['bounds']) {
 
 describe('plotter evidence', () => {
 	it('reports a fixed sheet and the router keep-out for every pinned part', () => {
-		const fence = { width: HERO_SPEC.width, height: HERO_SPEC.height };
-		const { compiled, evidence } = evidenceFor(HERO_SPEC.source, fence);
+		const fence = { width: 840, height: 600 };
+		const { compiled, evidence } = evidenceFor(FILTER, fence);
 		expect(evidence.bounds).toBe('fixed');
 		expect(evidence.sheet).toEqual(compiled.sheet);
 		expect(evidence.clearance).toBe(core.SCHEMATIC_OBSTACLE_CLEARANCE);
@@ -46,7 +69,7 @@ describe('plotter evidence', () => {
 	});
 
 	it('carries each routed path as drawn, its net, and the pins it joins', () => {
-		const { compiled, evidence } = evidenceFor(HERO_SPEC.source, { width: 840, height: 600 });
+		const { compiled, evidence } = evidenceFor(FILTER, { width: 840, height: 600 });
 		expect(evidence.wires).toHaveLength(compiled.document.connections.length);
 		const drawn = [...compiled.svg.matchAll(/class="[^"]*schematic-trace[^"]*" d="([^"]+)"/g)].map(
 			(match) => match[1]

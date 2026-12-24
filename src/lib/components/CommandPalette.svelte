@@ -125,7 +125,7 @@
 		}}
 	>
 		<div
-			class="palette plate"
+			class="palette"
 			role="dialog"
 			tabindex="-1"
 			aria-modal="true"
@@ -133,8 +133,9 @@
 			onkeydown={trapFocus}
 		>
 			<div class="palette-head">
-				<span id="palette-title" class="microlabel">{t('Command palette')}</span>
+				<h2 id="palette-title" class="visually-hidden">{t('Command palette')}</h2>
 				<input
+					class="field"
 					bind:this={input}
 					bind:value={query}
 					onkeydown={onInputKeydown}
@@ -151,11 +152,11 @@
 				<button
 					bind:this={closeButton}
 					type="button"
-					class="palette-close"
+					class="btn"
 					onclick={() => (ui.paletteOpen = false)}
 					aria-label={t('Close command palette')}
 				>
-					×
+					{t('Close')}
 				</button>
 			</div>
 			<ul id="palette-results" role="listbox" aria-label={t('Search results')}>
@@ -180,11 +181,11 @@
 					</li>
 				{:else}
 					<li class="palette-empty" role="option" aria-selected="false">
-						{t('No matches. Try “ports”.')}
+						{t('No matches. Try "ports".')}
 					</li>
 				{/each}
 			</ul>
-			<footer class="palette-foot microlabel">
+			<footer class="palette-foot">
 				<span><kbd>↑</kbd> <kbd>↓</kbd> {t('navigate')}</span>
 				<span><kbd>{t('Enter')}</kbd> {t('open')}</span>
 				<span><kbd>{t('Esc')}</kbd> {t('dismiss')}</span>
@@ -192,125 +193,3 @@
 		</div>
 	</div>
 {/if}
-
-<style>
-	.palette-scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 90;
-		background: color-mix(in srgb, var(--bg) 62%, transparent);
-		backdrop-filter: blur(3px);
-		display: grid;
-		place-items: start center;
-		padding-block-start: 14vh;
-		padding-inline: var(--space-3);
-		overflow-y: auto;
-		animation: crossfade var(--dur-fast) var(--ease-precise) both;
-	}
-
-	.palette {
-		inline-size: min(620px, calc(100vw - 2rem));
-		max-block-size: min(72vh, 42rem);
-		animation: sweep-in var(--dur-fast) var(--ease-precise) both;
-	}
-
-	.palette-head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		border-block-end: 1px solid var(--line);
-
-		& input {
-			flex: 1;
-			background: none;
-			border: none;
-			color: var(--ink);
-			font: inherit;
-			font-size: var(--text-md);
-
-			&:focus {
-				outline: none;
-			}
-		}
-	}
-
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: var(--space-1);
-		max-block-size: 46vh;
-		overflow-y: auto;
-	}
-
-	.palette-option {
-		display: flex;
-		inline-size: 100%;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-4);
-		padding: 0.55rem var(--space-3);
-		text-align: start;
-	}
-
-	.palette-option[aria-selected='true'] {
-		background: var(--selection);
-
-		& .entry-hint {
-			color: var(--ink);
-		}
-	}
-
-	.entry-title {
-		font-weight: 580;
-	}
-
-	.entry-hint {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: var(--text-2xs);
-		color: var(--ink-faint);
-		white-space: nowrap;
-	}
-
-	.palette-empty {
-		padding: var(--space-4);
-		color: var(--ink-faint);
-	}
-
-	.palette-foot {
-		display: flex;
-		gap: var(--space-4);
-		padding: var(--space-2) var(--space-4);
-		border-block-start: 1px solid var(--line);
-	}
-
-	@media (max-width: 480px) {
-		.palette-scrim {
-			place-items: start stretch;
-			padding-block-start: var(--space-3);
-		}
-
-		.palette {
-			inline-size: 100%;
-			max-block-size: calc(100dvh - 2 * var(--space-3));
-		}
-
-		.palette-head {
-			padding-inline: var(--space-3);
-
-			& .microlabel {
-				display: none;
-			}
-		}
-
-		ul {
-			max-block-size: 60dvh;
-		}
-
-		.entry-hint,
-		.palette-foot {
-			display: none;
-		}
-	}
-</style>

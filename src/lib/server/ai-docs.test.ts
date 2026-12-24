@@ -13,7 +13,7 @@ describe('AI reference endpoints', () => {
 		const full = await getLlmsFull({} as Parameters<typeof getLlmsFull>[0]);
 		expect(full.status).toBe(200);
 		expect(full.headers.get('content-type')).toBe('text/plain; charset=utf-8');
-		expect(await full.text()).toContain('Complete Machine Reference');
+		expect(await full.text()).toContain('complete machine reference');
 
 		const skill = await getSkill({} as Parameters<typeof getSkill>[0]);
 		expect(skill.status).toBe(200);

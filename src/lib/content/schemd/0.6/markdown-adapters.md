@@ -2,7 +2,7 @@
 
 <!-- schemd-section: id=fences; eyebrow=01 / Markdown; title=Parse the information string before the body; example-title=Markdown adapter fixture -->
 
-Hand the information string to `parseSchematicFence` before touching the body. If it returns `undefined`, the block is not ours — give it straight back to the host parser. If it succeeds, compile the body and surface `SchematicSyntaxError.line`, because swallowing a broken example only means shipping it.
+Hand the information string to `parseSchematicFence` before touching the body. If it returns `undefined`, the block is not ours. Give it straight back to the host parser. If it succeeds, compile the body and surface `SchematicSyntaxError.line`, because swallowing a broken example only means shipping it.
 
 ```ts
 const fence = parseSchematicFence(token.info);

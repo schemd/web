@@ -1,15 +1,6 @@
 <script lang="ts">
 	import { useLanguage } from '#lib/i18n/index.ts';
-	const { t, href } = useLanguage();
-	import { spiceModule } from '../spice/local';
-	import { encodeWorkspaceState } from '../state-uri';
-	function spiceLink() {
-		if (!spiceModule || !workspace) return;
-		// Keep the drawing entirely in the fragment. Never submit source to a server.
-		window.location.assign(
-			href('/packages/spice') + '#code=' + encodeWorkspaceState(workspace.source)
-		);
-	}
+	const { t } = useLanguage();
 	import { engines, remember } from './engines';
 
 	import type { Report } from './compare';
@@ -94,15 +85,22 @@
 						</option>{/each}
 				</select>
 			{/if}
-			<button disabled={!workspace.source.trim()} onclick={() => openCompilerPanel('compare')}>
+			<button
+				type="button"
+				class="btn"
+				disabled={!workspace.source.trim()}
+				onclick={() => openCompilerPanel('compare')}
+			>
 				{t('Compare')}
 			</button>
-			{#if engine === 'rust'}<button disabled={!ready} onclick={() => openCompilerPanel('project')}>
+			{#if engine === 'rust'}<button
+					type="button"
+					class="btn"
+					disabled={!ready}
+					onclick={() => openCompilerPanel('project')}
+				>
 					{t('Cargo project')}
 				</button>{/if}
-			{#if spiceModule}
-				<button disabled={!ready} onclick={spiceLink}>SPICE ↗</button>
-			{:else}<a href={href('/packages/spice')}>{t('SPICE guide')} ↗</a>{/if}
 		{/if}
 	</div>
 	{#if panel}
@@ -128,32 +126,27 @@
 	.compiler-row {
 		display: flex;
 		align-items: center;
-		gap: 0.3rem 0.75rem;
 		flex-wrap: wrap;
-		font-size: var(--text-xs);
-		padding: 0.35rem 0.85rem;
-		border-bottom: 1px solid var(--line);
+		gap: 4px;
 	}
-	.compiler-row a,
-	.compiler-row button {
-		color: var(--ink-mute);
-		font-weight: 550;
-		padding: 0.35rem 0;
-	}
-	.compiler-row a:hover,
-	.compiler-row button:hover {
-		color: var(--accent);
-	}
-	.compiler-row button:disabled {
-		opacity: 0.55;
+	.compiler-row .btn,
+	select {
+		min-block-size: 30px;
+		padding: 2px 8px;
+		font-size: 0.8125rem;
+		font-weight: 600;
 	}
 	select {
+		max-inline-size: 100%;
 		border: 0;
-		background: var(--bg-inset);
-		font: 500 var(--text-xs) var(--font-mono);
-		padding: 0.42rem 0.25rem;
+		border-radius: 4px;
+		background: var(--control);
 		color: var(--ink);
-		border-radius: var(--radius-sm);
-		max-width: 100%;
+	}
+	@media (max-width: 860px) {
+		.compiler-row .btn,
+		select {
+			min-block-size: 40px;
+		}
 	}
 </style>

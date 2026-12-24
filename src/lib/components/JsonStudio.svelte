@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import CodeEditor from './CodeEditor.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import { convertJson, jsonPatch, type StudioPatch } from '#lib/json-studio.ts';
@@ -9,24 +10,31 @@
 		initial,
 		seed,
 		onpreview,
-		onadopt,
-		canAdopt = true,
-		version
+		lineNets,
+		text = $bindable(''),
+		ontrace,
+		onpick
 	}: {
+		/** Edited text. Undefined shows `seed` as JSON and follows it as it changes. */
 		draft?: string;
 		initial?: StudioPatch;
 		seed?: WorkspaceQueryState;
 		onpreview: (patch: StudioPatch | undefined) => void;
-		onadopt?: (patch: StudioPatch) => void;
-		canAdopt?: boolean;
-		version?: string;
+		lineNets?: ComponentProps<typeof CodeEditor>['lineNets'];
+		/** What the editor shows, draft or not. */
+		text?: string;
+		ontrace?: (line: number | undefined) => void;
+		onpick?: (line: number) => void;
 	} = $props();
+	let view = $state('');
+	$effect(() => {
+		text = draft ?? view;
+	});
 	let patch = $derived(initial);
 	let issues = $state<readonly { path: string; message: string }[]>([]);
 	let busy = $derived(!initial);
 	let syntaxLine = $state<number>();
 	let api = $state<{ focusLine: (line: number) => void }>();
-	let reload = $state(0);
 	$effect(() => {
 		if (initial) {
 			patch = initial;
@@ -37,7 +45,6 @@
 			return;
 		}
 		const input = draft ?? seed;
-		void reload;
 		const control = new AbortController();
 		const { signal } = control;
 		busy = true;
@@ -49,7 +56,7 @@
 			async () => {
 				try {
 					if (input === undefined) return;
-					const result = await convertJson(input, signal);
+					const result = await convertJson(input, signal, seed);
 					if (signal.aborted) return;
 					if (!result.ok) {
 						issues = result.issues;
@@ -59,7 +66,7 @@
 						const text = JSON.stringify(result.document, null, 2);
 						if (text.length > MAX_WORKSPACE_STATE_CHARACTERS)
 							throw new Error(t('File exceeds the playground limit.'));
-						draft = text;
+						view = text;
 						return;
 					}
 					patch = jsonPatch(result);
@@ -95,31 +102,16 @@
 	}
 </script>
 
-<section class="json-studio" aria-label={t('JSON editor')}>
-	<div class="json-tools">
-		<strong>{version ? '@schemd/json ' + version : t('JSON source')}</strong>
-		<div>
-			{#if seed}<button
-					type="button"
-					class="btn"
-					onclick={() => {
-						draft = undefined;
-						reload++;
-					}}
-				>
-					{t('Load from schemd')}
-				</button>{/if}
-			<button type="button" class="btn" disabled={!draft || busy} onclick={format}>
-				{t('Format JSON')}
-			</button>
-		</div>
-	</div>
+<section class="json-studio" aria-label={t('{0} editor', ['JSON'])}>
 	<div class="json-input">
 		<CodeEditor
 			language="json"
 			compact
 			ariaLabel="JSON source"
-			bind:value={() => draft ?? '', (next) => (draft = next)}
+			bind:value={() => draft ?? view, (next) => (draft = next)}
+			{lineNets}
+			{ontrace}
+			{onpick}
 			onready={(next) => (api = next)}
 			maxLength={MAX_WORKSPACE_STATE_CHARACTERS}
 			invalid={issues.length > 0}
@@ -135,27 +127,22 @@
 					</li>{/each}
 			</ul>
 		{:else if busy}<span>{t('Converting…')}</span>
+		{:else if draft === undefined && seed}
+			<span>{t('Read from your source. Edit it to start a draft.')}</span>
 		{:else if patch}
 			<span>
-				{t('Valid JSON')} · {patch.standard.toUpperCase()} · {patch.autoBounds
+				{t('Valid JSON')}, {patch.standard.toUpperCase()}, {patch.autoBounds
 					? 'auto'
 					: patch.width + ' × ' + patch.height}
 			</span>
 		{/if}
-		{#if onadopt}
-			<button
-				type="button"
-				class="btn btn-solid"
-				disabled={!canAdopt || !patch || busy}
-				onclick={() => {
-					if (patch) onadopt?.(patch);
-				}}
-			>
-				{t('Adopt into schemd editor')}
+		{#if draft !== undefined}
+			<button type="button" class="btn" disabled={busy} onclick={format}>
+				{t('Format JSON')}
 			</button>
 		{/if}
 	</div>
-	{#if patch && onadopt}
+	{#if patch && seed}
 		<details>
 			<summary>{t('Generated schemd')}</summary>
 			<CodeEditor fit compact readonly value={patch.source} ariaLabel="Generated schemd" />
@@ -165,78 +152,47 @@
 
 <style>
 	.json-studio {
-		flex: 1 0 23rem;
-		min-block-size: min-content;
 		display: flex;
 		flex-direction: column;
 		min-inline-size: 0;
-		--editor-min: 0px;
 		font-size: var(--text-sm);
 	}
-	@media (max-width: 860px) {
-		.json-studio {
-			flex-basis: auto;
-			min-height: 24rem;
-		}
-	}
 	.json-input {
-		flex: 1 0 11rem;
-		min-block-size: 0;
+		flex: 1 1 0;
+		min-block-size: 9rem;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr);
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	}
 	.json-input :global(.editor) {
 		contain: size;
 		border: 0;
-		border-radius: 0;
 	}
-	.json-tools,
-	.json-state,
-	.json-tools div {
+	.json-state {
+		flex: none;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.45rem;
-		flex-wrap: wrap;
-	}
-	.json-tools,
-	.json-state,
-	summary {
-		padding: 0.6rem 0.85rem;
-		background: var(--wash);
-		border-bottom: 1px solid var(--line);
-	}
-	.json-state {
-		border-top: 1px solid var(--line);
+		gap: 10px;
+		padding: 8px 12px 4px;
 		color: var(--ink-mute);
-		background: var(--bg-raised);
-	}
-	.json-tools,
-	.json-state {
-		flex-shrink: 0;
-	}
-	.json-studio .btn {
-		font-size: 0.81rem;
-		min-height: 2rem;
-		padding: 0.3rem 0.62rem;
 	}
 	summary {
+		padding: 6px 12px;
 		cursor: pointer;
 		font-weight: 600;
 	}
 	details {
-		flex-shrink: 0;
-		max-height: 13rem;
+		flex: none;
+		max-block-size: 13rem;
 		overflow: auto;
 	}
 	ul {
+		max-block-size: 8rem;
 		margin: 0;
+		padding: 0;
+		overflow: auto;
+		overflow-wrap: anywhere;
 		list-style: none;
 		color: var(--danger);
-		max-height: 8rem;
-		overflow: auto;
-		padding: 0;
-		overflow-wrap: anywhere;
 	}
 </style>

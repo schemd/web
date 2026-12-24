@@ -210,9 +210,8 @@
 	.screen {
 		position: relative;
 		aspect-ratio: 5 / 3;
-		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-sm);
-		background: var(--bg-inset);
+		background: var(--bg);
 		overflow: hidden;
 	}
 

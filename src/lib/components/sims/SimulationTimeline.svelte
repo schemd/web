@@ -148,16 +148,15 @@
 	.timeline {
 		display: grid;
 		grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-		gap: 1px;
-		background: var(--line);
-		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		background: var(--bg-panel);
+		overflow: hidden;
 	}
 
 	.timeline-copy {
 		display: grid;
 		gap: var(--space-3);
-		padding: var(--space-4);
-		background: var(--bg-panel);
+		padding: 14px;
 	}
 
 	.timeline-heading {

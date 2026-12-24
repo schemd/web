@@ -46,7 +46,7 @@ CX1.out2 -> M1.in #purple [line]`,
 			key: 'brokenEntangler',
 			label: 'detune the two-qubit gate',
 			reveal:
-				'The CNOT no longer entangles. Each qubit still measures at random, so nothing looks wrong one wire at a time — but the CHSH value drops to the classical bound, because the correlation is gone.'
+				'The CNOT no longer entangles. Each qubit still measures at random, so each wire looks correct by itself. The CHSH value drops to the classical bound, however, because the correlation is gone.'
 		}
 	],
 	instruments: [

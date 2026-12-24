@@ -1,4 +1,2 @@
-/** Canonical path for an ecosystem package (`@schemd/core` is the main site). */
-export function packageHref(slug: string): string {
-	return slug === 'core' ? '/' : '/packages/' + slug;
-}
+/** Path of a package's page. */
+export const packageHref = (slug: string): string => '/packages/' + slug;

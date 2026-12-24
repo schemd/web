@@ -123,10 +123,8 @@
 		align-items: baseline;
 		gap: 0 6px;
 		padding: 4px 8px 6px;
-		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-sm);
-		background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
-		box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.55);
+		background: var(--control);
 		font-family: var(--font-sans);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
@@ -134,7 +132,7 @@
 		cursor: ew-resize;
 		/* Border only: a transform transition would sweep a tag in from its
 		   overlay offset when the stage docks the tags on a narrow screen. */
-		transition: border-color var(--dur-fast) var(--ease-precise);
+		transition: background-color var(--dur-fast);
 	}
 
 	.place-below {
@@ -152,7 +150,7 @@
 
 	.part-tag:hover,
 	.part-tag:focus-within {
-		border-color: var(--accent);
+		background: var(--control-hover);
 	}
 
 	.part-tag:focus-within {
@@ -202,7 +200,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		padding: var(--space-3);
-		border-block-start: 1px solid var(--line);
 		pointer-events: auto;
 
 		& .part-tag {

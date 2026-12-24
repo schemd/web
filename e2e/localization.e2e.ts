@@ -13,7 +13,7 @@ test('language changes preserve a template workspace and remember the preference
 	baseURL
 }) => {
 	await page.goto('/templates');
-	await page.getByRole('link', { name: 'Open template', exact: true }).first().click();
+	await page.locator('.sample a.open').first().click();
 	await expect(page).toHaveURL(/\/playground\/[^?]+\?code=/);
 	await page.goto(page.url() + '#preview');
 	const before = new URL(page.url());
@@ -125,48 +125,19 @@ test('translated docs have their own metadata, historical notice and language-aw
 	}
 });
 
-for (const { code, model, limits, domain } of [
-	{
-		code: 'es',
-		model: 'solucionador booleano por eventos',
-		limits:
-			'operandos de 8 bits · 0–255; suma 0–511 con acarreo de salida; retardo de propagación por puerta',
-		domain: 'Señal mixta'
-	},
-	{
-		code: 'de',
-		model: 'ereignisgesteuerter boolescher Löser',
-		limits: '8-Bit-Operanden · 0–255; Summe 0–511 mit Übertrag; Gatterlaufzeit pro Stufe',
-		domain: 'Mischsignaltechnik'
-	},
-	{
-		code: 'fr',
-		model: 'solveur booléen événementiel',
-		limits:
-			'Opérandes 8 bits · 0–255; somme 0–511 avec retenue sortante; temps de propagation par porte',
-		domain: 'Signaux mixtes'
-	}
-]) {
-	test(`simulation cards show localized models, limits and domains in ${code}`, async ({
-		page
-	}) => {
+for (const [code, title, track, after] of [
+	['es', 'Sumador digital de 8 bits', 'Analógico', 'Después de'],
+	['de', '8-Bit-Digitaladdierer', 'Analog', 'Nach'],
+	['fr', 'Additionneur numérique 8 bits', 'Analogique', 'Après']
+] as const)
+	test(`the labs are listed by track and prerequisite in ${code}`, async ({ page }) => {
 		await page.goto(`/${code}/simulations/latest`);
-		const card = (id: string) =>
-			page.locator('.lab-row').filter({
-				has: page.locator(`a[href$="/${id}"]`)
-			});
-		const adder = card('adder');
-		await expect(adder.locator('.model-line code')).toHaveText(model);
-		await expect(adder.locator('.bounds-inline')).toHaveText(limits);
-		const sigmaDelta = card('sigmadelta');
-		await expect(sigmaDelta.locator('.lab-index')).toContainText(domain);
-		if (code === 'fr') {
-			await expect(sigmaDelta.locator('.model-line code')).toHaveText(
-				'Modulateur ΔΣ du premier ou du deuxième ordre + FFT'
-			);
-		}
+		const list = page.locator('#list');
+		await expect(list.locator('a')).toHaveCount(18);
+		await expect(list.locator('a[href$="/adder"]')).toContainText(title);
+		await expect(list.getByRole('heading', { name: track, exact: true })).toBeVisible();
+		await expect(list.locator('a[href$="/lfsr"]')).toContainText(after);
 	});
-}
 
 test('sitemap includes datasheets, templates and multilingual alternates', async ({ request }) => {
 	const response = await request.get('/sitemap.xml');
@@ -206,19 +177,18 @@ test('English, Spanish, German, and French SSR catalogs stay isolated', async ({
 	}
 });
 
-test('mobile Negative mode keeps language and sound controls visible and accessible', async ({
+test('mobile Negative mode keeps the language and theme controls in the menu and accessible', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.addInitScript(() => localStorage.setItem('schemd:blueprint', 'negative'));
 	await page.goto('/es/templates');
 	await expect(page.locator('html')).toHaveAttribute('data-blueprint', 'negative');
+	await page.getByRole('button', { name: 'Menú', exact: true }).click();
 	const language = page.getByRole('combobox', { name: 'Idioma', exact: true });
 	await expect(language).toBeInViewport();
 	await expect(language).toHaveValue('es');
-	const sound = page.getByRole('switch', { name: 'Sonido', exact: true });
-	await expect(sound).toBeInViewport();
-	await expect(sound).toHaveText('Sonido desactivado');
+	await expect(page.getByRole('button', { name: 'Claro', exact: true })).toBeInViewport();
 	const audit = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
 		.analyze();

@@ -22,7 +22,7 @@ export interface DiagramBounds {
  * The site's signature specimen: it opens the landing page, seeds an empty
  * playground, and backs the `/simulations/*\/rc` laboratory.
  */
-export const RC_FILTER_SOURCE = `// Native first-order RC filter — no UML junction workaround.
+export const RC_FILTER_SOURCE = `// Native first-order RC filter: no UML junction workaround.
 source:VIN "V_{in}" at (80, 120) #blue [type=voltage-ac]
 resistor:R1 "10 kΩ" at (260, 120) #amber
 junction:VOUT "output node" at (440, 120) #cyan

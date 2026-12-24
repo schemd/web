@@ -212,7 +212,7 @@ describe('phase kickback', () => {
 		expect(phaseKickback(Math.PI, '0').probabilityOne).toBeCloseTo(0);
 	});
 
-	test('a superposed target entangles and shortens the control’s Bloch vector', () => {
+	test("a superposed target entangles and shortens the control's Bloch vector", () => {
 		const result = phaseKickback(Math.PI, '+');
 		expect(result.purity).toBeCloseTo(0);
 		expect(phaseKickback(Math.PI / 2, '+').purity).toBeCloseTo(Math.SQRT1_2);
