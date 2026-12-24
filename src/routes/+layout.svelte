@@ -225,10 +225,14 @@
 		background: none;
 		color: inherit;
 	}
+	/* Longer languages may not fit, and then the links scroll. They never run under the settings. */
 	nav {
 		display: flex;
 		gap: 2px;
+		min-inline-size: 0;
 		margin-inline-end: auto;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 	nav a {
 		padding: 6px 10px;
@@ -250,6 +254,7 @@
 	}
 	.prefs {
 		display: flex;
+		flex: none;
 		align-items: center;
 		gap: 8px;
 	}
@@ -275,11 +280,17 @@
 		inline-size: calc(100% - 2.5rem);
 		max-inline-size: none;
 	}
-	@media (max-width: 1240px) {
+	@media (max-width: 1480px) {
 		nav a {
 			padding: 6px 7px;
 			font-size: 0.9375rem;
 		}
+		.prefs :global(select) {
+			max-inline-size: 7.5rem;
+			text-overflow: ellipsis;
+		}
+	}
+	@media (max-width: 1240px) {
 		.brand {
 			margin-inline-end: 4px;
 		}
@@ -312,7 +323,12 @@
 		}
 		nav {
 			display: grid;
+			flex: none;
 			margin: 0;
+			overflow: visible;
+		}
+		.prefs :global(select) {
+			max-inline-size: none;
 		}
 		nav a {
 			padding: 11px 8px;

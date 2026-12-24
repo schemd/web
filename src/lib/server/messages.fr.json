@@ -384,7 +384,7 @@
 	"classical bound": "borne classique",
 	"classical correction link cut": "liaison de correction classique coupée",
 	"Classical correction link cut": "Liaison de correction classique coupée",
-	"Clean": "Propre",
+	"Clean": "Épuré",
 	"clean audio, carrier {0} dB down": "audio propre, porteuse atténuée de {0} dB",
 	"clean kickback, P(1) = {0}": "rebond de phase propre, P(1) = {0}",
 	"Cleanliness": "Propreté",
@@ -3037,5 +3037,10 @@
 	"PNG encoding failed.": "Le PNG n’a pas pu être créé.",
 	"Resulting document did not compile.": "Le document obtenu ne se compile pas.",
 	"Invalid drawing settings.": "Réglages de dessin non valides.",
-	"Phase & temperature stage": "Étage de phase et de température"
+	"Phase & temperature stage": "Étage de phase et de température",
+	"Older than your text": "Antérieur à votre texte",
+	"From the last drawing that compiled. Your newer text has not become a drawing.": "Issu du dernier dessin compilé. Votre texte plus récent ne produit pas encore de dessin.",
+	"Part options": "Options des composants",
+	"Wires": "Fils",
+	"This circuit is too large to measure here.": "Ce circuit est trop grand pour être mesuré ici."
 }

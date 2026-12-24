@@ -98,7 +98,7 @@ globalThis.onmessage = async ({ data }: MessageEvent<{ id: number; request: Pack
 		if (request.action === 'file') {
 			const { runnable } = await import('./runnable.ts');
 			const { slug, functionId, prepared: made, layout } = request;
-			globalThis.postMessage({ id, result: await runnable(slug, functionId, made, layout) });
+			globalThis.postMessage({ id, result: await runnable(slug, functionId, made, tools, layout) });
 			return;
 		}
 		if (request.action === 'part') {

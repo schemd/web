@@ -11,6 +11,7 @@ import type { Conversion, ConversionOptions, Operation } from '../convert/adapte
 import { builderSource } from '../compilers/rust.ts';
 import {
 	checkPins,
+	checkSpice,
 	kicadGroups,
 	spiceGroups,
 	spiceNodes,
@@ -226,13 +227,15 @@ export async function view(
 			return { text: [headline, '', inventory, '', ...connections].join('\n'), language };
 		}
 		if (id === 'spice') {
-			const { text, pins } = await tools.convert('to-spice', source, options);
-			const groups = spiceGroups(pins);
+			const [{ parseSchematic }, { text, pins }] = await Promise.all([
+				import('@schemd/core'),
+				tools.convert('to-spice', source, options)
+			]);
 			return {
 				text: text.trim(),
 				language,
-				nodes: [...spiceNodes(nets, groups)],
-				check: checkPins(nets, groups.values())
+				nodes: [...spiceNodes(nets, spiceGroups(pins))],
+				check: checkSpice(text, parseSchematic(source, fence).components, nets)
 			};
 		}
 		const { text } = await tools.convert('to-kicad', source);
@@ -241,6 +244,13 @@ export async function view(
 		return { text: '', language, refused: reason(error) };
 	}
 }
+
+/** What the SPICE import reads: the reader's own deck, or this circuit exported as one. */
+export const spiceDeck = async (
+	{ from, text, source }: Pick<Prepared, 'from' | 'text' | 'source'>,
+	tools: Pick<NativeTools, 'convert'>
+): Promise<string> =>
+	from === 'spice' ? text : (await tools.convert('to-spice', source, { strict: true })).text;
 
 const js = (lines: string) => ({ call: lines, callLanguage: 'ts' as const });
 const rs = (lines: string) => ({ call: lines, callLanguage: 'rust' as const });
@@ -538,11 +548,7 @@ async function ask(
 					.join('\n')
 			};
 		}
-		const deck =
-			circuit.from === 'spice'
-				? text
-				: (await tools.convert('to-spice', source, { strict: true })).text;
-		const made = await tools.convert('from-spice', deck);
+		const made = await tools.convert('from-spice', await spiceDeck(circuit, tools));
 		return {
 			...rs(
 				'use schemd_spice::import_spice;\n\nlet out = import_spice(deck, &Default::default())?;\nassert!(out.verified);'

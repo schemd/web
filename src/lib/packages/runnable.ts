@@ -8,8 +8,10 @@ import {
 	LAYOUT,
 	mcpArguments,
 	misspelt,
+	spiceDeck,
 	withoutPositions,
 	type LayoutChoices,
+	type NativeTools,
 	type Prepared
 } from './run.ts';
 
@@ -54,6 +56,7 @@ export async function runnable(
 	slug: string,
 	id: string,
 	circuit: Prepared,
+	tools: Pick<NativeTools, 'convert'>,
 	layout: Partial<LayoutChoices> = {}
 ): Promise<Runnable> {
 	const { source, fence, text } = circuit;
@@ -212,7 +215,7 @@ export async function runnable(
 			return cargo(
 				'schemd-spice',
 				'use schemd_spice::{import_spice, ImportOptions};',
-				`let deck = ${rustLiteral(circuit.from === 'spice' ? text : '* paste a netlist here')};\nlet out = import_spice(deck, &ImportOptions::default())?;\nprintln!("verified: {}\\n\\n{}", out.verified, out.dsl);`
+				`let deck = ${rustLiteral(await spiceDeck(circuit, tools))};\nlet out = import_spice(deck, &ImportOptions::default())?;\nprintln!("verified: {}\\n\\n{}", out.verified, out.dsl);`
 			);
 		const dialect = id === 'ltspice';
 		return cargo(

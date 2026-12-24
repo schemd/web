@@ -8,6 +8,7 @@
  * layout, and a split, a join or a removal is reported instead of guessed.
  */
 import type { SchematicNetlist } from '@schemd/core';
+import { spiceCards } from './spice-cards.ts';
 
 export interface TracedNet {
 	/** Stable across compiles. Never shown to the reader. */
@@ -183,6 +184,7 @@ export function linesByNet(
 ): Map<string, number[]> {
 	const owner = new Map(nets.flatMap((net) => net.pins.map((pin) => [pin, net.key] as const)));
 	const found = new Map<string, number[]>(nets.map((net) => [net.key, []]));
+	const cards = nodes.size ? spiceCards(text) : [];
 	let opened: number | undefined;
 	text.split('\n').forEach((line, index) => {
 		const hits = new Set<string>();
@@ -198,12 +200,11 @@ export function linesByNet(
 			const key = owner.get(token);
 			if (key) hits.add(key);
 		}
-		if (nodes.size && !/^\s*[*.]/.test(line))
-			for (const word of line.split(/\s+/).slice(1, -1)) {
-				/* The names may be those of an earlier drawing. */
-				const key = nodes.get(word);
-				if (key && found.has(key)) hits.add(key);
-			}
+		for (const node of cards[index]?.nodes ?? []) {
+			/* The names may be those of an earlier drawing. */
+			const key = nodes.get(node);
+			if (key && found.has(key)) hits.add(key);
+		}
 		for (const key of hits) found.get(key)!.push(index);
 	});
 	return found;

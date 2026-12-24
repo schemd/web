@@ -74,6 +74,8 @@
 		const mine = ++turn;
 		imported = undefined;
 		failed = refused = '';
+		/* It was about the text before this one. */
+		check = undefined;
 		onpreview(undefined);
 		if (given === undefined && from === 'kicad') {
 			view = '';

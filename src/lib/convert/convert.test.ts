@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { circuit } from '../circuits.ts';
-import { checkPins, kicadGroups, spiceGroups } from '../continuity/check.ts';
+import { checkPins, checkSpice, kicadGroups } from '../continuity/check.ts';
 import { linesByNet, traceNets } from '../continuity/nets.ts';
 import { nativeTools, sha256 } from '../packages/native.ts';
 import { adapter } from './adapter.ts';
@@ -11,8 +11,14 @@ import { buildNetlist, parseSchematic } from '@schemd/core';
 
 const bytes = readFileSync('src/lib/convert/convert.wasm');
 const convert = adapter(new WebAssembly.Module(bytes));
-const netsOf = (source: string) =>
-	traceNets(buildNetlist(parseSchematic(source, { title: 'Test', bounds: 'auto' })));
+const parse = (source: string) => parseSchematic(source, { title: 'Test', bounds: 'auto' });
+const netsOf = (source: string) => traceNets(buildNetlist(parse(source)));
+const spiceCheck = (source: string, change = (deck: string) => deck, strict = true) =>
+	checkSpice(
+		change(convert('to-spice', source, { strict }).text),
+		parse(source).components,
+		netsOf(source)
+	);
 const board = circuit('board')!.text;
 const divider = circuit('divider')!.text;
 
@@ -56,7 +62,7 @@ describe('SPICE and KiCad converter module', () => {
 	it('carries a KiCad board to SPICE and back without changing a connection', () => {
 		const source = convert('from-kicad', board).text;
 		const deck = convert('to-spice', source, { strict: false });
-		expect(checkPins(netsOf(source), spiceGroups(deck.pins).values()).same).toBe(true);
+		expect(spiceCheck(source, undefined, false).same).toBe(true);
 		expect(convert('from-spice', deck.text).verified).toBe(true);
 	});
 
@@ -64,6 +70,100 @@ describe('SPICE and KiCad converter module', () => {
 		expect(() => convert('to-spice', circuit('adder')!.text, { strict: true })).toThrow('line 3');
 		expect(() => convert('from-kicad', '(kicad_sch')).toThrow('line 1');
 		expect(() => convert('to-spice', '')).toThrow('between 1 byte and 256 KB');
+	});
+});
+
+describe('SPICE pin checks', () => {
+	const filter = `source:V1 "5 V" at (90, 160) #blue [type=voltage-dc]
+resistor:R1 "10 k" at (250, 80) #amber
+resistor:R2 "1 k" at (410, 80) #amber
+capacitor:C1 "1 nF" at (560, 160) #cyan [orientation=down]
+ground:G1 at (250, 300) #slate
+V1.positive -> R1.in #blue [ortho]
+R1.out -> R2.in #amber [ortho net=mid]
+R2.out -> C1.in #cyan [ortho net=vout]
+C1.out -> G1.in #slate [ortho]
+V1.negative -> G1.in #slate [ortho]`;
+
+	it('counts only the pins a device card connects', () => {
+		expect(spiceCheck(filter)).toEqual({ compared: 8, total: 9, missing: ['G1.in'], same: true });
+		const port = filter + '\nport:P1 "P" at (700, 80) #blue\nC1.in -> P1.in #cyan [ortho]';
+		expect(spiceCheck(port)).toEqual({
+			compared: 8,
+			total: 10,
+			missing: ['P1.in', 'G1.in'],
+			same: true
+		});
+	});
+	it.each([
+		['one node changed', /^(R2 \S+) vout/m, '$1 mid'],
+		['two pins of a source swapped', /^V1 (\S+) (\S+)/m, 'V1 $2 $1'],
+		['ground written as a node', /^(C1 \S+) 0/m, '$1 far'],
+		['a card left out', /^R1 .*\n/m, ''],
+		['a card nothing in the drawing explains', /^R1 /m, 'R9 vout 0 1k\nR1 '],
+		['ground given another name throughout', /(?<=^(?:V1|C1) \S+) 0\b/gm, ' gnd']
+	])('notices %s, whatever the converter reports', (_, from, to) => {
+		const check = spiceCheck(filter, (deck) => {
+			expect(deck).toMatch(from);
+			return deck.replace(from, to);
+		});
+		expect(check.same).toBe(false);
+	});
+	it('reads the card of every kind of part the exporter writes', () => {
+		const wire = (id: string, ports: string[]) =>
+			ports.map((port, i) => `${id}.${port} -> N${i + 1}.node #blue [ortho]`);
+		const cases: [string, string[]][] = [
+			['resistor:A "1 k"', ['in', 'out']],
+			['inductor:A "1 m"', ['in', 'out']],
+			['load:A "10"', ['in', 'out']],
+			['protection:A "F"', ['in', 'out']],
+			['switch:A "S"', ['in', 'out']],
+			['meter:A "M" [type=ammeter]', ['in', 'out']],
+			['meter:A "M"', ['in', 'out']],
+			['diode:A "D" [type=led]', ['anode', 'cathode']],
+			['transistor:A "Q"', ['collector', 'base', 'emitter']],
+			['transistor:A "M" [type=pmos]', ['drain', 'gate', 'source']],
+			['transistor:A "J" [type=njfet]', ['drain', 'gate', 'source']],
+			['amplifier:A "U"', ['positive', 'negative', 'out']],
+			['transformer:A "2:1"', ['primary-in', 'primary-out', 'secondary-in', 'secondary-out']],
+			[
+				'transformer:A "2:1" [dots=opposite]',
+				['primary-in', 'primary-out', 'secondary-in', 'secondary-out']
+			],
+			['source:A "1 mA" [type=current-dc]', ['positive', 'negative']],
+			...['vcvs', 'vccs', 'ccvs', 'cccs'].map((type): [string, string[]] => [
+				`source:A "2" [type=${type}]`,
+				['positive', 'negative', 'control-positive', 'control-negative']
+			])
+		];
+		for (const [part, ports] of cases) {
+			const [, head, options = ''] = /^([^[]+?)( \[.*)?$/.exec(part)!;
+			const source = [
+				`${head} at (300, 200) #blue${options}`,
+				...ports.map((_, i) => `testpoint:N${i + 1} "T" at (${100 + 150 * i}, 500) #slate`),
+				...wire('A', ports)
+			].join('\n');
+			const check = spiceCheck(source);
+			expect(check, part).toMatchObject({ same: true, compared: ports.length });
+			expect(check.missing, part).toEqual(ports.map((_, i) => `N${i + 1}.node`));
+		}
+	});
+	it('reads one ground from several ground symbols, and a rail as the source it becomes', () => {
+		const source = `power:VCC "5 V" at (100, 40) #blue
+resistor:R1 "1 k" at (100, 160) #amber [orientation=down]
+resistor:R2 "1 k" at (300, 160) #amber [orientation=down]
+ground:G1 at (100, 300) #slate
+ground:G2 at (300, 300) #slate
+VCC.in -> R1.in #blue
+VCC.in -> R2.in #blue
+R1.out -> G1.in #slate
+R2.out -> G2.in #slate`;
+		expect(spiceCheck(source)).toEqual({
+			compared: 5,
+			total: 7,
+			missing: ['G1.in', 'G2.in'],
+			same: true
+		});
 	});
 });
 

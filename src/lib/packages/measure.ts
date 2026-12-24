@@ -5,6 +5,8 @@
  * capacitors, inductors, voltage sources and the generic op amp model, and refuses everything
  * else by name. Its answers are estimates and every page that shows one says so.
  */
+import { spiceCards } from '../continuity/spice-cards.ts';
+
 export interface Curve {
 	/** SPICE node. */
 	readonly node: string;
@@ -67,6 +69,9 @@ type Element =
 			readonly gain: number;
 	  };
 
+/** A sweep solves this many equations 161 times, so the time grows with the cube of it. */
+export const MAX_UNKNOWNS = 600;
+
 const refuse = (reason: string, part?: string): Measurement => ({ kind: 'none', reason, part });
 
 export function measure(deck: string): Measurement {
@@ -80,30 +85,26 @@ export function measure(deck: string): Measurement {
 	const models: string[] = [];
 	const internal = new Set<string>();
 	let source: string | undefined;
-	let inside = false;
-	for (const line of deck.split('\n')) {
-		if (/^\s*\.subckt/i.test(line)) inside = true;
-		if (/^\s*\.ends/i.test(line)) inside = false;
-		if (inside || !/^\s*[a-z]/i.test(line)) continue;
-		const card = line.trim().split(/\s+/);
-		const [name = '', first = '', second = '', third = ''] = card;
-		const type = name[0]!.toUpperCase();
+	for (const card of spiceCards(deck)) {
+		if (!card) continue;
+		const { ref: name, type, nodes: ends, rest } = card;
+		const [first = '', second = '', third = ''] = ends;
 		if (type === 'R' || type === 'C' || type === 'L') {
-			const value = spiceNumber(third);
+			const value = spiceNumber(rest[0]);
 			if (!(value > 0)) return refuse('This part has no numeric value.', name);
 			elements.push({ type, a: node(first), b: node(second), value });
 		} else if (type === 'V') {
 			const read = (key: string) => {
-				const at = card.findIndex((word) => word.toUpperCase() === key);
-				return at < 0 ? undefined : spiceNumber(card[at + 1]);
+				const at = rest.findIndex((word) => word.toUpperCase() === key);
+				return at < 0 ? undefined : spiceNumber(rest[at + 1]);
 			};
 			const ac = read('AC') ?? 0;
-			const dc = read('DC') ?? (ac ? 0 : spiceNumber(third));
+			const dc = read('DC') ?? (ac ? 0 : spiceNumber(rest[0]));
 			if (Number.isNaN(ac) || Number.isNaN(dc))
 				return refuse('This source has no numeric value.', name);
 			if (ac) source ??= name;
 			elements.push({ type, a: node(first), b: node(second), ac, dc });
-		} else if (type === 'X' && card[4] === 'SCHEMD_OPAMP') {
+		} else if (type === 'X' && rest[0] === 'SCHEMD_OPAMP') {
 			models.push(name);
 			const pin = '#' + name;
 			internal.add(pin);
@@ -123,6 +124,7 @@ export function measure(deck: string): Measurement {
 		(item) => item.type === 'V' || item.type === 'E' || item.type === 'L'
 	);
 	const total = size + branches.length;
+	if (total > MAX_UNKNOWNS) return refuse('This circuit is too large to measure here.');
 	const at = (frequency: number): Float64Array | undefined => {
 		const width = 2 * total;
 		const A = new Float64Array(total * width);

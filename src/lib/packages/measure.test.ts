@@ -38,6 +38,36 @@ describe('circuit measurements', () => {
 			volts: [{ volts: 5 }, { volts: expect.closeTo(0, 4) }, { volts: 0 }]
 		});
 	});
+	it('gives the same answer whatever its nodes are called', () => {
+		const volts = (deck: string) => {
+			const result = measure(deck);
+			if (result.kind !== 'dc') throw new Error(JSON.stringify(result));
+			return result.volts.map((item) => item.volts);
+		};
+		const levels = (deck: string) => ac(deck).curves.map((curve) => curve.level);
+		const dc = (a: string, b: string) => `V1 ${a} 0 DC 5\nR1 ${a} ${b} 10k\nR2 ${b} 0 10k`;
+		const sweep = (a: string, b: string) =>
+			`V1 ${a} ${b} AC 1\nR1 ${a} out 10k\nC1 out ${b} 10n\nR2 ${b} 0 1`;
+		expect(volts(dc('in', 'mid'))[0]).toBe(5);
+		for (const word of ['dc', 'DC', 'Dc', 'ac', 'AC', 'aC']) {
+			expect(volts(dc(word, 'mid')), word).toEqual(volts(dc('in', 'mid')));
+			expect(volts(dc('in', word)), word).toEqual(volts(dc('in', 'mid')));
+			expect(volts(`V1 0 ${word} DC 5\nR1 ${word} 0 1k`), word).toEqual(
+				volts('V1 0 a DC 5\nR1 a 0 1k')
+			);
+			expect(levels(sweep(word, 'low')), word).toEqual(levels(sweep('in', 'low')));
+			expect(levels(sweep('in', word)), word).toEqual(levels(sweep('in', 'low')));
+		}
+		/* An ammeter's comment carries its name, which may be a keyword too. */
+		expect(volts('V1 a 0 DC 5\nV_AC a b DC 0 ; ammeter AC\nR1 b 0 1k')).toHaveLength(3);
+	});
+	it('refuses a circuit too large to sweep', () => {
+		const rungs = Array.from({ length: 700 }, (_, i) => `R${i} n${i} n${i + 1} 1k`);
+		expect(measure(['V1 n0 0 AC 1', ...rungs, 'C1 n700 0 1n'].join('\n'))).toEqual({
+			kind: 'none',
+			reason: 'This circuit is too large to measure here.'
+		});
+	});
 	it('names a part it has no model for, and a circuit it cannot solve', () => {
 		expect(measure('V1 in 0 DC 5\nD1 in 0 D_LED')).toMatchObject({ kind: 'none', part: 'D1' });
 		expect(measure('R1 in 0 1k')).toMatchObject({ kind: 'none' });

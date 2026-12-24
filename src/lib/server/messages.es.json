@@ -384,7 +384,7 @@
 	"classical bound": "límite clásico",
 	"classical correction link cut": "enlace de corrección clásica interrumpido",
 	"Classical correction link cut": "Enlace de corrección clásica interrumpido",
-	"Clean": "Sin incidencias",
+	"Clean": "Limpio",
 	"clean audio, carrier {0} dB down": "audio limpio, portadora atenuada {0} dB",
 	"clean kickback, P(1) = {0}": "retroacción limpia, P(1) = {0}",
 	"Cleanliness": "Pureza",
@@ -2603,7 +2603,7 @@
 	"This address leads to no page. It may have moved or been renamed.": "Esta dirección no lleva a ninguna página. Quizá se movió o cambió de nombre.",
 	"This browser cannot save it.": "Este navegador no puede guardarlo.",
 	"This circuit cannot be measured here.": "Este circuito no se puede medir aquí.",
-	"This circuit has no single solution. Look for a floating node.": "Este circuito no tiene una solución única. Busca un nodo flotante.",
+	"This circuit has no single solution. Look for a floating node.": "Este circuito no tiene una solución única. Busque un nodo flotante.",
 	"This file is too large to convert in a page.": "Este archivo es demasiado grande para convertirlo en una página.",
 	"This function reads {0}. Open a file of your own, or use this example.": "Esta función lee {0}. Abra un archivo propio o use este ejemplo.",
 	"This is the last drawing that compiled. Fix the source to update it.": "Este es el último dibujo que compiló. Corrija la fuente para actualizarlo.",
@@ -2801,7 +2801,7 @@
 	"An estimate from a small solver in this page. It is not ngspice.": "Una estimación de un pequeño solucionador en esta página, no de ngspice.",
 	"To inspect a circuit, read a reference or see what a release changed.": "Para mirar dentro de un circuito, consultar algo o saber qué cambió una versión.",
 	"Inspect a circuit, compare compiler releases, read the grammar and find package versions that work together.": "Inspecciona un circuito, compara versiones del compilador, consulta la gramática y encuentra versiones de paquetes compatibles.",
-	"Read one part: its options and ports.": "Consulta una pieza: sus opciones y puertos.",
+	"Read one part: its options and ports.": "Consulte una pieza: sus opciones y puertos.",
 	"KiCad schematics": "Esquemas de KiCad",
 	"Apply structured edits to the source.": "Aplicar cambios estructurados a la fuente.",
 	"First diagram": "Primer diagrama",
@@ -3037,5 +3037,10 @@
 	"PNG encoding failed.": "No se pudo crear el PNG.",
 	"Resulting document did not compile.": "El documento resultante no compila.",
 	"Invalid drawing settings.": "Ajustes de dibujo no válidos.",
-	"Phase & temperature stage": "Etapa de fase y temperatura"
+	"Phase & temperature stage": "Etapa de fase y temperatura",
+	"Older than your text": "Anterior a su texto",
+	"From the last drawing that compiled. Your newer text has not become a drawing.": "Del último dibujo que compiló. Su texto más reciente aún no produce un dibujo.",
+	"Part options": "Opciones de los componentes",
+	"Wires": "Cables",
+	"This circuit is too large to measure here.": "Este circuito es demasiado grande para medirlo aquí."
 }

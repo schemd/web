@@ -1,5 +1,8 @@
 <script lang="ts">
-	/** Two outputs side by side, each made from the last drawing that compiled. */
+	/**
+	 * Two outputs side by side, each made from the last drawing that compiled. One that is older than
+	 * the text being edited stays in view, but it says so, claims no check and cannot be copied.
+	 */
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import CodeEditor from '#lib/components/CodeEditor.svelte';
 	import Copy from '#lib/components/Copy.svelte';
@@ -15,6 +18,7 @@
 	} from '#lib/continuity/nets.ts';
 	import type { Follow } from '#lib/continuity/follow.svelte.ts';
 	import { drawCircuit } from '#lib/packages/client.ts';
+	import { measureDeck } from '#lib/packages/measure-client.ts';
 	import type { Measurement } from '#lib/packages/measure.ts';
 	import type ResponseChart from '#lib/packages/Response.svelte';
 	import type { View as Made, ViewId } from '#lib/packages/run.ts';
@@ -30,7 +34,8 @@
 		fence,
 		nets,
 		follow,
-		older,
+		behind,
+		error,
 		checks,
 		picked = $bindable(),
 		lines = $bindable({})
@@ -40,8 +45,10 @@
 		fence: string;
 		nets: readonly TracedNet[];
 		follow: Pick<Follow, 'followed' | 'hovered' | 'active' | 'toggle'>;
-		/** The source has moved on and does not compile, so these show the previous drawing. */
-		older: boolean;
+		/** The text being edited has moved on, so `workspace` is the previous drawing. */
+		behind: boolean;
+		/** That text has an error. */
+		error: boolean;
 		checks: Snippet;
 		/** What each side shows. */
 		picked: readonly OutputId[];
@@ -85,7 +92,12 @@
 		words: 'words',
 		measure: 'spice'
 	};
-	let views = $state.raw<Partial<Record<ViewId, Made>>>({});
+	/** The answers, with the workspace they were made from. */
+	let answers = $state.raw<{
+		readonly from?: WorkspaceQueryState;
+		readonly views: Partial<Record<ViewId, Made>>;
+	}>({ views: {} });
+	const views = $derived(answers.views);
 	let broken = $state('');
 	/* A string, so choosing two outputs made from one format asks for it once. */
 	const wanted = $derived([...new Set(picked.flatMap((id) => NEEDS[id] ?? []))].sort().join(' '));
@@ -102,31 +114,56 @@
 			views: asked.split(' ') as ViewId[]
 		}).then(
 			(made) => {
-				if (mine === turn) views = made.views;
+				if (mine === turn) answers = { from: state, views: made.views };
 			},
 			(error: unknown) => {
-				if (mine === turn) broken = error instanceof Error ? error.message : String(error);
+				if (mine !== turn) return;
+				answers = { from: state, views: {} };
+				broken = error instanceof Error ? error.message : String(error);
 			}
 		);
 	});
 
 	let Chart = $state<typeof ResponseChart>();
-	let measured = $state.raw<Measurement>();
+	/** The last measurement, with the deck it was made from. */
+	let measurement = $state.raw<{ readonly from: string; readonly result: Measurement }>();
+	const measured = $derived(measurement?.result);
 	const deck = $derived(picked.includes('measure') ? views.spice : undefined);
 	$effect(() => {
 		const text = deck?.text;
-		measured = undefined;
-		if (!text) return;
-		let live = true;
+		if (!text) {
+			measurement = undefined;
+			return;
+		}
+		const control = new AbortController();
 		void Promise.all([
-			import('#lib/packages/measure.ts'),
+			measureDeck(text, control.signal),
 			import('#lib/packages/Response.svelte')
-		]).then(([{ measure }, chart]) => {
-			if (!live) return;
+		]).then(([result, chart]) => {
+			if (!result || control.signal.aborted) return;
 			Chart = chart.default;
-			measured = measure(text);
+			measurement = { from: text, result };
 		});
-		return () => (live = false);
+		return () => control.abort();
+	});
+
+	/** Whether what an output shows was made from the text as it is now. */
+	const fresh = $derived(
+		picked.map(
+			(id) =>
+				!behind &&
+				(!NEEDS[id] || answers.from === workspace) &&
+				(id !== 'measure' || !deck?.text || measurement?.from === deck.text)
+		)
+	);
+	/* Most changes convert in a moment, so the notice waits for one that does not. */
+	let late = $state(false);
+	const waiting = $derived(fresh.includes(false));
+	$effect(() => {
+		late = false;
+		if (!waiting) return;
+		const timer = setTimeout(() => (late = true), 400);
+		return () => clearTimeout(timer);
 	});
 
 	const svgText = $derived(picked.includes('svg') ? formattedSvg(svg) : '');
@@ -168,13 +205,16 @@
 				>
 					{#each OUTPUTS as item (item.id)}<option value={item.id}>{t(item.label)}</option>{/each}
 				</select>
-				{#if view !== 'measure'}
-					<CheckNote check={output.check} />
-					{#if output.text}<Copy text={output.text} />{/if}
+				{#if fresh[index]}<CheckNote check={output.check} />
+				{:else if late || error}<span class="outdated">{t('Older than your text')}</span>{/if}
+				{#if view !== 'measure' && output.text}
+					<Copy text={output.text} disabled={!fresh[index]} />
 				{/if}
 			</header>
-			{#if older}<p class="older">
-					{t('From the last drawing that compiled. Your newer source has an error.')}
+			{#if behind && (late || error)}<p class="older">
+					{error
+						? t('From the last drawing that compiled. Your newer source has an error.')
+						: t('From the last drawing that compiled. Your newer text has not become a drawing.')}
 				</p>{/if}
 			{#if view === 'checks'}
 				<div class="body prose-pane">{@render checks()}</div>
@@ -239,7 +279,7 @@
 						{:else if measured?.kind === 'none'}
 							<p><strong>{t('This circuit cannot be measured here.')}</strong></p>
 							<p>
-								{measured.reason}{measured.part ? ' (' + measured.part + ')' : ''}
+								{t(measured.reason)}{measured.part ? ' (' + measured.part + ')' : ''}
 							</p>
 						{:else}<p>{t('Converting…')}</p>{/if}
 					</div>
@@ -315,6 +355,11 @@
 	header > :global(.check .missing) {
 		display: inline;
 		margin-inline-start: 6px;
+	}
+	.outdated {
+		flex: 1;
+		font-size: var(--text-2xs);
+		text-align: end;
 	}
 	.volts {
 		display: grid;

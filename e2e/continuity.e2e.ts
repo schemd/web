@@ -120,6 +120,54 @@ test('an edit that splits or removes the followed net asks instead of guessing',
 	await expect(bar.getByRole('status')).toHaveCount(0);
 });
 
+test('a split net stays a question through other edits and a reload', async ({ page }) => {
+	const cut = '\nC1.in -> P1.in #cyan [ortho]';
+	const branch =
+		'\nport:P1 "P" at (700, 80) #blue\nport:P2 "Q" at (700, 240) #blue\nP1.in -> P2.in #cyan [ortho]';
+	const plain = FILTER.replace(' net=mid', '').replace(' net=vout', '');
+	const question = page.locator('.net-bar p[role="status"]');
+	const asks = 'The net you followed is now separate nets. Choose one:';
+	const pressed = page.locator('[data-net][aria-pressed="true"]');
+	await page.goto('/playground/latest');
+	await source(page).fill(plain + branch + cut);
+	await page.locator('[data-net][title*="C1.in"][title*="P2.in"]').click();
+	await page.mouse.move(2, 2);
+	await source(page).fill(plain + branch);
+	await expect(question).toHaveText(asks);
+
+	const edited = (plain + branch).replace('"10 k"', '"20 k"');
+	await source(page).fill(edited);
+	await expect(page.locator('.preview-stage')).toContainText('20 k');
+	await expect(question).toHaveText(asks);
+	await expect(pressed).toHaveCount(0);
+	await saved(page);
+	await page.reload();
+	await expect(source(page)).toHaveValue(edited);
+	await expect(question).toHaveText(asks);
+	await expect(pressed).toHaveCount(0);
+
+	/* Joining it again answers the question. */
+	await source(page).fill(edited + cut);
+	await expect(question).toHaveCount(0);
+	await expect(page.locator('[data-net][title*="C1.in"][title*="P2.in"]')).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+
+	/* So does choosing a branch, and then a later edit keeps that branch. */
+	await source(page).fill(edited);
+	await expect(question).toHaveText(asks);
+	const end = page.locator('[data-net][title*="P2.in"]');
+	await page
+		.locator('.net-bar')
+		.getByRole('button', { name: (await end.locator('b').innerText()).trim() })
+		.click();
+	await source(page).fill(edited.replace('"1 nF"', '"2 nF"'));
+	await expect(page.locator('.preview-stage')).toContainText('2 nF');
+	await expect(end).toHaveAttribute('aria-pressed', 'true');
+	await expect(question).toHaveCount(0);
+});
+
 test('a draft in JSON changes nothing until applied, and can be cancelled or undone', async ({
 	page
 }) => {
@@ -145,6 +193,139 @@ test('a draft in JSON changes nothing until applied, and can be cancelled or und
 	await expect(source(page)).toHaveValue(/resistor:R1 "33 k"/);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(source(page)).toHaveValue(FILTER);
+});
+
+test('a draft names a changed option, and calls only a change of text the same circuit', async ({
+	page
+}) => {
+	await open(page);
+	await mode(page, 'JSON').click();
+	const json = page.getByRole('textbox', { name: 'JSON source' });
+	const draft = page.getByRole('region', { name: 'Draft' });
+	const same = 'The circuit and its layout stay the same.';
+	await expect(json).toHaveValue(/"10 k"/);
+	const viewed = await json.inputValue();
+	const change = (edit: (part: { id: string; options?: object }) => void) => {
+		const document = JSON.parse(viewed);
+		document.components.forEach(edit);
+		return JSON.stringify(document, null, 2);
+	};
+	await json.fill(
+		change((part) => {
+			if (part.id === 'V1') part.options = { type: 'voltage-ac' };
+		})
+	);
+	await expect(draft).toContainText('Applying it changes: Part options');
+	await expect(draft).not.toContainText(same);
+	await draft.getByText('Show each change').click();
+	await expect(draft).toContainText('V1 type: voltage-dc → voltage-ac');
+
+	await json.fill(
+		change((part) => {
+			if (part.id === 'C1') part.options = { ...part.options, orientation: 'up' };
+		})
+	);
+	await expect(draft).toContainText('C1 orientation: down → up');
+	await expect(draft).not.toContainText(same);
+
+	await json.fill(JSON.stringify(JSON.parse(viewed)));
+	await expect(draft).toContainText('It describes the same document as your source.');
+});
+
+test('an output older than the draft says so and cannot be copied', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
+	const slot = page.locator('.slot[data-view="spice"]');
+	const copy = slot.locator('button.copy');
+	const deck = slot.getByRole('textbox', { name: 'SPICE' });
+	await expect(slot).toContainText('8 of 9 pins checked, same groups');
+	await expect(copy).toBeEnabled();
+
+	await mode(page, 'JSON').click();
+	const json = page.getByRole('textbox', { name: 'JSON source' });
+	await expect(json).toHaveValue(/"10 k"/);
+	await json.fill((await json.inputValue()).replace('"10 k"', '"22 k"'));
+	await expect(deck).toHaveValue(/22k/);
+	await expect(copy).toBeEnabled();
+	const outdated = async () => {
+		await expect(copy).toBeDisabled();
+		await expect(slot).toContainText('Older than your text');
+		await expect(slot).toContainText('Your newer text has not become a drawing.');
+		await expect(slot).not.toContainText('pins checked');
+	};
+	await json.fill('{');
+	await outdated();
+	await page.getByRole('button', { name: 'Cancel draft' }).click();
+	await expect(deck).toHaveValue(/10k/);
+	await expect(slot).toContainText('8 of 9 pins checked, same groups');
+	await expect(copy).toBeEnabled();
+
+	/* A netlist the importer refuses is the same. */
+	await mode(page, 'SPICE').click();
+	const spice = page.getByRole('textbox', { name: 'SPICE source' });
+	await expect(spice).toHaveValue(/V1/);
+	await spice.fill('Z1 broken');
+	await outdated();
+});
+
+test('a long sweep leaves the page free, and an older one never replaces a newer one', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const ladder = (value: string) =>
+		[
+			'source:V1 "1 V" at (100, 200) #blue [type=voltage-ac]',
+			...Array.from(
+				{ length: 220 },
+				(_, i) =>
+					`resistor:R${i} "${value}" at (${300 + 160 * (i % 20)}, ${200 + 160 * Math.floor(i / 20)}) #amber`
+			),
+			`capacitor:C1 "1 nF" at (3700, 1800) #cyan`,
+			'ground:G1 at (3900, 1960) #slate',
+			'ground:G2 at (60, 420) #slate',
+			'V1.positive -> R0.in #blue [ortho]',
+			...Array.from({ length: 219 }, (_, i) => `R${i}.out -> R${i + 1}.in #amber [ortho]`),
+			'R219.out -> C1.in #cyan [ortho net=out]',
+			'C1.out -> G1.in #slate [ortho]',
+			'V1.negative -> G2.in #slate [ortho]'
+		].join('\n');
+	await open(page);
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
+	await source(page).fill(ladder('1 k'));
+	await expect(page.locator('.slot[data-view="spice"] textarea')).toHaveValue(/R219/, {
+		timeout: 20_000
+	});
+	/* Only time spent in scripts: painting a drawing of 223 parts is slow with no sweep at all. */
+	await page.evaluate(() => {
+		const scripts: number[] = [];
+		Object.assign(window, { scripts });
+		new PerformanceObserver((list) => {
+			for (const frame of list.getEntries() as (PerformanceEntry & {
+				scripts: { duration: number }[];
+			})[])
+				scripts.push(...frame.scripts.map((script) => script.duration));
+		}).observe({ type: 'long-animation-frame' });
+	});
+	const started = page.waitForEvent('worker', (worker) => /measure/.test(worker.url()));
+	await page.getByLabel('Second output').selectOption('measure');
+	await started;
+	const chart = page.locator('.slot[data-view="measure"]');
+	await expect(chart).toContainText('3 dB below', { timeout: 20_000 });
+	/* The sweep alone held the page for half a second when it ran there. */
+	const longest = await page.evaluate(() =>
+		Math.max(0, ...(window as unknown as { scripts: number[] }).scripts)
+	);
+	expect(longest).toBeLessThan(250);
+	/* Ten times the resistance moves the corner ten times lower, so the answers cannot be mixed up. */
+	const corner = async () => /at about ([\d.]+ k?Hz)/.exec(await chart.innerText())?.[1];
+	const slow = await corner();
+	await source(page).fill(ladder('100'));
+	await source(page).fill(ladder('10'));
+	await expect.poll(corner, { timeout: 20_000 }).not.toBe(slow);
+	await expect(chart).not.toContainText('Older than your text');
+	const settled = await corner();
+	await page.waitForTimeout(1_500);
+	expect(await corner()).toBe(settled);
 });
 
 test('a draft older than the source has to be reviewed first, and the review names what it would undo', async ({
@@ -238,7 +419,26 @@ test('an opened link stays as it arrived until the first edit makes it local', a
 	await page.goto('/playground/latest' + query);
 	await expect(net(page, 'vout')).toBeVisible();
 	await expect(page.locator('.draft-status')).toContainText('Opened from a link.');
-	expect(new URL(page.url()).searchParams.get('code')).toBeTruthy();
+	const arrived = page.url();
+	expect(new URL(arrived).searchParams.get('code')).toBeTruthy();
+	/* Looking at any other format is not an edit, CircuiTikZ and its sample included. */
+	for (const name of ['JSON', 'SPICE', 'KiCad', 'CircuiTikZ']) {
+		await mode(page, name).click();
+		await expect(page.locator('.pane.source')).toContainText(
+			name === 'KiCad'
+				? 'KiCad uses two files'
+				: name === 'CircuiTikZ'
+					? 'Every line was read'
+					: 'Read from your source'
+		);
+		/* Longer than the page takes to notice an edit and write the address. */
+		await page.waitForTimeout(300);
+		expect(page.url()).toBe(arrived);
+		await expect(page.locator('.draft-status')).toContainText('Opened from a link.');
+	}
+	await page.reload();
+	await expect(source(page)).toHaveValue(FILTER);
+	await expect(page.locator('.draft-status')).toContainText('Opened from a link.');
 	await source(page).fill(FILTER.replace('"10 k"', '"22 k"'));
 	await expect(page).not.toHaveURL(/[?&]code=/);
 	await saved(page);

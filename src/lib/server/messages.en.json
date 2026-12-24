@@ -1847,6 +1847,7 @@
 	"From {0} to {1}": ["changelog"],
 	"from the {0} docs": ["changelog"],
 	"From the last drawing that compiled. Your newer source has an error.": ["playground"],
+	"From the last drawing that compiled. Your newer text has not become a drawing.": ["playground"],
 	"Frontier": ["simulations"],
 	"Full compiler changelog": ["packages"],
 	"Fused lamp bank": ["components", "docs", "examples"],
@@ -2726,6 +2727,7 @@
 	"Offer": ["home"],
 	"Offset": ["simulations"],
 	"Older": ["changelog"],
+	"Older than your text": ["playground"],
 	"Omit labels and invert": ["packages"],
 	"On each clock the quantizer outputs +1 or −1 by the integrator's sign, and the flip-flop holds it for one period.": [
 		"simulations"
@@ -2860,6 +2862,7 @@
 	"parity none / even / odd": ["simulations"],
 	"parity none/even/odd": ["simulations"],
 	"Part": ["playground"],
+	"Part options": ["global"],
 	"Part reading": ["simulations"],
 	"Parts": ["components", "global", "simulations"],
 	"Parts · schemd": ["components"],
@@ -4258,6 +4261,7 @@
 	],
 	"This circuit cannot be measured here.": ["playground"],
 	"This circuit has no single solution. Look for a floating node.": ["global"],
+	"This circuit is too large to measure here.": ["global"],
 	"This component is only aligned, so it has no distance to drag.": ["global"],
 	"This document already states every position as coordinates.": ["playground"],
 	"This document is too large for a reliable embed address": ["playground"],
@@ -4605,6 +4609,7 @@
 	"Wien-Bridge Oscillator": ["simulations"],
 	"Wien-oscillator animation": ["simulations"],
 	"Wire bridges": ["playground"],
+	"Wires": ["global"],
 	"wires, modelled as": ["simulations"],
 	"With $\\theta_e = 0$ the detector outputs zero, so $v_c$ would decay and the VCO would fall back to $\\omega_0$. Lock with detuning needs a phase offset.": [
 		"simulations"

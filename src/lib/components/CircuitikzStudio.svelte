@@ -29,7 +29,8 @@
 		onpick
 	}: {
 		draft: Draft;
-		onDraft: (draft: Required<Draft>) => void;
+		/** `edited` is false for the text this editor opened with, which nobody typed. */
+		onDraft: (draft: Required<Draft>, edited: boolean) => void;
 		onPreview: (
 			patch:
 				| {
@@ -70,10 +71,12 @@
 	const firstError = $derived(made?.diagnostics.find((entry) => entry.severity === 'error'));
 
 	let turn = 0;
+	let opened = false;
 	$effect(() => {
 		const current = { tex, title, strict, labels };
 		untrack(() => {
-			onDraft(current);
+			onDraft(current, opened);
+			opened = true;
 			onPreview(undefined);
 		});
 		const mine = ++turn;

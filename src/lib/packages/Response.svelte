@@ -47,7 +47,11 @@
 		const over = Math.max(0, (placed.at(-1)?.y ?? 0) - (H - PAD.bottom));
 		return placed.map((item) => ({ ...item, y: item.y - over }));
 	});
-	const output = $derived(curves.find((curve) => /out/i.test(curve.net.name)) ?? curves.at(-1));
+	/* An unnamed net is called after a pin, such as R1.out, so a net someone named goes first. */
+	const outputs = $derived(curves.filter((curve) => /out/i.test(curve.net.name)));
+	const output = $derived(
+		outputs.find((curve) => !curve.net.name.includes('.')) ?? outputs[0] ?? curves.at(-1)
+	);
 	const drop = $derived(output && cutoff(result.frequencies, output.level));
 </script>
 

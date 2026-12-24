@@ -374,6 +374,12 @@
 		studioPreview = undefined;
 		editorMode = next;
 	}
+	/** The sample the CircuiTikZ editor opens with is not an edit, so it does not detach a link. */
+	function keepTex(draft: typeof texDraft, edited: boolean) {
+		const untouched = snapshot === opened;
+		texDraft = draft;
+		if (!edited && untouched) opened = snapshot;
+	}
 	/** Open text of another format beside the source, which stays as it is. */
 	function openDraft(kind: DraftKind, text: string, name: string) {
 		if (text.length > COMPILE_LIMITS.maxSourceCharacters)
@@ -1302,8 +1308,11 @@
 		const before = sourceNets;
 		const next = traceNets(netlist, before);
 		nets = next;
-		if (!draft) sourceNets = next;
 		const outcome = followed ? followNet(followed, before, next) : undefined;
+		/* While the reader has a choice to make, later edits are still compared with the nets from
+		 * before it. The branch that kept the old key would otherwise pass for the net they chose. */
+		const asking = chosen && outcome !== undefined && outcome.state !== 'kept';
+		if (!draft && !asking) sourceNets = next;
 		if (!chosen) {
 			lost = undefined;
 			if (outcome?.state !== 'kept') followed = firstNet(next)?.key ?? '';
@@ -1311,6 +1320,8 @@
 		else if (next.some((item) => item.key === followed)) lost = undefined;
 	}
 	function follow(key: string) {
+		/* Choosing a branch, another net or none ends the question. */
+		if (lost && !result.draft) sourceNets = nets;
 		followed = key;
 		chosen = true;
 		lost = undefined;
@@ -1455,26 +1466,27 @@
 	let sourceSide = $state.raw<{
 		input: string;
 		analysis: NonNullable<CompileState['analysis']>;
+		svg: string;
 	}>();
 	$effect(() => {
 		if (!result.draft && result.analysis && result.input)
-			sourceSide = { input: result.input, analysis: result.analysis };
+			sourceSide = { input: result.input, analysis: result.analysis, svg: result.svg };
 	});
 	let review = $state.raw<readonly ReviewRow[]>();
 	$effect(() => {
 		review = undefined;
 		if (!studio || !current || !result.analysis) return;
-		const after = { settings: activeWorkspace, analysis: result.analysis };
+		const after = { settings: activeWorkspace, analysis: result.analysis, svg: result.svg };
 		const settings = workspace;
 		const input = JSON.stringify(settings);
-		const known = sourceSide?.input === input ? sourceSide.analysis : undefined;
+		const known = sourceSide?.input === input ? sourceSide : undefined;
 		let live = true;
 		void (async () => {
 			const compiled = known ? undefined : await compileInBrowser(settings);
-			const analysis = known ?? (compiled?.ok ? compiled.analysis : undefined);
-			if (!live || !analysis) return;
+			const { analysis, svg } = known ?? (compiled?.ok ? compiled : {});
+			if (!live || !analysis || svg === undefined) return;
 			const { reviewDocuments } = await import('#lib/continuity/review.ts');
-			if (live) review = reviewDocuments({ settings, analysis }, after);
+			if (live) review = reviewDocuments({ settings, analysis, svg }, after);
 		})();
 		return () => (live = false);
 	});
@@ -1489,6 +1501,10 @@
 		if (current && result.svg && !result.error)
 			good = { workspace: activeWorkspace, svg: result.svg, sheet: result.sheet };
 	});
+	/** The text has moved on from that drawing: it is being converted, or it cannot be. */
+	const behind = $derived(
+		!good || JSON.stringify(good.workspace) !== JSON.stringify(activeWorkspace)
+	);
 
 	const canvasSvg = $derived.by(() => {
 		if (result.failure?.ghost) return result.failure.ghost;
@@ -2668,7 +2684,7 @@
 				{#if CircuitikzStudio}
 					<CircuitikzStudio
 						draft={texDraft}
-						onDraft={(draft) => (texDraft = draft)}
+						onDraft={keepTex}
 						onPreview={(preview) => {
 							texSpans = preview?.spans ?? [];
 							studioPreview = preview
@@ -3092,7 +3108,8 @@
 					fence={fenceFor(good.workspace)}
 					{nets}
 					follow={following}
-					older={!!result.error}
+					{behind}
+					error={!!result.error}
 					bind:picked={outputPicks}
 					bind:lines={outputLines}
 				>

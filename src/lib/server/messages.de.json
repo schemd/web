@@ -384,7 +384,7 @@
 	"classical bound": "klassische Schranke",
 	"classical correction link cut": "klassische Korrekturverbindung getrennt",
 	"Classical correction link cut": "Klassische Korrekturverbindung getrennt",
-	"Clean": "Sauber",
+	"Clean": "Klar",
 	"clean audio, carrier {0} dB down": "sauberes Audio, Träger um {0} dB gedämpft",
 	"clean kickback, P(1) = {0}": "sauberer Kickback, P(1) = {0}",
 	"Cleanliness": "Sauberkeit",
@@ -3037,5 +3037,10 @@
 	"PNG encoding failed.": "Das PNG konnte nicht erstellt werden.",
 	"Resulting document did not compile.": "Das entstandene Dokument lässt sich nicht kompilieren.",
 	"Invalid drawing settings.": "Ungültige Zeichnungseinstellungen.",
-	"Phase & temperature stage": "Phasen- und Temperaturstufe"
+	"Phase & temperature stage": "Phasen- und Temperaturstufe",
+	"Older than your text": "Älter als Ihr Text",
+	"From the last drawing that compiled. Your newer text has not become a drawing.": "Aus der letzten Zeichnung, die kompilierte. Ihr neuerer Text ergibt noch keine Zeichnung.",
+	"Part options": "Bauteiloptionen",
+	"Wires": "Leitungen",
+	"This circuit is too large to measure here.": "Diese Schaltung ist zu groß, um sie hier zu messen."
 }

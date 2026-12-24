@@ -183,10 +183,14 @@ describe('applying edited JSON', () => {
 		);
 	});
 	it('reviews a conversion by what it changes', () => {
-		const side = (text: string) => ({
-			settings: { source: text, width: 760, height: 440, autoBounds: true, title: 'T' },
-			analysis: analyzeDrawing(compileSchematic(text, fence), fence)
-		});
+		const side = (text: string) => {
+			const compiled = compileSchematic(text, { ...fence, mode: 'full' });
+			return {
+				settings: { source: text, width: 760, height: 440, autoBounds: true, title: 'T' },
+				analysis: analyzeDrawing(compiled, fence),
+				svg: compiled.svg
+			};
+		};
 		const converted = jsonToSchemd(before);
 		if (!converted.ok) throw new Error('Fixture did not convert.');
 		const rows = (text: string) =>
@@ -196,8 +200,45 @@ describe('applying edited JSON', () => {
 		expect(rows(source)).toEqual([]);
 		expect(rows(converted.source)).toEqual(['Exact text']);
 		expect(rows(source.replace('"1 k"', '"2 k"'))).toEqual(['Values and labels', 'Exact text']);
-		expect(rows(source.replace('net=vout', 'net=v2'))).toEqual(['Exact text']);
+		expect(rows(source.replace('net=vout', 'net=v2'))).toEqual(['Wires', 'Exact text']);
 		expect(rows(make(wires.slice(0, -1)))).toContain('Connections');
+
+		/* Only the way it is written changed: spaces, a comment and options set to their defaults. */
+		const spaced = source
+			.replace(/^(resistor:R2 .*)$/m, '\n// a note\n$1 [type=fixed orientation=right labels=both]')
+			.replaceAll(' -> ', '  ->  ');
+		expect(rows(spaced)).toEqual(['Exact text']);
+
+		const detail = (name: string, from: string, to: string) => {
+			expect(source).toContain(from);
+			return reviewDocuments(side(source), side(source.replace(from, to))).find(
+				(row) => row.name === name
+			)!.details;
+		};
+		expect(detail('Part options', 'type=voltage-dc', 'type=voltage-ac')).toEqual([
+			'V1 type: voltage-dc → voltage-ac'
+		]);
+		expect(detail('Part options', '#cyan [orientation=down]', '#cyan [orientation=up]')).toEqual([
+			'C1 orientation: down → up'
+		]);
+		expect(detail('Part options', '"1 k" at (410, 80) #amber', '"1 k" at (410, 80) #cyan')).toEqual(
+			['R2 color: amber → cyan']
+		);
+		expect(detail('Wires', '[ortho net=vout]', '[ortho net=vout dashed]')).toEqual([
+			'R2.out -> C1.in dashed: false → true'
+		]);
+		/* The same pins joined through another wire: the nets agree and the drawing does not. */
+		expect(detail('Wires', 'V1.negative -> G1.in', 'V1.negative -> C1.out')).toEqual([
+			'− V1.negative -> G1.in',
+			'+ V1.negative -> C1.out'
+		]);
+		expect(detail('Connections', 'V1.negative -> G1.in', 'V1.negative -> C1.out')).toEqual([]);
+		/* Nothing it compares differs here, only the order of the parts, so it does not say "same". */
+		const [first, ...others] = parts.split('\n').slice(1);
+		expect(rows(make(wires, ['// input filter', ...others, first].join('\n')))).toEqual([
+			'Drawing',
+			'Exact text'
+		]);
 	});
 });
 
