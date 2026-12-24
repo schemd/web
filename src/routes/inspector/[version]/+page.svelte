@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import Copy from '#lib/components/Copy.svelte';
 	import { INTL_LOCALE, useLanguage } from '#lib/i18n/index.ts';
 	const { t, href, locale } = useLanguage();
@@ -74,7 +73,7 @@
 <Seo
 	title={t('Circuit diagram compiler inspector · schemd')}
 	canonicalPath={'/inspector/' + data.latest}
-	noindex={data.version !== data.latest || !!page.url.search}
+	stateKeys={['code']}
 	description={t(
 		'Follow a schemd compilation one stage at a time: tokens, AST, resolved placement, routing and congestion, design rules, emitted bytes and derived prose.'
 	)}

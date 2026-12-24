@@ -73,6 +73,12 @@ describe('manifest validation', () => {
 		expect(problems.join(' ')).toContain('both an input and a fault');
 	});
 
+	it('rejects a partial or empty manifest object without throwing', () => {
+		const problems = validateLabManifest({} as LabManifest, LAB_MODEL_NAMES);
+		expect(problems.length).toBeGreaterThanOrEqual(4);
+		expect(problems.join(' ')).toContain('source is empty');
+	});
+
 	/* Validation runs here rather than at module load: a manifest is lazily
 	   imported by the route, so eagerly validating them all would defeat the
 	   very lazy-loading this migration had to preserve. */

@@ -89,7 +89,7 @@
 		'Compose a schemd simulation laboratory as a manifest: a compiled diagram, a whitelisted model, and declarative bindings from signals onto nodes and wires.'
 	)}
 	canonicalPath={`/simulations/${data.latest}/new`}
-	noindex
+	stateKeys={['lab']}
 />
 
 <article>

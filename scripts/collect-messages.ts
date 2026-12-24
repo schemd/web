@@ -90,7 +90,9 @@ function scan(directory: string): void {
 			/\.(?:svelte|ts)$/.test(file) &&
 			!/(?:test|\.d)\.ts$/.test(file) &&
 			!file.includes('/message-catalog.ts') &&
-			// These contain Rust source templates and separately versioned guide content.
+			// Only machine-readable XML and HTTP metadata live here.
+			!file.endsWith('/server/sitemap.ts') &&
+			// These contain source templates and separately versioned guide content.
 			!file.endsWith('/guides/[[slug]]/+page.server.ts') &&
 			!file.endsWith('/render-script.server.ts') &&
 			!file.endsWith('/compilers/rust.ts') &&

@@ -307,12 +307,12 @@ test('every indexable page states a canonical, and duplicates consolidate onto i
 	page,
 	request
 }) => {
-	/* One canonical per page, and never the query string: a playground URL
-	 * carries a whole document in `?code=`, which must not become a page. */
-	await page.goto(`/playground/${CURRENT_ENGINE}?code=abc`);
-	await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
-		'href',
-		new RegExp(`/playground/${CURRENT_ENGINE.replaceAll('.', '\\.')}$`)
+	/* A shared document identifies itself without propagating its code to social previews. */
+	await page.goto(`/playground/${CURRENT_ENGINE}?code=YWJj`);
+	await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', page.url());
+	await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+		'content',
+		new URL(page.url()).origin + '/playground/' + CURRENT_ENGINE
 	);
 	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
 

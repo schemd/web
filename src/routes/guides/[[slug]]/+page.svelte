@@ -13,7 +13,8 @@
 {#if guide}
 	<Seo
 		title={t(guide.title) + ' · schemd'}
-		description={t(guide.intro)}
+		description={guide.intro}
+		canonicalPath={'/guides/' + guide.slug}
 		type="article"
 		jsonLd={JSON.stringify({
 			'@context': 'https://schema.org',
@@ -68,10 +69,9 @@
 	</article>
 {:else}
 	<Seo
-		title={t('Circuit diagram guides · schemd')}
-		description={t(
-			'Choose a task to get a working circuit, the code that renders it and an editable example.'
-		)}
+		title="Circuit diagram guides · schemd"
+		description="Choose a task to get a working circuit, the code that renders it and an editable example."
+		canonicalPath="/guides"
 	/>
 	<header class="phead">
 		<h1>{t('Circuit guides')}</h1>

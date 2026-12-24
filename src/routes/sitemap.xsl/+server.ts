@@ -199,6 +199,7 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 							</thead>
 							<tbody>
 								<xsl:for-each select="sm:urlset/sm:url | sm:sitemapindex/sm:sitemap">
+									<xsl:variable name="route" select="concat('/', substring-after(substring-after(sm:loc, '//'), '/'), '/')" />
 									<tr>
 										<td class="idx"><xsl:value-of select="position()" /></td>
 										<td class="loc">
@@ -214,16 +215,17 @@ const STYLESHEET = `<?xml version="1.0" encoding="UTF-8"?>
 										<td>
 											<xsl:choose>
 												<xsl:when test="self::sm:sitemap"><span class="tag">Sitemap</span></xsl:when>
-												<xsl:when test="contains(sm:loc, '/packages/')"><span class="tag">Packages</span></xsl:when>
-												<xsl:when test="contains(sm:loc, '/components/')"><span class="tag">Components</span></xsl:when>
-												<xsl:when test="contains(sm:loc, '/guides/')"><span class="tag">Guides</span></xsl:when>
-												<xsl:when test="contains(sm:loc, '/docs/')">
+												<xsl:when test="contains($route, '/packages/')"><span class="tag">Packages</span></xsl:when>
+												<xsl:when test="contains($route, '/components/')"><span class="tag">Components</span></xsl:when>
+												<xsl:when test="contains($route, '/guides/')"><span class="tag">Guides</span></xsl:when>
+												<xsl:when test="contains($route, '/docs/')">
 													<span class="tag tag-docs">Docs</span>
 												</xsl:when>
-												<xsl:when test="contains(sm:loc, '/simulations/')">
+												<xsl:when test="contains($route, '/simulations/')">
 													<span class="tag tag-lab">Lab</span>
 												</xsl:when>
-												<xsl:when test="contains(sm:loc, '/playground/')">
+												<xsl:when test="contains($route, '/inspector/')"><span class="tag">Inspector</span></xsl:when>
+												<xsl:when test="contains($route, '/playground/')">
 													<span class="tag tag-play">Playground</span>
 												</xsl:when>
 												<xsl:otherwise>

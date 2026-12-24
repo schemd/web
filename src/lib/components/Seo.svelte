@@ -42,6 +42,11 @@
 		image?: string;
 		/** Keep this page out of the index — authoring surfaces and errors. */
 		noindex?: boolean;
+		/**
+		 * Query keys that identify a distinct user document on this route. Keep its
+		 * self-canonical out of language alternates and social preview metadata.
+		 */
+		stateKeys?: readonly string[];
 		/** Extra JSON-LD, already serialized, appended after the defaults. */
 		jsonLd?: string;
 	}
@@ -53,6 +58,7 @@
 		type = 'website',
 		image = '/brand/social-card.jpg',
 		noindex = false,
+		stateKeys,
 		jsonLd
 	}: Props = $props();
 
@@ -69,9 +75,13 @@
 	);
 	const english = $derived(`${origin}${localized(rawPath, 'en')}`);
 	const currentTranslated = $derived(availableLocales.includes(locale()));
-	const canonical = $derived(
+	const hasState = $derived(stateKeys?.some((key) => page.url.searchParams.has(key)));
+	const publicUrl = $derived(
 		`${origin}${currentTranslated ? href(rawPath) : localized(rawPath, 'en')}`
 	);
+	const canonical = $derived(hasState ? origin + page.url.pathname + page.url.search : publicUrl);
+	const metaTitle = $derived(t(title));
+	const metaDescription = $derived(t(description));
 	const imageUrl = $derived(`${origin}${image}`);
 
 	/*
@@ -105,17 +115,17 @@
 </script>
 
 <svelte:head>
-	<title>{t(title)}</title>
-	<meta name="description" content={t(description)} />
+	<title>{metaTitle}</title>
+	<meta name="description" content={metaDescription} />
 	<link rel="canonical" href={canonical} />
-	{#if availableLocales.length > 1}
+	{#if !hasState && availableLocales.length > 1}
 		{#each availableLocales as lang (lang)}
 			<link rel="alternate" hreflang={lang} href={`${origin}${localized(rawPath, lang)}`} />
 		{/each}
 		<link rel="alternate" hreflang="x-default" href={english} />
 	{/if}
 
-	{#if noindex}
+	{#if noindex || hasState}
 		<meta name="robots" content="noindex, follow" />
 	{:else}
 		<!-- `max-image-preview:large` is what lets a compiled schematic appear as
@@ -126,17 +136,17 @@
 	<meta property="og:site_name" content="schemd" />
 	<meta property="og:locale" content={OG_LOCALE[locale()]} />
 	<meta property="og:type" content={type} />
-	<meta property="og:title" content={t(title)} />
-	<meta property="og:description" content={t(description)} />
-	<meta property="og:url" content={canonical} />
+	<meta property="og:title" content={metaTitle} />
+	<meta property="og:description" content={metaDescription} />
+	<meta property="og:url" content={publicUrl} />
 	<meta property="og:image" content={imageUrl} />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
 	<meta property="og:image:alt" content={t('schemd: schematics compiled from plain text')} />
 
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={t(title)} />
-	<meta name="twitter:description" content={t(description)} />
+	<meta name="twitter:title" content={metaTitle} />
+	<meta name="twitter:description" content={metaDescription} />
 	<meta name="twitter:image" content={imageUrl} />
 	<meta name="twitter:creator" content="@Sirneij" />
 

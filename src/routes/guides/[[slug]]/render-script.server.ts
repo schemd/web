@@ -1,10 +1,12 @@
 import type { Notation } from '#lib/circuits.ts';
 export function renderScript(from: Notation, title: string) {
+	const options =
+		from === 'tex' ? '...result.fence,' : `title: ${JSON.stringify(title)},\n  bounds: 'auto',`;
 	const read =
 		from === 'tex'
 			? `import { convertCircuitikz } from '@schemd/circuitikz';
-const result = convertCircuitikz(readFileSync('diagram.tex', 'utf8'));
-if (!result.ok || !result.source) throw new Error(JSON.stringify(result.diagnostics));
+const result = convertCircuitikz(readFileSync('diagram.tex', 'utf8'), { title: ${JSON.stringify(title)} });
+if (!result.ok || !result.source || !result.fence) throw new Error(JSON.stringify(result.diagnostics));
 const source = result.source;`
 			: from === 'json'
 				? `import { jsonToSchemd } from '@schemd/json';
@@ -17,8 +19,7 @@ import { compileSchematic } from '@schemd/core';
 ${read}
 
 const { svg } = compileSchematic(source, {
-  title: ${JSON.stringify(title)},
-  bounds: 'auto',
+  ${options}
   mode: 'embedded-css',
   standalone: true
 });

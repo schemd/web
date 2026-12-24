@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { circuit } from '#lib/circuits.ts';
@@ -11,6 +11,7 @@ for (const recipe of recipes) {
 	if (packageEntry(recipe.pkg)?.registry !== 'npm') continue;
 	it('renders the published Node example for ' + recipe.slug, () => {
 		// Resolve imports through this checkout, without installing packages in the test.
+		mkdirSync(resolve('.svelte-kit'), { recursive: true });
 		const cwd = mkdtempSync(resolve('.svelte-kit', 'guide-'));
 		try {
 			const { from, text, title } = circuit(recipe.example)!;

@@ -59,6 +59,7 @@ const sections: Record<string, () => Entry[] | Promise<Entry[]>> = {
 				'/playground/' + latest,
 				'/inspector/' + latest,
 				'/simulations/' + latest,
+				'/simulations/' + latest + '/new',
 				...SIM_ENVIRONMENTS.map(({ id }) => `/simulations/${latest}/${id}`)
 			].map((path) => ({ path }))
 		];

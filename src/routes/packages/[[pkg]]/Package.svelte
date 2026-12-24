@@ -179,7 +179,7 @@
 					<a href={href('/guides/' + guide.slug)}>{t(guide.title)}</a>
 				{:else}
 					{#if entry.slug === 'kicad'}
-						<a href={href('/docs/rust/latest/kicad')}>{t('Read or write KiCad files')}</a>
+						<a href={href(`/docs/rust/${data.rustLine}/kicad`)}>{t('Read or write KiCad files')}</a>
 					{:else if entry.slug === 'layout'}
 						<a href={href('/docs/' + data.docLines[0] + '/placement')}>{t('Placement')}</a>
 					{:else}

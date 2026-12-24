@@ -18,6 +18,10 @@ test('each published package has a crawlable, self-canonical reference with its 
 		expect((await page.goto(path))?.status()).toBe(200);
 		await expect(page).toHaveTitle(entry.name + ' · ' + entry.subject + ' | schemd');
 		await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', origin + path);
+		if (entry.slug === 'kicad') {
+			const link = page.locator('article a[href$="/kicad"][href*="/docs/rust/"]');
+			await expect(link).toHaveAttribute('href', /^\/docs\/rust\/\d+\.\d+\/kicad$/);
+		}
 		const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
 		const software = ld.map((s) => JSON.parse(s)).find((o) => o['@type'] === 'SoftwareSourceCode');
 		const npm = entry.registry === 'npm';
@@ -55,7 +59,15 @@ test('circuit guides serve examples, source and links before hydration', async (
 		const docs = await page.locator('article a[href^="/docs/"]').getAttribute('href');
 		expect((await request.get(docs!, { maxRedirects: 0 })).status()).toBe(200);
 	}
-	await page.goto('/fr/guides/circuitikz-to-svg');
+	for (const path of ['/fr/guides', '/fr/guides/circuitikz-to-svg']) {
+		await page.goto(path + '/?ref=docs');
+		await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', origin + path);
+		await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href', origin + path.slice(3));
+	}
+	await expect(page.locator('meta[name=description]')).toHaveAttribute(
+		'content',
+		await page.locator('article .lead').innerText()
+	);
 	await expect(page.locator('h1')).toHaveText('Convertir CircuiTikZ en SVG');
 	await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
 		'href',
@@ -64,24 +76,33 @@ test('circuit guides serve examples, source and links before hydration', async (
 	expect((await request.get('/guides/missing')).status()).toBe(404);
 });
 
-test('the public editor and inspector are indexable, shared and historical pages are excluded', async ({
-	page,
-	request
-}) => {
-	const { xml } = await readSitemaps(request);
-	for (const tool of ['playground', 'inspector']) {
-		const current = xml.match(new RegExp('<loc>(https?://[^/]+/' + tool + '/[0-9.]+)</loc>'))![1]!;
-		for (const url of [
-			current,
-			current + '?code=YWJj',
-			new URL('/' + tool + '/0.3.2', current).href
-		]) {
+test('only document state excludes a workspace from search', async ({ page, request }) => {
+	const { origin, xml } = await readSitemaps(request);
+	const version = xml.match(/<loc>https?:\/\/[^/]+\/playground\/([0-9.]+)<\/loc>/)![1]!;
+	for (const [tool, suffix, state] of [
+		[
+			'playground',
+			'',
+			['code=YWJj&w=auto', 'engine=rust', 'w=500', 'json=e30', 'tex=YWJj', 'copy=1']
+		],
+		['inspector', '', ['code=YWJj']],
+		['simulations', '/new', ['lab=e30']]
+	] as const) {
+		const current = origin + '/' + tool + '/' + version + suffix;
+		const historical = origin + '/' + tool + '/0.3.2' + suffix;
+		expect(xml).toContain('<loc>' + current + '</loc>');
+		for (const url of [current, current + '?ref=docs', historical + '?utm_source=readme']) {
 			expect((await page.goto(url))?.status()).toBe(200);
-			await expect(page.locator('meta[name=robots]')).toHaveAttribute(
-				'content',
-				url === current ? /^index,/ : /^noindex,/
-			);
+			await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index,/);
 			await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', current);
+		}
+		for (const query of state) {
+			const url = historical + '?' + query;
+			expect((await page.goto(url))?.status()).toBe(200);
+			await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
+			await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', url);
+			await expect(page.locator('link[hreflang]')).toHaveCount(0);
+			await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', current);
 		}
 	}
 	expect((await request.get('/sitemap-unknown.xml')).status()).toBe(404);

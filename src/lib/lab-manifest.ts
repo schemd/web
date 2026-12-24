@@ -213,34 +213,68 @@ export function validateLabManifest(
 	knownModels: readonly string[]
 ): readonly string[] {
 	const problems: string[] = [];
-	if (!knownModels.includes(manifest.model)) {
+	const id =
+		typeof manifest.id === 'string' && manifest.id.trim() !== '' ? manifest.id : 'manifest';
+	if (typeof manifest.id !== 'string' || manifest.id.trim() === '') {
+		problems.push('Manifest id must be a non-empty string.');
+	}
+	if (typeof manifest.title !== 'string' || manifest.title.trim() === '') {
+		problems.push(`${id}: title is empty.`);
+	}
+	if (typeof manifest.model !== 'string' || !knownModels.includes(manifest.model)) {
 		problems.push(
-			`${manifest.id}: model "${manifest.model}" is not registered. Add it to lab-models.ts; a manifest cannot name arbitrary code.`
+			`${id}: model "${String(manifest.model)}" is not registered. Add it to lab-models.ts; a manifest cannot name arbitrary code.`
 		);
 	}
-	if (manifest.source.trim() === '') problems.push(`${manifest.id}: source is empty.`);
+	if (typeof manifest.source !== 'string' || manifest.source.trim() === '') {
+		problems.push(`${id}: source is empty.`);
+	}
 
 	const inputKeys = new Set<string>();
-	for (const input of manifest.inputs) {
-		if (inputKeys.has(input.key))
-			problems.push(`${manifest.id}: duplicate input key "${input.key}".`);
-		inputKeys.add(input.key);
+	if (!Array.isArray(manifest.inputs)) {
+		problems.push(`${id}: inputs must be an array.`);
+	} else {
+		for (const input of manifest.inputs) {
+			if (!input || typeof input !== 'object' || typeof input.key !== 'string') {
+				problems.push(`${id}: each input must be an object with a key.`);
+				continue;
+			}
+			if (inputKeys.has(input.key)) problems.push(`${id}: duplicate input key "${input.key}".`);
+			inputKeys.add(input.key);
+		}
 	}
 	const faultKeys = new Set<string>();
-	for (const fault of manifest.faults) {
-		if (faultKeys.has(fault.key))
-			problems.push(`${manifest.id}: duplicate fault key "${fault.key}".`);
-		if (inputKeys.has(fault.key)) {
-			problems.push(`${manifest.id}: "${fault.key}" is both an input and a fault.`);
+	if (!Array.isArray(manifest.faults)) {
+		problems.push(`${id}: faults must be an array.`);
+	} else {
+		for (const fault of manifest.faults) {
+			if (!fault || typeof fault !== 'object' || typeof fault.key !== 'string') {
+				problems.push(`${id}: each fault must be an object with a key.`);
+				continue;
+			}
+			if (faultKeys.has(fault.key)) problems.push(`${id}: duplicate fault key "${fault.key}".`);
+			if (inputKeys.has(fault.key)) {
+				problems.push(`${id}: "${fault.key}" is both an input and a fault.`);
+			}
+			faultKeys.add(fault.key);
 		}
-		faultKeys.add(fault.key);
 	}
-	for (const binding of expandBindings(manifest.bindings)) {
-		if (binding.node === undefined && binding.wire === undefined) {
-			problems.push(
-				`${manifest.id}: binding on "${binding.signal}" names neither a node nor a wire.`
-			);
+	if (!Array.isArray(manifest.bindings)) {
+		problems.push(`${id}: bindings must be an array.`);
+	} else {
+		for (const binding of expandBindings(
+			manifest.bindings.filter(
+				(item): item is LabBinding =>
+					!!item && typeof item === 'object' && typeof item.signal === 'string'
+			)
+		)) {
+			if (binding.node === undefined && binding.wire === undefined) {
+				problems.push(`${id}: binding on "${binding.signal}" names neither a node nor a wire.`);
+			}
 		}
+	}
+	if (!Array.isArray(manifest.instruments)) {
+		problems.push(`${id}: instruments must be an array.`);
 	}
 	return problems;
 }

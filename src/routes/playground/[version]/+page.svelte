@@ -2460,7 +2460,7 @@
 		'Compile schemd source to SVG live: three output modes, a raw markup view, and shareable workspace links.'
 	)}
 	canonicalPath={`/playground/${data.latest}`}
-	noindex={data.version !== data.latest || !!page.url.search}
+	stateKeys={[...WORKSPACE_QUERY_KEYS, 'copy']}
 />
 
 <div class="desk">
