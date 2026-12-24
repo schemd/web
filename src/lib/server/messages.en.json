@@ -582,6 +582,9 @@
 	],
 	"A variant that does not come back": ["components", "docs", "examples"],
 	"A vertical Zener reference.": ["templates"],
+	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": [
+		"playground"
+	],
 	"A wire is not instant. For one trip of the line the source cannot know what is at the far end. The reflection brings that information back.": [
 		"simulations"
 	],
@@ -2655,6 +2658,7 @@
 	"No lab manifest registered for {0}.": ["simulations"],
 	"No label touches anything.": ["inspector"],
 	"No labels overlap.": ["playground"],
+	"No level is shown for {0}, because nothing connects it to ground.": ["global"],
 	"No matches": ["global"],
 	"No matches. Try \"ports\".": ["global"],
 	"No matching command.": ["playground"],
@@ -2689,6 +2693,7 @@
 	],
 	"Not changed": ["packages"],
 	"Not confirmed": ["packages"],
+	"Not defined": ["playground"],
 	"Not enough observations to plot a series.": ["global"],
 	"Not in this file: {0}": ["global"],
 	"Not listed": ["packages"],
@@ -2698,6 +2703,9 @@
 	"Not written": ["components", "packages"],
 	"not yet observed": ["simulations"],
 	"Notebook": ["simulations"],
+	"Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.": [
+		"global"
+	],
 	"Nothing happens until the source has charged the whole line.": ["simulations"],
 	"Nothing happens, and that is correct. A well-formed machine has no arrow for an impossible input, so the token stays.": [
 		"simulations"
@@ -3656,6 +3664,9 @@
 	"Speed": ["changelog", "global"],
 	"Speed setpoint": ["simulations"],
 	"SPICE": ["global", "home", "playground"],
+	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": [
+		"global"
+	],
 	"SPICE netlist": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist of the ladder": ["showcase"],
 	"SPICE netlists": ["docs"],
@@ -4260,7 +4271,9 @@
 		"global"
 	],
 	"This circuit cannot be measured here.": ["playground"],
-	"This circuit has no single solution. Look for a floating node.": ["global"],
+	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": [
+		"global"
+	],
 	"This circuit is too large to measure here.": ["global"],
 	"This component is only aligned, so it has no distance to drag.": ["global"],
 	"This document already states every position as coordinates.": ["playground"],

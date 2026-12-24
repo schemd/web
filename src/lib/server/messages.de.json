@@ -2603,7 +2603,6 @@
 	"This address leads to no page. It may have moved or been renamed.": "Diese Adresse führt zu keiner Seite. Vielleicht wurde sie verschoben oder umbenannt.",
 	"This browser cannot save it.": "Dieser Browser kann es nicht speichern.",
 	"This circuit cannot be measured here.": "Diese Schaltung kann hier nicht gemessen werden.",
-	"This circuit has no single solution. Look for a floating node.": "Diese Schaltung hat keine eindeutige Lösung. Suche nach einem offenen Knoten.",
 	"This file is too large to convert in a page.": "Diese Datei ist zu groß, um sie auf einer Seite umzuwandeln.",
 	"This function reads {0}. Open a file of your own, or use this example.": "Diese Funktion liest {0}. Öffnen Sie eine eigene Datei oder nutzen Sie dieses Beispiel.",
 	"This is the last drawing that compiled. Fix the source to update it.": "Dies ist die letzte Zeichnung, die kompilierte. Korrigiere die Quelle, um sie zu aktualisieren.",
@@ -3042,5 +3041,11 @@
 	"From the last drawing that compiled. Your newer text has not become a drawing.": "Aus der letzten Zeichnung, die kompilierte. Ihr neuerer Text ergibt noch keine Zeichnung.",
 	"Part options": "Bauteiloptionen",
 	"Wires": "Leitungen",
-	"This circuit is too large to measure here.": "Diese Schaltung ist zu groß, um sie hier zu messen."
+	"This circuit is too large to measure here.": "Diese Schaltung ist zu groß, um sie hier zu messen.",
+	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": "Eine Spannung ist nicht definiert, wo kein Gleichstrom zur Masse fließen kann. Ein Kondensator lässt keinen durch.",
+	"No level is shown for {0}, because nothing connects it to ground.": "Für {0} wird kein Pegel angezeigt, weil keine Verbindung zur Masse besteht.",
+	"Not defined": "Nicht definiert",
+	"Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.": "Nichts verbindet diese Schaltung mit Masse, daher haben ihre Spannungen keinen Bezugspunkt. Fügen Sie ein Massesymbol hinzu.",
+	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": "SPICE unterscheidet bei Namen nicht zwischen Groß- und Kleinschreibung und liest GND als Knoten 0. Die Netze „{0}“ und „{1}“ würden daher zu einem. Benennen Sie eines davon um.",
+	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": "Diese Schaltung hat hier keine eindeutige Lösung. Suchen Sie nach Spannungsquellen in einer Schleife oder nach Werten, die extrem weit auseinanderliegen."
 }

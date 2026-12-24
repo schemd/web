@@ -18,6 +18,7 @@
 	} from '#lib/continuity/nets.ts';
 	import type { Follow } from '#lib/continuity/follow.svelte.ts';
 	import { drawCircuit } from '#lib/packages/client.ts';
+	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import { measureDeck } from '#lib/packages/measure-client.ts';
 	import type { Measurement } from '#lib/packages/measure.ts';
 	import type ResponseChart from '#lib/packages/Response.svelte';
@@ -257,7 +258,7 @@
 							])}
 						</strong>
 					</p>
-					<p>{t('The exporter says: {0}', [output.refused])}</p>
+					<p>{t('The exporter says: {0}', [sayRefusal(t, output.refused)])}</p>
 					<p>{t('Your source and drawing are unchanged.')}</p>
 				</div>
 			{:else if view === 'measure'}
@@ -274,7 +275,18 @@
 									<dt>{node}</dt>
 									<dd>{Number(volts.toPrecision(4))} V</dd>
 								{/each}
+								{#each measured.floating as node (node)}
+									<dt>{node}</dt>
+									<dd>{t('Not defined')}</dd>
+								{/each}
 							</dl>
+							{#if measured.floating.length}
+								<p>
+									{t(
+										'A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.'
+									)}
+								</p>
+							{/if}
 							<p>{t('An estimate from a small solver in this page. It is not ngspice.')}</p>
 						{:else if measured?.kind === 'none'}
 							<p><strong>{t('This circuit cannot be measured here.')}</strong></p>

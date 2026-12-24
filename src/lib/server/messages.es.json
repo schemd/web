@@ -2603,7 +2603,6 @@
 	"This address leads to no page. It may have moved or been renamed.": "Esta dirección no lleva a ninguna página. Quizá se movió o cambió de nombre.",
 	"This browser cannot save it.": "Este navegador no puede guardarlo.",
 	"This circuit cannot be measured here.": "Este circuito no se puede medir aquí.",
-	"This circuit has no single solution. Look for a floating node.": "Este circuito no tiene una solución única. Busque un nodo flotante.",
 	"This file is too large to convert in a page.": "Este archivo es demasiado grande para convertirlo en una página.",
 	"This function reads {0}. Open a file of your own, or use this example.": "Esta función lee {0}. Abra un archivo propio o use este ejemplo.",
 	"This is the last drawing that compiled. Fix the source to update it.": "Este es el último dibujo que compiló. Corrija la fuente para actualizarlo.",
@@ -3042,5 +3041,11 @@
 	"From the last drawing that compiled. Your newer text has not become a drawing.": "Del último dibujo que compiló. Su texto más reciente aún no produce un dibujo.",
 	"Part options": "Opciones de los componentes",
 	"Wires": "Cables",
-	"This circuit is too large to measure here.": "Este circuito es demasiado grande para medirlo aquí."
+	"This circuit is too large to measure here.": "Este circuito es demasiado grande para medirlo aquí.",
+	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": "Una tensión no está definida donde ninguna corriente continua puede llegar a tierra. Un condensador no la deja pasar.",
+	"No level is shown for {0}, because nothing connects it to ground.": "No se muestra ningún nivel para {0}, porque nada lo conecta a tierra.",
+	"Not defined": "No definida",
+	"Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.": "Nada conecta este circuito a tierra, así que sus tensiones no tienen referencia. Añada un símbolo de tierra.",
+	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": "SPICE no distingue mayúsculas de minúsculas en los nombres y lee GND como el nodo 0, así que las redes «{0}» y «{1}» se convertirían en una sola. Cambie el nombre de una de ellas.",
+	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": "Este circuito no tiene aquí una respuesta única. Busque fuentes de tensión en un bucle o valores extremadamente distantes entre sí."
 }

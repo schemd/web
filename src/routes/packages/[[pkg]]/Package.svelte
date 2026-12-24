@@ -10,6 +10,7 @@
 	import NetText from '#lib/continuity/NetText.svelte';
 	import { circuit, NOTATION_FILES, NOTATIONS, type Circuit } from '#lib/circuits.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import type { PackageEntry } from '#lib/packages/catalog.ts';
 	import { exampleFile, runPackage, type Ran } from '#lib/packages/client.ts';
@@ -312,7 +313,7 @@
 				</div>
 			</div>
 			{#if failed || answer.refused}
-				<p class="refused" role="status">{failed || answer.refused}</p>
+				<p class="refused" role="status">{sayRefusal(t, failed || answer.refused || '')}</p>
 			{:else}
 				<NetText
 					value={answer.text}

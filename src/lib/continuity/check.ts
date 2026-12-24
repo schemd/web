@@ -6,7 +6,7 @@
  */
 import type { SchematicComponent } from '@schemd/core';
 import type { TracedNet } from './nets.ts';
-import { spiceCards } from './spice-cards.ts';
+import { spiceCards, spiceNode } from './spice-cards.ts';
 
 export interface PinCheck {
 	readonly compared: number;
@@ -158,11 +158,12 @@ export function checkSpice(
 				continue;
 			}
 			cards.delete(ref);
-			if (rail && card.nodes[1] !== '0') same = false;
+			if (rail && spiceNode(card.nodes[1] ?? '') !== '0') same = false;
 			pins.forEach((port, index) => {
-				const [pin, node] = [part.id + '.' + port, card.nodes[index]];
-				if (node === undefined) same = false;
-				else joins.set(node, (joins.get(node) ?? new Set()).add(pin));
+				const [pin, name] = [part.id + '.' + port, card.nodes[index]];
+				if (name === undefined) return void (same = false);
+				const node = spiceNode(name);
+				joins.set(node, (joins.get(node) ?? new Set()).add(pin));
 			});
 		}
 	}
@@ -179,8 +180,10 @@ export function checkSpice(
 	);
 	const grounded = nets.filter((net) => net.pins.some((pin) => symbols.has(pin)));
 	const ground = new Set(grounded.flatMap((net) => net.pins));
-	for (const [node, pins] of groups)
-		for (const pin of pins) if (ground.has(pin) !== (node === '0')) same = false;
+	/* With no symbol at all, a net named GND is the one SPICE takes as its ground. */
+	if (ground.size)
+		for (const [node, pins] of groups)
+			for (const pin of pins) if (ground.has(pin) !== (node === '0')) same = false;
 	const joined = [
 		...nets.filter((net) => !grounded.includes(net)),
 		...(ground.size ? [{ key: '0', pins: [...ground] }] : [])

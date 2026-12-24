@@ -101,13 +101,71 @@ V1.negative -> G1.in #slate [ortho]`;
 		['ground written as a node', /^(C1 \S+) 0/m, '$1 far'],
 		['a card left out', /^R1 .*\n/m, ''],
 		['a card nothing in the drawing explains', /^R1 /m, 'R9 vout 0 1k\nR1 '],
-		['ground given another name throughout', /(?<=^(?:V1|C1) \S+) 0\b/gm, ' gnd']
+		['ground given another name throughout', /(?<=^(?:V1|C1) \S+) 0\b/gm, ' earth'],
+		['two nodes that differ only in case', /\bvout\b/g, 'MID'],
+		['a node that SPICE reads as ground', /\bvout\b/g, 'GND']
 	])('notices %s, whatever the converter reports', (_, from, to) => {
 		const check = spiceCheck(filter, (deck) => {
 			expect(deck).toMatch(from);
 			return deck.replace(from, to);
 		});
 		expect(check.same).toBe(false);
+	});
+	it('takes another spelling of the same node as the same node', () => {
+		for (const [from, to] of [
+			[/(?<=^V1 \S+) 0\b/m, ' Gnd'],
+			[/^(R2 )mid/m, '$1MID']
+		] as const)
+			expect(
+				spiceCheck(filter, (deck) => {
+					expect(deck).toMatch(from);
+					return deck.replace(from, to);
+				}).same
+			).toBe(true);
+	});
+	it.each([
+		['mid', 'MID', 'names that differ only in case'],
+		['GND', '0', 'a net named GND beside a ground'],
+		['gnd', '0', 'the same in small letters']
+	])('refuses to write %s and %s: %s', (name, other) => {
+		const source = filter
+			.replace('net=mid', 'net=' + name)
+			.replace(
+				'-> R1.in #blue [ortho]',
+				'-> R1.in #blue [ortho net=' + (other === '0' ? 'vin' : other) + ']'
+			);
+		for (const options of [{ strict: true }, { strict: false }, { strict: true, ltspice: true }])
+			expect(() => convert('to-spice', source, options)).toThrow(
+				/would become one\. Rename one of them\.$/
+			);
+		expect(() => convert('to-spice', source)).toThrow(`"${name}"`);
+		expect(() => convert('to-spice', source)).toThrow(`"${other}"`);
+		/* With another name the netlist is written, and reading it back joins the same pins. */
+		const renamed = source.replace('net=' + name, 'net=tap');
+		const deck = convert('to-spice', renamed, { strict: true }).text;
+		const back = convert('from-spice', deck, { strict: true });
+		expect(back.verified).toBe(true);
+		const joined = (text: string) =>
+			netsOf(text)
+				.map((net) =>
+					net.pins
+						.filter((pin) => !/^G/.test(pin))
+						.sort()
+						.join(' ')
+				)
+				.sort();
+		expect(joined(back.text)).toEqual(joined(renamed));
+		expect(spiceCheck(renamed)).toMatchObject({ same: true, compared: 8 });
+	});
+	it('takes a net named GND as the ground when nothing else is', () => {
+		const source = filter
+			.replace(/^ground.*\n/m, '')
+			.replace(/^C1.out.*\n/m, '')
+			.replace(
+				'V1.negative -> G1.in #slate [ortho]',
+				'V1.negative -> C1.out #slate [ortho net=GND]'
+			);
+		expect(spiceCheck(source)).toEqual({ compared: 8, total: 8, missing: [], same: true });
 	});
 	it('reads the card of every kind of part the exporter writes', () => {
 		const wire = (id: string, ports: string[]) =>

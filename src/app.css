@@ -374,54 +374,6 @@ table,
 	}
 }
 
-.plotter-grid {
-	background-image:
-		linear-gradient(
-			to right,
-			color-mix(in srgb, var(--line) 36%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--line) 36%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to right,
-			color-mix(in srgb, var(--line) 68%, transparent) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to bottom,
-			color-mix(in srgb, var(--line) 68%, transparent) 1px,
-			transparent 1px
-		);
-	background-size:
-		20px 20px,
-		20px 20px,
-		100px 100px,
-		100px 100px;
-}
-
-.vernier-rail {
-	background-image: repeating-linear-gradient(
-		to right,
-		color-mix(in srgb, var(--line-strong) 70%, transparent) 0,
-		color-mix(in srgb, var(--line-strong) 70%, transparent) 1px,
-		transparent 1px,
-		transparent 12px
-	);
-}
-
-@keyframes plotter-flash {
-	0% {
-		opacity: 0.45;
-	}
-	100% {
-		opacity: 0;
-	}
-}
-
 /* ---------- Page frame ---------- */
 .page {
 	inline-size: min(100%, var(--page-max));
@@ -491,22 +443,6 @@ table.spec {
 	}
 }
 
-/* Content changed in the current release carries a highlighter mark in the
-   margin, the way a checker marks a revised drawing. */
-.change-bar {
-	position: relative;
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset-block: 0.15em;
-		inset-inline-start: calc(-1 * var(--space-4));
-		inline-size: 4px;
-		border-radius: 2px;
-		background: var(--mark);
-	}
-}
-
 /* ---------- Classes from earlier designs, restyled quietly ---------- */
 .sheet-grid {
 	background: transparent;
@@ -538,15 +474,6 @@ section.sheet header.sheet-head {
 	}
 }
 
-.grid-backdrop,
-.signal-field {
-	background: none;
-}
-
-.signal-field::before {
-	content: none;
-}
-
 /* A panel inside a sheet is an inset, never a sheet of its own. */
 .panel,
 .plate {
@@ -555,25 +482,6 @@ section.sheet header.sheet-head {
 	border: 1px solid var(--line);
 	border-radius: var(--radius-md);
 	box-shadow: none;
-}
-
-.plate-marks {
-	position: relative;
-}
-
-.hairline-x {
-	border-block-start: 1px solid var(--line);
-}
-
-.hairline-y {
-	border-inline-start: 1px solid var(--line);
-}
-
-.signal-rule {
-	block-size: 1px;
-	border: 0;
-	margin: 0;
-	background: var(--line);
 }
 
 /* A small label: sentence case, muted, the text face. */
@@ -1001,55 +909,6 @@ input.field {
 	}
 }
 
-@keyframes trace-march {
-	to {
-		stroke-dashoffset: -11;
-	}
-}
-
-@keyframes crossfade {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-
-@keyframes sweep-in {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-
-@keyframes sheet-in {
-	from {
-		opacity: 0;
-		transform: translateY(14px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
-@keyframes pulse-glow {
-	0%,
-	100% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 0.7;
-	}
-}
-
-.animate-in {
-	animation: crossfade var(--dur-med) var(--ease-precise) both;
-}
-
 /* ---------- Source listings ---------- */
 pre.codeblock {
 	position: relative;
@@ -1257,9 +1116,9 @@ pre.numbered {
 	*::before,
 	*::after {
 		animation: none !important;
-		transition-duration: 0.01ms !important;
-		animation-delay: 0ms !important;
-		transition-delay: 0ms !important;
+		/* Not a tiny duration: `transition-property` starts as `all`, so that would give every
+		 * element a transition, and one on the editors' scroll offset costs 400 ms of layering. */
+		transition: none !important;
 	}
 }
 

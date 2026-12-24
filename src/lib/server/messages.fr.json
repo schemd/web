@@ -2603,7 +2603,6 @@
 	"This address leads to no page. It may have moved or been renamed.": "Cette adresse ne mène à aucune page. Elle a peut-être été déplacée ou renommée.",
 	"This browser cannot save it.": "Ce navigateur ne peut pas l’enregistrer.",
 	"This circuit cannot be measured here.": "Ce circuit ne peut pas être mesuré ici.",
-	"This circuit has no single solution. Look for a floating node.": "Ce circuit n’a pas de solution unique. Cherchez un nœud flottant.",
 	"This file is too large to convert in a page.": "Ce fichier est trop volumineux pour être converti dans une page.",
 	"This function reads {0}. Open a file of your own, or use this example.": "Cette fonction lit {0}. Ouvrez votre propre fichier ou utilisez cet exemple.",
 	"This is the last drawing that compiled. Fix the source to update it.": "Voici le dernier dessin compilé. Corrigez la source pour le mettre à jour.",
@@ -3042,5 +3041,11 @@
 	"From the last drawing that compiled. Your newer text has not become a drawing.": "Issu du dernier dessin compilé. Votre texte plus récent ne produit pas encore de dessin.",
 	"Part options": "Options des composants",
 	"Wires": "Fils",
-	"This circuit is too large to measure here.": "Ce circuit est trop grand pour être mesuré ici."
+	"This circuit is too large to measure here.": "Ce circuit est trop grand pour être mesuré ici.",
+	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": "Une tension n’est pas définie là où aucun courant continu ne peut atteindre la masse. Un condensateur n’en laisse pas passer.",
+	"No level is shown for {0}, because nothing connects it to ground.": "Aucun niveau n’est affiché pour {0}, car rien ne le relie à la masse.",
+	"Not defined": "Non définie",
+	"Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.": "Rien ne relie ce circuit à la masse, ses tensions n’ont donc pas de référence. Ajoutez un symbole de masse.",
+	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": "SPICE ne tient pas compte de la casse des noms et lit GND comme le nœud 0 ; les réseaux « {0} » et « {1} » n’en formeraient donc qu’un. Renommez l’un d’eux.",
+	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": "Ce circuit n’a pas ici de réponse unique. Cherchez des sources de tension en boucle ou des valeurs extrêmement éloignées."
 }

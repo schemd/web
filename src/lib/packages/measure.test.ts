@@ -61,6 +61,64 @@ describe('circuit measurements', () => {
 		/* An ammeter's comment carries its name, which may be a keyword too. */
 		expect(volts('V1 a 0 DC 5\nV_AC a b DC 0 ; ammeter AC\nR1 b 0 1k')).toHaveLength(3);
 	});
+	it('reads every spelling of a node as one node, as SPICE does', () => {
+		expect(measure('V1 IN gnd DC 6\nR1 in Out 1k\nR2 OUT GND 2k')).toMatchObject({
+			volts: [
+				{ node: 'IN', volts: 6 },
+				{ node: 'Out', volts: expect.closeTo(4, 9) },
+				{ node: '0', volts: 0 }
+			]
+		});
+	});
+	it('adds no load of its own, whatever the size of the resistors', () => {
+		for (const value of ['1m', '1', '1k', '1Meg', '1G', '1T', '1000T'])
+			expect(
+				measure(`V1 N001 0 DC 5\nR1 N001 mid ${value}\nR2 mid 0 ${value}`),
+				value
+			).toMatchObject({
+				floating: [],
+				volts: [{ volts: expect.closeTo(5, 9) }, { node: 'mid', volts: expect.closeTo(2.5, 9) }, {}]
+			});
+		const { curves } = ac('V1 in 0 AC 1\nR1 in out 1T\nR2 out 0 1T');
+		for (const level of curves[1]!.level) expect(level).toBeCloseTo(-6.0206, 4);
+		/* At rest an inductor is a wire, so nothing at all is left across it. */
+		expect(measure('V1 in 0 DC 5\nR1 in a 1\nL1 a 0 1m\nL2 a 0 1m')).toMatchObject({
+			volts: [{ volts: 5 }, { node: 'a', volts: 0 }, {}]
+		});
+	});
+	it('gives no voltage to a node that nothing ties to ground', () => {
+		expect(measure('V1 a b DC 5\nR1 a mid 1k\nR2 mid b 1k')).toEqual({
+			kind: 'none',
+			part: undefined,
+			reason:
+				'Nothing connects this circuit to ground, so its voltages have no reference. Add a ground symbol.'
+		});
+		/* An island beside a grounded circuit, and a node between two capacitors at rest. */
+		expect(measure('V1 a 0 DC 5\nR1 a 0 1k\nV2 x y DC 3\nR2 x y 1k\nC1 a m 1u\nC2 m 0 1u')).toEqual(
+			{
+				kind: 'dc',
+				models: [],
+				floating: ['x', 'y', 'm'],
+				volts: [
+					{ node: 'a', volts: 5 },
+					{ node: '0', volts: 0 }
+				]
+			}
+		);
+		/* A sweep passes through the capacitors, so only the island is left out. */
+		const swept = ac('V1 a 0 AC 1\nR1 a 0 1k\nR2 x y 1k\nC1 a m 1u\nC2 m 0 1u');
+		expect(swept.floating).toEqual(['x', 'y']);
+		expect(swept.curves.map((curve) => curve.node)).toEqual(['a', 'm']);
+		expect(swept.curves[1]!.level[0]).toBeCloseTo(-6.0206, 4);
+	});
+	it('refuses an answer that rounding would decide', () => {
+		for (const deck of [
+			'V1 a 0 DC 5\nR1 a x 1T\nR2 x y 1m\nR3 y 0 1T',
+			'V1 a 0 DC 5\nL1 a 0 1m',
+			'V1 a 0 DC 5\nV2 b a DC 1.1\nV3 b 0 DC 3.3'
+		])
+			expect(measure(deck), deck).toMatchObject({ kind: 'none' });
+	});
 	it('refuses a circuit too large to sweep', () => {
 		const rungs = Array.from({ length: 700 }, (_, i) => `R${i} n${i} n${i + 1} 1k`);
 		expect(measure(['V1 n0 0 AC 1', ...rungs, 'C1 n700 0 1n'].join('\n'))).toEqual({

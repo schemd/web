@@ -165,15 +165,11 @@
 		for (const pane of host.querySelectorAll('[data-cable-side], [data-strip]'))
 			observer.observe(pane);
 		host.addEventListener('scroll', schedule, { capture: true, passive: true });
-		/* Reduced motion shortens transitions to an instant but keeps them, so moved text
-		 * lands a frame after it was measured. */
-		host.addEventListener('transitionend', schedule);
 		void document.fonts?.ready.then(schedule);
 		return () => {
 			cancelAnimationFrame(queued);
 			observer.disconnect();
 			host.removeEventListener('scroll', schedule, { capture: true });
-			host.removeEventListener('transitionend', schedule);
 		};
 	});
 </script>

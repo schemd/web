@@ -12,6 +12,7 @@
 	import type JsonStudioView from '#lib/components/JsonStudio.svelte';
 	import { downloadBlob, exportSvg, exportSnippet } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { sayRefusal } from '#lib/convert/refusal.ts';
 	const { t, href } = useLanguage();
 
 	import type { PageProps } from './$types';
@@ -448,10 +449,16 @@
 			showNotice('Could not read file.');
 		}
 	}
+	/** A draft that ended leaves nothing behind: its text would return without the source it was made for. */
 	function endDraft() {
+		const untouched = snapshot === opened;
 		bases = { ...bases, [draftKind]: undefined };
+		if (editorMode === 'circuitikz')
+			texDraft = { tex: undefined, title: undefined, strict: false, labels };
 		if (editorMode !== 'schemd' && editorMode !== 'circuitikz')
 			drafts = { ...drafts, [editorMode]: undefined };
+		/* Leaving a sample nobody edited is not an edit either, so a link stays a link. */
+		if (untouched) opened = snapshot;
 		studioPreview = undefined;
 		changeMode('schemd');
 		queueMicrotask(() => editorApi?.focus());
@@ -2053,7 +2060,7 @@
 				views: [format]
 			});
 			const made = views[format];
-			if (!made?.text) return showNotice(made?.refused ?? 'Conversion failed');
+			if (!made?.text) return showNotice(sayRefusal(t, made?.refused ?? 'Conversion failed'));
 			downloadBlob(
 				new Blob([made.text + '\n'], { type: 'text/plain' }),
 				safeFilename() + (format === 'spice' ? '.cir' : '.net')

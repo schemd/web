@@ -9,6 +9,7 @@
 	import Harness from '#lib/continuity/Harness.svelte';
 	import NetText from '#lib/continuity/NetText.svelte';
 	import { useLanguage } from '#lib/i18n/index.ts';
+	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import { PACKAGES } from '#lib/packages/catalog.ts';
 	import { CircuitError, drawCircuit, type Drawn } from '#lib/packages/client.ts';
 	import type { ViewId } from '#lib/packages/run.ts';
@@ -150,7 +151,7 @@
 					<CheckNote check={output.check} />
 				</div>
 				{#if output.refused}
-					<p class="refused">{output.refused}</p>
+					<p class="refused">{sayRefusal(t, output.refused)}</p>
 				{:else}
 					{#key kind}
 						<NetText

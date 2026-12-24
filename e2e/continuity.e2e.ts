@@ -268,6 +268,108 @@ test('an output older than the draft says so and cannot be copied', async ({ pag
 	await outdated();
 });
 
+test('nets that SPICE would join are refused, not checked or measured', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
+	const slot = page.locator('.slot[data-view="spice"]');
+	await expect(slot).toContainText('8 of 9 pins checked, same groups');
+	await page.getByLabel('First output').selectOption('measure');
+	const answer = page.locator('.slot[data-view="measure"]');
+	await expect(answer).toContainText('5 V');
+	for (const [text, first, second] of [
+		[FILTER.replace('net=mid', 'net=GND'), '0', 'GND'],
+		[FILTER.replace('net=mid', 'net=VOUT'), 'VOUT', 'vout']
+	] as const) {
+		await source(page).fill(text);
+		for (const pane of [slot, answer]) {
+			await expect(pane).toContainText('SPICE cannot hold this circuit');
+			await expect(pane).toContainText(`"${first}"`);
+			await expect(pane).toContainText(`"${second}"`);
+			await expect(pane).not.toContainText('pins checked');
+			await expect(pane.locator('dl')).toHaveCount(0);
+		}
+	}
+	await source(page).fill(FILTER);
+	await expect(slot).toContainText('8 of 9 pins checked, same groups');
+
+	/* Without its ground the same circuit has no voltages, only differences. */
+	await source(page).fill(
+		FILTER.replace(/^ground:G1.*$/m, 'junction:G1 at (250, 300) #slate').replaceAll(
+			'G1.in',
+			'G1.node'
+		)
+	);
+	await expect(answer).toContainText('Nothing connects this circuit to ground');
+});
+
+test('an ended CircuiTikZ draft does not come back over newer work', async ({ page }) => {
+	await open(page);
+	const tex = page.getByLabel('CircuiTikZ LaTeX source');
+	const draft = page.getByRole('region', { name: 'Draft' });
+	const reopened = async (value: string) => {
+		await source(page).fill(FILTER.replace('"10 k"', `"${value}"`));
+		await saved(page);
+		await page.reload();
+		await expect(source(page)).toHaveValue(new RegExp(`"${value}"`));
+		await mode(page, 'CircuiTikZ').click();
+		await expect(tex).toHaveValue(sample);
+		await expect(page.locator('.pane.source')).toContainText('Every line was read');
+	};
+	await mode(page, 'CircuiTikZ').click();
+	await expect(tex).toHaveValue(/circuitikz/);
+	const sample = await tex.inputValue();
+	await tex.fill(sample + '\n% cancelled sample');
+	await saved(page);
+	await draft.getByRole('button', { name: 'Cancel draft' }).click();
+	await expect(source(page)).toHaveValue(FILTER);
+	await reopened('47 k');
+
+	/* One that was only left for another tab is still there, and still asks for a review. */
+	await tex.fill(sample + '\n% kept');
+	await mode(page, 'schemd').click();
+	await source(page).fill(FILTER.replace('"10 k"', '"56 k"'));
+	await saved(page);
+	await page.reload();
+	await mode(page, 'CircuiTikZ').click();
+	await expect(tex).toHaveValue(sample + '\n% kept');
+	await expect(draft.getByRole('button', { name: 'Review against current source' })).toBeVisible();
+	await expect(draft.getByRole('button', { name: 'Apply to source' })).toHaveCount(0);
+
+	/* An applied one is in the source, so it ends as well. */
+	await draft.getByRole('button', { name: 'Review against current source' }).click();
+	await draft.getByRole('button', { name: 'Apply to source' }).click();
+	await expect(source(page)).not.toHaveValue(/"56 k"/);
+	await reopened('68 k');
+});
+
+test('reduced motion starts no transition when the source changes and scrolls', async ({
+	page
+}) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
+	await page.evaluate(() => {
+		const moved: string[] = [];
+		Object.assign(window, { moved });
+		document.addEventListener(
+			'transitionrun',
+			(event) => moved.push(`${(event.target as Element).className} ${event.propertyName}`),
+			true
+		);
+	});
+	const lines = Array.from({ length: 60 }, (_, i) => `port:P${i} "P${i}" at (${80 + 80 * i}, 80)`);
+	await source(page).fill(`${FILTER}\n${lines.join('\n')}`);
+	const offset = () =>
+		page
+			.locator('.highlight')
+			.first()
+			.evaluate((layer) => new DOMMatrix(getComputedStyle(layer).transform).f);
+	await source(page).evaluate((field) => field.scrollTo(0, 0));
+	await expect.poll(offset).toBe(0);
+	await source(page).evaluate((field) => field.scrollTo(0, 400));
+	await expect.poll(offset).toBe(-400);
+	expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
+});
+
 test('a long sweep leaves the page free, and an older one never replaces a newer one', async ({
 	page
 }) => {
@@ -436,6 +538,10 @@ test('an opened link stays as it arrived until the first edit makes it local', a
 		expect(page.url()).toBe(arrived);
 		await expect(page.locator('.draft-status')).toContainText('Opened from a link.');
 	}
+	/* Nor is cancelling a sample that nobody edited. */
+	await page.getByRole('button', { name: 'Cancel draft' }).click();
+	await page.waitForTimeout(300);
+	expect(page.url()).toBe(arrived);
 	await page.reload();
 	await expect(source(page)).toHaveValue(FILTER);
 	await expect(page.locator('.draft-status')).toContainText('Opened from a link.');

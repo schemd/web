@@ -92,6 +92,11 @@
 			{t('An estimate, in dB relative to {0}, solved from the SPICE netlist with ideal parts.', [
 				result.source
 			])}
+			{#if result.floating.length}
+				{t('No level is shown for {0}, because nothing connects it to ground.', [
+					result.floating.join(', ')
+				])}
+			{/if}
 			{#if result.models.length}
 				{t('A generic op amp stands in for {0}.', [
 					result.models.map((name) => name.replace(/^X_/, '')).join(', ')
