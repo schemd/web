@@ -1,7 +1,15 @@
 import { compileSchematic, buildNetlist } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 import { labSource } from '../../server/labs/index.ts';
-import { quantities, quantity, setQuantity, unread } from '../bench.ts';
+import {
+	applyChanges,
+	plainNumber,
+	quantities,
+	quantity,
+	reverse,
+	setQuantity,
+	unread
+} from '../bench.ts';
 import { runLab } from './index.ts';
 import { correlation } from './quantum.ts';
 import { isWhole, type Run } from './run.ts';
@@ -225,7 +233,24 @@ describe('values in a label', () => {
 		}
 	});
 	it('never reads the end of a number that it does not know', () => {
-		for (const text of ['1.2.3 kΩ', '5,000 Ω', '1 000 Ω', '4k7 Ω', '10KΩ', '1×10^3 Ω', '1e999 V']) {
+		for (const text of [
+			'1.2.3 kΩ',
+			'5,000 Ω',
+			'1 000 Ω',
+			'4k7 Ω',
+			'10KΩ',
+			'1×10^3 Ω',
+			'1e999 V',
+			'1e- 3 Ω',
+			'− 10 kΩ',
+			'1 / 2 kΩ',
+			'1 e3 Ω',
+			'1 x 10 Ω',
+			'10 k Ω',
+			'5 V / 2',
+			'½ V',
+			'2:5 V'
+		]) {
 			expect(quantities(text), text).toEqual([]);
 			expect(unread(text), text).toBeDefined();
 		}
@@ -240,6 +265,9 @@ describe('values in a label', () => {
 	it('names the line of a value that it cannot read, and gives no numbers', () => {
 		for (const [find, put] of [
 			['10 kΩ', '1.2.3 kΩ'],
+			['10 kΩ', '1e- 3 Ω'],
+			['10 kΩ', '− 10 kΩ'],
+			['10 kΩ', '1 / 2 kΩ'],
 			['run 5 ms', 'run 5 mss'],
 			['step 1 us', 'step 0 us']
 		] as const) {
@@ -317,5 +345,39 @@ L.q -> Q.in #blue [ortho]`);
 		expect([150e-9, 250e-9, 450e-9, 900e-9].map((time) => level(result, time))).toEqual([
 			0, 1, 1, 1
 		]);
+	});
+});
+
+describe('an unreadable value', () => {
+	it('is named with everything that belongs to it', () => {
+		expect(unread('5 V / 2')).toBe('5 V / 2');
+		expect(unread('gain 1e- 3 Ω')).toBe('1e- 3 Ω');
+		expect(unread('±12 V 3 MHz')).toBeUndefined();
+		expect(unread('4 V 200 kHz triangle on -2 V')).toBeUndefined();
+	});
+	it('without a unit is not taken from one half of a sum', () => {
+		expect(plainNumber('1 / 2')).toBeUndefined();
+		expect(plainNumber('1e- 3')).toBeUndefined();
+		expect(plainNumber('gain=2.5')).toBe(2.5);
+	});
+});
+
+describe('changes to a source', () => {
+	const source = `// before: source:V1 "1 V 160 Hz" and xor:Y1 at
+source:V1 "1 V 160 Hz" at (0,0)
+source:V2 "1 V 160 Hz" at (0,9)
+xor:Y1 at (9,9)`;
+	const change = [{ find: 'V1 "1 V 160 Hz"', put: 'V1 "1 V 1.6 kHz"' }];
+	it('reach the circuit and never a comment, forth and back', () => {
+		const next = applyChanges(source, change)!;
+		expect(next.split('\n')[0]).toBe(source.split('\n')[0]);
+		expect(next.split('\n')[1]).toContain('1.6 kHz');
+		const quoted = '// was V1 "1 V 1.6 kHz"\n' + next;
+		expect(applyChanges(quoted, reverse(change))).toBe('// was V1 "1 V 1.6 kHz"\n' + source);
+	});
+	it('stop at a text that is there twice, or only inside another name', () => {
+		expect(applyChanges(source, [{ find: '"1 V 160 Hz"', put: '"2 V"' }])).toBeUndefined();
+		expect(applyChanges(source, [{ find: 'or:Y1 at', put: 'and:Y1 at' }])).toBeUndefined();
+		expect(applyChanges(source, [{ find: 'V1 "9 V"', put: '' }])).toBeUndefined();
 	});
 });

@@ -87,6 +87,8 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 		.map((part) => ({
 			...part,
 			say: part.kind === 'B' ? expression(part.text.slice(2)) : undefined,
+			/** A current that depends on voltages. */
+			flow: part.kind === 'B' && part.text.startsWith('I='),
 			late: part.text.includes('?'),
 			wave: part.kind === 'V' || part.kind === 'I' ? waveform(part.text) : undefined,
 			ends: part.kind === 'S' || part.kind === 'E' ? part.rest.slice(0, 2).map(at) : [],
@@ -96,7 +98,7 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 			inner: part.kind === 'D' ? at('inside ' + part.a + ' ' + part.b) : -1
 		}));
 	const size = nodes.size;
-	const branches = parts.filter((part) => 'VBE'.includes(part.kind));
+	const branches = parts.filter((part) => 'VBE'.includes(part.kind) && !part.flow);
 	const n = size + branches.length;
 	let x = new Float64Array(n);
 	const out: Record<string, number[]> = { time: [] };
@@ -125,9 +127,32 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 					if (p >= 0) a[q]![p]! -= siemens;
 				}
 			};
+			/** A straight line through an expression at the present voltages. */
+			const line = (part: (typeof parts)[number]) => {
+				const here: Volts = (name) => v(x, at(name));
+				const now = part.say!(here, time);
+				let rest = now;
+				const slopes: [number, number][] = [];
+				for (const name of new Set(part.text.match(/(?<=[(,])[A-Za-z_]\w*(?=[,)])/g))) {
+					const node = at(name);
+					if (node < 0) continue;
+					const slope =
+						(part.say!((other) => here(other) + (other === name ? 1e-7 : 0), time) - now) / 1e-7;
+					slopes.push([node, slope]);
+					rest -= slope * x[node]!;
+				}
+				return { rest, slopes };
+			};
 			for (const part of parts) {
 				const { a: p, b: q } = part;
-				if (part.kind === 'R') tie(p, q, 1 / plain(part.rest[0]!));
+				if (part.flow) {
+					const { rest, slopes } = line(part);
+					tie(p, q, 0, rest);
+					for (const [node, slope] of slopes) {
+						if (p >= 0) a[p]![node]! += slope;
+						if (q >= 0) a[q]![node]! -= slope;
+					}
+				} else if (part.kind === 'R') tie(p, q, 1 / plain(part.rest[0]!));
 				else if (part.kind === 'C') {
 					const g = plain(part.rest[0]!) / h;
 					tie(p, q, g, -g * part.held);
@@ -155,18 +180,8 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 						if (part.ends[1]! >= 0) a[row]![part.ends[1]!]! += gain;
 					} else if (part.late) a[row]![n] = part.say!(before, time);
 					else {
-						const here: Volts = (name) => v(x, at(name));
-						const now = part.say!(here, time);
-						let rest = now;
-						for (const name of new Set(part.text.match(/(?<=[(,])[A-Za-z_]\w*(?=[,)])/g))) {
-							const node = at(name);
-							if (node < 0) continue;
-							const slope =
-								(part.say!((other) => here(other) + (other === name ? 1e-7 : 0), time) - now) /
-								1e-7;
-							a[row]![node]! -= slope;
-							rest -= slope * x[node]!;
-						}
+						const { rest, slopes } = line(part);
+						for (const [node, slope] of slopes) a[row]![node]! -= slope;
 						a[row]![n] = rest;
 					}
 				}
@@ -250,6 +265,29 @@ describe('SPICE text', () => {
 		const beat = (rises.length - 1) / (rises.at(-1)! - rises[0]!);
 		const run = read(lab.run, { name: '', take: 'frequency', of: 'OUT', unit: 'Hz' })!;
 		expect(beat / run).toBeCloseTo(1, 1);
+	});
+	it('wien: the speed of the amplifier decides in the deck too whether it oscillates', () => {
+		const source = labSource('wien');
+		const decks = ['3 MHz', '1 kHz'].map((speed) => {
+			const lab = open(source.replace('"±12 V"', `"±12 V ${speed}"`));
+			expect(lab.run.form.gaps).toEqual([]);
+			const late = <T extends number>(values: ArrayLike<T>, at: ArrayLike<number>) =>
+				Math.max(...Array.from(values).filter((_, i) => at[i]! > 0.02));
+			const deck = spice(lab.run.form.text, 0.025, 4e-6);
+			const id = lab.run.tracks.find((track) => track.name === 'OUT')!.id;
+			return {
+				text: lab.run.form.text,
+				deck: late(deck['OUT']!, deck['time']!),
+				run: late(lab.run.values[id]!, lab.run.at)
+			};
+		});
+		const [fast, slow] = decks as [(typeof decks)[0], (typeof decks)[0]];
+		expect(fast.text).not.toBe(slow.text);
+		/* The diodes of the deck conduct gradually, so its limiter acts earlier than on the page. */
+		expect(fast.deck).toBeGreaterThan(2.5);
+		expect(fast.deck).toBeLessThan(fast.run);
+		expect(slow.run).toBeLessThan(0.01);
+		expect(slow.deck).toBeLessThan(0.01);
 	});
 	it('sigmadelta: the stream of bits in the deck has the mean of the run', () => {
 		const lab = open(labSource('sigmadelta'));
@@ -518,6 +556,38 @@ describe('OpenQASM text', () => {
 		it(`${id}: gives every result the chance that the run gives it`, () => {
 			same(open(labSource(id)));
 		});
+	it('prepares every state that it accepts, and no other', () => {
+		const lab = (label: string, back: string) =>
+			open(`prepare:A ${label && `"${label}"`} at (80,120) #blue
+${back.replace('X', '240').replace('Y', '400')}
+measure:M at (560,120) #rose`);
+		const H = 'hadamard:H1 "H" at (Y,120) #blue\nH1.out -> M.in #blue [quantum]\n';
+		const undo = (kind: string) =>
+			`${kind}:G1 "g" at (X,120) #blue\n${H}A.out -> G1.in #blue [quantum]\nG1.out -> H1.in #blue [quantum]`;
+		for (const [label, gate, bit] of [
+			['|+⟩', '', '0'],
+			['|-⟩', '', '1'],
+			['|+i⟩', 'sdg', '0'],
+			['|i⟩', 'sdg', '0'],
+			['|−i⟩', 'sdg', '1']
+		] as const) {
+			/* Turned back to the z axis, the state gives one result only. */
+			const own = lab(label, gate ? undo(gate) : H + 'A.out -> H1.in #blue [quantum]');
+			expect(own.run.problems, label).toEqual([]);
+			same(own);
+			expect(own.run.quantum!.results[0]!.bits, label).toBe(bit);
+			const plain = lab(label, 'A.out -> M.in #blue [quantum]');
+			same(plain);
+			expect(plain.run.quantum!.results, label).toHaveLength(2);
+		}
+		for (const label of ['|2⟩', '|ψ⟩', '|00⟩', '|0⟩ + |1⟩', '|0']) {
+			const { run } = lab(label, 'A.out -> M.in #blue [quantum]');
+			expect(run.problems, label).toEqual([expect.objectContaining({ part: 'A', line: 1 })]);
+			expect(run.quantum, label).toBeUndefined();
+			expect(run.form.gaps, label).toEqual(['A']);
+		}
+		expect(lab('', 'A.out -> M.in #blue [quantum]').run.quantum!.results[0]!.bits).toBe('0');
+	});
 	it('keeps two qubits apart when a rename makes their names alike', () => {
 		const bell = labSource('bell');
 		const named = (a: string, b: string) => open(bell.replace(/\bQ0\b/g, a).replace(/\bQ1\b/g, b));

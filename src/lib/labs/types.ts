@@ -19,6 +19,11 @@ export interface LabStep {
 	readonly html: string;
 	/** The section of the drawing to show, by its name in the source. */
 	readonly section?: string;
+	/**
+	 * Parts that the text names, with the first one to look at in front. A drawing that is too large
+	 * to read as a whole opens there. Without them it opens at the followed net.
+	 */
+	readonly frame?: readonly string[];
 	/** The net to follow. */
 	readonly follow?: string;
 	/** Where to put the cursor, in seconds or steps. */

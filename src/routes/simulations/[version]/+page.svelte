@@ -13,6 +13,7 @@
 	let mapped = $state(false);
 	onMount(() => {
 		memory = new LabMemory();
+		return memory.listen();
 	});
 	/** Finished means that every step was read and at least one fault was found. */
 	const finished = (id: string): boolean => {

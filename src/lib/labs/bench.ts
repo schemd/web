@@ -27,38 +27,100 @@ const PREFIX: Record<string, number> = {
 	n: 1e-9,
 	p: 1e-12
 };
-const UNIT = String.raw`(?:([TGMkmu\u00b5\u03bcnp])?(\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|(%|°))`;
-/** `4700`, `.5`, `1e3` or `−2.5`, but never the end of a longer token such as `1.2.3` or `5,000`. */
-const NUMBER = String.raw`(?<![\w.^×*][+\-−–]?|\d[,/]|(?:^|[\s,])[\d.]+\s+)([+\-−]?(?:\d+\.?\d*|\.\d+)(?:[eE][+\-]?\d+)?)`;
-const QUANTITY = new RegExp(NUMBER + String.raw`\s*` + UNIT, 'g');
-/** Anything that ends in a unit and holds a figure, whether or not it can be read. */
-const WRITTEN = new RegExp(
-	String.raw`(?<![\p{L}_\d.])[+\-−±]?[\d.][^\s"]*?\s*[A-Za-z]?` + UNIT,
-	'gu'
-);
+const UNIT =
+	/(?:([TGMkmu\u00b5\u03bcnp])?(\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|(%|°))/gu;
+/** `4700`, `.5`, `1e3` or `−2.5`. A `±` may stand in front, as in `±12 V`. */
+const NUMBER = /^(?:±\s*)?([+\-−]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)$/;
+/** A word made only of what a number or a sum is made of, such as `1`, `/`, `1e-` or `(2+3)`. */
+const FIGURES = /^[\p{Nd}\p{No}.,+\-−–±×·*/÷⁄√^()][\p{Nd}\p{No}.,+\-−–±×·*/÷⁄√^()eExX]*$/u;
+/** The rest of a number whose exponent or factor stands apart, such as `e3` or `x10^3`. */
+const REST = /^[eExX][\d.,+\-−–×·*/^()]*$/;
+
+interface Word {
+	readonly text: string;
+	readonly from: number;
+}
+const wordsOf = (text: string): Word[] =>
+	[...text.matchAll(/\S+/g)].map((found) => ({ text: found[0], from: found.index }));
+const isFigures = (words: readonly Word[], at: number): boolean => {
+	const word = words[at]?.text ?? '';
+	return FIGURES.test(word) || (REST.test(word) && at > 0 && isFigures(words, at - 1));
+};
+/** Where the figures begin that end with the last of these words. They are read whole or not at all. */
+function beginOf(words: readonly Word[]): number {
+	let at = words.length - 1;
+	while (at > 0 && isFigures(words, at - 1)) at -= 1;
+	return words[at]!.from;
+}
+
+interface Written {
+	/** The figures as written, with every sign and operator that belongs to them. */
+	readonly figures: string;
+	readonly from: number;
+	readonly to: number;
+	readonly unit: string;
+	/** Undefined when the figures are not one number. */
+	readonly value?: number;
+}
+/** Everything in a text that puts figures before a unit. */
+function written(text: string): Written[] {
+	return [...text.matchAll(UNIT)].flatMap((found): Written[] => {
+		const words = wordsOf(text.slice(0, found.index));
+		const last = words.at(-1);
+		if (!last) return [];
+		/* A name, a bracket or a separator can touch the number: `R=10 kΩ`, `(5 V)`. */
+		const lead = /^(?:.*(?:[=~≈<>"[{|;]|(?<!^[\d.]+)[:'’]|(?<!\d),))?\(*/u.exec(last.text)![0];
+		const own = last.text.slice(lead.length);
+		const apart = /^[TGMKkmu\u00b5\u03bcnp]$/.test(own) && isFigures(words, words.length - 2);
+		if (
+			!apart &&
+			!/^[\p{Nd}\p{No}.+\-−–±×·*/÷⁄√^()]/u.test(own) &&
+			!isFigures(words, words.length - 1)
+		)
+			return [];
+		const from =
+			lead && !/^\(*$/.test(lead)
+				? last.from + lead.length
+				: Math.max(
+						beginOf([...words.slice(0, -1), { text: own, from: last.from + lead.length }]),
+						0
+					);
+		const figures = text.slice(from, found.index).trimEnd();
+		if (!/[\p{Nd}\p{No}]/u.test(figures)) return [];
+		const to = found.index + found[0].length;
+		const unit = found[3] ?? (/^(?:\\Omega|\u2126)$/.test(found[2]!) ? 'Ω' : found[2]!);
+		const number = NUMBER.exec(figures)?.[1];
+		const value = Number(number?.replace('−', '-') ?? NaN) * PREFIX[found[1] ?? '']!;
+		/* `5 V / 2` is a sum as well, although its first half is a number. */
+		const more = /^\s*[*/×·÷⁄^]\s*[\d.(+\-−√]\S*/.exec(text.slice(to))?.[0] ?? '';
+		if (!Number.isFinite(value) || more) return [{ figures, from, to: to + more.length, unit }];
+		return [{ figures, from: from + figures.length - number!.length, to, unit, value }];
+	});
+}
 
 /** Every number with a unit in a label, in the order written. */
 export function quantities(text: string): Quantity[] {
-	return [...text.matchAll(QUANTITY)]
-		.map((found) => ({
-			value: Number(found[1]!.replace('−', '-')) * PREFIX[found[2] ?? '']!,
-			unit: found[4] ?? (/^(?:\\Omega|\u2126)$/.test(found[3]!) ? 'Ω' : found[3]!),
-			from: found.index,
-			to: found.index + found[0].length
-		}))
-		.filter((item) => Number.isFinite(item.value));
+	return written(text).flatMap(({ value, unit, from, to }) =>
+		value === undefined ? [] : [{ value, unit, from, to }]
+	);
 }
 
 /** The first thing in a text that looks like a value and cannot be read as one. */
 export function unread(text: string): string | undefined {
-	const ends = new Set(quantities(text).map((item) => item.to));
-	return [...text.matchAll(WRITTEN)].find((found) => !ends.has(found.index + found[0].length))?.[0];
+	const found = written(text).find((item) => item.value === undefined);
+	return found && text.slice(found.from, found.to);
 }
 
-/** The only plain number in a text, such as a gain. */
+/** The only number in a text without units, such as a gain. */
 export function plainNumber(text: string): number | undefined {
-	const found = new RegExp(NUMBER + String.raw`(?![\w.,])`).exec(text);
-	const value = Number(found?.[1]!.replace('−', '-') ?? NaN);
+	const words = wordsOf(text.replace(/[=:]/g, ' '));
+	const ends = words.flatMap((word, at) =>
+		isFigures(words, at) && !isFigures(words, at + 1) ? [at] : []
+	);
+	if (ends.length !== 1) return undefined;
+	const last = words[ends[0]!]!;
+	const figures = text.slice(beginOf(words.slice(0, ends[0]! + 1)), last.from + last.text.length);
+	const value = Number(NUMBER.exec(figures)?.[1]!.replace('−', '-') ?? NaN);
 	return Number.isFinite(value) ? value : undefined;
 }
 
@@ -200,12 +262,32 @@ export interface Change {
 	readonly find: string;
 	readonly put: string;
 }
-/** Apply a step's edits. Undefined when the source no longer holds the text to change. */
+/**
+ * Where an exact text stands in the circuit. Undefined when it is not there, and also when it is
+ * there more than once, because then nobody can say which one is meant.
+ */
+export function placeOf(source: string, find: string): number | undefined {
+	/* A comment can quote a line. Only a change to a comment looks at comments. */
+	const seen = find.startsWith('//')
+		? source
+		: source.replace(/^[ \t]*\/\/.*$/gm, (row) => ' '.repeat(row.length));
+	const name = /[\w-]/;
+	const places: number[] = [];
+	for (let at = seen.indexOf(find); find && at >= 0; at = seen.indexOf(find, at + 1)) {
+		const end = at + find.length;
+		/* `or:Y1` is not a part of `xor:Y1`. */
+		if (name.test(find[0]!) && name.test(seen[at - 1] ?? '')) continue;
+		if (name.test(find.at(-1)!) && name.test(seen[end] ?? '')) continue;
+		places.push(at);
+	}
+	return places.length === 1 ? places[0] : undefined;
+}
+/** Apply a step's edits. Undefined when the source does not hold each text exactly once. */
 export function applyChanges(source: string, changes: readonly Change[]): string | undefined {
 	let next = source;
 	for (const { find, put } of changes) {
-		const at = next.indexOf(find);
-		if (at < 0) return undefined;
+		const at = placeOf(next, find);
+		if (at === undefined) return undefined;
 		next = next.slice(0, at) + put + next.slice(at + find.length);
 	}
 	return next;

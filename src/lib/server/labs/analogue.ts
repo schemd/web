@@ -48,7 +48,7 @@ const rc: Lesson = {
 			},
 			change: {
 				label: 'Raise the source to 1.6 kHz',
-				edits: [{ find: '"1 V 160 Hz"', put: '"1 V 1.6 kHz"' }]
+				edits: [{ find: 'V1 "1 V 160 Hz"', put: 'V1 "1 V 1.6 kHz"' }]
 			}
 		},
 		{
@@ -66,8 +66,8 @@ const rc: Lesson = {
 				label: 'Drive it with a square wave',
 				edits: [
 					{
-						find: '"1 V 160 Hz" at (100,220) #blue [type=voltage-ac',
-						put: '"1 V 40 Hz" at (100,220) #blue [type=voltage-pulse'
+						find: 'V1 "1 V 160 Hz" at (100,220) #blue [type=voltage-ac',
+						put: 'V1 "1 V 40 Hz" at (100,220) #blue [type=voltage-pulse'
 					}
 				]
 			}
@@ -615,8 +615,8 @@ const classd: Lesson = {
 			symptom: 'The sound is twice as loud as designed and its peaks are cut flat.',
 			edits: [
 				{
-					find: '"4 V 200 kHz triangle on -2 V"',
-					put: '"1.8 V 200 kHz triangle on -0.9 V"'
+					find: 'TRI "4 V 200 kHz triangle on -2 V"',
+					put: 'TRI "1.8 V 200 kHz triangle on -0.9 V"'
 				}
 			],
 			why: 'The triangle was too small, so the gain was more than twice as large. At its peaks the sound left the triangle altogether and the pulses joined together.'
@@ -656,7 +656,7 @@ const pid: Lesson = {
 		{
 			title: 'The error drives everything',
 			text: '`SET` is the wanted speed and `SPEED` is what the tacho reports, both as voltages. Amplifier `U1` subtracts them. Its output `ERR` is large when the motor starts and small once the motor runs as asked.\n\nAt 1.2 s a brake begins to load the motor. All three branches then answer in their own way.',
-			section: 'Error',
+			frame: ['SET', 'R1', 'U1', 'ERR'],
 			follow: 'ERR',
 			at: 0.12
 		},
@@ -786,8 +786,8 @@ const sigmadelta: Lesson = {
 				label: 'Hold the input at 3.75 V',
 				edits: [
 					{
-						find: '"1.5 V 1 kHz on 2.5 V" at (120,370) #blue [type=voltage-ac',
-						put: '"3.75 V" at (120,370) #blue [type=voltage-dc'
+						find: 'VIN "1.5 V 1 kHz on 2.5 V" at (120,370) #blue [type=voltage-ac',
+						put: 'VIN "3.75 V" at (120,370) #blue [type=voltage-dc'
 					}
 				]
 			}

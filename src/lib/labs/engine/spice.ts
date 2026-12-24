@@ -98,15 +98,28 @@ export function writeSpice(
 				item.plus,
 				item.minus
 			);
-		else if (item.type === 'A' || item.type === 'K') {
-			const drive = `V(${at(item.plus)},${at(item.minus)})`;
-			const gain = item.type === 'A' ? '1e5' : '1e6';
+		else if (item.type === 'K')
 			write(
-				`${card('B', item)} ${at(item.out)} 0 V=min(${rail(item.high)}, max(${rail(item.low)}, ${gain}*${drive}))`,
+				`${card('B', item)} ${at(item.out)} 0 V=min(${rail(item.high)}, max(${rail(item.low)}, 1e6*V(${at(item.plus)},${at(item.minus)})))`,
 				item.out,
 				item.plus,
 				item.minus
 			);
+		else if (item.type === 'A') {
+			/*
+			 * The engine integrates: dv/dt = 2π · f · (v₊ − v₋). Here a current fills one nanofarad at
+			 * that rate. Beyond a supply a much stronger current holds it, so that it does not wind up.
+			 */
+			const [own, inside] = [card('B', item), free(item.part.replace(/\W/g, '_') + '_level')];
+			const rate = 2 * Math.PI * item.speed * 1e-9;
+			const [high, low, level] = [rail(item.high), rail(item.low), `V(${inside})`];
+			const ends = [item.out, item.plus, item.minus];
+			write(
+				`${ref('B_' + inside)} 0 ${inside} I=${rate.toExponential(4)}*V(${at(item.plus)},${at(item.minus)})-${(rate * 1e3).toExponential(4)}*(max(${level}-(${high}),0)+min(${level}-(${low}),0))`,
+				...ends
+			);
+			write(`${ref('C_' + inside)} ${inside} 0 1e-9 IC=0`, ...ends);
+			write(`${own} ${at(item.out)} 0 V=min(${high}, max(${low}, ${level}))`, ...ends);
 		} else if (item.type === 'G') {
 			const holds = (name: string) => `(V(${name})>${figure(logic / 2)})`;
 			const on = (node: number) => (node < 0 ? '(0)' : holds(at(node)));
@@ -168,6 +181,11 @@ export function writeSpice(
 			);
 		}
 	}
+	if (elements.some((item) => item.type === 'D'))
+		lines.push(
+			'* The page switches a diode at its voltage. Here its current grows gradually, so an amplitude',
+			'* that diodes limit is smaller.'
+		);
 	for (const part of left) lines.push(`* ${part} is missing: the engine could not read it`);
 	lines.push(...[...models].sort(), `.tran ${figure(step)} ${figure(time)} UIC`, '.end');
 	return { name: 'SPICE', language: 'spice', text: lines.join('\n'), lines: touched, gaps };

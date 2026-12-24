@@ -16,6 +16,7 @@
 		applyChanges,
 		changedLines,
 		labelOf,
+		placeOf,
 		quantity,
 		reverse,
 		say,
@@ -75,7 +76,14 @@
 	const formLines = $derived(
 		new Map(session.nets.map((net) => [net.key, form.lines[net.id] ?? []]))
 	);
-	const shownLines = $derived(paper === 'form' ? formLines : session.lines);
+
+	/** Only these two texts have lines that belong to a net. */
+	const PAPERS = {
+		source: () => session.lines,
+		form: () => formLines,
+		parts: () => new Map(),
+		engine: () => new Map()
+	};
 
 	/** The value on each wire's line, and the current through each part's. */
 	const notes = $derived.by(() => {
@@ -128,11 +136,21 @@
 		quantum: () => import('../engine/quantum.ts?raw'),
 		states: () => import('../engine/states.ts?raw')
 	};
-	let engine = $state('');
-	async function openEngine(): Promise<void> {
-		paper = 'engine';
-		engine = (await engines[session.run.engine]()).default;
-	}
+	/* A source without parts has none of these tabs. */
+	$effect(() => {
+		if (session.empty) paper = 'source';
+	});
+	let engine = $state.raw<{ name: string; text: string }>();
+	/* The circuit can change its engine while the tab is open. A file that arrives late is dropped. */
+	$effect(() => {
+		const { engine: name } = session.run;
+		if (paper !== 'engine' || untrack(() => engine?.name) === name) return;
+		let wanted = true;
+		void engines[name]().then((file) => {
+			if (wanted) engine = { name, text: file.default };
+		});
+		return () => (wanted = false);
+	});
 
 	function enter(index: number): void {
 		current = index;
@@ -140,13 +158,15 @@
 		const next = page.steps[index]!;
 		session.section = next.section ?? '';
 		session.overview = false;
+		/* Always a new list, so that the drawing knows that a step asks for it. */
+		session.frame = [...(next.frame ?? [])];
 		session.view = next.view ?? page.views[0]!;
 		session.followName(next.follow);
 		session.playing = false;
 		session.show(next.at, next.window);
 	}
 	function move(index: number): void {
-		memory?.keep(place, { steps: [...new Set([...(saved?.steps ?? []), current, index])] });
+		memory?.keep(place, ({ steps }) => ({ steps: [...new Set([...steps, current, index])] }));
 		enter(index);
 	}
 	/* Every change is made to the source as it stands, and taken back the same way. */
@@ -155,8 +175,8 @@
 	function edit(source: string, changes: readonly Change[]): void {
 		session.write(source);
 		paper = 'source';
-		const at = source.indexOf(changes[0]?.put ?? '');
-		if (at >= 0) point(source.slice(0, at).split('\n').length);
+		const at = placeOf(source, changes[0]?.put ?? '');
+		if (at !== undefined) point(source.slice(0, at).split('\n').length);
 	}
 	/** Put an example in the editor and keep the reader's own source until they come back. */
 	function example(source: string): void {
@@ -184,13 +204,13 @@
 	}
 	/* The hunt ends when none of the wrong text is left in the source. */
 	const repaired = $derived(
-		Boolean(fault && fault.edits.every(({ find }) => session.source.includes(find)))
+		Boolean(fault && fault.edits.every(({ find }) => placeOf(session.source, find) !== undefined))
 	);
 	$effect(() => {
 		if (!repaired || hunting === undefined || told) return;
 		untrack(() => {
 			told = true;
-			memory?.keep(place, { found: [...new Set([...(saved?.found ?? []), hunting!])] });
+			memory?.keep(place, ({ found }) => ({ found: [...new Set([...found, hunting!])] }));
 			/* Without a source of their own to go back to, the reader may go on from here. */
 			if (aside === page.source) aside = undefined;
 		});
@@ -290,7 +310,7 @@
 			changes: changesOf(page.source, session.source, session.changed),
 			values: results
 		};
-		memory?.keep(place, { notes: [...kept, note].slice(-12) });
+		memory?.keep(place, (old) => ({ notes: [...old.notes, note].slice(-12) }));
 		session.view = 'notes';
 	}
 	function another(): void {
@@ -341,34 +361,43 @@
 
 	onMount(() => {
 		memory = new LabMemory();
+		const quiet = memory.listen();
 		const { source } = memory.of(place);
 		/* A link shows what it holds. The reader's changes to it wait behind a button. */
 		if (source && page.linked) earlier = source;
-		else if (source) session.source = source;
-		opening = session.source;
+		else if (source) known = session.source = source;
+		opening = stored = session.source;
 		enter(0);
 		void session.start();
 		addEventListener('pagehide', store);
 		return () => {
 			removeEventListener('pagehide', store);
+			quiet();
 			store();
 			session.stop();
 		};
 	});
+	/** The reader's source as this page last stored or loaded it. */
+	let stored = untrack(() => page.source);
+	/** The stored source that this page has already shown. */
+	let known: string | undefined;
 	/* A changed source waits here for the reader's next visit. It never leaves this browser. */
 	function store(): void {
-		if (!memory) return;
 		const own = aside ?? session.source;
+		/* A page without a change of its own must not undo what another tab stored. */
+		if (!memory || own === stored) return;
+		stored = own;
 		const source = own === page.source ? undefined : own;
-		const old = memory.of(place);
-		if (old.source === source) return;
-		if (earlier === undefined || old.source !== earlier) return memory.keep(place, { source });
-		/* The version from the earlier visit moves to the notebook before another takes its place. */
-		if (source === undefined) return;
-		const changes = changesOf(page.source, earlier, changedLines(page.source, earlier));
-		memory.keep(place, {
-			source,
-			notes: [...old.notes, { source: earlier, changes, values: [] }].slice(-12)
+		memory.keep(place, (old) => {
+			/* A version that this page never showed moves to the notebook before it is replaced. */
+			const unseen =
+				old.source !== undefined && old.source !== known && old.source !== source
+					? old.source
+					: undefined;
+			known = source;
+			if (unseen === undefined) return { source };
+			const changes = changesOf(page.source, unseen, changedLines(page.source, unseen));
+			return { source, notes: [...old.notes, { source: unseen, changes, values: [] }].slice(-12) };
 		});
 	}
 	$effect(() => {
@@ -506,7 +535,11 @@
 							{step.change.label}
 						</button>
 					{:else}
-						<p>{t('Your source no longer has the text that this change replaces.')}</p>
+						<p>
+							{t(
+								'This change does not fit your source. The text that it replaces is missing or stands there more than once.'
+							)}
+						</p>
 						<button
 							type="button"
 							class="btn"
@@ -566,8 +599,8 @@
 	<section
 		class="source"
 		aria-label={t('Source')}
-		data-cable-side="left"
-		data-cable-text={paper === 'form' ? 'form' : 'source'}
+		data-cable-side={paper === 'source' || paper === 'form' ? 'left' : undefined}
+		data-cable-text={paper}
 	>
 		<div class="tabs">
 			<button type="button" aria-pressed={paper === 'source'} onclick={() => (paper = 'source')}>
@@ -580,7 +613,7 @@
 				<button type="button" aria-pressed={paper === 'parts'} onclick={() => (paper = 'parts')}>
 					{t('Part by part')}
 				</button>
-				<button type="button" aria-pressed={paper === 'engine'} onclick={openEngine}>
+				<button type="button" aria-pressed={paper === 'engine'} onclick={() => (paper = 'engine')}>
 					{t('Engine')}
 				</button>
 			{/if}
@@ -672,8 +705,8 @@
 						</tbody>
 					</table>
 				</div>
-			{:else}
-				<CodeEditor value={engine} readonly compact language="ts" ariaLabel={t('Engine')} />
+			{:else if engine?.name === session.run.engine}
+				<CodeEditor value={engine.text} readonly compact language="ts" ariaLabel={t('Engine')} />
 			{/if}
 		</div>
 		{#if session.failure || said.length}
@@ -841,9 +874,9 @@
 											<button
 												type="button"
 												onclick={() =>
-													memory?.keep(place, {
-														notes: kept.filter((_, index) => index !== row)
-													})}
+													memory?.keep(place, ({ notes }) => ({
+														notes: notes.filter((_, index) => index !== row)
+													}))}
 											>
 												{t('Remove')}
 											</button>
@@ -866,7 +899,7 @@
 		nets={strip}
 		shown={follow.active}
 		active={follow.active}
-		lines={{ source: shownLines, form: formLines, lanes }}
+		lines={{ [paper]: PAPERS[paper](), lanes }}
 	/>
 </div>
 

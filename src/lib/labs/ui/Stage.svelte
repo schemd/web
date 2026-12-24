@@ -69,12 +69,29 @@
 		(paths.get(session.follow.followed) ?? [])
 			.flatMap(pieces)
 			.sort((one, other) => other.length - one.length);
+	/** The parts on the followed net. A wire alone tells a reader nothing about the circuit. */
+	const ends = () => {
+		const pins = session.nets.find((net) => net.key === session.follow.followed)?.pins ?? [];
+		const ids = new Set(pins.map((pin) => pin.slice(0, pin.lastIndexOf('.'))));
+		return lab.parts.filter((part) => ids.has(part.id) && part.kind !== 'junction');
+	};
+	const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 	const inBox = (box: Box, { x, y }: { readonly x: number; readonly y: number }) =>
 		x >= box.x && y >= box.y && x <= box.x + box.width && y <= box.y + box.height;
 
+	/** The parts that the step names, in its order. */
+	const named = $derived(
+		session.frame.flatMap((id) => lab.parts.find((part) => part.id === id) ?? [])
+	);
+	/** A box with as many of the named parts as still leave the text large enough to read. */
+	const gather = (first: Box): Box =>
+		named.reduce((box, part) => {
+			const more = around([box, grow(part.around, 24)])!;
+			return fitOf(more).scale <= LEGIBLE ? more : box;
+		}, first);
 	const wanted = $derived.by(() => {
 		const area = areas.find((item) => item.name === session.section);
-		return area ? grow(area.box, 28) : whole;
+		return area ? gather(grow(area.box, 28)) : whole;
 	});
 	/**
 	 * What the page shows by itself. A dense circuit is not made to fit when its text would be too
@@ -83,10 +100,19 @@
 	const target = $derived.by((): Look => {
 		const all = fitOf(wanted);
 		if (session.overview || all.scale <= LEGIBLE) return all;
-		const start = untrack(() => course().find((piece) => inBox(wanted, piece))) ?? {
-			x: wanted.x,
-			y: wanted.y
-		};
+		const here = (part: { readonly around: Box }) => inBox(wanted, middle(part.around));
+		const own = named.filter(here);
+		if (own.length) {
+			/* The first named part is always in view, and the others are where they fit. */
+			const all = around(own.map((part) => grow(part.around, 24)))!;
+			const start = middle(gather(grow(own[0]!.around, 24)));
+			return within(within({ ...start, scale: LEGIBLE }, all), wanted);
+		}
+		const start = untrack(() => {
+			const part = ends().find(here);
+			const piece = course().find((item) => inBox(wanted, item));
+			return part ? middle(part.around) : (piece ?? middle(wanted));
+		});
 		return within({ x: start.x, y: start.y, scale: LEGIBLE }, wanted);
 	});
 	let look = $state.raw<Look>(untrack(() => target));
@@ -133,17 +159,23 @@
 		[target.x, target.y, target.scale].map((part) => part.toFixed(2)).join(' ')
 	);
 	$effect(() => {
-		void goal;
+		/* A step asks for its place again, although the reader may have moved the drawing since. */
+		void [goal, session.frame];
 		glide(untrack(() => target));
 		return () => cancelAnimationFrame(frame);
 	});
 	/* A net chosen in the strip or in the source may be out of sight. */
+	let framed = untrack(() => session.frame);
 	$effect(() => {
-		if (!session.follow.followed) return;
+		const step = session.frame !== framed;
+		framed = session.frame;
+		/* A step chooses its own place. */
+		if (!session.follow.followed || step) return;
 		untrack(() => {
 			const own = course();
 			if (!own.length || own.some((piece) => inBox(view, piece))) return;
-			glide(within({ ...own[0]!, scale }, whole));
+			const part = ends()[0]?.around;
+			glide(within({ ...(part ? middle(part) : own[0]!), scale }, whole));
 		});
 	});
 	const box = $derived([view.x, view.y, view.width, view.height].join(' '));
@@ -341,6 +373,7 @@
 						aria-pressed={session.section === area.name}
 						onclick={() => {
 							session.overview = false;
+							session.frame = [];
 							session.section = session.section === area.name ? '' : area.name;
 						}}
 					>

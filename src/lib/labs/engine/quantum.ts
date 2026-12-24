@@ -9,6 +9,8 @@
 import type { SchematicComponent } from '@schemd/core';
 import { quantity } from '../bench.ts';
 import {
+	blank,
+	isWhole,
 	type Circuit,
 	type PartModel,
 	type Problem,
@@ -80,6 +82,28 @@ const LAWS: Readonly<Record<string, string>> = {
 	prepare: 'Starts in {0}'
 };
 
+/** The states that a qubit can start in, and the gates that make each of them from |0⟩. */
+export const STARTS: Readonly<Record<string, readonly string[]>> = {
+	'0': [],
+	'1': ['xgate'],
+	'+': ['hadamard'],
+	'-': ['xgate', 'hadamard'],
+	i: ['hadamard', 'sgate'],
+	'-i': ['hadamard', 'sdg']
+};
+/** The state that a label asks for. A name asks for none, and undefined is a state without a model. */
+export function startOf(label: string): string | undefined {
+	const text = label
+		.replace(/[−–]/g, '-')
+		.replace(/\\rangle|\rangle|[⟩〉>]/g, '⟩')
+		.trim();
+	if (!/[|⟩]/.test(text)) return text in STARTS ? text : '0';
+	/* A name may stand before the ket. A number or a second ket makes another state. */
+	const ket = /^(?:[\p{L}_][\p{L}\d_]*(?:\s*=\s*|\s+))?\|\s*([^|⟩]*?)\s*⟩$/u.exec(text)?.[1];
+	const state = ket?.replace(/^\+i$/, 'i');
+	return state !== undefined && state in STARTS ? state : undefined;
+}
+
 export interface QuantumOp {
 	readonly part: SchematicComponent;
 	readonly kind: string;
@@ -128,12 +152,24 @@ export function readRegister(circuit: Circuit): Register {
 		const kind = part.kind as string;
 		if (kind !== 'prepare' && !(kind === 'port' && next.has(part.id + '.out'))) return true;
 		const qubit = names.length;
-		const start = /\|([^⟩>]*)[⟩>]/.exec(part.label ?? '')?.[1] ?? '0';
+		const start = startOf(part.label ?? '');
 		names.push(part.id);
-		starts.push(['0', '1', '+', '-', '−'].includes(start) ? start.replace('−', '-') : '0');
+		starts.push(start ?? '0');
 		const line = bench.lines.get(part.id) ?? 1;
+		if (start === undefined)
+			problems.push({
+				line,
+				part: part.id,
+				says: '{0} asks for a state that this engine cannot prepare. It knows |0⟩, |1⟩, |+⟩, |−⟩, |+i⟩ and |−i⟩.'
+			});
 		tracks.push({ id: part.id, name: part.id, pins: [], lines: [line] });
-		models.push({ part: part.id, line, law: LAWS['prepare']!, values: [`|${start}⟩`] });
+		if (start !== undefined)
+			models.push({
+				part: part.id,
+				line,
+				law: LAWS['prepare']!,
+				values: [`|${start.replace('-', '−').replace(/^i$/, '+i')}⟩`]
+			});
 		leave(part.id + '.out', qubit);
 		return false;
 	});
@@ -256,8 +292,7 @@ export function runQuantum(circuit: Circuit): Run {
 	first[0] = 1;
 	if (n <= 10)
 		starts.forEach((start, qubit) => {
-			if (start === '1' || start === '-') applyGate(first, n, qubit, [], FIXED['xgate']!);
-			if (start === '+' || start === '-') applyGate(first, n, qubit, [], FIXED['hadamard']!);
+			for (const gate of STARTS[start]!) applyGate(first, n, qubit, [], FIXED[gate]!);
 		});
 	let branches: Branch[] = [{ probability: 1, state: first, bits: '' }];
 	let followed = branches[0]!;
@@ -355,7 +390,7 @@ export function runQuantum(circuit: Circuit): Run {
 			.map(([bits, probability]) => ({ bits, probability }))
 			.sort((a, b) => a.bits.localeCompare(b.bits))
 	};
-	return {
+	const run: Run = {
 		engine: 'quantum',
 		unit: 'step',
 		at: Float64Array.from(states, (_, i) => i),
@@ -374,6 +409,8 @@ export function runQuantum(circuit: Circuit): Run {
 		quantum,
 		form: writeQasm(register)
 	};
+	/* A register that was not read in full has no state to show. */
+	return isWhole(run) ? run : blank(run);
 }
 
 /** How often two measured qubits agree, minus how often they differ. */

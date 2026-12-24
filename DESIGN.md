@@ -63,7 +63,7 @@ A lab puts the source, the nets and the drawing side by side, and no control hid
 
 The drawing opens at the section that the step teaches, so a circuit of 80 parts is read a few parts at a time. Values stand beside the source line that they belong to. A change in a lesson is always shown as the lines that it replaces.
 
-Text in a drawing is never made smaller than 8 px to fit a circuit into the pane. A dense circuit opens at the followed net with a small map in the corner, and it moves by drag, finger or arrow key. The reader can still ask for the whole circuit.
+Text in a drawing is never made smaller than 8 px to fit a circuit into the pane. A dense circuit opens at the first part that the step names, or at the followed net, with a small map in the corner. It moves by drag, finger or arrow key. The reader can still ask for the whole circuit.
 
 Every number belongs to one source. While an edit does not run, the page marks the older drawing and does not keep its readings. A lesson step changes the reader's own source and can be taken back, and a fault runs as an example beside it.
 

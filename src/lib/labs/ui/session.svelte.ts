@@ -58,6 +58,8 @@ export class LabSession {
 	section = $state('');
 	/** Whether the reader asked for the whole drawing, however small its text becomes. */
 	overview = $state(false);
+	/** Parts that the lesson wants in view, the first one before all others. */
+	frame = $state.raw<readonly string[]>([]);
 	part = $state('');
 	view = $state<LabView>('traces');
 	playing = $state(false);
@@ -126,6 +128,7 @@ export class LabSession {
 		this.lab = page.opened;
 		this.nets = identities(page.opened, [], page.lanes);
 		this.view = page.views[0] ?? 'traces';
+		this.frame = page.steps[0]?.frame ?? [];
 		this.to = this.end;
 		this.follow = new Follow(() => this.nets);
 	}

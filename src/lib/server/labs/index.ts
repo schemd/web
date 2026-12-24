@@ -126,6 +126,7 @@ export function listLabs(locale: Locale): LabCard[] {
 function pageOf(id: string, lesson: Lesson, english: string, locale: Locale): LabPage {
 	const t = words(locale);
 	const source = headings(english, locale);
+	const bench = readBench(english);
 	/* A change that names a section heading must find it in the translated source. */
 	const edits = (changes: Lesson['faults'][number]['edits']) =>
 		changes.map(({ find, put }) => ({ find: headings(find, locale), put: headings(put, locale) }));
@@ -146,6 +147,12 @@ function pageOf(id: string, lesson: Lesson, english: string, locale: Locale): La
 			...step,
 			title: t(step.title),
 			html: prose(text, t),
+			/* What the text names in code is what the reader looks for. */
+			frame:
+				step.frame ??
+				[...text.matchAll(/`([\w-]+)`/g)].flatMap(([, name]) =>
+					bench.lines.has(name!) ? [name!] : []
+				),
 			section: step.section && t(step.section),
 			change: step.change && { label: t(step.change.label), edits: edits(step.change.edits) },
 			ask: step.ask && {

@@ -255,7 +255,9 @@ const MAX_ALL_JS_GZIP =
 /* One page component runs all the labs. The engines and the lesson text must stay out of it. */
 // Raised to 68 KiB, measured 66.2: panning by finger and key, the small map of a dense drawing, and
 // changes that can be taken back without losing the reader's own edits.
-const MAX_LAB_PAGE_RAW = 68 * 1024;
+// Raised to 70 KiB, measured 68.5: each lab is stored apart and tabs hear of each other, a change is
+// placed by its own line, and a step opens at the parts that its text names.
+const MAX_LAB_PAGE_RAW = 70 * 1024;
 const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /*
  * Raw bytes of everything shipped, fonts and CSS included. Raised from 1,100

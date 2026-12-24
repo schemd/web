@@ -56,6 +56,9 @@
 	"{0} {1} by {2}": ["global"],
 	"{0} acts": ["simulations"],
 	"{0} against {1}": ["simulations"],
+	"{0} asks for a state that this engine cannot prepare. It knows |0⟩, |1⟩, |+⟩, |−⟩, |+i⟩ and |−i⟩.": [
+		"simulations"
+	],
 	"{0} becomes unknown": ["simulations"],
 	"{0} bytes": ["grammar"],
 	"{0} bytes differ.": ["showcase"],
@@ -1158,6 +1161,7 @@
 	"Engine": ["simulations"],
 	"Entangled pair": ["lab-text"],
 	"Enter": ["global", "playground"],
+	"ERR": ["lab-text"],
 	"error": ["global", "playground"],
 	"Error": ["lab-text", "playground"],
 	"Error {0} at {1}": ["global"],
@@ -2448,6 +2452,7 @@
 	"Series battery": ["global"],
 	"Series battery loop": ["global"],
 	"Series RC labels": ["global"],
+	"SET": ["lab-text"],
 	"Set bus width to": ["global"],
 	"Set the frequency": ["lab-text"],
 	"Set the shape of R and resistor": ["packages"],
@@ -3211,6 +3216,9 @@
 	"This browser offers no speech synthesis, so the tour shows its text in silence. Every control still works, and each step stays long enough to read.": [
 		"global"
 	],
+	"This change does not fit your source. The text that it replaces is missing or stands there more than once.": [
+		"simulations"
+	],
 	"This circuit cannot be measured here.": ["playground"],
 	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": [
 		"global"
@@ -3592,7 +3600,6 @@
 		"playground"
 	],
 	"Your source is unchanged. It does not compile, so the changes cannot be listed.": ["playground"],
-	"Your source no longer has the text that this change replaces.": ["simulations"],
 	"Your source stays as it is until you apply a change": ["playground"],
 	"Zener reference": ["templates"],
 	"Zener regulator": ["global"],

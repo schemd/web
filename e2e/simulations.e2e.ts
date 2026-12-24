@@ -11,9 +11,20 @@ const source = (page: Page) => page.locator('.bench .source textarea').first();
 /** The draft that this browser stores for a lab. */
 const kept = (page: Page, id: string) =>
 	page.evaluate(
-		(key) => JSON.parse(localStorage.getItem('schemd:labs') ?? '{}')[key]?.source as string,
+		(key) => JSON.parse(localStorage.getItem('schemd:lab:' + key) ?? '{}').source as string,
 		id
 	);
+/** Whether a part and its label are wholly inside the drawing's pane. */
+const visible = (id: string) => {
+	const pane = document.querySelector('.stage .paper')!.getBoundingClientRect();
+	const part = document.querySelector(`.stage [data-node-id="${id}"]`)!.getBoundingClientRect();
+	return (
+		part.left >= pane.left - 1 &&
+		part.right <= pane.right + 1 &&
+		part.top >= pane.top - 1 &&
+		part.bottom <= pane.bottom + 1
+	);
+};
 const LINKED = `//! run 5 ms step 5 us
 source:V1 "5 V 1 kHz" at (80,140) #blue [type=voltage-pulse orientation=down]
 resistor:R1 "1 kΩ" at (260,80) #amber
@@ -309,7 +320,7 @@ test('a change that no longer fits says so and shows itself on the lab source', 
 	while (!(await page.locator('.words .diff').count())) await next.click();
 	const own = LINKED + '\n// mine';
 	await source(page).fill(own);
-	await expect(page.locator('.words')).toContainText('no longer has the text');
+	await expect(page.locator('.words')).toContainText('does not fit your source');
 	await page.getByRole('button', { name: 'Show it on the source of this lab' }).click();
 	await expect(source(page)).not.toHaveValue(/mine/);
 	await page.getByRole('button', { name: 'Back to your source' }).click();
@@ -434,3 +445,99 @@ test.describe('on a phone', () => {
 		expect(Number(moved!.split(' ')[0]) - Number(before!.split(' ')[0])).toBeGreaterThan(100);
 	});
 });
+
+test('two tabs with different labs keep the work of both', async ({ page, context }) => {
+	await open(page, 'rc');
+	const other = await context.newPage();
+	await open(other, 'wien');
+	const mine = async (tab: Page, id: string) => {
+		const text = (await source(tab).inputValue()) + `\n// ${id} is mine`;
+		await source(tab).fill(text);
+		await expect.poll(() => kept(tab, id)).toBe(text);
+		return text;
+	};
+	const wien = await mine(other, 'wien');
+	const rc = await mine(page, 'rc');
+	expect(await kept(page, 'wien')).toBe(wien);
+	await Promise.all([page.reload(), other.reload()]);
+	await expect(source(page)).toHaveValue(rc);
+	await expect(source(other)).toHaveValue(wien);
+	/* The board that lists the labs reads the same records. */
+	expect(
+		await page.evaluate(() =>
+			Object.keys(localStorage)
+				.filter((key) => key.startsWith('schemd:lab:'))
+				.sort()
+		)
+	).toEqual(['schemd:lab:rc', 'schemd:lab:wien']);
+});
+
+test('two tabs with the same lab lose neither version', async ({ page, context }) => {
+	await open(page, 'rc');
+	const other = await context.newPage();
+	await open(other, 'rc');
+	const start = await source(page).inputValue();
+	await source(other).fill(start + '\n// from the other tab');
+	await expect.poll(() => kept(other, 'rc')).toContain('from the other tab');
+	/* This tab still shows the first source. Its change replaces a version that it never showed. */
+	await source(page).fill(start + '\n// from this tab');
+	await expect.poll(() => kept(page, 'rc')).toContain('from this tab');
+	const notes = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('schemd:lab:rc')!).notes as { source: string }[]
+	);
+	expect(notes.map((note) => note.source)).toEqual([start + '\n// from the other tab']);
+});
+
+test('the engine tab always shows the engine of the present circuit', async ({ page }) => {
+	await open(page, 'new');
+	const pane = page.locator('.bench .source');
+	const shown = () => pane.locator('textarea').inputValue();
+	await source(page).fill(`prepare:A at (80,120) #blue
+hadamard:H "H" at (240,120) #blue
+measure:M at (400,120) #rose
+A.out -> H.in #blue [quantum]
+H.out -> M.in #blue [quantum]`);
+	await expect(pane.getByRole('button', { name: 'OpenQASM' })).toBeVisible();
+	await pane.getByRole('button', { name: 'Engine' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+	await pane.getByRole('button', { name: 'Reset' }).click();
+	await expect.poll(shown).toContain('runCircuit');
+	expect(await shown()).not.toContain('runQuantum');
+	/* No cable ends at a line of TypeScript. */
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const strip = document.querySelector('[data-strip]')!.getBoundingClientRect();
+				return [...document.querySelectorAll('.cables g')].filter(
+					(cable) => cable.getBoundingClientRect().left < strip.left
+				).length;
+			})
+		)
+		.toBe(0);
+	await pane.getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+	await pane.getByRole('button', { name: 'schemd' }).click();
+	await expect.poll(shown).toContain('prepare:A');
+	await expect(page.locator('.cables g').first()).toBeAttached();
+	await pane.getByRole('button', { name: 'Engine' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+});
+
+for (const size of [
+	{ width: 1280, height: 780 },
+	{ width: 375, height: 812 }
+])
+	test(`a step shows what its text names at ${size.width} px`, async ({ page }) => {
+		await page.setViewportSize(size);
+		for (const [id, part] of [
+			['uart', 'D7'],
+			['adder', 'X0'],
+			['pid', 'SET'],
+			['teleport', 'MSG']
+		] as const) {
+			await open(page, id);
+			await expect
+				.poll(() => page.evaluate(visible, part), { message: `${id} ${part}` })
+				.toBe(true);
+		}
+	});

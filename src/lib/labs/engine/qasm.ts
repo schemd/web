@@ -1,5 +1,5 @@
 /** Write a quantum circuit as OpenQASM 3, one gate to a line. */
-import type { Register } from './quantum.ts';
+import { STARTS, type Register } from './quantum.ts';
 import { namer, type OtherForm } from './run.ts';
 
 const NAMES: Record<string, string> = {
@@ -44,8 +44,7 @@ export function writeQasm({ names, starts, ops, problems }: Register): OtherForm
 		if (op.kind === 'measure') write(`bit ${bits[i]};`, op.on);
 	});
 	starts.forEach((start, qubit) => {
-		if (start === '1' || start === '-') write(`x ${called[qubit]};`, [qubit]);
-		if (start === '+' || start === '-') write(`h ${called[qubit]};`, [qubit]);
+		for (const gate of STARTS[start]!) write(`${NAMES[gate]} ${called[qubit]};`, [qubit]);
 	});
 	ops.forEach(({ kind, angle, on, part }, i) => {
 		const list = on.map((qubit) => called[qubit]).join(', ');
