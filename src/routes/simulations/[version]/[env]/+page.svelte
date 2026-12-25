@@ -12,7 +12,9 @@
 	let bench = $state<ReturnType<typeof Lab>>();
 	/** The playground gets what the editor holds now, unless it is too long for an address. */
 	const playground = $derived.by(() => {
-		const code = encodeWorkspaceState(bench?.currentSource() ?? lab.source);
+		const raw = bench?.currentSource() ?? lab.source;
+		if ((raw.length * 4) / 3 > MAX_WORKSPACE_URL_CHARACTERS - 200) return undefined;
+		const code = encodeWorkspaceState(raw);
 		return code.length < MAX_WORKSPACE_URL_CHARACTERS - 200
 			? href(`/playground/${version}?code=${code}`)
 			: undefined;

@@ -25,10 +25,11 @@ const PREFIX: Record<string, number> = {
 	µ: 1e-6,
 	μ: 1e-6,
 	n: 1e-9,
-	p: 1e-12
+	p: 1e-12,
+	f: 1e-15
 };
 const UNIT =
-	/(?:([TGMkmu\u00b5\u03bcnp])?(\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|(%|°))/gu;
+	/(?:([TGMkmu\u00b5\u03bcnpf])?(\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|(%|°))/gu;
 /** `4700`, `.5`, `1e3` or `−2.5`. A `±` may stand in front, as in `±12 V`. */
 const NUMBER = /^(?:±\s*)?([+\-−]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)$/;
 /** A word made only of what a number or a sum is made of, such as `1`, `/`, `1e-` or `(2+3)`. */
@@ -71,7 +72,7 @@ function written(text: string): Written[] {
 		/* A name, a bracket or a separator can touch the number: `R=10 kΩ`, `(5 V)`. */
 		const lead = /^(?:.*(?:[=~≈<>"[{|;]|(?<!^[\d.]+)[:'’]|(?<!\d),))?\(*/u.exec(last.text)![0];
 		const own = last.text.slice(lead.length);
-		const apart = /^[TGMKkmu\u00b5\u03bcnp]$/.test(own) && isFigures(words, words.length - 2);
+		const apart = /^[TGMKkmu\u00b5\u03bcnpf]$/.test(own) && isFigures(words, words.length - 2);
 		if (
 			!apart &&
 			!/^[\p{Nd}\p{No}.+\-−–±×·*/÷⁄√^()]/u.test(own) &&
@@ -91,23 +92,40 @@ function written(text: string): Written[] {
 		const unit = found[3] ?? (/^(?:\\Omega|\u2126)$/.test(found[2]!) ? 'Ω' : found[2]!);
 		const number = NUMBER.exec(figures)?.[1];
 		const value = Number(number?.replace('−', '-') ?? NaN) * PREFIX[found[1] ?? '']!;
-		/* `5 V / 2` is a sum as well, although its first half is a number. */
-		const more = /^\s*[*/×·÷⁄^]\s*[\d.(+\-−√]\S*/.exec(text.slice(to))?.[0] ?? '';
+		/* `5 V / 2`, `5 kΩ+2 kΩ`, `5 kΩ + 2 kΩ` and `10 kΩ-5 kΩ` are sums as well, although the first half is a number. */
+		const more =
+			/^\s*[+\-−–*/×·÷⁄^]\s*[\d.(+\-−√]\S*(?:\s*(?:[TGMkmu\u00b5\u03bcnpf]?(?:\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|[%°]))?/u.exec(
+				text.slice(to)
+			)?.[0] ?? '';
 		if (!Number.isFinite(value) || more) return [{ figures, from, to: to + more.length, unit }];
 		return [{ figures, from: from + figures.length - number!.length, to, unit, value }];
 	});
 }
 
+/** Drop any trailing quantity that sits inside an unreadable compound expression. */
+function cleanWritten(text: string): Written[] {
+	const items = written(text);
+	let badUntil = -1;
+	return items.map((item) => {
+		if (item.value === undefined) {
+			badUntil = Math.max(badUntil, item.to);
+			return item;
+		}
+		if (item.from < badUntil) return { ...item, value: undefined };
+		return item;
+	});
+}
+
 /** Every number with a unit in a label, in the order written. */
 export function quantities(text: string): Quantity[] {
-	return written(text).flatMap(({ value, unit, from, to }) =>
+	return cleanWritten(text).flatMap(({ value, unit, from, to }) =>
 		value === undefined ? [] : [{ value, unit, from, to }]
 	);
 }
 
 /** The first thing in a text that looks like a value and cannot be read as one. */
 export function unread(text: string): string | undefined {
-	const found = written(text).find((item) => item.value === undefined);
+	const found = cleanWritten(text).find((item) => item.value === undefined);
 	return found && text.slice(found.from, found.to);
 }
 
@@ -141,7 +159,7 @@ export function say(value: number, unit: string, figures = 3): string {
 	if (!Number.isFinite(value)) return '–';
 	if (unit === '%' || unit === '°') return Number(value.toPrecision(figures)) + ' ' + unit;
 	const size = Math.abs(value);
-	if (size < 1e-13) return '0 ' + unit;
+	if (size < 1e-16) return '0 ' + unit;
 	const steps = [
 		[1e6, 'M'],
 		[1e3, 'k'],
@@ -149,7 +167,8 @@ export function say(value: number, unit: string, figures = 3): string {
 		[1e-3, 'm'],
 		[1e-6, 'µ'],
 		[1e-9, 'n'],
-		[1e-12, 'p']
+		[1e-12, 'p'],
+		[1e-15, 'f']
 	] as const;
 	const [scale, prefix] = steps.find(([step]) => size >= step * 0.9995) ?? steps.at(-1)!;
 	return Number((value / scale).toPrecision(figures)) + ' ' + prefix + unit;
@@ -177,7 +196,7 @@ export interface Bench {
 }
 
 export function readBench(source: string): Bench {
-	const rows = source.split('\n');
+	const rows = source.split(/\r?\n/);
 	const settings = new Map<string, { text: string; line: number }>();
 	const lines = new Map<string, number>();
 	const sections: { name: string; parts: string[]; from: number; to: number }[] = [];
@@ -207,7 +226,7 @@ export function readBench(source: string): Bench {
 
 /** The label a part's line carries now. */
 export function labelOf(source: string, part: string): string | undefined {
-	for (const row of source.split('\n')) {
+	for (const row of source.split(/\r?\n/)) {
 		const found = DECLARATION.exec(row);
 		if (found?.[1] === part) return found[2] ?? '';
 	}
@@ -216,27 +235,36 @@ export function labelOf(source: string, part: string): string | undefined {
 
 /** Rewrite one part's line and leave every other character alone. */
 function editPart(source: string, part: string, edit: (row: string) => string): string {
+	const eol = source.includes('\r\n') ? '\r\n' : '\n';
 	return source
-		.split('\n')
+		.split(/\r?\n/)
 		.map((row) => (DECLARATION.exec(row)?.[1] === part ? edit(row) : row))
-		.join('\n');
+		.join(eol);
 }
 
 /** Write a new value over the first number with that unit in a part's label. */
 export function setQuantity(source: string, part: string, unit: string, value: number): string {
 	return editPart(source, part, (row) => {
 		const open = row.indexOf('"') + 1;
-		const close = row.indexOf('"', open);
-		if (!open || close < 0) return row;
+		if (!open) return row;
+		let close = open;
+		while (close < row.length && row[close] !== '"') close += row[close] === '\\' ? 2 : 1;
+		if (close >= row.length) return row;
 		const found = quantities(row.slice(open, close)).find((item) => item.unit === unit);
 		if (!found) return row;
 		return row.slice(0, open + found.from) + say(value, unit) + row.slice(open + found.to);
 	});
 }
 
-/** Replace a `type=` option, such as the level of a logic input. */
+/** Replace a `type=` option, or add one when the part uses its default. */
 export function setType(source: string, part: string, type: string): string {
-	return editPart(source, part, (row) => row.replace(/\btype=[\w-]+/, 'type=' + type));
+	return editPart(source, part, (row) => {
+		if (/\btype=[\w-]+/.test(row)) return row.replace(/\btype=[\w-]+/, 'type=' + type);
+		const bracket = row.lastIndexOf(']');
+		return bracket >= 0
+			? row.slice(0, bracket) + ' type=' + type + row.slice(bracket)
+			: row.trimEnd() + ' [type=' + type + ']';
+	});
 }
 
 /** Write a `//!` line, or add it above the first section when the source has none. */
@@ -300,8 +328,8 @@ export const reverse = (changes: readonly Change[]): Change[] =>
 /** Zero-based lines of `after` that the original does not have, for marking what changed. */
 export function changedLines(before: string, after: string): number[] {
 	const left = new Map<string, number>();
-	for (const row of before.split('\n')) left.set(row, (left.get(row) ?? 0) + 1);
-	return after.split('\n').flatMap((row, index) => {
+	for (const row of before.split(/\r?\n/)) left.set(row, (left.get(row) ?? 0) + 1);
+	return after.split(/\r?\n/).flatMap((row, index) => {
 		const count = left.get(row) ?? 0;
 		if (count) left.set(row, count - 1);
 		return count || !row.trim() ? [] : [index];

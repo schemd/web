@@ -18,6 +18,7 @@
 		labelOf,
 		placeOf,
 		quantity,
+		readBench,
 		reverse,
 		say,
 		setQuantity,
@@ -130,11 +131,15 @@
 		page.readings.map((reading) => (session.whole ? read(session.run, reading, buses) : undefined))
 	);
 
-	const engines = {
-		circuit: () => import('../engine/circuit.ts?raw'),
-		logic: () => import('../engine/logic.ts?raw'),
-		quantum: () => import('../engine/quantum.ts?raw'),
-		states: () => import('../engine/states.ts?raw')
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- cache of static source files
+	const engineText = new Map<string, Promise<string>>();
+	const loadEngine = (name: string): Promise<string> => {
+		let pending = engineText.get(name);
+		if (!pending) {
+			pending = fetch(`/api/lab-engine/${name}`).then((res) => (res.ok ? res.text() : ''));
+			engineText.set(name, pending);
+		}
+		return pending;
 	};
 	/* A source without parts has none of these tabs. */
 	$effect(() => {
@@ -146,8 +151,8 @@
 		const { engine: name } = session.run;
 		if (paper !== 'engine' || untrack(() => engine?.name) === name) return;
 		let wanted = true;
-		void engines[name]().then((file) => {
-			if (wanted) engine = { name, text: file.default };
+		void loadEngine(name).then((text) => {
+			if (wanted && text) engine = { name, text };
 		});
 		return () => (wanted = false);
 	});
@@ -314,7 +319,8 @@
 		session.view = 'notes';
 	}
 	function another(): void {
-		const now = Number(/\d+/.exec(/^\/\/! shot (.*)$/m.exec(session.source)?.[1] ?? '')?.[0] ?? 1);
+		const shot = readBench(session.source).settings.get('shot')?.text ?? '';
+		const now = Number(/\d+/.exec(shot)?.[0] ?? 1);
 		session.write(setSetting(session.source, 'shot', String(now + 1)));
 	}
 

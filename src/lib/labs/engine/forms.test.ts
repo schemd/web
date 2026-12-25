@@ -266,6 +266,12 @@ describe('SPICE text', () => {
 		const run = read(lab.run, { name: '', take: 'frequency', of: 'OUT', unit: 'Hz' })!;
 		expect(beat / run).toBeCloseTo(1, 1);
 	});
+	it('buck: caps the SPICE transient maximum internal step for switching convergence', () => {
+		const { form } = open(labSource('buck')).run;
+		const tran = form.text.split('\n').find((row) => row.startsWith('.tran '))!;
+		expect(tran).toBe('.tran 2e-7 4e-3 0 2e-8 UIC');
+		expect(form.text).toContain('Switching edges are capped');
+	});
 	it('wien: the speed of the amplifier decides in the deck too whether it oscillates', () => {
 		const source = labSource('wien');
 		const decks = ['3 MHz', '1 kHz'].map((speed) => {

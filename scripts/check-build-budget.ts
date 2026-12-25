@@ -110,10 +110,12 @@ const PACKAGES_WORKER = /\/workers\/packages\.worker-[^/]+\.js$/;
 const MAX_PACKAGES_JS_GZIP = 108 * 1024;
 /*
  * The third worker holds the four engines of the labs beside the compiler that reads their source.
- * Only a lab page starts it. Measured 68.3 KiB.
+ * Only a lab page starts it. Raised from 72 to 74 KiB (measured 72.8 KiB): convergence checks,
+ * t=0 initial-condition solving, conflicting supply checks, quantum branch/register guards,
+ * 3-valued flip-flop propagation, SPICE switching TMAX, and compound value rejection.
  */
 const LAB_WORKER = /\/workers\/lab\.worker-[^/]+\.js$/;
-const MAX_LAB_WORKER_JS_GZIP = 72 * 1024;
+const MAX_LAB_WORKER_JS_GZIP = 74 * 1024;
 /*
  * Raised from 146/182 KiB in 0.4. The laboratory grew from five environments
  * to thirteen, and each one ships its own lazily loaded chunk plus its share
@@ -246,18 +248,19 @@ const MAX_LAB_WORKER_JS_GZIP = 72 * 1024;
 // Raised to 350 KiB for the Continuity redesign, measured 347.5 across all routes combined:
 // net identity and paths, drafts with a review, the outputs pane and the home page's
 // followed net. Outputs, Parts, Sheet, the draft bar and the command palette load on demand.
-// Lowered to 290 when the eighteen lab components and their models gave way to one page that runs
-// the source in a worker; measured 280.1.
-const MAX_DOCUMENT_JS_GZIP = 290 * 1024;
+// Lowered to 280 when the eighteen lab components gave way to one page and raw engine files moved
+// to /api/lab-engine; measured 266.3.
+const MAX_DOCUMENT_JS_GZIP = 280 * 1024;
 /* Exactly the sum of the four ceilings above, as the compiler note says. */
 const MAX_ALL_JS_GZIP =
 	MAX_DOCUMENT_JS_GZIP + MAX_COMPILER_JS_GZIP + MAX_PACKAGES_JS_GZIP + MAX_LAB_WORKER_JS_GZIP;
 /* One page component runs all the labs. The engines and the lesson text must stay out of it. */
 // Raised to 68 KiB, measured 66.2: panning by finger and key, the small map of a dense drawing, and
 // changes that can be taken back without losing the reader's own edits.
-// Raised to 70 KiB, measured 68.5: each lab is stored apart and tabs hear of each other, a change is
-// placed by its own line, and a step opens at the parts that its text names.
-const MAX_LAB_PAGE_RAW = 70 * 1024;
+// Raised to 72 KiB, measured 69.9: each lab is stored apart and tabs hear of each other, a change is
+// placed by its own line, a step opens at the parts that its text names, and bench.ts validates
+// compound expressions and readings windows.
+const MAX_LAB_PAGE_RAW = 72 * 1024;
 const MAX_MODERN_MATH_FONTS = 320 * 1024;
 /*
  * Raw bytes of everything shipped, fonts and CSS included. Raised from 1,100
@@ -356,9 +359,9 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // worker, the lazy playground panes and their scoped styles.
 // Raised to 2,040 KiB for the full redesign, measured 2,025.6: the packages worker and its chunks
 // (every companion package) are the rise. No page loads them until a package runs.
-// Raised to 2,070 KiB, measured 2,062.2: the lab engines check every value and pin, write memory
-// cells to SPICE and Verilog, and each is also served as text for the reader. Only a lab loads them.
-const MAX_CLIENT_OUTPUT = 2_070 * 1024;
+// Kept at 2,040 KiB, measured 2,008.1: moving the raw engine TypeScript sources to /api/lab-engine
+// freed ~64 KiB of client output, keeping total client output below main's ceiling.
+const MAX_CLIENT_OUTPUT = 2_040 * 1024;
 function assertBudget(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(`Build budget failed: ${message}`);
 }
@@ -509,8 +512,8 @@ assertBudget(
 );
 for (const engine of ['circuit', 'logic', 'quantum', 'states'])
 	assertBudget(
-		labPage.dynamicImports?.includes(`src/lib/labs/engine/${engine}.ts?raw`),
-		`the source of the ${engine} engine is no longer loaded on request`
+		!Object.keys(manifest).includes(`src/lib/labs/engine/${engine}.ts?raw`),
+		`the raw source of the ${engine} engine leaked into the client bundle instead of /api/lab-engine`
 	);
 
 const legacyMathFonts = clientFiles.filter((file) => /KaTeX_.+\.(?:woff|ttf)$/.test(file));

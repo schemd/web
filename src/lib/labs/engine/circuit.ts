@@ -336,8 +336,10 @@ export function lower(circuit: Circuit): Lowered {
 						say(hertz, 'Hz')
 					);
 				} else if (hertz) {
+					const edge = Math.min(1e-9, Math.min(duty, 1 - duty) / (10 * hertz));
+					const pulse = Math.max(edge, duty / hertz - edge);
 					wave = (time) => base + ((time * hertz) % 1 < duty ? size : 0);
-					card = `PULSE(${[base, base + size, 0, 1e-9, 1e-9, duty / hertz, 1 / hertz].map(figure).join(' ')})`;
+					card = `PULSE(${[base, base + size, 0, edge, edge, pulse, 1 / hertz].map(figure).join(' ')})`;
 					model(
 						'A square wave from {0} to {1} at {2}, high for {3} of each period',
 						say(base, unit),
@@ -375,12 +377,22 @@ export function lower(circuit: Circuit): Lowered {
 			});
 		} else if (kind === 'power') {
 			const volts = quantity(label, 'V') ?? logic;
+			const card = 'DC ' + figure(volts);
 			const wired = elements.find(
-				(item) => item.type === 'V' && item.a === pin('in') && item.b === -1
+				(item): item is Extract<Element, { type: 'V' }> =>
+					item.type === 'V' && item.a === pin('in') && item.b === -1
 			);
-			/* Several supply symbols on one net are one supply. */
-			if (wired) {
+			/* Several supply symbols of the same voltage on one net are one supply. */
+			if (wired && wired.card === card) {
 				model('Holds {0}', say(volts, 'V'));
+				return;
+			}
+			if (wired) {
+				problems.push({
+					line,
+					part: id,
+					says: '{0} sets a different voltage on a net that another supply already holds.'
+				});
 				return;
 			}
 			elements.push({
@@ -389,7 +401,7 @@ export function lower(circuit: Circuit): Lowered {
 				a: pin('in'),
 				b: -1,
 				wave: () => volts,
-				card: 'DC ' + figure(volts)
+				card
 			});
 			model('Holds {0}', say(volts, 'V'));
 		} else if (kind === 'diode') {
@@ -459,6 +471,8 @@ export function lower(circuit: Circuit): Lowered {
 		} else if (kind === 'switch' && variant.startsWith('spst')) {
 			const starts = variant === 'spst-closed';
 			const at = quantity(label, 's', 'at');
+			if (at !== undefined && at < 0)
+				problems.push({ line, part: id, says: 'A time of {0} is below zero.' });
 			elements.push({
 				type: 'S',
 				part: id,
@@ -544,6 +558,8 @@ export function lower(circuit: Circuit): Lowered {
 			const hertz = kind === 'clock' ? need('Hz', '{0} needs a frequency in its label.') : 0;
 			const high = variant === 'high' ? logic : 0;
 			if (!Number.isFinite(hertz)) return;
+			const edge = hertz ? Math.min(1e-9, 0.05 / hertz) : 1e-9;
+			const pulse = hertz ? Math.max(edge, 0.5 / hertz - edge) : 0;
 			elements.push({
 				type: 'V',
 				part: id,
@@ -552,7 +568,7 @@ export function lower(circuit: Circuit): Lowered {
 				wave: kind === 'clock' ? (time) => ((time * hertz) % 1 < 0.5 ? 0 : logic) : () => high,
 				card:
 					kind === 'clock'
-						? `PULSE(0 ${figure(logic)} ${[0.5 / hertz, 1e-9, 1e-9, 0.5 / hertz, 1 / hertz].map(figure).join(' ')})`
+						? `PULSE(0 ${figure(logic)} ${[0.5 / hertz, edge, edge, pulse, 1 / hertz].map(figure).join(' ')})`
 						: 'DC ' + figure(high)
 			});
 			if (kind === 'clock')
@@ -597,6 +613,10 @@ export function lower(circuit: Circuit): Lowered {
 		}
 	};
 	for (const part of [...document.components].sort((a, b) => order(a) - order(b))) {
+		if (circuit.bad?.has(part.id)) {
+			gaps.push(part.id);
+			continue;
+		}
 		const [parts, said] = [elements.length, problems.length];
 		add(part);
 		/* A part with a problem is left out whole, so no invalid number reaches a table or a deck. */
@@ -704,7 +724,7 @@ export function runCircuit(circuit: Circuit): Run {
 		return moment ? answer(moment) : blank(answer());
 	};
 	const first = answer();
-	if (!isWhole(first) || !elements.length) return blank(first);
+	if (!isWhole(first) || circuit.bad?.size || !elements.length) return blank(first);
 
 	/* What each part remembers between steps. */
 	const held = elements.map((item) => ({
@@ -903,7 +923,7 @@ export function runCircuit(circuit: Circuit): Run {
 			];
 	});
 	/** Solve one step that ends at `now`. Every part must end on the line that it was solved with. */
-	const attempt = (now: number): 1 | 2 | undefined => {
+	const attempt = (now: number): 1 | 2 | 'stalled' | undefined => {
 		let gear: 1 | 2 = calm > 1 ? 2 : 1;
 		let settled = false;
 		for (let pass = 0; pass < 60 && !settled; pass += 1) {
@@ -929,7 +949,7 @@ export function runCircuit(circuit: Circuit): Run {
 			}
 			if (!settled && gear === 2) gear = 1;
 		}
-		return gear;
+		return settled ? gear : 'stalled';
 	};
 	/** Where in this step the first comparator changes sides, in parts of a whole step. */
 	const crossing = (left: number): number => {
@@ -944,12 +964,31 @@ export function runCircuit(circuit: Circuit): Run {
 		return first;
 	};
 	for (let moment = 0; moment <= count; moment += 1) {
+		if (moment === 0) {
+			h = dt * 1e-6;
+			const gear = attempt(0);
+			if (gear === 'stalled')
+				return halt(
+					0,
+					'This circuit did not settle at one step. A switch or transistor may be feeding back into itself.'
+				);
+			if (!gear)
+				return halt(
+					0,
+					'These equations have no single answer. Look for two voltage sources in a loop.'
+				);
+			if (!x.every(Number.isFinite))
+				return halt(0, 'The numbers grew without limit. Try a shorter step in the run line.');
+			record(0, 0, gear);
+			digital(0);
+			continue;
+		}
 		for (let left = PARTS; left > 0;) {
 			const before = held.map((state) => state.line);
 			h = (dt * left) / PARTS;
 			let taken = left;
 			let gear = attempt(moment * dt);
-			if (gear && moment) {
+			if (typeof gear === 'number') {
 				taken = crossing(left);
 				if (taken < left) {
 					held.forEach((state, k) => (state.line = before[k]!));
@@ -957,6 +996,11 @@ export function runCircuit(circuit: Circuit): Run {
 					gear = attempt((moment - (left - taken) / PARTS) * dt);
 				}
 			}
+			if (gear === 'stalled')
+				return halt(
+					moment,
+					'This circuit did not settle at one step. A switch or transistor may be feeding back into itself.'
+				);
 			if (!gear) {
 				return halt(
 					moment,
@@ -971,7 +1015,7 @@ export function runCircuit(circuit: Circuit): Run {
 			held.forEach((state, k) => {
 				if (state.line === before[k]) return;
 				moved = true;
-				if (moment) note(moment, elements[k]!.part, says(k, state.line));
+				note(moment, elements[k]!.part, says(k, state.line));
 			});
 			calm = moved ? 0 : calm + 1;
 			digital(moment);

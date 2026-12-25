@@ -78,7 +78,9 @@
 				{/each}
 			</select>
 		</label>
-		<button class="btn" disabled={busy}>{busy ? t('Running') : t('Run {0} times', [RUNS])}</button>
+		<button class="btn" disabled={busy || !session.whole}>
+			{busy ? t('Running') : t('Run {0} times', [RUNS])}
+		</button>
 		<p>{t('Each point is a complete run of this source with one number changed.')}</p>
 	</form>
 	{#if made === key && points.length > 1}

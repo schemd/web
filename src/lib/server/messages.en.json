@@ -136,6 +136,7 @@
 	],
 	"{0} requires {1} {2}": ["packages"],
 	"{0} responded {1}": ["global"],
+	"{0} sets a different voltage on a net that another supply already holds.": ["simulations"],
 	"{0} shown": ["global"],
 	"{0} specimen": ["global"],
 	"{0} to {1}": ["inspector"],
@@ -356,6 +357,7 @@
 		"lab-text"
 	],
 	"A quantum circuit with control, phase and readout.": ["templates"],
+	"A qubit wire cannot split at {0}.": ["simulations"],
 	"A real chip replaces the two RC filters with a digital filter that turns the bits into numbers.": [
 		"lab-text"
 	],
@@ -2966,6 +2968,7 @@
 	"The line {0} needs a value above zero with its unit, such as \"5 ms\" or \"5 V\".": [
 		"simulations"
 	],
+	"The line {0} needs a whole number above zero.": ["simulations"],
 	"The logic engine has no model for {0}.": ["simulations"],
 	"The loop closes": ["lab-text"],
 	"The loop still locks, but VC rests near 0.5 V where 2 V was expected.": ["lab-text"],
@@ -3129,6 +3132,7 @@
 	"The start pulse of the receiver depends on gate delays. A real chip uses a clocked state machine for this purpose.": [
 		"lab-text"
 	],
+	"The state engine has no model for {0}.": ["simulations"],
 	"The state to send": ["lab-text"],
 	"The step sees only the cable": ["lab-text"],
 	"The supply gives any current. A real controller also limits the current, and then the integral needs care while the limit is active.": [
@@ -3219,7 +3223,11 @@
 	"This change does not fit your source. The text that it replaces is missing or stands there more than once.": [
 		"simulations"
 	],
+	"This circuit branches into too many measured outcomes.": ["simulations"],
 	"This circuit cannot be measured here.": ["playground"],
+	"This circuit did not settle at one step. A switch or transistor may be feeding back into itself.": [
+		"simulations"
+	],
 	"This circuit has no single answer here. Look for voltage sources in a loop, or for values that are extremely far apart.": [
 		"global"
 	],
@@ -3392,6 +3400,7 @@
 	"Unexpected compiler imports": ["global"],
 	"Unexpected converter imports": ["global"],
 	"Unknown conversion direction.": ["global"],
+	"Unknown lab engine.": ["api"],
 	"Unknown lab: {0}": ["simulations"],
 	"Unknown language": ["locale"],
 	"Unknown layout direction.": ["global"],

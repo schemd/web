@@ -82,7 +82,9 @@ export function writeSpice(
 			write(
 				`${card('S', item)} ${at(item.a)} ${at(item.b)} ${at(drive.a)} ${at(drive.b)} SWQ`,
 				item.a,
-				item.b
+				item.b,
+				drive.a,
+				drive.b
 			);
 		} else if (item.type === 'S')
 			write(
@@ -181,13 +183,23 @@ export function writeSpice(
 			);
 		}
 	}
+	const switches = elements.some((item) => ['K', 'M', 'Q', 'S'].includes(item.type));
+	const tmax = switches ? Math.min(step / 10, time / 2000) : step;
 	if (elements.some((item) => item.type === 'D'))
 		lines.push(
 			'* The page switches a diode at its voltage. Here its current grows gradually, so an amplitude',
 			'* that diodes limit is smaller.'
 		);
+	if (switches)
+		lines.push(
+			'* Switching edges are capped with a smaller maximum step so SPICE resolves each transition.'
+		);
 	for (const part of left) lines.push(`* ${part} is missing: the engine could not read it`);
-	lines.push(...[...models].sort(), `.tran ${figure(step)} ${figure(time)} UIC`, '.end');
+	lines.push(
+		...[...models].sort(),
+		`.tran ${figure(step)} ${figure(time)} 0 ${figure(tmax)} UIC`,
+		'.end'
+	);
 	return { name: 'SPICE', language: 'spice', text: lines.join('\n'), lines: touched, gaps };
 }
 

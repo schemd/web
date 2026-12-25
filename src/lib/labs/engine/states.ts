@@ -69,6 +69,13 @@ export function runStates(circuit: Circuit): Run {
 	const problems: Problem[] = [];
 	const states = document.components.filter((part) => part.kind === 'state');
 	const start = document.components.find((part) => part.kind === 'initial');
+	for (const part of document.components)
+		if (!['state', 'initial', 'final', 'port', 'junction', 'testpoint'].includes(part.kind))
+			problems.push({
+				line: bench.lines.get(part.id),
+				part: part.id,
+				says: 'The state engine has no model for {0}.'
+			});
 	const arrows: Arrow[] = document.connections.map((wire) => ({
 		from: wire.from.componentId,
 		to: wire.to.componentId,
@@ -95,13 +102,21 @@ export function runStates(circuit: Circuit): Run {
 	const planned = (bench.settings.get('events')?.text ?? '')
 		.split(',')
 		.filter((item) => item.trim());
-	for (const item of planned)
-		if (!readEvents(item).length)
+	for (const item of planned) {
+		const parsed = readEvents(item);
+		if (!parsed.length)
 			problems.push({
 				line: bench.settings.get('events')?.line,
 				part: item.trim(),
 				says: 'The event "{0}" needs a name and a time, such as "button at 2 s".'
 			});
+		else if (parsed[0]!.time < 0)
+			problems.push({
+				line: bench.settings.get('events')?.line,
+				part: item.trim(),
+				says: 'A time of {0} is below zero.'
+			});
+	}
 	for (const arrow of arrows)
 		if (/^after\b/.test(arrow.event ?? '') || (arrow.after !== undefined && arrow.after < 0))
 			problems.push({
@@ -122,11 +137,11 @@ export function runStates(circuit: Circuit): Run {
 		visits.push(state);
 		for (const name of names) kept.get(name)!.push(Number(flags.get(name)));
 	};
-	const take = (arrow: Arrow, time: number) => {
+	const take = (arrow: Arrow, time: number, resetTimer = false) => {
 		for (const [name, value] of arrow.sets) flags.set(name, value);
 		const moved = arrow.to !== state;
 		state = arrow.to;
-		if (moved) entered = time;
+		if (moved || resetTimer) entered = time;
 		log.push({
 			moment: at.length,
 			part: arrow.to,
@@ -135,12 +150,25 @@ export function runStates(circuit: Circuit): Run {
 		record(time);
 	};
 	let cut = false;
-	while (state) {
+	const broken = problems.some((problem) => !problem.note) || Boolean(circuit.bad?.size);
+	while (state && !broken) {
 		if (steps >= MAX_STEPS) {
 			cut = true;
 			break;
 		}
 		steps += 1;
+		/* An arrow with no trigger fires as soon as its condition holds. */
+		const immediate = arrows.find(
+			(arrow) =>
+				arrow.from === state &&
+				arrow.after === undefined &&
+				arrow.event === undefined &&
+				allowed(arrow)
+		);
+		if (immediate) {
+			take(immediate, now, true);
+			continue;
+		}
 		/* The next timer that may fire, and the next event, whichever comes first. */
 		const timer = arrows
 			.filter((arrow) => arrow.from === state && arrow.after !== undefined && allowed(arrow))
@@ -166,7 +194,7 @@ export function runStates(circuit: Circuit): Run {
 		} else if (timer) {
 			if (timer.time > length) break;
 			now = timer.time;
-			take(timer.arrow, now);
+			take(timer.arrow, now, true);
 		} else break;
 	}
 	/* A run that was cut ends at its last change. Nothing after that is known. */
@@ -176,7 +204,7 @@ export function runStates(circuit: Circuit): Run {
 			part: say(now, 's'),
 			says: 'The run stopped at {0} because it has too many changes. Ask for a shorter time in the run line.'
 		});
-	else record(length);
+	else if (!broken) record(length);
 
 	const shown = states.map((part) => part.id);
 	const tracks: Track[] = states.map((part) => ({

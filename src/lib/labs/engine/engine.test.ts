@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { labSource } from '../../server/labs/index.ts';
 import {
 	applyChanges,
+	changedLines,
 	plainNumber,
 	quantities,
 	quantity,
 	reverse,
+	say,
 	setQuantity,
+	setType,
 	unread
 } from '../bench.ts';
-import { runLab } from './index.ts';
+import { read } from '../readings.ts';
+import { engineFor, runLab } from './index.ts';
 import { correlation } from './quantum.ts';
 import { isWhole, type Run } from './run.ts';
 
@@ -379,5 +383,196 @@ xor:Y1 at (9,9)`;
 		expect(applyChanges(source, [{ find: '"1 V 160 Hz"', put: '"2 V"' }])).toBeUndefined();
 		expect(applyChanges(source, [{ find: 'or:Y1 at', put: 'and:Y1 at' }])).toBeUndefined();
 		expect(applyChanges(source, [{ find: 'V1 "9 V"', put: '' }])).toBeUndefined();
+	});
+});
+
+describe('adversarial correctness regressions', () => {
+	it('rejects additive and subtractive expressions regardless of spacing, without corrupting SPICE or models', () => {
+		for (const expr of [
+			'5 kΩ+2 kΩ',
+			'5 kΩ + 2 kΩ',
+			'5 kΩ +2 kΩ',
+			'10 kΩ-5 kΩ',
+			'10 kΩ - 5 kΩ',
+			'10 kΩ -5 kΩ',
+			'10 kΩ−5 kΩ'
+		]) {
+			expect(quantities(expr), expr).toEqual([]);
+			expect(unread(expr), expr).toBeDefined();
+			const result = attempt(RC('5 V', 'voltage-dc', 'run 5 ms step 1 us').replace('10 kΩ', expr));
+			expect(isWhole(result), expr).toBe(false);
+			expect(result.values, expr).toEqual({});
+			expect(result.form.gaps, expr).toContain('R1');
+			expect(result.form.text, expr).not.toMatch(/^R1\b/m);
+			expect(
+				result.models.find((m) => m.part === 'R1'),
+				expr
+			).toBeUndefined();
+		}
+		expect(quantity('10 kΩ - pull-up', 'Ω')).toBe(10_000);
+		expect(unread('10 kΩ - pull-up')).toBeUndefined();
+		expect(quantity('4 V 200 kHz triangle on -2 V', 'V', 'on')).toBe(-2);
+		expect(unread('4 V 200 kHz triangle on -2 V')).toBeUndefined();
+	});
+
+	it('handles escaped quotes, missing type=, femto values and CRLF in bench helpers', () => {
+		expect(setQuantity('resistor:R1 "say \\"hi\\" 10 kΩ" at (0,0)', 'R1', 'Ω', 22_000)).toBe(
+			'resistor:R1 "say \\"hi\\" 22 kΩ" at (0,0)'
+		);
+		expect(setType('logic:A at (100,100) #blue', 'A', 'high')).toBe(
+			'logic:A at (100,100) #blue [type=high]'
+		);
+		expect(setType('logic:A at (100,100) #blue [label-pos=left]', 'A', 'high')).toBe(
+			'logic:A at (100,100) #blue [label-pos=left type=high]'
+		);
+		expect(say(5e-14, 'F')).toBe('50 fF');
+		expect(changedLines('a\nb', 'a\r\nb')).toEqual([]);
+	});
+
+	it('holds capacitor initial conditions at t = 0 even with a coarse step', () => {
+		const result = run(RC('5 V', 'voltage-dc', 'run 10 ms step 2 ms\n//! start C1 0 V'));
+		const out = trace(result, 'OUT');
+		expect(result.at[0]).toBe(0);
+		expect(out[0]!).toBeLessThan(0.01);
+		expect(out[1]!).toBeGreaterThan(3);
+	});
+
+	it('halts with a problem when piecewise-linear switching cannot settle', () => {
+		const result = attempt(`//! run 1 ms step 10 us
+power:V1 "5 V" at (100,100) #red
+resistor:R1 "100 Ω" at (100,220) #amber [orientation=down]
+transistor:M1 "1 Ω" at (240,340) #blue [type=nmos]
+ground:G1 at (240,460) #slate
+V1.in -> R1.in #red [ortho net=VCC]
+R1.out -> M1.drain #blue [ortho net=D]
+M1.drain -> M1.gate #blue [ortho net=D]
+M1.source -> G1.in #slate [ortho net=GND]`);
+		expect(isWhole(result)).toBe(false);
+		expect(result.problems.some((p) => p.says.includes('did not settle'))).toBe(true);
+	});
+
+	it('rejects conflicting power supplies on the same net while merging identical ones', () => {
+		const conflict = attempt(`//! run 1 ms step 100 us
+power:P1 "5 V" at (100,100) #red
+power:P2 "12 V" at (260,100) #red
+resistor:R1 "1 kΩ" at (180,220) #amber [orientation=down]
+ground:G1 at (180,340) #slate
+P1.in -> R1.in #red [ortho net=VCC]
+P2.in -> R1.in #red [ortho net=VCC]
+R1.out -> G1.in #slate [ortho net=GND]`);
+		expect(isWhole(conflict)).toBe(false);
+		expect(conflict.problems).toEqual([expect.objectContaining({ part: 'P2', line: 3 })]);
+
+		const same = run(`//! run 1 ms step 100 us
+power:P1 "5 V" at (100,100) #red
+power:P2 "5 V" at (260,100) #red
+resistor:R1 "1 kΩ" at (180,220) #amber [orientation=down]
+ground:G1 at (180,340) #slate
+P1.in -> R1.in #red [ortho net=VCC]
+P2.in -> R1.in #red [ortho net=VCC]
+R1.out -> G1.in #slate [ortho net=GND]`);
+		expect(trace(same, 'VCC').at(-1)).toBeCloseTo(5, 3);
+	});
+
+	it('guards quantum register size, branch explosion, routing and split wires cleanly', () => {
+		const q30 = Array.from(
+			{ length: 30 },
+			(_, i) => `prepare:Q${i} "|0⟩" at (60,${60 + i * 60}) #blue`
+		).join('\n');
+		const over = attempt(q30);
+		expect(isWhole(over)).toBe(false);
+		expect(over.problems).toEqual([
+			expect.objectContaining({ says: 'This engine stops at ten qubits.' })
+		]);
+		expect(over.form.gaps.length).toBeGreaterThan(0);
+
+		const xOnly = `port:Q0 "q0" at (60,100) #blue\nxgate:X1 "X" at (200,100) #blue\nQ0.out -> X1.in #blue [quantum ortho]`;
+		const { document } = compileSchematic(xOnly, { bounds: 'auto', title: 'test' });
+		expect(engineFor(document)).toBe('quantum');
+		const ranX = run(xOnly);
+		expect(ranX.quantum!.states.at(-1)![2]).toBeCloseTo(1, 6);
+
+		let mid = 'prepare:Q0 "|0⟩" at (60,120) #blue\n';
+		let prev = 'Q0.out';
+		for (let i = 0; i < 12; i += 1) {
+			const x1 = 220 + i * 320;
+			mid += `hadamard:H${i} "H" at (${x1},120) #blue\nmeasure:M${i} "m" at (${x1 + 160},120) #blue\n`;
+			mid += `${prev} -> H${i}.in #blue [quantum ortho]\nH${i}.out -> M${i}.in #blue [quantum ortho]\n`;
+			prev = `M${i}.out`;
+		}
+		const branched = attempt(mid);
+		expect(isWhole(branched)).toBe(false);
+		expect(branched.problems.some((p) => p.says.includes('too many measured outcomes'))).toBe(true);
+
+		const split = attempt(`prepare:Q0 "|0⟩" at (60,120) #blue
+hadamard:H1 "H" at (240,80) #blue
+xgate:X1 "X" at (240,200) #blue
+Q0.out -> H1.in #blue [quantum ortho]
+Q0.out -> X1.in #blue [quantum ortho]`);
+		expect(isWhole(split)).toBe(false);
+		expect(split.problems.some((p) => p.says.includes('cannot split'))).toBe(true);
+	});
+
+	it('handles state machine always transitions, timed self-loops and negative events', () => {
+		const alwaysRes = run(`//! run 10 s
+initial:S0 "on" at (60,140) #slate
+state:A "A" at (260,140) #emerald
+state:B "B" at (500,140) #amber
+S0.right -> A.left #slate [ortho marker-end=arrow]
+A.right -> B.left #slate [ortho marker-end=arrow]`);
+		expect(Math.max(...alwaysRes.values['B']!)).toBe(1);
+
+		const heartbeat = run(`//! run 12 s
+initial:S0 "on" at (60,140) #slate
+state:A "A" at (260,140) #emerald
+S0.right -> A.left #slate [ortho marker-end=arrow]
+A.top -> A.left #slate [ortho label="after 5 s" marker-end=arrow]`);
+		expect([...heartbeat.at]).toEqual([0, 5, 10, 12]);
+
+		const negEvent = attempt(`//! run 10 s
+//! events ping at -5 s
+initial:S0 "on" at (60,140) #slate
+state:A "A" at (260,140) #emerald
+S0.right -> A.left #slate [ortho marker-end=arrow]
+A.top -> A.left #slate [ortho label="ping" marker-end=arrow]`);
+		expect(isWhole(negEvent)).toBe(false);
+		expect(negEvent.problems.some((p) => p.says.includes('below zero'))).toBe(true);
+	});
+
+	it('propagates unknown logic levels in JK flip-flops and returns undefined for out-of-range readings', () => {
+		const jk = attempt(`//! run 200 ns
+//! gate 10 ns
+clock:CLK "10 MHz" at (100,200) #slate
+flipflop:FF1 at (300,200) #blue [type=jk]
+port:J_OPEN "J" at (100,100) #amber
+port:Q_OUT "Q" at (500,200) #cyan
+CLK.out -> FF1.clock #slate [ortho net=CLK]
+J_OPEN.out -> FF1.j #amber [ortho net=J]
+FF1.q -> Q_OUT.in #cyan [ortho net=Q]`);
+		expect(trace(jk, 'Q').at(-1)).toBe(2);
+
+		const shortBuck = run(
+			labSource('buck').replace('//! run 4 ms step 200 ns', '//! run 1 ms step 200 ns')
+		);
+		expect(
+			read(shortBuck, {
+				name: 'Ripple',
+				take: 'ripple',
+				of: 'OUT',
+				from: 1.8e-3,
+				until: 1.9e-3,
+				unit: 'V'
+			})
+		).toBeUndefined();
+		expect(
+			read(shortBuck, {
+				name: 'Mean',
+				take: 'mean',
+				of: 'OUT',
+				from: 1.8e-3,
+				until: 1.9e-3,
+				unit: 'V'
+			})
+		).toBeUndefined();
 	});
 });

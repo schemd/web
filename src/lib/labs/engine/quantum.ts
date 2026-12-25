@@ -82,6 +82,14 @@ const LAWS: Readonly<Record<string, string>> = {
 	prepare: 'Starts in {0}'
 };
 
+/** Every component kind that belongs to a quantum register. */
+export const QUANTUM_KINDS: ReadonlySet<string> = new Set([
+	...Object.keys(LAWS),
+	'qgate',
+	'barrier'
+]);
+const MAX_BRANCHES = 1024;
+
 /** The states that a qubit can start in, and the gates that make each of them from |0⟩. */
 export const STARTS: Readonly<Record<string, readonly string[]>> = {
 	'0': [],
@@ -131,11 +139,21 @@ export function readRegister(circuit: Circuit): Register {
 	/** Which qubit arrives at a pin. */
 	const arrives = new Map<string, number>();
 	const next = new Map<string, { to: string; line: number }>();
-	for (const edge of netlist.edges)
-		next.set(edge.from.componentId + '.' + edge.from.port, {
-			to: edge.to.componentId + '.' + edge.to.port,
-			line: edge.line
-		});
+	const incoming = new Set<string>();
+	for (const edge of netlist.edges) {
+		const fromKey = edge.from.componentId + '.' + edge.from.port;
+		const toKey = edge.to.componentId + '.' + edge.to.port;
+		incoming.add(toKey);
+		if (next.has(fromKey)) {
+			problems.push({
+				line: edge.line,
+				part: edge.from.componentId,
+				says: 'A qubit wire cannot split at {0}.'
+			});
+			continue;
+		}
+		next.set(fromKey, { to: toKey, line: edge.line });
+	}
 	const names: string[] = [];
 	const starts: string[] = [];
 	const tracks: { id: string; name: string; pins: string[]; lines: number[] }[] = [];
@@ -150,7 +168,11 @@ export function readRegister(circuit: Circuit): Register {
 	};
 	const waiting = document.components.filter((part) => {
 		const kind = part.kind as string;
-		if (kind !== 'prepare' && !(kind === 'port' && next.has(part.id + '.out'))) return true;
+		if (
+			kind !== 'prepare' &&
+			!(kind === 'port' && next.has(part.id + '.out') && !incoming.has(part.id + '.in'))
+		)
+			return true;
 		const qubit = names.length;
 		const start = startOf(part.label ?? '');
 		names.push(part.id);
@@ -285,15 +307,18 @@ interface Branch {
 
 export function runQuantum(circuit: Circuit): Run {
 	const register = readRegister(circuit);
-	const { names, starts, ops, tracks, models, problems } = register;
+	const { names, starts, ops, tracks, models } = register;
+	const problems = [...register.problems];
 	const n = names.length;
 	const shot = Number(/\d+/.exec(circuit.bench.settings.get('shot')?.text ?? '')?.[0] ?? 1);
-	const first = new Float64Array(2 << n);
-	first[0] = 1;
-	if (n <= 10)
+	const fine = !problems.length && !circuit.bad?.size && n > 0 && n <= 10;
+	const first = fine ? new Float64Array(2 << n) : new Float64Array(0);
+	if (fine) {
+		first[0] = 1;
 		starts.forEach((start, qubit) => {
 			for (const gate of STARTS[start]!) applyGate(first, n, qubit, [], FIXED[gate]!);
 		});
+	}
 	let branches: Branch[] = [{ probability: 1, state: first, bits: '' }];
 	let followed = branches[0]!;
 	const roll = chance(shot);
@@ -319,8 +344,7 @@ export function runQuantum(circuit: Circuit): Run {
 			)
 		);
 	};
-	const fine = !problems.length;
-	if (n && n <= 10) record();
+	if (fine) record();
 	if (fine)
 		for (const { part, kind, angle, on } of ops) {
 			if (kind === 'measure') {
@@ -341,8 +365,25 @@ export function runQuantum(circuit: Circuit): Run {
 							share
 						};
 					});
-					if (branch === followed) followed = roll() < halves[0]!.share ? halves[0]! : halves[1]!;
+					if (branch === followed)
+						followed =
+							halves[0]!.share <= 1e-12
+								? halves[1]!
+								: halves[1]!.share <= 1e-12
+									? halves[0]!
+									: roll() < halves[0]!.share
+										? halves[0]!
+										: halves[1]!;
 					split.push(...halves.filter((half) => half.share > 1e-12));
+					if (split.length > MAX_BRANCHES) break;
+				}
+				if (split.length > MAX_BRANCHES) {
+					problems.push({
+						line: circuit.bench.lines.get(part.id),
+						part: part.id,
+						says: 'This circuit branches into too many measured outcomes.'
+					});
+					break;
 				}
 				branches = split;
 				events.push({
@@ -407,7 +448,7 @@ export function runQuantum(circuit: Circuit): Run {
 		models,
 		problems,
 		quantum,
-		form: writeQasm(register)
+		form: writeQasm({ ...register, problems })
 	};
 	/* A register that was not read in full has no state to show. */
 	return isWhole(run) ? run : blank(run);

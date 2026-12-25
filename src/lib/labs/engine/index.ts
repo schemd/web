@@ -3,20 +3,10 @@ import type { SchematicDocument, SchematicNetlist } from '@schemd/core';
 import { quantities, quantity, readBench, unread } from '../bench.ts';
 import { runCircuit } from './circuit.ts';
 import { runLogic } from './logic.ts';
-import { runQuantum } from './quantum.ts';
+import { QUANTUM_KINDS, runQuantum } from './quantum.ts';
 import { blank, type Circuit, type EngineName, type Problem, type Run } from './run.ts';
 import { runStates } from './states.ts';
 
-const QUANTUM = new Set([
-	'prepare',
-	'hadamard',
-	'measure',
-	'cnot',
-	'qgate',
-	'cz',
-	'cphase',
-	'toffoli'
-]);
 const ANALOGUE = new Set([
 	'resistor',
 	'capacitor',
@@ -33,23 +23,38 @@ export function engineFor(document: SchematicDocument): EngineName {
 	const kinds = new Set<string>(document.components.map((part) => part.kind));
 	const any = (wanted: ReadonlySet<string>) => [...kinds].some((kind) => wanted.has(kind));
 	if (kinds.has('state')) return 'states';
-	if (any(QUANTUM)) return 'quantum';
+	if (any(QUANTUM_KINDS)) return 'quantum';
 	return any(ANALOGUE) ? 'circuit' : 'logic';
 }
 
 /** Values that nobody can read. A default in their place would run a circuit that is not written. */
-function misread({ document, bench }: Circuit): Problem[] {
+function misread({ document, bench }: Circuit): { problems: Problem[]; bad: Set<string> } {
 	const problems: Problem[] = [];
-	const look = (text: string, line: number | undefined) => {
+	const bad = new Set<string>();
+	const look = (text: string, line: number | undefined, owner: string) => {
 		const found = unread(text);
-		if (found) problems.push({ line, part: found, says: 'The value "{0}" cannot be read.' });
+		if (found) {
+			problems.push({ line, part: found, says: 'The value "{0}" cannot be read.' });
+			bad.add(owner);
+		}
 		return !found;
 	};
-	for (const part of document.components) look(part.label ?? '', bench.lines.get(part.id));
-	for (const word of ['run', 'gate', 'logic', 'start', 'events']) {
+	for (const part of document.components) look(part.label ?? '', bench.lines.get(part.id), part.id);
+	for (const word of ['run', 'gate', 'logic', 'start', 'events', 'shot']) {
 		const setting = bench.settings.get(word);
-		if (!setting || !look(setting.text, setting.line)) continue;
+		if (!setting || !look(setting.text, setting.line, '//! ' + word)) continue;
 		const { text, line } = setting;
+		if (word === 'shot') {
+			if (!/^[1-9]\d*$/.test(text.trim())) {
+				problems.push({
+					line,
+					part: '//! shot',
+					says: 'The line {0} needs a whole number above zero.'
+				});
+				bad.add('//! shot');
+			}
+			continue;
+		}
 		/* The value stands right after the word. A later one, such as the step, is not its value. */
 		const [first] = quantities(text);
 		const unit = word === 'logic' ? 'V' : 's';
@@ -57,14 +62,16 @@ function misread({ document, bench }: Circuit): Problem[] {
 			(['run', 'gate', 'logic'].includes(word) &&
 				!(first?.from === 0 && first.unit === unit && first.value > 0)) ||
 			(word === 'run' && /\bstep\b/.test(text) && !((quantity(text, 's', 'step') ?? 0) > 0))
-		)
+		) {
 			problems.push({
 				line,
 				part: '//! ' + word,
 				says: 'The line {0} needs a value above zero with its unit, such as "5 ms" or "5 V".'
 			});
+			bad.add('//! ' + word);
+		}
 	}
-	return problems;
+	return { problems, bad };
 }
 
 export function runLab(
@@ -72,9 +79,10 @@ export function runLab(
 	document: SchematicDocument,
 	netlist: SchematicNetlist
 ): Run {
-	const circuit = { document, netlist, bench: readBench(source) };
+	const base: Circuit = { document, netlist, bench: readBench(source) };
 	const engine = engineFor(document);
-	const problems = misread(circuit);
+	const { problems, bad } = misread(base);
+	const circuit: Circuit = bad.size ? { ...base, bad } : base;
 	const run =
 		engine === 'states'
 			? runStates(circuit)
@@ -84,5 +92,10 @@ export function runLab(
 					? runLogic(circuit)
 					: runCircuit(circuit);
 	if (!problems.length) return run;
-	return { ...blank(run), problems: [...problems, ...run.problems] };
+	const gaps = [...new Set([...run.form.gaps, ...bad])];
+	return {
+		...blank(run),
+		problems: [...problems, ...run.problems],
+		form: { ...run.form, gaps }
+	};
 }

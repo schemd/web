@@ -54,7 +54,9 @@ export function writeQasm({ names, starts, ops, problems }: Register): OtherForm
 			: '';
 		write(`${NAMES[kind]}${turn} ${list}; // ${part.id}`, on);
 	});
-	const gaps = [...new Set(problems.flatMap((problem) => problem.part ?? []))];
+	const gaps = [
+		...new Set(problems.flatMap((problem) => (problem.note ? [] : [problem.part ?? 'register'])))
+	];
 	for (const part of gaps) lines.push(`// ${part} is missing here`);
 	return { name: 'OpenQASM', language: 'qasm', text: lines.join('\n'), lines: touched, gaps };
 }

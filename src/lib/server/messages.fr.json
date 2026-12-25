@@ -2336,5 +2336,12 @@
 	"{0}: schemd component datasheet": "{0} : fiche technique de composant schemd",
 	"{0}@{1} is published on npm but not installed on this deployment yet.": "{0}@{1} est publié sur npm, mais n’est pas encore installé sur ce site.",
 	"|0⟩ → (|0⟩ + |1⟩)/√2 and |1⟩ → (|0⟩ − |1⟩)/√2": "|0⟩ → (|0⟩ + |1⟩)/√2 et |1⟩ → (|0⟩ − |1⟩)/√2",
-	"|0⟩ → i|1⟩ and |1⟩ → −i|0⟩": "|0⟩ → i|1⟩ et |1⟩ → −i|0⟩"
+	"|0⟩ → i|1⟩ and |1⟩ → −i|0⟩": "|0⟩ → i|1⟩ et |1⟩ → −i|0⟩",
+	"{0} sets a different voltage on a net that another supply already holds.": "{0} impose une tension différente sur un nœud qu’une autre alimentation maintient déjà.",
+	"A qubit wire cannot split at {0}.": "Un fil de qubit ne peut pas se diviser sur {0}.",
+	"The line {0} needs a whole number above zero.": "La ligne {0} a besoin d’un entier supérieur à zéro.",
+	"The state engine has no model for {0}.": "Le moteur d’états n’a pas de modèle pour {0}.",
+	"This circuit branches into too many measured outcomes.": "Ce circuit se ramifie en trop de résultats mesurés.",
+	"This circuit did not settle at one step. A switch or transistor may be feeding back into itself.": "Ce circuit ne s’est pas stabilisé lors d’un pas. Un interrupteur ou un transistor se reboucle peut-être sur lui-même.",
+	"Unknown lab engine.": "Moteur de laboratoire inconnu."
 }

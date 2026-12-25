@@ -123,6 +123,8 @@ export interface Circuit {
 	readonly document: SchematicDocument;
 	readonly netlist: SchematicNetlist;
 	readonly bench: Bench;
+	/** Part ids or directive words whose values could not be read before the engine ran. */
+	readonly bad?: ReadonlySet<string>;
 }
 
 /** Look up which net a pin is on. Undefined for a pin with no wire. */

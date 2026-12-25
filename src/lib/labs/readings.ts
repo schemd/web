@@ -80,10 +80,17 @@ export function read(run: Run, reading: Reading, buses?: ReadonlyMap<string, rea
 	if (!values) return undefined;
 	const from = reading.from ?? end / 2;
 	const until = reading.until ?? end;
+	if (until < 0 || from > end + end * 1e-9 || until < from) return undefined;
 	let first = 0;
 	while (first < at.length - 1 && at[first]! < from - end * 1e-9) first += 1;
 	let last = at.length - 1;
 	while (last > first && at[last]! > until + end * 1e-9) last -= 1;
+	if (at[first]! > until + end * 1e-9 || at[last]! < from - end * 1e-9) return undefined;
+	if (
+		last <= first &&
+		['ripple', 'amplitude', 'frequency', 'duty', 'delay', 'settles'].includes(take)
+	)
+		return undefined;
 	let [low, high, area] = [Infinity, -Infinity, 0];
 	for (let i = first; i <= last; i += 1) {
 		const value = values[i]!;
@@ -123,7 +130,9 @@ export function read(run: Run, reading: Reading, buses?: ReadonlyMap<string, rea
 	if (take === 'delay') {
 		const other = reading.to && valuesOf(run, reading.to);
 		if (!other || !rises.length) return undefined;
-		const half = Math.max(...other.subarray(first, last + 1)) / 2;
+		let peak = -Infinity;
+		for (let i = first; i <= last; i += 1) if (other[i]! > peak) peak = other[i]!;
+		const half = peak / 2;
 		for (let i = first + 1; i <= last; i += 1)
 			if (at[i]! >= rises[0]! && other[i - 1]! <= half && other[i]! > half)
 				return at[i]! - rises[0]!;

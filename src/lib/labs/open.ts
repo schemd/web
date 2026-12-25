@@ -131,9 +131,11 @@ export function openLab(core: Core, source: string, title: string): LabOutcome {
 			})),
 			netlist,
 			sections: bench.sections,
-			buses: [...bench.settings].flatMap(([word, { text }]) =>
-				word.startsWith('bus ') ? [{ name: word.slice(4), nets: text.split(/\s+/) }] : []
-			),
+			buses: [...bench.settings].flatMap(([word, { text }]) => {
+				if (!word.startsWith('bus ')) return [];
+				const nets = text.split(/\s+/).filter(Boolean);
+				return nets.length ? [{ name: word.slice(4), nets }] : [];
+			}),
 			run: runLab(source, document, netlist)
 		};
 	} catch (failure) {

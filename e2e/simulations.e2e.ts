@@ -541,3 +541,19 @@ for (const size of [
 				.toBe(true);
 		}
 	});
+
+test('compound arithmetic in a value blocks saving and marks the part missing in SPICE', async ({
+	page
+}) => {
+	await open(page, 'rc');
+	const original = await source(page).inputValue();
+	for (const expr of ['5 kΩ+2 kΩ', '5 kΩ + 2 kΩ', '10 kΩ-5 kΩ']) {
+		await source(page).fill(original.replace('10 kΩ', expr));
+		await expect(problems(page)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Keep this run' })).toBeDisabled();
+		await expect(reading(page, 'Output amplitude')).toHaveText('–');
+		await page.locator('.source .tabs').getByRole('button', { name: 'SPICE' }).click();
+		await expect(page.locator('.source .gap')).toContainText('R1');
+		await page.locator('.source .tabs').getByRole('button', { name: 'schemd' }).click();
+	}
+});

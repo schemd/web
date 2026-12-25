@@ -130,7 +130,13 @@
 		const [first, last] = reach;
 		for (let i = first; i <= last; i += 1) {
 			let value = 0;
-			for (const column of columns) value = column[i] === 2 ? NaN : value * 2 + column[i]!;
+			for (const column of columns) {
+				const raw = column[i]!;
+				value =
+					raw === 2 && run.engine !== 'circuit'
+						? NaN
+						: value * 2 + (run.engine === 'circuit' ? Number(raw > 2.5) : raw);
+			}
 			const text = Number.isNaN(value) ? '?' : String(value);
 			const end = x(run.at[Math.min(i + 1, run.at.length - 1)]!);
 			const before = found.at(-1);
@@ -214,7 +220,7 @@
 	<!-- The slider above moves the same cursor from a keyboard. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="grid" bind:this={grid} bind:clientWidth={full} onpointerdown={scrub}>
-		{#if session.live}
+		{#if session.live && run.at.length > 1}
 			<svg
 				viewBox="0 0 {full} {deep + 18}"
 				style:block-size="{deep + 18}px"
@@ -236,7 +242,7 @@
 					<g transform="translate(0 {tops[index]})">
 						<path class="floor" d="M0 {height}H{full}" />
 						{#if lane.bus}
-							{#each words(lane.bus) as word (word.from)}
+							{#each words(lane.bus) as word, wordIndex (wordIndex)}
 								{#if word.to - word.from > 1}
 									<rect x={word.from} y="10" width={word.to - word.from} height={height - 20} />
 									{#if word.to - word.from > word.text.length * 8 + 4}

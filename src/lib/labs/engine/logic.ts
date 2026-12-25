@@ -182,7 +182,8 @@ export function runLogic(circuit: Circuit): Run {
 	const pending = new Map<string, Level>();
 	const end = tick(length);
 	let cut = false;
-	while (times.length) {
+	const broken = problems.some((problem) => !problem.note) || Boolean(circuit.bad?.size);
+	while (times.length && !broken) {
 		const now = times.pop()!;
 		if (now > end) break;
 		if (at.length > MAX_MOMENTS) {

@@ -37,6 +37,10 @@ export function writeVerilog(circuit: Circuit, delay: number): OtherForm {
 	const high = new Set(circuit.bench.settings.get('high')?.text.split(/\s+/));
 	const bodies: { text: string; nets: (string | undefined)[] }[] = [];
 	for (const part of circuit.document.components) {
+		if (circuit.bad?.has(part.id)) {
+			gaps.push(part.id);
+			continue;
+		}
 		const kind = part.kind as string;
 		const variant = variantOf(part);
 		const label = part.label ?? '';
@@ -88,9 +92,12 @@ export function writeVerilog(circuit: Circuit, delay: number): OtherForm {
 			else bodies.push({ text: `  reg ${q};`, nets: [] });
 			const set = net('preset') ? `if (${say('preset')}) ${q} <= #${ns} 1; else ` : '';
 			const clear = net('clear') ? `if (${say('clear')}) ${q} <= #${ns} 0; else ` : '';
-			const wake = ['clock', 'preset', 'clear']
-				.filter((pin) => net(pin))
-				.map((pin) => 'posedge ' + say(pin));
+			const wake = [
+				...['clock', 'preset', 'clear']
+					.filter((pin) => net(pin))
+					.map((pin) => 'posedge ' + say(pin)),
+				...(net('preset') && net('clear') ? ['negedge ' + say('preset')] : [])
+			];
 			const next =
 				op === 't'
 					? `${q} ^ ${say('t')}`

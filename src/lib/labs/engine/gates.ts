@@ -74,9 +74,12 @@ function flipflop(
 			/* A flip-flop takes the data that was there before the edge. */
 			if (open === 'level') {
 				if (clock === 1) bit = take(now, stored);
+				else if (clock === 2) bit = 2;
 			} else if (clock === 1 && before[n] === 0) bit = take(before, stored);
 			if (clear === 1) bit = 0;
+			else if (clear === 2 && bit !== 0) bit = 2;
 			if (preset === 1) bit = 1;
+			else if (preset === 2 && bit !== 1) bit = 2;
 			return [bit, not(bit)];
 		}
 	};
@@ -91,7 +94,15 @@ const KEEPS: Record<string, Gate> = {
 		'jk',
 		['j', 'k'],
 		'On a rising clock edge j sets it, k resets it, and both together change it',
-		([j, k], stored) => (j === 1 && k === 1 ? not(stored) : j === 1 ? 1 : k === 1 ? 0 : stored)
+		([j, k], stored) => {
+			if (j === 1 && k === 1) return not(stored);
+			if (j === 1 && k === 0) return 1;
+			if (j === 0 && k === 1) return 0;
+			if (j === 0 && k === 0) return stored;
+			if (j === 2 && k === 0) return stored === 1 ? 1 : 2;
+			if (j === 0 && k === 2) return stored === 0 ? 0 : 2;
+			return 2;
+		}
 	),
 	'sr-latch': {
 		op: 'sr-latch',
@@ -100,7 +111,22 @@ const KEEPS: Record<string, Gate> = {
 		law: 's sets it, r resets it, and it holds while both are low',
 		keeps: true,
 		next: ([s, r], _before, stored) => {
-			const bit = s === 1 && r === 1 ? 0 : s === 1 ? 1 : r === 1 ? 0 : stored;
+			const bit: Level =
+				r === 1
+					? 0
+					: r === 0 && s === 1
+						? 1
+						: r === 0 && s === 0
+							? stored
+							: r === 0 && s === 2
+								? stored === 1
+									? 1
+									: 2
+								: r === 2 && s === 0
+									? stored === 0
+										? 0
+										: 2
+									: 2;
 			return [bit, not(bit)];
 		}
 	},
