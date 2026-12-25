@@ -2,7 +2,7 @@
 
 This repository contains the documentation, IDE, translations, and engineering laboratories.
 Read [README.md](./README.md) for the architecture, routes, local preview, and language workflow.
-Use Node 24 or newer and the Bun version declared in `package.json` (`bun@1.4.3`).
+Use Node 24 or newer and the Bun version declared in `package.json` (`bun@1.5.0`).
 
 ## Develop and verify
 
