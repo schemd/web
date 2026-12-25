@@ -86,10 +86,17 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 		})
 		.map((part) => ({
 			...part,
-			say: part.kind === 'B' ? expression(part.text.slice(2)) : undefined,
+			say:
+				part.kind === 'B'
+					? expression(part.text.slice(2))
+					: part.text.startsWith("R='")
+						? expression(part.text.slice(3, -1))
+						: undefined,
 			/** A current that depends on voltages. */
 			flow: part.kind === 'B' && part.text.startsWith('I='),
 			late: part.text.includes('?'),
+			/** The nodes that an expression names. */
+			reads: [...new Set(part.text.match(/(?<=[(,])[A-Za-z_]\w*(?=[,)])/g))],
 			wave: part.kind === 'V' || part.kind === 'I' ? waveform(part.text) : undefined,
 			ends: part.kind === 'S' || part.kind === 'E' ? part.rest.slice(0, 2).map(at) : [],
 			model: models.get(part.rest.at(-1)!),
@@ -101,6 +108,7 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 	const branches = parts.filter((part) => 'VBE'.includes(part.kind) && !part.flow);
 	const n = size + branches.length;
 	let x = new Float64Array(n);
+	const matrix = Array.from({ length: n }, () => new Float64Array(n + 1));
 	const out: Record<string, number[]> = { time: [] };
 	for (const name of nodes.keys()) out[name] = [];
 	const v = (list: Float64Array, node: number) => (node < 0 ? 0 : list[node]!);
@@ -113,7 +121,8 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 				part.on = drive > part.model!['VT']! + (part.on ? -1 : 1) * part.model!['VH']!;
 			}
 		for (let pass = 0; pass < 300; pass += 1) {
-			const a = Array.from({ length: n }, () => new Float64Array(n + 1));
+			const a = matrix;
+			for (const row of a) row.fill(0);
 			for (let i = 0; i < size; i += 1) a[i]![i] = 1e-9;
 			const tie = (p: number, q: number, siemens: number, amps = 0) => {
 				if (p >= 0) {
@@ -133,7 +142,7 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 				const now = part.say!(here, time);
 				let rest = now;
 				const slopes: [number, number][] = [];
-				for (const name of new Set(part.text.match(/(?<=[(,])[A-Za-z_]\w*(?=[,)])/g))) {
+				for (const name of part.reads) {
 					const node = at(name);
 					if (node < 0) continue;
 					const slope =
@@ -152,7 +161,8 @@ function spice(deck: string, until: number, h: number): Record<string, number[]>
 						if (p >= 0) a[p]![node]! += slope;
 						if (q >= 0) a[q]![node]! -= slope;
 					}
-				} else if (part.kind === 'R') tie(p, q, 1 / plain(part.rest[0]!));
+				} else if (part.kind === 'R')
+					tie(p, q, 1 / (part.say?.(before, time) ?? plain(part.rest[0]!)));
 				else if (part.kind === 'C') {
 					const g = plain(part.rest[0]!) / h;
 					tie(p, q, g, -g * part.held);
@@ -266,11 +276,53 @@ describe('SPICE text', () => {
 		const run = read(lab.run, { name: '', take: 'frequency', of: 'OUT', unit: 'Hz' })!;
 		expect(beat / run).toBeCloseTo(1, 1);
 	});
-	it('buck: caps the SPICE transient maximum internal step for switching convergence', () => {
-		const { form } = open(labSource('buck')).run;
-		const tran = form.text.split('\n').find((row) => row.startsWith('.tran '))!;
-		expect(tran).toBe('.tran 2e-7 4e-3 0 2e-8 UIC');
-		expect(form.text).toContain('Switching edges are capped');
+	const buck = (change: (source: string) => string = (source) => source) => {
+		const lab = open(change(labSource('buck')));
+		const { text } = lab.run.form;
+		const cap = Number(/^\.tran \S+ \S+ 0 (\S+) UIC$/m.exec(text)![1]);
+		const id = lab.run.tracks.find((track) => track.name === 'OUT')!.id;
+		const measure = (values: ArrayLike<number>, at: ArrayLike<number>) => {
+			const own = (from: number, until: number) =>
+				Array.from(values).filter((_, i) => at[i]! >= from && at[i]! <= until);
+			const late = own(1.5e-3, 1.9e-3);
+			const swing = (list: number[]) => Math.max(...list) - Math.min(...list);
+			return {
+				mean: late.reduce((sum, value) => sum + value, 0) / late.length,
+				ripple: swing(own(1.89e-3, 1.9e-3)),
+				wander: swing(own(1e-3, 1.9e-3))
+			};
+		};
+		const deck = (step: number) => {
+			const out = spice(text, 1.9e-3, step);
+			return measure(out['OUT']!, out['time']!);
+		};
+		return { cap, deck, page: measure(lab.run.values[id]!, lab.run.at) };
+	};
+	it('buck: the deck regulates and ripples as the page does, also at half its longest step', () => {
+		const { cap, deck, page } = buck();
+		expect(cap).toBe(2e-8);
+		expect(page.ripple).toBeCloseTo(0.008, 2);
+		for (const step of [cap, cap / 2]) {
+			const result = deck(step);
+			expect(result.mean, String(step)).toBeCloseTo(page.mean, 1);
+			expect(result.ripple, String(step)).toBeGreaterThan(0.006);
+			expect(result.ripple, String(step)).toBeLessThan(0.014);
+			expect(result.wander, String(step)).toBeLessThan(0.15);
+		}
+	}, 30_000);
+	it('buck: the loop that is too fast swings by volts in the deck and on the page', () => {
+		const { cap, deck, page } = buck((source) => source.replace('CF "220 nF"', 'CF "15 nF"'));
+		expect(page.wander).toBeGreaterThan(2);
+		expect(deck(cap).wander).toBeGreaterThan(2);
+	}, 30_000);
+	it('limits the step of a deck that switches, and of no other', () => {
+		const row = (id: LabId) => /^\.tran .*$/m.exec(open(labSource(id)).run.form.text)![0];
+		for (const id of ['buck', 'classd', 'timer', 'sigmadelta'] as const) {
+			const [, step, , , cap] = row(id).split(' ');
+			expect(Number(cap), id).toBeLessThanOrEqual(Number(step) / 10);
+		}
+		const [, step, , , cap] = row('rc').split(' ');
+		expect(cap).toBe(step);
 	});
 	it('wien: the speed of the amplifier decides in the deck too whether it oscillates', () => {
 		const source = labSource('wien');
@@ -290,7 +342,7 @@ describe('SPICE text', () => {
 		const [fast, slow] = decks as [(typeof decks)[0], (typeof decks)[0]];
 		expect(fast.text).not.toBe(slow.text);
 		/* The diodes of the deck conduct gradually, so its limiter acts earlier than on the page. */
-		expect(fast.deck).toBeGreaterThan(2.5);
+		expect(fast.deck / fast.run).toBeGreaterThan(0.85);
 		expect(fast.deck).toBeLessThan(fast.run);
 		expect(slow.run).toBeLessThan(0.01);
 		expect(slow.deck).toBeLessThan(0.01);

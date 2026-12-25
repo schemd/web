@@ -136,7 +136,14 @@
 	const loadEngine = (name: string): Promise<string> => {
 		let pending = engineText.get(name);
 		if (!pending) {
-			pending = fetch(`/api/lab-engine/${name}`).then((res) => (res.ok ? res.text() : ''));
+			/* A failed request is forgotten, so the next visit to the tab asks again. */
+			pending = fetch(`/api/lab-engine/${name}`)
+				.then((res) => (res.ok ? res.text() : ''))
+				.catch(() => '')
+				.then((text) => {
+					if (!text) engineText.delete(name);
+					return text;
+				});
 			engineText.set(name, pending);
 		}
 		return pending;

@@ -92,40 +92,67 @@ function written(text: string): Written[] {
 		const unit = found[3] ?? (/^(?:\\Omega|\u2126)$/.test(found[2]!) ? 'Ω' : found[2]!);
 		const number = NUMBER.exec(figures)?.[1];
 		const value = Number(number?.replace('−', '-') ?? NaN) * PREFIX[found[1] ?? '']!;
-		/* `5 V / 2`, `5 kΩ+2 kΩ`, `5 kΩ + 2 kΩ` and `10 kΩ-5 kΩ` are sums as well, although the first half is a number. */
-		const more =
-			/^\s*[+\-−–*/×·÷⁄^]\s*[\d.(+\-−√]\S*(?:\s*(?:[TGMkmu\u00b5\u03bcnpf]?(?:\u03a9|\u2126|\\Omega|Hz|F|H|V|A|s)(?![A-Za-z0-9])|[%°]))?/u.exec(
-				text.slice(to)
-			)?.[0] ?? '';
+		const more = restOf(text.slice(to));
 		if (!Number.isFinite(value) || more) return [{ figures, from, to: to + more.length, unit }];
 		return [{ figures, from: from + figures.length - number!.length, to, unit, value }];
 	});
 }
 
-/** Drop any trailing quantity that sits inside an unreadable compound expression. */
-function cleanWritten(text: string): Written[] {
-	const items = written(text);
-	let badUntil = -1;
-	return items.map((item) => {
-		if (item.value === undefined) {
-			badUntil = Math.max(badUntil, item.to);
-			return item;
-		}
-		if (item.from < badUntil) return { ...item, value: undefined };
-		return item;
-	});
+/** `+ 2 kΩ`, `-5`, `/2`, `∥ R2`, `plus 2 kΩ`: whatever makes a value one part of a larger sum. */
+const JOINED =
+	/^\s*(?:[+*/×·÷⁄^∥&±]|\|+|(?:plus|minus|times|over|parallel)\b|(?:and|or|to)\b(?=\s*[\d.(+\-−])|[-−–](?=\s*[\p{Nd}\p{No}.(√+\-−]|\S|\s+\p{L}+\d))\s*\S*/iu;
+/** The part of a sum that follows a value. A tolerance such as `± 5 %` is not one. */
+function restOf(text: string): string {
+	if (/^\s*±\s*[\d.]+\s*%/.test(text)) return '';
+	const start = JOINED.exec(text)?.[0];
+	if (!start) return '';
+	/* The unit of the second value belongs to the text that is named. */
+	const unit =
+		/^\s*(?:[TGMkmu\u00b5\u03bcnpf]?(?:Ω|\u2126|\\Omega|Hz|[FHVAs])(?![A-Za-z0-9])|[%°])/u;
+	return start + (/\d$/.test(start) ? (unit.exec(text.slice(start.length))?.[0] ?? '') : '');
 }
 
 /** Every number with a unit in a label, in the order written. */
 export function quantities(text: string): Quantity[] {
-	return cleanWritten(text).flatMap(({ value, unit, from, to }) =>
-		value === undefined ? [] : [{ value, unit, from, to }]
+	const all = written(text);
+	return all.flatMap(({ value, unit, from, to }) =>
+		/* The second half of a sum is no value of its own. */
+		value === undefined ||
+		all.some((item) => item.value === undefined && from < item.to && item.from <= from)
+			? []
+			: [{ value, unit, from, to }]
 	);
+}
+
+/** A word that says what a second value of the same unit is for, as in `1 V on 2 V`. */
+const ROLE = /(?:^|[\s,])(?:on|at|after|for|rise)\s*$/i;
+/**
+ * The first text in a part's label that leaves its value open: two values of one unit, or a number
+ * that is stuck to a name, as in `R2+5 kΩ`.
+ */
+export function unclear(label: string): string | undefined {
+	const bad = unread(label);
+	if (bad) return bad;
+	const all = quantities(label);
+	for (const [index, item] of all.entries()) {
+		const twin = all.slice(0, index).findLast((other) => other.unit === item.unit);
+		if (twin && !ROLE.test(label.slice(0, item.from))) return label.slice(twin.from, item.to);
+	}
+	for (const found of label.matchAll(UNIT)) {
+		const at = found.index;
+		const to = at + found[0].length;
+		if (all.some((item) => item.from < to && at < item.to)) continue;
+		const word = /\S*\d\s*$/.exec(label.slice(0, at))?.[0];
+		/* `U1 A` names one half of a chip. */
+		if (word && (/[+\-−*/×]/.test(word) || !/\s$/.test(word) || !/^[AHFs]$/.test(found[0])))
+			return label.slice(at - word.length, to);
+	}
+	return undefined;
 }
 
 /** The first thing in a text that looks like a value and cannot be read as one. */
 export function unread(text: string): string | undefined {
-	const found = cleanWritten(text).find((item) => item.value === undefined);
+	const found = written(text).find((item) => item.value === undefined);
 	return found && text.slice(found.from, found.to);
 }
 
@@ -250,6 +277,8 @@ export function setQuantity(source: string, part: string, unit: string, value: n
 		let close = open;
 		while (close < row.length && row[close] !== '"') close += row[close] === '\\' ? 2 : 1;
 		if (close >= row.length) return row;
+		/* A control never moves one half of a value that nobody can read. */
+		if (unclear(row.slice(open, close))) return row;
 		const found = quantities(row.slice(open, close)).find((item) => item.unit === unit);
 		if (!found) return row;
 		return row.slice(0, open + found.from) + say(value, unit) + row.slice(open + found.to);

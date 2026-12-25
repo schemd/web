@@ -202,7 +202,8 @@ const buck: Lesson = {
 	],
 	readings: [
 		{ name: 'Output', take: 'mean', of: 'OUT', from: 0.0015, until: 0.0019, unit: 'V' },
-		{ name: 'Ripple', take: 'ripple', of: 'OUT', from: 0.0018, until: 0.0019, unit: 'V' },
+		/* One period, so that the slow drift of the loop is not counted as ripple. */
+		{ name: 'Ripple', take: 'ripple', of: 'OUT', from: 0.00189, until: 0.0019, unit: 'V' },
 		{ name: 'On time', take: 'duty', of: 'SW', from: 0.0015, until: 0.0019, unit: '%' },
 		{ name: 'Lowest output', take: 'lowest', of: 'OUT', from: 0.0019, unit: 'V' }
 	],

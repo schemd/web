@@ -547,7 +547,7 @@ test('compound arithmetic in a value blocks saving and marks the part missing in
 }) => {
 	await open(page, 'rc');
 	const original = await source(page).inputValue();
-	for (const expr of ['5 kΩ+2 kΩ', '5 kΩ + 2 kΩ', '10 kΩ-5 kΩ']) {
+	for (const expr of ['5 kΩ+2 kΩ', '5 kΩ + 2 kΩ', '10 kΩ-5 kΩ', '5 kΩ+R2', '5 kΩ 2 kΩ']) {
 		await source(page).fill(original.replace('10 kΩ', expr));
 		await expect(problems(page)).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Keep this run' })).toBeDisabled();
@@ -556,4 +556,19 @@ test('compound arithmetic in a value blocks saving and marks the part missing in
 		await expect(page.locator('.source .gap')).toContainText('R1');
 		await page.locator('.source .tabs').getByRole('button', { name: 'schemd' }).click();
 	}
+});
+
+test('the engine tab asks again after a failed load', async ({ page }) => {
+	await open(page, 'rc');
+	const pane = page.locator('.source');
+	const tab = (name: string) => pane.getByRole('button', { name, exact: true });
+	const address = '**/api/lab-engine/circuit';
+	await page.route(address, (route) => route.fulfill({ contentType: 'text/plain', body: '' }));
+	const failed = page.waitForResponse(address);
+	await tab('Engine').click();
+	await failed;
+	await page.unroute(address);
+	await tab('schemd').click();
+	await tab('Engine').click();
+	await expect.poll(() => pane.locator('textarea').inputValue()).toContain('runCircuit');
 });

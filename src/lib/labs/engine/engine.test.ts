@@ -1,6 +1,7 @@
 import { compileSchematic, buildNetlist } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 import { labSource } from '../../server/labs/index.ts';
+import { LAB_IDS } from '../ids.ts';
 import {
 	applyChanges,
 	changedLines,
@@ -11,6 +12,7 @@ import {
 	say,
 	setQuantity,
 	setType,
+	unclear,
 	unread
 } from '../bench.ts';
 import { read } from '../readings.ts';
@@ -395,7 +397,14 @@ describe('adversarial correctness regressions', () => {
 			'10 kΩ-5 kΩ',
 			'10 kΩ - 5 kΩ',
 			'10 kΩ -5 kΩ',
-			'10 kΩ−5 kΩ'
+			'10 kΩ−5 kΩ',
+			'5 kΩ+R2',
+			'5 kΩ - R2',
+			'5 kΩ ∥ 2 kΩ',
+			'5 kΩ || 2 kΩ',
+			'5 kΩ ± 1 kΩ',
+			'5 kΩ plus 2 kΩ',
+			'5 kΩ/s'
 		]) {
 			expect(quantities(expr), expr).toEqual([]);
 			expect(unread(expr), expr).toBeDefined();
@@ -409,6 +418,24 @@ describe('adversarial correctness regressions', () => {
 				expr
 			).toBeUndefined();
 		}
+		for (const [label, named] of [
+			['5 kΩ 2 kΩ', '5 kΩ 2 kΩ'],
+			['5 kΩ (2 kΩ)', '5 kΩ (2 kΩ'],
+			['R2+5 kΩ', 'R2+5 kΩ'],
+			['x5 kΩ', 'x5 kΩ']
+		] as const) {
+			expect(unclear(label), label).toBe(named);
+			const source = RC('5 V', 'voltage-dc', 'run 5 ms step 1 us').replace('10 kΩ', label);
+			const result = attempt(source);
+			expect(isWhole(result), label).toBe(false);
+			expect(result.form.gaps, label).toContain('R1');
+			expect(setQuantity(source, 'R1', 'Ω', 1000), label).toBe(source);
+		}
+		for (const id of LAB_IDS)
+			for (const [, label] of labSource(id).matchAll(/^[\w-]+:\w+ "([^"]*)"/gm))
+				expect(unclear(label!), label).toBeUndefined();
+		for (const label of ['10 kΩ ± 5 %', '2 V after 2 ns rise 1 ns', 'U1 A', '±12 V 3 MHz'])
+			expect(unclear(label), label).toBeUndefined();
 		expect(quantity('10 kΩ - pull-up', 'Ω')).toBe(10_000);
 		expect(unread('10 kΩ - pull-up')).toBeUndefined();
 		expect(quantity('4 V 200 kHz triangle on -2 V', 'V', 'on')).toBe(-2);

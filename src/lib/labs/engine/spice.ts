@@ -12,6 +12,13 @@ export const figure = (value: number) => {
 		: text.replace('e+', 'e');
 };
 
+/**
+ * How sharply a diode turns on: its drop over the voltage that raises the current e times. The
+ * page switches at the drop, so this is steep. A larger number would need a saturation current
+ * below 1e-28 A, which simulators round up.
+ */
+const KNEE = 50;
+
 export function writeSpice(
 	circuit: Circuit,
 	{ elements, nodes, size, logic, gaps: left }: Lowered,
@@ -61,7 +68,7 @@ export function writeSpice(
 		else if (item.type === 'D') {
 			const name = 'D' + String(item.drop).replace('.', 'V');
 			models.add(
-				`.model ${name} D(IS=${figure(1e-3 / (Math.exp(item.drop / 0.05) - 1))} N=${figure(0.05 / 0.02585)} RS=${figure(item.ohms)})`
+				`.model ${name} D(IS=${figure(1e-3 / (Math.exp(KNEE) - 1))} N=${figure(item.drop / KNEE / 0.02585)} RS=${figure(item.ohms)})`
 			);
 			write(`${card('D', item)} ${at(item.a)} ${at(item.b)} ${name}`, item.a, item.b);
 		} else if (item.type === 'M') {
@@ -183,16 +190,17 @@ export function writeSpice(
 			);
 		}
 	}
-	const switches = elements.some((item) => ['K', 'M', 'Q', 'S'].includes(item.type));
+	/* A switch that acts one step late changes the width of its pulse, so the step stays small. */
+	const switches = elements.some((item) => ['K', 'G', 'M', 'Q', 'S'].includes(item.type));
 	const tmax = switches ? Math.min(step / 10, time / 2000) : step;
-	if (elements.some((item) => item.type === 'D'))
-		lines.push(
-			'* The page switches a diode at its voltage. Here its current grows gradually, so an amplitude',
-			'* that diodes limit is smaller.'
-		);
 	if (switches)
 		lines.push(
-			'* Switching edges are capped with a smaller maximum step so SPICE resolves each transition.'
+			'* The last number of .tran is the longest step. A longer one moves the switching edges.'
+		);
+	if (switches || elements.some((item) => item.type === 'D'))
+		lines.push(
+			'* The page turns switches and diodes on at one voltage. Here they turn on over a small range,',
+			'* so an amplitude or a slow change can differ a little.'
 		);
 	for (const part of left) lines.push(`* ${part} is missing: the engine could not read it`);
 	lines.push(

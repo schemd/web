@@ -1,6 +1,6 @@
 /** Read a source, choose the engine its parts call for, and run it. */
 import type { SchematicDocument, SchematicNetlist } from '@schemd/core';
-import { quantities, quantity, readBench, unread } from '../bench.ts';
+import { quantities, quantity, readBench, unclear, unread } from '../bench.ts';
 import { runCircuit } from './circuit.ts';
 import { runLogic } from './logic.ts';
 import { QUANTUM_KINDS, runQuantum } from './quantum.ts';
@@ -27,19 +27,28 @@ export function engineFor(document: SchematicDocument): EngineName {
 	return any(ANALOGUE) ? 'circuit' : 'logic';
 }
 
+const NAMED = new Set<string>(['port', 'junction', 'testpoint', 'ground', 'connector']);
+
 /** Values that nobody can read. A default in their place would run a circuit that is not written. */
 function misread({ document, bench }: Circuit): { problems: Problem[]; bad: Set<string> } {
 	const problems: Problem[] = [];
 	const bad = new Set<string>();
-	const look = (text: string, line: number | undefined, owner: string) => {
-		const found = unread(text);
+	const look = (text: string, line: number | undefined, owner: string, find = unread) => {
+		const found = find(text);
 		if (found) {
 			problems.push({ line, part: found, says: 'The value "{0}" cannot be read.' });
 			bad.add(owner);
 		}
 		return !found;
 	};
-	for (const part of document.components) look(part.label ?? '', bench.lines.get(part.id), part.id);
+	for (const part of document.components)
+		/* The label of a port is a name and has no value to read. */
+		look(
+			part.label ?? '',
+			bench.lines.get(part.id),
+			part.id,
+			NAMED.has(part.kind) ? undefined : unclear
+		);
 	for (const word of ['run', 'gate', 'logic', 'start', 'events', 'shot']) {
 		const setting = bench.settings.get(word);
 		if (!setting || !look(setting.text, setting.line, '//! ' + word)) continue;
