@@ -167,6 +167,8 @@
 	input {
 		flex: 1 2 5rem;
 		min-inline-size: 4.5rem;
+		/* The smallest target that WCAG 2.5.8 accepts. The track inside stays thin. */
+		min-block-size: 24px;
 		accent-color: var(--accent);
 	}
 	output {
