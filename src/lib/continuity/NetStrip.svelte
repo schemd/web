@@ -7,17 +7,27 @@
 	let {
 		nets,
 		followed = '',
+		values,
 		hovered = $bindable(''),
 		onfollow
 	}: {
 		nets: readonly TracedNet[];
 		followed?: string;
+		/** What each net carries now, by key. It takes the place of the pin count. */
+		values?: ReadonlyMap<string, string>;
 		hovered?: string;
 		onfollow: (key: string) => void;
 	} = $props();
 </script>
 
-<div class="strip" class:many={nets.length > 9} role="group" aria-label={t('Nets')} data-strip>
+<div
+	class="strip"
+	class:many={nets.length > 9 && !values}
+	class:live={values}
+	role="group"
+	aria-label={t('Nets')}
+	data-strip
+>
 	{#each nets as net (net.key)}
 		<button
 			type="button"
@@ -33,7 +43,7 @@
 			onclick={() => onfollow(net.key === followed ? '' : net.key)}
 		>
 			<b>{net.name}</b>
-			<span>{t('{0} pins', [net.pins.length])}</span>
+			<span>{values ? values.get(net.key) : t('{0} pins', [net.pins.length])}</span>
 		</button>
 	{/each}
 </div>
@@ -107,6 +117,14 @@
 	}
 	.terminal[aria-pressed='true'] span {
 		color: inherit;
+	}
+	.live .terminal {
+		min-block-size: 30px;
+		padding-block: 2px;
+	}
+	.live span {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.many .terminal {
 		min-block-size: 26px;

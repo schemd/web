@@ -52,8 +52,8 @@
 
 		/** Where a pane shows each net's lines; a line scrolled away ends at the pane's edge. */
 		const endsIn = (pane: Element, side: 'left' | 'right' | 'below'): CableEnd[][] => {
-			const view = pane.querySelector('.source-stack')?.getBoundingClientRect();
-			const rows = pane.querySelectorAll('.highlight > .code-line');
+			const view = pane.querySelector('.source-stack, [data-lanes]')?.getBoundingClientRect();
+			const rows = pane.querySelectorAll('.highlight > .code-line, [data-lane]');
 			/* Stop short of the line numbers; the marked line carries on from there. */
 			const inside = pane.getBoundingClientRect().left + 9;
 			const known = lines[pane.getAttribute('data-cable-text') ?? ''];
@@ -162,8 +162,10 @@
 		const host = root;
 		const observer = new ResizeObserver(schedule);
 		observer.observe(host);
+		/* A pane also moves when something beside it changes size, such as the lesson above a source. */
 		for (const pane of host.querySelectorAll('[data-cable-side], [data-strip]'))
-			observer.observe(pane);
+			for (let part = pane; part !== host && part.parentElement; part = part.parentElement)
+				for (const sibling of part.parentElement.children) observer.observe(sibling);
 		host.addEventListener('scroll', schedule, { capture: true, passive: true });
 		void document.fonts?.ready.then(schedule);
 		return () => {

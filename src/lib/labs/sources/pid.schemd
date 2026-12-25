@@ -1,0 +1,98 @@
+//! run 2 s step 100 us
+//# Wanted speed
+source:SET "4 V after 50 ms" at (80,390) #blue [type=voltage-dc orientation=up label-pos=left]
+ground:G1 at (80,510) #slate [labels=none]
+//# Error
+resistor:R1 "10 kΩ" at (240,277) #blue
+junction:PLUS at (340,277) #blue [labels=none]
+resistor:R2 "10 kΩ" at (340,180) #slate [orientation=up label-pos=right]
+ground:G2 at (240,120) #slate [labels=none]
+resistor:R3 "10 kΩ" at (240,420) #emerald
+junction:MINUS at (360,420) #violet [labels=none]
+amplifier:U1 "±12 V" at (500,290) #cyan [type=opamp label-pos=top]
+resistor:R4 "10 kΩ" at (500,420) #violet
+junction:ERR at (640,290) #cyan
+//# Proportional: the error now
+resistor:R5 "10 kΩ" at (800,133) #cyan
+junction:NP at (910,133) #violet [labels=none]
+ground:G3 at (900,60) #slate [labels=none]
+amplifier:U2 "±12 V" at (1030,120) #rose [type=opamp label-pos=top]
+resistor:RP "30 kΩ" at (1030,220) #rose
+junction:POUT at (1140,120) #rose [labels=none]
+//# Integral: the errors before
+resistor:RI "100 kΩ" at (800,353) #cyan
+junction:NI at (910,353) #violet [labels=none]
+ground:G4 at (900,290) #slate [labels=none]
+amplifier:U3 "±12 V" at (1030,340) #amber [type=opamp label-pos=top]
+capacitor:CI "1 µF" at (1030,440) #amber
+junction:IOUT at (1140,340) #amber [labels=none]
+//# Derivative: how fast it changes
+capacitor:CD "100 nF" at (740,573) #cyan
+resistor:RS "10 kΩ" at (840,573) #cyan
+junction:ND at (930,573) #violet [labels=none]
+ground:G5 at (900,510) #slate [labels=none]
+amplifier:U4 "±12 V" at (1030,560) #emerald [type=opamp label-pos=top]
+resistor:RD "100 kΩ" at (1030,660) #emerald
+junction:DOUT at (1140,560) #emerald [labels=none]
+//# Add the three
+resistor:R6 "10 kΩ" at (1250,120) #rose
+resistor:R7 "10 kΩ" at (1250,353) #amber
+resistor:R8 "10 kΩ" at (1250,560) #emerald
+junction:SUM at (1370,353) #violet [labels=none]
+ground:G6 at (1390,290) #slate [labels=none]
+amplifier:U5 "±24 V" at (1500,340) #red [type=opamp label-pos=top]
+resistor:RF "10 kΩ" at (1500,450) #red
+junction:DRIVE at (1620,340) #red
+//# Motor and tacho
+load:M1 "2 Ω 80 ms 1 A after 1.2 s" at (1740,460) #red [type=motor orientation=down label-pos=right]
+ground:G7 at (1740,580) #slate [labels=none]
+load:TG "tacho on M1" at (1500,760) #emerald [type=motor]
+ground:G8 at (1640,820) #slate [labels=none]
+SET.positive -> R1.in #blue [ortho net=SET]
+SET.negative -> G1.in #slate [ortho net=GND]
+R1.out -> PLUS.node #blue [ortho net=PLUS]
+PLUS.node -> R2.in #blue [ortho net=PLUS]
+R2.out -> G2.in #slate [ortho net=GND]
+PLUS.node -> U1.positive #blue [ortho net=PLUS]
+R3.out -> MINUS.node #violet [ortho net=MINUS]
+MINUS.node -> U1.negative #violet [ortho net=MINUS]
+MINUS.node -> R4.in #violet [ortho net=MINUS]
+R4.out -> ERR.node #cyan [ortho net=ERR]
+U1.out -> ERR.node #cyan [ortho net=ERR]
+ERR.node -> R5.in #cyan [ortho net=ERR]
+R5.out -> NP.node #violet [ortho net=NP]
+NP.node -> U2.negative #violet [ortho net=NP]
+G3.in -> U2.positive #slate [ortho net=GND]
+NP.node -> RP.in #violet [ortho net=NP]
+RP.out -> POUT.node #rose [ortho net=P]
+U2.out -> POUT.node #rose [ortho net=P]
+ERR.node -> RI.in #cyan [ortho net=ERR]
+RI.out -> NI.node #violet [ortho net=NI]
+NI.node -> U3.negative #violet [ortho net=NI]
+G4.in -> U3.positive #slate [ortho net=GND]
+NI.node -> CI.in #violet [ortho net=NI]
+CI.out -> IOUT.node #amber [ortho net=I]
+U3.out -> IOUT.node #amber [ortho net=I]
+ERR.node -> CD.in #cyan [ortho net=ERR]
+CD.out -> RS.in #slate [ortho net=DS]
+RS.out -> ND.node #violet [ortho net=ND]
+ND.node -> U4.negative #violet [ortho net=ND]
+G5.in -> U4.positive #slate [ortho net=GND]
+ND.node -> RD.in #violet [ortho net=ND]
+RD.out -> DOUT.node #emerald [ortho net=D]
+U4.out -> DOUT.node #emerald [ortho net=D]
+POUT.node -> R6.in #rose [ortho net=P]
+IOUT.node -> R7.in #amber [ortho net=I]
+DOUT.node -> R8.in #emerald [ortho net=D]
+R6.out -> SUM.node #violet [ortho net=SUM]
+R7.out -> SUM.node #violet [ortho net=SUM]
+R8.out -> SUM.node #violet [ortho net=SUM]
+SUM.node -> U5.negative #violet [ortho net=SUM]
+G6.in -> U5.positive #slate [ortho net=GND]
+SUM.node -> RF.in #violet [ortho net=SUM]
+RF.out -> DRIVE.node #red [ortho net=DRIVE]
+U5.out -> DRIVE.node #red [ortho net=DRIVE]
+DRIVE.node -> M1.in #red [ortho net=DRIVE]
+M1.out -> G7.in #slate [ortho net=GND]
+TG.in -> R3.in #emerald [ortho net=SPEED]
+TG.out -> G8.in #slate [ortho net=GND]

@@ -11,7 +11,9 @@
  * drawing it, and the drawing is compiled by the same compiler the labs use.
  */
 import { compileSchematic } from '@schemd/core';
-import type { SimEnvironment } from './simulations';
+import { translator, type Locale } from '../i18n/index.ts';
+import type { LabCard } from './labs/index.ts';
+import { messagesFor } from './message-catalog.ts';
 
 interface Emblem {
 	readonly kind: string;
@@ -35,7 +37,7 @@ const EMBLEMS: Readonly<Record<string, Emblem>> = {
 		label: '555',
 		input: 'trig',
 		output: 'q',
-		options: '[left="trig" right="q"]'
+		options: '[left="trig" right="q" labels=none]'
 	},
 	buck: { kind: 'inductor', label: 'Buck converter', input: 'in', output: 'out' },
 	wien: { kind: 'amplifier', label: 'Wien oscillator', input: 'positive', output: 'out' },
@@ -60,27 +62,33 @@ const EMBLEMS: Readonly<Record<string, Emblem>> = {
 		output: 'out',
 		options: '[type=comparator]'
 	},
-	uart: { kind: 'ic', label: 'UART', input: 'rx', output: 'tx', options: '[left="rx" right="tx"]' },
+	uart: {
+		kind: 'ic',
+		label: 'UART',
+		input: 'rx',
+		output: 'tx',
+		options: '[left="rx" right="tx" labels=none]'
+	},
 	kickback: { kind: 'cz', label: 'Phase kickback', input: 'in1', output: 'out1' }
 };
 
 /** A lab with no drawn emblem still gets a part: a labelled block. */
-function emblemFor(environment: SimEnvironment): Emblem {
+function emblemFor(environment: LabCard): Emblem {
 	return (
 		EMBLEMS[environment.id] ?? {
 			kind: 'ic',
 			label: environment.index,
 			input: 'a',
 			output: 'y',
-			options: '[left="a" right="y"]'
+			options: '[left="a" right="y" labels=none]'
 		}
 	);
 }
 
-/** Track colour and signal domain, chosen by the root lab's domain. */
-function trackStyle(domain: string): { readonly color: string; readonly domain: string } {
-	if (/quantum/i.test(domain)) return { color: 'cyan', domain: 'quantum' };
-	if (/digital/i.test(domain)) return { color: 'purple', domain: 'digital' };
+/** Track colour and signal domain, chosen by the root lab's track. */
+function trackStyle(track: string): { readonly color: string; readonly domain: string } {
+	if (track === 'Quantum') return { color: 'cyan', domain: 'quantum' };
+	if (track === 'Digital') return { color: 'purple', domain: 'digital' };
 	return { color: 'amber', domain: '' };
 }
 
@@ -98,19 +106,24 @@ const LANE_PITCH = 100;
 const TRACK_GAP = 44;
 const MARGIN = 96;
 
-let cached: CurriculumMap | null | undefined;
+const cached = new Map<Locale, CurriculumMap | null>();
 
 /**
- * Compile the map once per process. Returns `null` when the curriculum cannot
+ * Compile the map once for each language. Returns `null` when the curriculum cannot
  * be drawn (an emblem's ports disagree with a new lab, say); the catalogue's
  * list still carries every lab, so the page degrades rather than fails.
  */
-export function curriculumMap(environments: readonly SimEnvironment[]): CurriculumMap | null {
-	if (cached !== undefined) return cached;
-	const byOrder = [...environments].sort((a, b) => a.curriculum.order - b.curriculum.order);
+export function curriculumMap(
+	environments: readonly LabCard[],
+	locale: Locale
+): CurriculumMap | null {
+	const known = cached.get(locale);
+	if (known !== undefined) return known;
+	const t = translator(messagesFor('/simulations', locale));
+	let map: CurriculumMap | null = null;
 	const childrenOf = (id: string) =>
-		byOrder.filter((environment) => environment.curriculum.prerequisites[0] === id);
-	const roots = byOrder.filter((environment) => environment.curriculum.prerequisites.length === 0);
+		environments.filter((environment) => environment.after[0] === id);
+	const roots = environments.filter((environment) => environment.after.length === 0);
 	const nodes: Record<string, string> = {};
 	const tracks: Record<string, string> = {};
 	const parts: string[] = [];
@@ -120,9 +133,9 @@ export function curriculumMap(environments: readonly SimEnvironment[]): Curricul
 
 	/* Depth-first: a leaf takes the next lane, a parent the middle of its children. */
 	function place(
-		environment: SimEnvironment,
+		environment: LabCard,
 		depth: number,
-		root: SimEnvironment,
+		root: LabCard,
 		style: ReturnType<typeof trackStyle>
 	): number {
 		const emblem = emblemFor(environment);
@@ -146,14 +159,14 @@ export function curriculumMap(environments: readonly SimEnvironment[]): Curricul
 			}
 		}
 		parts.push(
-			`${emblem.kind}:${node} "${environment.index} ${emblem.label}" at (${FIRST_COLUMN + depth * COLUMN_PITCH}, ${Math.round(y)}) #${style.color}${emblem.options ? ` ${emblem.options}` : ''}`
+			`${emblem.kind}:${node} "${environment.index} ${t(emblem.label)}" at (${FIRST_COLUMN + depth * COLUMN_PITCH}, ${Math.round(y)}) #${style.color}${emblem.options ? ` ${emblem.options}` : ''}`
 		);
 		return y;
 	}
 
 	roots.forEach((root, index) => {
 		if (index > 0) lane += TRACK_GAP;
-		place(root, 0, root, trackStyle(root.domain));
+		place(root, 0, root, trackStyle(root.track));
 	});
 
 	const width = FIRST_COLUMN + deepest * COLUMN_PITCH + 240;
@@ -168,10 +181,10 @@ export function curriculumMap(environments: readonly SimEnvironment[]): Curricul
 		   The map's links are its interaction and the drawing is hidden from
 		   assistive technology, so its ports must not take focus. */
 		const quiet = svg.replaceAll(' tabindex="0"', '').replaceAll(' role="button"', '');
-		cached = { svg: quiet, nodes, tracks };
+		map = { svg: quiet, nodes, tracks };
 	} catch (error) {
 		console.error('The curriculum map could not be compiled:', error);
-		cached = null;
 	}
-	return cached;
+	cached.set(locale, map);
+	return map;
 }

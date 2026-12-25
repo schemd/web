@@ -1,0 +1,51 @@
+//! run 2 ms step 100 ns
+//# Input
+source:VIN "1.5 V 1 kHz on 2.5 V" at (120,370) #blue [type=voltage-ac orientation=up label-pos=left]
+ground:G1 at (120,490) #slate [labels=none]
+//# Add up the difference
+resistor:R1 "10 kΩ" at (260,253) #blue
+junction:NI at (380,253) #violet [labels=none]
+port:VR "2.5 V" at (380,160) #red [labels=value]
+amplifier:U1 "±5 V" at (520,240) #amber [type=opamp label-pos=top]
+capacitor:C1 "1 nF" at (520,350) #amber
+junction:SUM at (650,240) #amber
+//# Decide: 1 or 0
+source:VREF "2.5 V" at (700,390) #red [type=voltage-dc orientation=up label-pos=right]
+ground:G2 at (700,500) #slate [labels=none]
+amplifier:U2 "5 V" at (800,253) #rose [type=comparator label-pos=top]
+flipflop:FF at (980,253) #emerald [type=d]
+clock:CLK "500 kHz" at (860,400) #slate
+//# Feed the bit back
+resistor:R2 "10 kΩ" at (520,560) #emerald [orientation=left]
+//# Average the bits
+resistor:R3 "10 kΩ" at (1180,264) #cyan
+junction:MEAN at (1300,264) #cyan [labels=none]
+capacitor:C3 "2.2 nF" at (1300,380) #cyan [orientation=down label-pos=right]
+ground:G3 at (1300,500) #slate [labels=none]
+resistor:R4 "10 kΩ" at (1420,264) #cyan
+junction:OUT at (1540,264) #cyan
+capacitor:C4 "2.2 nF" at (1540,380) #cyan [orientation=down label-pos=right]
+ground:G4 at (1540,500) #slate [labels=none]
+VIN.negative -> G1.in #slate [ortho net=GND]
+VIN.positive -> R1.in #blue [ortho net=IN]
+R1.out -> NI.node #violet [ortho net=NI]
+NI.node -> U1.negative #violet [ortho net=NI]
+VR.out -> U1.positive #red [ortho net=REF]
+NI.node -> C1.in #violet [ortho net=NI]
+C1.out -> SUM.node #amber [ortho net=SUM]
+U1.out -> SUM.node #amber [ortho net=SUM]
+SUM.node -> U2.positive #amber [ortho net=SUM]
+VREF.positive -> U2.negative #red [ortho net=REF]
+VREF.negative -> G2.in #slate [ortho net=GND]
+U2.out -> FF.d #rose [ortho net=SIGN]
+CLK.out -> FF.clock #slate [ortho net=CLK]
+FF.q -> R2.in #emerald [ortho net=Q]
+R2.out -> NI.node #violet [ortho net=NI]
+FF.nq -> R3.in #orange [ortho net=BITS]
+R3.out -> MEAN.node #blue [ortho net=MEAN]
+MEAN.node -> C3.in #blue [ortho net=MEAN]
+C3.out -> G3.in #slate [ortho net=GND]
+MEAN.node -> R4.in #blue [ortho net=MEAN]
+R4.out -> OUT.node #cyan [ortho net=OUT]
+OUT.node -> C4.in #cyan [ortho net=OUT]
+C4.out -> G4.in #slate [ortho net=GND]

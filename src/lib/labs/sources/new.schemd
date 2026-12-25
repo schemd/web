@@ -1,0 +1,17 @@
+//! run 5 ms step 5 us
+//! start C1 5 V
+//# Tank
+capacitor:C1 "1 µF" at (160,200) #cyan [orientation=down label-pos=left]
+ground:G1 at (160,320) #slate [labels=none]
+junction:TANK at (160,80) #cyan
+inductor:L1 "100 mH" at (360,200) #blue [orientation=down label-pos=right]
+ground:G2 at (360,320) #slate [labels=none]
+//# Loss
+resistor:R1 "2 kΩ" at (560,200) #amber [orientation=down label-pos=right]
+ground:G3 at (560,320) #slate [labels=none]
+TANK.node -> C1.in #cyan [ortho net=TANK]
+C1.out -> G1.in #slate [ortho net=GND]
+TANK.node -> L1.in #cyan [ortho net=TANK]
+L1.out -> G2.in #slate [ortho net=GND]
+TANK.node -> R1.in #cyan [ortho net=TANK]
+R1.out -> G3.in #slate [ortho net=GND]

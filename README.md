@@ -5,7 +5,7 @@ The Svelte 5 and SvelteKit 3 documentation site, IDE, and simulation laboratory 
 (`/skɛmd/`).
 
 The site serves fifteen documentation lines (`0.2` through `1.7`), a native-textarea browser IDE, an ecosystem package hub for `@schemd/*`, release and coverage
-reports, and twenty instrumented laboratories covering digital, analog, quantum, power and
+reports, and eighteen laboratories covering digital, analog, quantum, power and
 control systems. English, Spanish, German, and French interfaces share the same routes; localized URLs begin with `/es`, `/de`, and `/fr`.
 
 ## Run it
@@ -42,9 +42,9 @@ reverse proxy overwrites; the adapter also supports `PROTOCOL_HEADER`, `HOST_HEA
 - `@schemd/core` 1.7 (with `@schemd/layout` and `@schemd/json` installed), plus independently versioned documentation from 0.2 through 1.7 (Spanish for 1.2–1.7; German and French from 1.7)
 - a native-textarea IDE with syntax paint, completion, diagnostics, find/replace, keyboard editing,
   command palette, shareable URLs, and crash-safe local drafts—no editor framework
-- twenty route-split simulation models; server-rendered KaTeX supplies both visual HTML and
-  accessible MathML
-- explicit reduced-motion policy and pause controls for every continuously animated laboratory
+- eighteen labs that run from their own schemd source (`src/lib/labs`): one page component and one
+  worker with four engines (circuit, logic, quantum and state machine), described below
+- KaTeX formulas rendered on the server, with accessible MathML
 - bounded, isolated server compilation with host-supplied compiler limits, a wall-clock worker
   deadline, a finite queue, rate limiting, and a byte-bounded LRU
 - registry and documentation caches with finite keys, stale fallback, single-flight refresh, and
@@ -106,11 +106,30 @@ bun run release:check
 `release:check` starts with a frozen install. It rejects a dependency manifest and lockfile that
 disagree instead of silently validating whichever local link happens to be present.
 
-The suites compile every fence in every documentation line, validate all simulation sources and
-reference models, exercise editor operations and persistence as pure functions, enforce curriculum
-contracts, run the production Bun bundle in Chromium, scan public routes with axe, assert accessible
-MathML and reduced-motion behavior, check mobile containment, and gate eager/lazy JavaScript, fonts,
-simulation chunks, and total client output.
+The suites compile every fence in every documentation line, run every lab as it comes, after each
+change that its lesson offers and with each fault, exercise editor operations and persistence as pure
+functions, run the production Bun bundle in Chromium, scan public routes with axe, assert accessible
+reduced-motion behavior, check mobile containment, and gate eager/lazy JavaScript, fonts,
+the lab worker, and total client output.
+
+## Labs
+
+A lab has two files. `src/lib/labs/sources/<id>.schemd` is the circuit, and the worker compiles and runs exactly this text. `src/lib/server/labs/{digital,analogue,quantum}.ts` holds the lesson: its steps, the changes they offer, the faults and the readings. A value is a label (`"10 kΩ"`), and these comments configure the run. A number has a unit and no separators, as in `4700 Ω`, `4.7 kΩ` or `4.7e3 Ω`. A value that cannot be read stops the run and names its line.
+
+The tests in `src/lib/labs/engine/forms.test.ts` read the generated SPICE, Verilog and OpenQASM back and compare them with the run.
+
+The comments are:
+
+| Comment                    | Meaning                                           |
+| -------------------------- | ------------------------------------------------- |
+| `//! run 5 ms step 5 us`   | length of the run and its smallest step           |
+| `//! start C1 5 V`         | charge a capacitor before the run                 |
+| `//! gate 10 ns`           | delay of each gate                                |
+| `//! bus SUM S2 S1 S0`     | read several nets as one number                   |
+| `//! events button at 3 s` | send an event to a state machine                  |
+| `//# Loss`                 | name the parts below, as a section of the drawing |
+
+To add a lab, add its id to `src/lib/labs/ids.ts` in teaching order, write the two files, and run `bun run test:unit`. The test opens the lab in every language and applies each change. Lesson text is translated on the server, one paragraph per message. The browser receives the lab in one language only.
 
 ## Content and routes
 
@@ -122,7 +141,7 @@ selector, sitemap, and fence compiler discover it.
 - `/packages` and `/packages/[pkg]` — unified `@schemd/*` ecosystem directory, stack builder, package datasheets, interactive pipeline, compatibility checker, and release comparison
 - `/playground/1.7.0` — dependency-free source/vector IDE with IEEE/IEC standard switching and CSP standalone SVG export
 - `/embed/1.7.0` — standalone compiled SVG (supports `?s=iec`, `?csp=1`, and `?desc=...`)
-- `/simulations/1.7.0` and `/simulations/1.7.0/[environment]` — curriculum and laboratories
+- `/simulations/1.9.0`, `/simulations/1.9.0/[lab]` and `/simulations/1.9.0/new`: the list of labs, one lab, and an empty lab for your own circuit
 - `/inspector/1.7.0` and `/diff/1.7.0` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
 - `/grammar` — live explorer for `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and 96 math commands)
 - `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents

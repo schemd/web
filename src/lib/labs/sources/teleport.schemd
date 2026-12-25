@@ -1,0 +1,40 @@
+//! shot 1
+//# Qubits
+prepare:MSG "|0⟩" at (90,100) #blue
+prepare:A "|0⟩" at (90,220) #amber
+prepare:B "|0⟩" at (90,340) #rose
+//# The state to send
+ry:RY1 "60°" at (240,100) #blue
+phase:PH1 "40°" at (400,100) #blue
+//# A shared pair
+hadamard:H1 "H" at (240,220) #amber
+cnot:CX1 at (400,280) #rose
+//# Join and measure
+cnot:CX2 at (600,160) #amber
+hadamard:H2 "H" at (760,100) #blue
+measure:M1 at (920,100) #blue
+measure:M2 at (920,220) #amber
+//# Two bits, two corrections
+cnot:CX3 at (1120,280) #rose
+cz:CZ1 at (1300,220) #rose
+//# Undo the preparation
+phase:PH2 "-40°" at (1480,340) #rose
+ry:RY2 "-60°" at (1640,340) #rose
+measure:M3 at (1800,340) #rose
+MSG.out -> RY1.in #blue [quantum ortho]
+RY1.out -> PH1.in #blue [quantum ortho]
+A.out -> H1.in #amber [quantum ortho]
+H1.out -> CX1.in1 #amber [quantum ortho]
+B.out -> CX1.in2 #rose [quantum ortho]
+PH1.out -> CX2.in1 #blue [quantum ortho]
+CX1.out1 -> CX2.in2 #amber [quantum ortho]
+CX2.out1 -> H2.in #blue [quantum ortho]
+H2.out -> M1.in #blue [quantum ortho]
+CX2.out2 -> M2.in #amber [quantum ortho]
+M2.out -> CX3.in1 #amber [quantum ortho]
+CX1.out2 -> CX3.in2 #rose [quantum ortho]
+M1.out -> CZ1.in1 #blue [quantum ortho]
+CX3.out2 -> CZ1.in2 #rose [quantum ortho]
+CZ1.out2 -> PH2.in #rose [quantum ortho]
+PH2.out -> RY2.in #rose [quantum ortho]
+RY2.out -> M3.in #rose [quantum ortho]

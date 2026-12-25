@@ -1,0 +1,15 @@
+//! shot 1
+//# Prepare
+prepare:CTRL "|0⟩" at (90,100) #blue
+prepare:TARGET "|1⟩" at (90,220) #rose
+hadamard:H1 "H" at (240,100) #blue
+//# The gate
+cphase:U "120°" at (420,160) #rose
+//# Read the control
+hadamard:H2 "H" at (600,100) #blue
+measure:MC at (760,100) #blue
+CTRL.out -> H1.in #blue [quantum ortho]
+H1.out -> U.in1 #blue [quantum ortho]
+TARGET.out -> U.in2 #rose [quantum ortho]
+U.out1 -> H2.in #blue [quantum ortho]
+H2.out -> MC.in #blue [quantum ortho]

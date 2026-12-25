@@ -19,8 +19,8 @@ export interface DiagramBounds {
 /**
  * First-order RC low-pass filter.
  *
- * The site's signature specimen: it opens the landing page, seeds an empty
- * playground, and backs the `/simulations/*\/rc` laboratory.
+ * The site's signature specimen: it opens the landing page and seeds an empty
+ * playground. The RC lab has its own source in `labs/sources/rc.schemd`.
  */
 export const RC_FILTER_SOURCE = `// Native first-order RC filter: no UML junction workaround.
 source:VIN "V_{in}" at (80, 120) #blue [type=voltage-ac]

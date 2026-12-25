@@ -6,7 +6,7 @@ import { componentIndex } from './components';
 import { docManifest } from './docs';
 import { getRegistry } from './registry';
 import { rustTopics } from './rust-guide';
-import { SIM_ENVIRONMENTS } from './simulations';
+import { LAB_IDS } from '#lib/labs/ids.ts';
 import { LATEST_DOCUMENTED_VERSION } from './versions';
 import { recipes } from './recipes';
 
@@ -60,7 +60,7 @@ const sections: Record<string, () => Entry[] | Promise<Entry[]>> = {
 				'/inspector/' + latest,
 				'/simulations/' + latest,
 				'/simulations/' + latest + '/new',
-				...SIM_ENVIRONMENTS.map(({ id }) => `/simulations/${latest}/${id}`)
+				...LAB_IDS.map((id) => `/simulations/${latest}/${id}`)
 			].map((path) => ({ path }))
 		];
 	}

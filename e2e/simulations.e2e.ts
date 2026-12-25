@@ -1,465 +1,601 @@
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { LAB_IDS } from '../src/lib/labs/ids';
 import { failOnClientErrors } from './support';
 
-const ENVIRONMENTS = [
-	'adder',
-	'rc',
-	'bell',
-	'timer',
-	'teleport',
-	'buck',
-	'statechart',
-	'qec',
-	'wien',
-	'lfsr',
-	'grover',
-	'tdr',
-	'pll',
-	'classd',
-	'pid',
-	'sigmadelta',
-	'uart',
-	'kickback'
-] as const;
-
-test.beforeEach(async ({ page }) => {
+test.beforeEach(({ page }) => {
 	failOnClientErrors(page);
 });
 
-test('server HTML contains the selected instrument and accessible KaTeX before hydration', async ({
-	request
-}) => {
-	const response = await request.get('/simulations/0.4.0/rc');
-	expect(response.ok()).toBe(true);
-	const html = await response.text();
-	expect(html).toContain('aria-label="Resistance"');
-	expect(html).toContain('data-math-id="rc.readout.fc"');
-	expect(html).toContain('class="katex-mathml"');
-	expect(html).not.toContain('Loading Dynamic RC Low-Pass Filter model');
-});
-
-test('catalogue and cyclic environment links navigate without JavaScript timers', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0');
-	const adderLink = page.locator('#list a').first();
-	await expect(adderLink).toHaveAttribute('href', '/simulations/0.4.0/adder');
-	await adderLink.click();
-	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/adder$/);
-	await expect(page.getByRole('heading', { name: '8-Bit Digital Adder' })).toBeVisible();
-
-	await page.getByRole('link', { name: /Dynamic RC Low-Pass Filter/ }).click();
-	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/rc$/);
-	await page.getByRole('link', { name: /8-Bit Digital Adder/ }).click();
-	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/adder$/);
-});
-
-test('the curriculum map links every lab and recommends where to start', async ({ page }) => {
-	await page.goto('/simulations/0.4.0');
-	const links = page.locator('.map-node');
-	await expect(links).toHaveCount(18);
-	await expect(page.locator('.map-node[href="/simulations/0.4.0/rc"]')).toHaveAttribute(
-		'aria-label',
-		'Dynamic RC Low-Pass Filter'
+const source = (page: Page) => page.locator('.bench .source textarea').first();
+/** The draft that this browser stores for a lab. */
+const kept = (page: Page, id: string) =>
+	page.evaluate(
+		(key) => JSON.parse(localStorage.getItem('schemd:lab:' + key) ?? '{}').source as string,
+		id
 	);
-	/* Nothing completed yet: the first root of the curriculum is next. */
-	await expect(page.locator('.map-node.next')).toHaveAttribute('href', /\/adder$/);
-	await expect(page.getByRole('link', { name: 'Start with 8-Bit Digital Adder' })).toBeVisible();
-	await page.locator('.map-node[href="/simulations/0.4.0/buck"]').click();
-	await expect(page).toHaveURL(/\/simulations\/0\.4\.0\/buck$/);
-});
-
-test('adder delegates input-port clicks and propagates the binary network instantly', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/adder');
-
-	const result = page.locator('[data-lab-signal="total"]');
-	await expect(result).toHaveAttribute('aria-label', /^nine-bit result equals 129\b/);
-	/* Core 0.4 emits a classical gate's canonical `out1` terminal even when the
-	 * source used the compatibility alias `out`, and nothing may reintroduce
-	 * the alias. Gate nets stay dark until a ripple commits past their bit, so
-	 * the model's drive of that identity is asserted after the pass below. */
-	await expect(page.locator('[data-wire-source="X1_0.out"]')).toHaveCount(0);
-	await expect(page.locator('[data-wire-source="X1_0.out1"]').first()).toBeAttached();
-
-	const a0 = page.locator('[data-node-id="A0"]');
-	await expect(a0).toHaveAttribute('data-logic-state', '1');
-	await page.getByRole('button', { name: 'A0 port out' }).click();
-	await expect(a0).toHaveAttribute('data-logic-state', '0');
-	await expect(result).toHaveAttribute('aria-label', /^nine-bit result equals 128\b/);
-	await expect(page.locator('[data-wire-source="A0.out"]').first()).toHaveClass(/signal-low/);
-
-	await page.getByRole('button', { name: 'B0 port out' }).click();
-	await expect(result).toHaveAttribute('aria-label', /^nine-bit result equals 129\b/);
-	await expect(page.locator('[data-wire-source="B0.out"]').first()).toHaveClass(/signal-high/);
-});
-
-test('manual previous and next controls replay Grover amplitude transformations', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/grover');
-	const timeline = page.getByRole('region', { name: 'Signal propagation timeline' });
-	const next = timeline.getByRole('button', { name: 'Next step' });
-	const previous = timeline.getByRole('button', { name: 'Previous step' });
-
-	await expect(timeline).toContainText('Uniform superposition');
-	await next.click();
-	await expect(timeline).toContainText('Round 1 · oracle');
-	await expect(page.locator('.bars .bar.target')).toHaveClass(/negative/);
-	await previous.click();
-	await expect(timeline).toContainText('Uniform superposition');
-	await expect(page.locator('.bars .bar.target')).not.toHaveClass(/negative/);
-
-	for (let index = 0; index < 6; index += 1) await next.click();
-	await expect(timeline).toContainText('Round 2 · inversion');
-	await expect(page.locator('[data-math-id="grover.readout.peak"]')).toHaveAttribute(
-		'aria-label',
-		'probability 94.5 percent'
+/** Whether a part and its label are wholly inside the drawing's pane. */
+const visible = (id: string) => {
+	const pane = document.querySelector('.stage .paper')!.getBoundingClientRect();
+	const part = document.querySelector(`.stage [data-node-id="${id}"]`)!.getBoundingClientRect();
+	return (
+		part.left >= pane.left - 1 &&
+		part.right <= pane.right + 1 &&
+		part.top >= pane.top - 1 &&
+		part.bottom <= pane.bottom + 1
 	);
-	for (let index = 0; index < 3; index += 1) await next.click();
-	await expect(timeline).toContainText('Round 3 · over-rotation');
-	await expect(page.locator('[data-math-id="grover.readout.peak"]')).toHaveAttribute(
-		'aria-label',
-		'probability 33.0 percent'
-	);
-	await next.click();
-	await expect(timeline).toContainText('Measurement');
-	await expect(page.locator('.sim-stage [data-node-id="M0"]')).toHaveClass(/is-propagating/);
-	await expect(page.locator('.sim-stage [data-node-id="H0"]')).toHaveClass(/is-settled/);
-	await expect(page.locator('.sim-stage [data-node-id="ORACLE"]')).toHaveClass(/is-settled/);
-	await expect(page.locator('.sim-stage [data-node-id="DIFF"]')).toHaveClass(/is-settled/);
-	await expect(page.locator('[data-math-id="grover.readout.peak"]')).toHaveAttribute(
-		'aria-label',
-		'probability 33.0 percent'
-	);
-});
+};
+const LINKED = `//! run 5 ms step 5 us
+source:V1 "5 V 1 kHz" at (80,140) #blue [type=voltage-pulse orientation=down]
+resistor:R1 "1 kΩ" at (260,80) #amber
+capacitor:C1 "100 nF" at (420,160) #cyan [orientation=down]
+ground:G at (260,280) #slate
+V1.positive -> R1.in #blue [ortho net=IN]
+R1.out -> C1.in #cyan [ortho net=OUT]
+V1.negative -> G.in #slate [ortho]
+C1.out -> G.in #slate [ortho]`;
+const reading = (page: Page, name: string) =>
+	page.locator('.lens dl > div').filter({ hasText: name }).locator('dd');
+async function open(page: Page, id: string, locale = '') {
+	await page.goto(`${locale}/simulations/latest/${id}`);
+	await ran(page);
+}
+/** The results on the page belong to the source in the editor. */
+const ran = (page: Page) =>
+	expect(page.locator('.bench')).toHaveAttribute('data-state', 'current', { timeout: 15_000 });
+const problems = (page: Page) => page.locator('.source .problem');
+const linkTo = (text: string) =>
+	'/simulations/latest/new?lab=' + Buffer.from(text).toString('base64url');
 
-test('teleportation protocol state follows the universal Previous and Next controls', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/teleport');
-	const timeline = page.getByRole('region', { name: 'Signal propagation timeline' });
-	const next = timeline.getByRole('button', { name: 'Next step' });
-	const previous = timeline.getByRole('button', { name: 'Previous step' });
-
-	for (let index = 0; index < 3; index += 1) await next.click();
-	await expect(timeline).toContainText('Send two classical bits');
-	await expect(page.locator('[data-math-id="teleport.step.bits"]')).toBeVisible();
-	const sampledBits = await page
-		.locator('[data-math-id="teleport.step.bits"]')
-		.getAttribute('aria-label');
-	expect(sampledBits).toBeTruthy();
-
-	await previous.click();
-	await expect(timeline).toContainText('Bell-basis transform');
-	await expect(page.locator('[data-math-id="teleport.step.bits"]')).toHaveCount(0);
-	await next.click();
-	await expect(page.locator('[data-math-id="teleport.step.bits"]')).toHaveAttribute(
-		'aria-label',
-		sampledBits!
-	);
-});
-
-test('motion tooling does not restart a paused causal stage', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/rc');
-	const timeline = page.getByRole('region', { name: 'Signal propagation timeline' });
-	await timeline.getByRole('button', { name: 'Next step' }).click();
-	await expect(timeline).toContainText('Drive current through R');
-
-	await page
-		.getByRole('button', { name: 'Pause animation: RC waveform and frequency-response' })
-		.click();
-	await expect(timeline).toContainText('Drive current through R');
-	await expect(timeline.getByText('propagating')).toHaveCount(0);
-});
-
-test('RC controls update immediately and restart the shared causal trace', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/rc');
-	const timeline = page.getByRole('region', { name: 'Signal propagation timeline' });
-	await timeline.getByRole('slider', { name: 'Propagation stage delay' }).fill('250');
-	const response = page.locator('[data-math-id="rc.readout.h"]');
-	await expect(response).toHaveAttribute('aria-label', /magnitude 0\.847/);
-	const magnitudeSlot = response.locator('[data-math-slot="magnitude"] .mathtt');
-	await expect(magnitudeSlot).toHaveText('0.847');
-	/* R is tuned on the resistor itself: its tag is the slider. */
-	await page.getByRole('slider', { name: 'Resistance' }).fill('5');
-	await page.getByRole('slider', { name: 'Resistance' }).dispatchEvent('change');
-
-	await expect(timeline.getByText('propagating')).toBeVisible();
-	await expect(response).not.toHaveAttribute('aria-label', /magnitude 0\.847/);
-	await expect(magnitudeSlot).not.toHaveText('0.847');
-	await expect(page.locator('.sim-stage [data-node-id="R1"]')).toHaveClass(/is-propagating/, {
-		timeout: 1_500
+test.describe('without JavaScript', () => {
+	test.use({ javaScriptEnabled: false });
+	test('a lab shows its source, its nets and its drawing', async ({ page }) => {
+		await page.goto('/simulations/latest/rc');
+		await expect(source(page)).toBeVisible();
+		await expect(source(page)).toHaveValue(/R1\.out -> OUT\.node/);
+		await expect(page.locator('.nets [data-net] b').filter({ hasText: /^OUT$/ })).toBeVisible();
+		await expect(page.locator('.drawing [data-node-id="R1"]')).toBeVisible();
 	});
-	await expect(page.locator('.sim-stage [data-node-id="C1"]')).toHaveClass(/is-propagating/, {
-		timeout: 1_500
+	test('a circuit from a link never shows the drawing of another one', async ({ page }) => {
+		await page.goto(linkTo(LINKED));
+		await expect(source(page)).toHaveValue(LINKED);
+		await expect(page.locator('.drawing svg')).toHaveCount(0);
+		await expect(page.locator('.drawing')).toContainText(
+			'The drawing appears after your browser has run this source.'
+		);
+		await expect(page.locator('body')).not.toContainText('TANK');
 	});
-	await expect(page.locator('.sim-stage [data-node-id="VOUT"]')).toHaveClass(/is-propagating/, {
-		timeout: 1_500
-	});
-	await expect(magnitudeSlot).toHaveCount(1);
-	await expect(page.locator('.sim-stage [data-node-id="VIN"]')).toHaveClass(/is-settled/);
-	await expect(page.locator('.sim-stage [data-node-id="R1"]')).toHaveClass(/is-settled/);
 });
 
-test('Bell controls expose operator transforms and measure a 50/50 entangled state', async ({
+test('the index lists every lab and links its map to the same pages', async ({ page }) => {
+	await page.goto('/simulations/latest');
+	const ids = await page
+		.locator('#list a')
+		.evaluateAll((links) =>
+			[...new Set(links.map((link) => link.getAttribute('href')!.split('/').at(-1)!))].sort()
+		);
+	expect(ids).toEqual([...LAB_IDS].sort());
+	await expect(page.locator('.map-node')).toHaveCount(LAB_IDS.length);
+	await page.locator('#list a[href$="/adder"]').click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Four-bit adder');
+});
+
+for (const id of LAB_IDS)
+	test(`${id}: every change and every fault runs, and each can be taken back`, async ({ page }) => {
+		await open(page, id);
+		const next = page.getByRole('button', { name: 'Next step' });
+		const problem = problems(page);
+		for (;;) {
+			const change = page.locator('.words .btn.primary');
+			if (await change.count()) {
+				const before = await source(page).inputValue();
+				await change.click();
+				await expect(source(page)).not.toHaveValue(before);
+				await ran(page);
+				await expect(problem).toHaveCount(0);
+				await page.getByRole('button', { name: 'Put the line back' }).click();
+				await expect(source(page)).toHaveValue(before);
+			}
+			if (await next.isDisabled()) break;
+			await next.click();
+		}
+		const whole = await source(page).inputValue();
+		await page.getByRole('button', { name: 'Find the fault' }).click();
+		const faults = page.locator('.faults li');
+		expect(await faults.count()).toBeGreaterThan(0);
+		for (const fault of await faults.all()) {
+			await fault.getByRole('button', { name: 'Put this fault in' }).click();
+			await expect(source(page)).not.toHaveValue(whole);
+			await fault.getByRole('button', { name: 'Show me the line' }).click();
+			await expect(fault.locator('.diff')).toBeVisible();
+			await fault.getByRole('button', { name: 'Repair it' }).click();
+			await expect(source(page)).toHaveValue(whole);
+		}
+	});
+
+test('one net is followed through the source, the drawing and the traces', async ({ page }) => {
+	await open(page, 'rc');
+	const net = page.locator('.nets [data-net]').filter({ hasText: /^IN/ });
+	await net.click();
+	await expect(net).toHaveAttribute('aria-pressed', 'true');
+	const cable = page.locator(`.cables [data-cable="${await net.getAttribute('data-net')}"]`);
+	await expect(cable).toHaveClass(/on/);
+	await expect(cable.locator('path').first()).toHaveAttribute('d', /M.+/);
+	const marked = page.locator('.source .net-on');
+	await expect(marked).toHaveCount(1);
+	for (const line of await marked.allInnerTexts()) expect(line).toContain('net=IN');
+});
+
+test('a value moved by its slider is written into the source and measured again', async ({
 	page
 }) => {
-	await page.goto('/simulations/0.4.0/bell');
-	const step = page.getByRole('button', { name: /Step through execution/ });
-	await step.click();
-	await page.locator('[data-node-id="H1"]').hover();
-	await expect(page.locator('.operator-hud')).toContainText('Hadamard transform');
-	await expect(page.locator('.operator-hud')).toContainText('(|0⟩ + |1⟩) / √2');
-
-	await step.click();
-	await expect(page.locator('.probability-panel')).toContainText('50%');
-	await expect(page.locator('.quantum-metrics')).toContainText('2.828');
-	await page.getByRole('button', { name: /Measure state/ }).click();
-	await expect(page.locator('.measurement-note')).toContainText('Projection complete');
-	await expect(page.locator('.quantum-metrics')).toContainText('1');
+	await open(page, 'rc');
+	const amplitude = reading(page, 'Output amplitude');
+	const before = await amplitude.textContent();
+	const slider = page.locator('.knobs label').filter({ hasText: 'R1' }).getByRole('slider');
+	await slider.focus();
+	await page.keyboard.press('End');
+	await expect(source(page)).not.toHaveValue(/resistor:R1 "1 k/);
+	await expect(amplitude).not.toHaveText(before!);
+	const moved = await source(page).inputValue();
+	await page.getByRole('button', { name: 'Reset' }).click();
+	await expect(amplitude).toHaveText(before!);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(source(page)).toHaveValue(moved);
 });
 
-test('RC stopband sweep dims and fragments the compiler output trace', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/rc');
-	const frequency = page.getByRole('slider', {
-		name: 'Stimulus frequency, 10 hertz to 100 kilohertz'
-	});
-	const output = page.locator('[data-wire-source="VOUT.node"]').first();
-	// The slider is server-rendered. Wait for the first live trace before sending input.
-	await expect(output).toHaveClass(/rc-output-trace/);
-	await frequency.fill('5');
-	await expect(output).toHaveClass(/is-attenuated/);
-	await expect(page.locator('[data-testid="analog-simulation-workbench"]')).toContainText(
-		'stopband attenuation'
-	);
-	await expect(output).toHaveAttribute('data-attenuation', '0.002');
-	await expect(page.locator('[data-math-id="rc.readout.h"]')).toHaveAttribute(
-		'aria-label',
-		/magnitude 0\.002/
-	);
+test('a broken source names its line and keeps the last drawing', async ({ page }) => {
+	await open(page, 'rc');
+	const whole = await source(page).inputValue();
+	await source(page).fill(whole.replace('resistor:R1', 'resistr:R1'));
+	await expect(problems(page)).toBeVisible();
+	expect((await problems(page).innerText()).match(/Line \d/g)).toHaveLength(1);
+	await expect(page.locator('.bench')).toHaveAttribute('data-state', 'failed');
+	await expect(page.locator('.drawing')).toContainText('This source does not run');
+	await expect(page.getByRole('button', { name: 'Keep this run' })).toBeDisabled();
+	await expect(page.locator('.drawing [data-node-id="R1"]')).toBeVisible();
+	await source(page).fill(whole);
+	await ran(page);
+	await expect(problems(page)).toHaveCount(0);
 });
 
-test('every laboratory resolves server-rendered KaTeX with no client-side parser gaps', async ({
-	page
+test('an answer and a kept run stay in this browser', async ({ page }) => {
+	await open(page, 'rc');
+	await page.getByRole('button', { name: 'Keep this run' }).click();
+	await page.reload();
+	await ran(page);
+	await page.getByRole('button', { name: 'Notebook (1)' }).click();
+	await expect(page.locator('.notebook tbody tr')).toHaveCount(1);
+});
+
+test('a reader who asked for less motion starts the clock by hand', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await open(page, 'timer');
+	const cursor = page.getByRole('slider', { name: 'Time cursor' });
+	const before = await cursor.inputValue();
+	await page.waitForTimeout(400);
+	await expect(cursor).toHaveValue(before);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(cursor).not.toHaveValue(before);
+});
+
+test('your own circuit leaves the browser only as a link that you copy', async ({
+	page,
+	context
 }) => {
-	for (const environment of ENVIRONMENTS) {
-		await page.goto(`/simulations/0.4.0/${environment}`);
-		await expect(page.locator('[data-math-id]').first(), `${environment}: live math`).toBeVisible();
-		await expect(
-			page.locator('[data-math-missing]'),
-			`${environment}: missing template`
-		).toHaveCount(0);
-		await expect(
-			page.locator('[data-math-id] .katex').first(),
-			`${environment}: KaTeX output`
-		).toBeVisible();
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await open(page, 'new');
+	await expect(problems(page)).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Quantum state' })).toHaveCount(0);
+	const sent: string[] = [];
+	page.on('request', (request) => sent.push(request.url() + (request.postData() ?? '')));
+	const text = (await source(page).inputValue()) + '\n// private-marker\n';
+	await source(page).fill(text);
+	await ran(page);
+	await expect.poll(() => kept(page, 'new')).toBe(text);
+	expect(page.url()).not.toContain('lab=');
+	expect(sent.filter((entry) => entry.includes('private-marker'))).toEqual([]);
+	await page.getByRole('button', { name: 'Copy a link to this circuit' }).click();
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	expect(link).toContain('lab=');
+	await page.goto(link);
+	await expect(source(page)).toHaveValue(text);
+});
+
+for (const [locale, next, fault, title] of [
+	['es', 'Paso siguiente', 'Encontrar el fallo', 'Convertidor reductor con realimentación'],
+	['de', 'Nächster Schritt', 'Den Fehler finden', 'Abwärtswandler mit Rückkopplung'],
+	['fr', 'Étape suivante', 'Trouver la panne', 'Convertisseur abaisseur avec rétroaction']
+] as const)
+	test(`the lesson, the headings and the faults are translated in ${locale}`, async ({ page }) => {
+		await open(page, 'buck', '/' + locale);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+		await expect(page.getByRole('button', { name: next })).toBeEnabled();
+		await expect(source(page)).not.toHaveValue(/\/\/# (?:Feedback|Load)\n/);
+		await page.getByRole('button', { name: fault }).click();
+		await expect(page.locator('.faults li').first()).not.toContainText(/\bthe\b/i);
+	});
+
+test('every view of a lab meets WCAG A and AA', async ({ page }) => {
+	for (const [id, views] of [
+		['wien', ['Traces', 'Spectrum', 'Sweep', 'Notebook']],
+		['grover', ['Quantum state']]
+	] as const) {
+		await open(page, id);
+		await page.getByRole('button', { name: 'Part by part' }).click();
+		for (const view of views) {
+			await page.locator('.lens .tabs').getByRole('button', { name: view }).click();
+			const audit = await new AxeBuilder({ page })
+				.include('.bench')
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+				.analyze();
+			expect(audit.violations, `${id}: ${view}`).toEqual([]);
+		}
 	}
 });
 
-test('all eighteen numerical models follow the universal Previous and Next transport', async ({
-	page
-}) => {
-	for (const environment of ENVIRONMENTS) {
-		await page.goto(`/simulations/0.4.0/${environment}`);
-		const model = page.locator('[data-model-stage]');
-		const timeline = page.getByRole('region', { name: 'Signal propagation timeline' });
-
-		await expect(model, `${environment}: exactly one model clock`).toHaveCount(1);
-		await expect(model, `${environment}: initial model stage`).toHaveAttribute(
-			'data-model-stage',
-			'0'
-		);
-		await timeline.getByRole('button', { name: 'Next step' }).click();
-		await expect(model, `${environment}: model advances with Next`).toHaveAttribute(
-			'data-model-stage',
-			'1'
-		);
-		await timeline.getByRole('button', { name: 'Previous step' }).click();
-		await expect(model, `${environment}: model rewinds with Previous`).toHaveAttribute(
-			'data-model-stage',
-			'0'
-		);
+test('every view of an own circuit opens, also after the circuit is replaced', async ({ page }) => {
+	await open(page, 'new');
+	const gates = `//! run 1 us
+clock:A "2 MHz" at (80,80) #blue
+not:N "n" at (240,80) #purple
+port:Q at (400,80) #blue
+A.out -> N.in1 #blue [ortho net=A]
+N.out1 -> Q.in #blue [ortho net=Q]`;
+	for (const text of [undefined, LINKED, gates]) {
+		if (text) {
+			await source(page).fill(text);
+			await ran(page);
+			await expect(problems(page)).toHaveCount(0);
+		}
+		const tabs = page.locator('.lens .tabs > button[aria-pressed]');
+		expect(await tabs.count()).toBeGreaterThan(1);
+		for (const tab of await tabs.all()) {
+			await tab.click();
+			await expect(tab).toHaveAttribute('aria-pressed', 'true');
+		}
+		await expect(page.getByRole('button', { name: 'Sweep' })).toHaveCount(0);
+		await page.locator('.lens .tabs > button').first().click();
 	}
 });
 
-test('the diagnostic probe renders its live reading through server-authored KaTeX', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/rc');
-	/* Probes are always live on the v2 bench: clicking a clipped wire opens its reading. */
-	await page.locator('.sim-stage [data-wire-source="VIN.positive"]').first().click();
-	const reading = page.locator('.probe-tip [data-math-id="rc.probe.input"]');
-	await expect(reading).toBeVisible();
-	await expect(reading.locator('.katex')).toBeVisible();
-	await expect(reading).toHaveAttribute('aria-label', /input is 1 volt peak-to-peak/);
+test('a link shows its own circuit, and both drafts survive it', async ({ page }) => {
+	await open(page, 'new');
+	const own = (await source(page).inputValue()) + '\n// my draft';
+	await source(page).fill(own);
+	/* No wait: leaving the page must store what the timer has not stored yet. */
+	await page.goto(linkTo(LINKED));
+	await expect(source(page)).toHaveValue(LINKED);
+	await ran(page);
+	await expect(page.locator('.drawing [data-node-id="R1"]')).toBeVisible();
+	const changed = LINKED.replace('1 kΩ', '2 kΩ');
+	await source(page).fill(changed);
+	await ran(page);
+	await page.reload();
+	await expect(source(page)).toHaveValue(LINKED);
+	await page.getByRole('button', { name: 'Open your version' }).click();
+	await expect(source(page)).toHaveValue(changed);
+	await page.getByRole('link', { name: 'Run your own circuit' }).click();
+	await expect(source(page)).toHaveValue(own);
 });
 
-test('LFSR feedback drives the canonical v0.4 gate output terminal', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/lfsr');
-	/* What this pins is the terminal identity: only the canonical `out1`
-	 * exists, and the live model drives it. Which shift first raises feedback
-	 * is seed and tap detail, so advance until it goes high rather than
-	 * asserting a fixed step count. */
-	await expect(page.locator('[data-wire-source="FB.out"]')).toHaveCount(0);
-	const feedback = page.locator('[data-wire-source="FB.out1"]').first();
-	await expect(feedback).toBeAttached();
-	const step = page.getByRole('button', { name: 'step', exact: true });
-	const high = () => feedback.evaluate((wire) => wire.classList.contains('is-active'));
-	await expect
-		.poll(
-			async () => {
-				if (await high()) return true;
-				await step.click();
-				return high();
-			},
-			{ timeout: 20_000, message: 'feedback never drove FB.out1 high' }
+test('an old link keeps its circuit, and an unreadable one says so', async ({ page }) => {
+	await page.goto(linkTo(JSON.stringify({ id: 'mine', title: 'Mine', source: LINKED })));
+	await expect(source(page)).toHaveValue(LINKED);
+	await expect(page.locator('.source')).toContainText('earlier lab builder');
+	await ran(page);
+	await expect(problems(page)).toHaveCount(0);
+	await page.goto(linkTo('{"id":"mine"}'));
+	await expect(page.locator('.source')).toContainText('does not hold a circuit');
+	await expect(source(page)).toHaveValue(/TANK/);
+});
+
+test('a step and a fault leave the changes of the reader alone', async ({ page }) => {
+	await open(page, 'rc');
+	const next = page.getByRole('button', { name: 'Next step' });
+	const change = page.locator('.words .btn.primary');
+	while (!(await change.count())) await next.click();
+	const own = (await source(page).inputValue()) + '\n// mine';
+	await source(page).fill(own);
+	await change.click();
+	await expect(source(page)).toHaveValue(/\/\/ mine$/);
+	const more = (await source(page).inputValue()) + ' too';
+	await source(page).fill(more);
+	await page.getByRole('button', { name: 'Put the line back' }).click();
+	await expect(source(page)).toHaveValue(own + ' too');
+
+	await page.getByRole('button', { name: 'Find the fault' }).click();
+	await page.getByRole('button', { name: 'Put this fault in' }).first().click();
+	await expect(source(page)).not.toHaveValue(/mine/);
+	await expect.poll(() => kept(page, 'rc')).toBe(own + ' too');
+	await page.getByRole('button', { name: 'Back to your source' }).click();
+	await expect(source(page)).toHaveValue(own + ' too');
+});
+
+test('a change that no longer fits says so and shows itself on the lab source', async ({
+	page
+}) => {
+	await open(page, 'rc');
+	const next = page.getByRole('button', { name: 'Next step' });
+	while (!(await page.locator('.words .diff').count())) await next.click();
+	const own = LINKED + '\n// mine';
+	await source(page).fill(own);
+	await expect(page.locator('.words')).toContainText('does not fit your source');
+	await page.getByRole('button', { name: 'Show it on the source of this lab' }).click();
+	await expect(source(page)).not.toHaveValue(/mine/);
+	await page.getByRole('button', { name: 'Back to your source' }).click();
+	await expect(source(page)).toHaveValue(own);
+});
+
+test('the playground opens the source that the editor holds', async ({ page }) => {
+	await open(page, 'rc');
+	const early: string[] = [];
+	page.on('request', (request) => early.push(request.url()));
+	const text = (await source(page).inputValue()) + '\n// edited here';
+	await source(page).fill(text);
+	const link = page.getByRole('link', { name: 'Open the source in the playground' });
+	await link.hover();
+	await ran(page);
+	expect(early.filter((address) => address.includes('playground'))).toEqual([]);
+	const code = new URL((await link.getAttribute('href'))!, page.url()).searchParams.get('code')!;
+	expect(Buffer.from(code, 'base64url').toString()).toBe(text);
+	await source(page).fill(text + '\n// ' + 'x'.repeat(16_000));
+	await expect(link).toHaveCount(0);
+	await expect(page.locator('header nav')).toContainText(['This source is too long']);
+});
+
+test('an edit ends a sweep of the old source and is measured at once', async ({ page }) => {
+	await open(page, 'rc');
+	await page.locator('.lens .tabs').getByRole('button', { name: 'Sweep' }).click();
+	const run = page.locator('.sweep form button');
+	await run.click();
+	await source(page).fill((await source(page).inputValue()).replace('"1 V', '"2 V'));
+	await ran(page);
+	await expect(run).toBeEnabled();
+	await expect(page.locator('.sweep .plot')).toHaveCount(0);
+	await run.click();
+	await expect(page.locator('.sweep .plot')).toBeVisible({ timeout: 20_000 });
+});
+
+test('a dense drawing opens readable, and arrow keys reach both ends', async ({ page }) => {
+	await open(page, 'uart');
+	const pane = page.getByRole('group', { name: /^Drawing of the circuit/ });
+	const size = () =>
+		pane.evaluate((node) => {
+			const heights = [...node.querySelectorAll('.ink [data-node-id] text')].map(
+				(text) =>
+					parseFloat(getComputedStyle(text).fontSize) * (text as SVGTextElement).getScreenCTM()!.a
+			);
+			return heights.sort((one, other) => one - other)[Math.floor(heights.length / 2)]!;
+		});
+	await expect.poll(size).toBeGreaterThan(7.5);
+	const net = page.locator('.nets [data-net][aria-pressed="true"]');
+	const followed = await net.getAttribute('data-net');
+	const inside = (id: string) =>
+		pane.evaluate((node, part) => {
+			const [box, own] = [
+				node.querySelector(`.ink [data-node-id="${part}"]`)!.getBoundingClientRect(),
+				node.getBoundingClientRect()
+			];
+			return box.left >= own.left - 1 && box.right <= own.right + 1;
+		}, id);
+	const ends = await pane.evaluate((node) => {
+		const parts = [...node.querySelectorAll('.ink [data-node-id]')].map((part) => ({
+			id: part.getAttribute('data-node-id')!,
+			at: part.getBoundingClientRect().left
+		}));
+		parts.sort((one, other) => one.at - other.at);
+		return [parts[0]!.id, parts.at(-1)!.id];
+	});
+	await pane.focus();
+	for (const [key, id] of [
+		['ArrowLeft', ends[0]!],
+		['ArrowRight', ends[1]!]
+	] as const) {
+		for (let i = 0; i < 25; i += 1) await page.keyboard.press(key);
+		await expect.poll(() => inside(id)).toBe(true);
+	}
+	await expect(net).toHaveAttribute('data-net', followed!);
+	await page.keyboard.press('0');
+	for (const id of ends) await expect.poll(() => inside(id)).toBe(true);
+	/* Hundreds of wires are not hundreds of tab stops. */
+	await expect(pane.locator('.ink [tabindex="0"]')).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+	test('the index begins with the list', async ({ page }) => {
+		await page.goto('/simulations/latest');
+		await expect(page.locator('.map-node').first()).toBeHidden();
+		expect((await page.locator('#list').boundingBox())!.y).toBeLessThan(700);
+		await page.getByRole('button', { name: 'Show the map of all labs' }).click();
+		await expect(page.locator('.map-node').first()).toBeVisible();
+	});
+	test('a part leads to its line, by finger and by key', async ({ page }) => {
+		await open(page, 'rc');
+		const pane = page.locator('.panes');
+		await pane.getByRole('button', { name: 'Circuit' }).tap();
+		await expect(source(page)).toBeHidden();
+		await page.locator('.drawing .ink [data-node-id="C1"]').tap();
+		await expect(source(page)).toBeInViewport();
+		await expect(source(page)).not.toBeFocused();
+		await source(page).fill('resistr:R1 "1 kΩ" at (80,80)');
+		await pane.getByRole('button', { name: 'Circuit' }).tap();
+		const line = page.locator('.elsewhere').getByRole('button', { name: 'Line 1' });
+		await line.focus();
+		await page.keyboard.press('Enter');
+		await expect(source(page)).toBeFocused();
+	});
+	test('one finger moves a dense drawing', async ({ page }) => {
+		await open(page, 'uart');
+		await page.locator('.panes').getByRole('button', { name: 'Circuit' }).tap();
+		const pane = page.getByRole('group', { name: /^Drawing of the circuit/ });
+		await pane.scrollIntoViewIfNeeded();
+		await page.waitForTimeout(400);
+		const view = () => pane.locator('.over').getAttribute('viewBox');
+		const before = await view();
+		const box = (await pane.boundingBox())!;
+		const touch = await page.context().newCDPSession(page);
+		const at = (x: number) => [{ x: box.x + x, y: box.y + box.height / 2 }];
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(250) });
+		for (const x of [200, 150, 100])
+			await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x) });
+		await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		const moved = await view();
+		expect(Number(moved!.split(' ')[0]) - Number(before!.split(' ')[0])).toBeGreaterThan(100);
+	});
+});
+
+test('two tabs with different labs keep the work of both', async ({ page, context }) => {
+	await open(page, 'rc');
+	const other = await context.newPage();
+	await open(other, 'wien');
+	const mine = async (tab: Page, id: string) => {
+		const text = (await source(tab).inputValue()) + `\n// ${id} is mine`;
+		await source(tab).fill(text);
+		await expect.poll(() => kept(tab, id)).toBe(text);
+		return text;
+	};
+	const wien = await mine(other, 'wien');
+	const rc = await mine(page, 'rc');
+	expect(await kept(page, 'wien')).toBe(wien);
+	await Promise.all([page.reload(), other.reload()]);
+	await expect(source(page)).toHaveValue(rc);
+	await expect(source(other)).toHaveValue(wien);
+	/* The board that lists the labs reads the same records. */
+	expect(
+		await page.evaluate(() =>
+			Object.keys(localStorage)
+				.filter((key) => key.startsWith('schemd:lab:'))
+				.sort()
 		)
-		.toBe(true);
+	).toEqual(['schemd:lab:rc', 'schemd:lab:wien']);
 });
 
-test('a learner commits a prediction before the explanation is revealed', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/rc');
-
-	const prediction = page.locator('.prediction');
-	await expect(prediction.getByRole('heading')).toContainText('Keep');
-	await expect(page.locator('.aha')).toHaveCount(0);
-	await expect(page.getByText(/A capacitor is a bucket/)).toHaveCount(0);
-
-	const choices = prediction.getByRole('button');
-	await expect(choices).toHaveCount(2);
-	await choices.nth(1).click();
-
-	await expect(page.locator('.aha')).toBeVisible();
-	await expect(page.getByText(/A useful miss/)).toBeVisible();
-	await expect(page.getByText(/A capacitor is a bucket/)).toBeVisible();
-
-	await page.reload();
-	await expect(prediction.getByText(/Prediction committed/)).toBeVisible();
-	await expect(page.locator('.aha')).toBeVisible();
-});
-
-test('guided evidence, diagnosis, completion, and catalogue progress persist locally', async ({
-	page
-}) => {
-	await page.goto('/simulations/0.4.0/adder');
-	await page.locator('.prediction').getByRole('button').first().click();
-
-	const walkthrough = page.locator('.walkthrough');
-	await expect(walkthrough.locator('.guided-step').first()).toHaveAttribute('aria-current', 'step');
-
-	/* An unrelated control must not game the declared operand-entry step. */
-	const carryIn = page.locator('[data-lab-input="carryIn"]');
-	await carryIn.click();
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(0);
-	const feedback = walkthrough.locator('.action-feedback');
-	await expect(feedback).toContainText('Carry in');
-	await expect(feedback).toContainText('This step asks you to enter an A value, then a B value');
-
-	await page.locator('[data-lab-input="a"]').fill('255');
-	await page.waitForTimeout(350);
-	await page.locator('[data-lab-input="b"]').fill('0');
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(1);
-
-	await page.waitForTimeout(350);
-	await carryIn.click();
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(2);
-
-	await page.waitForTimeout(350);
-	await page.getByRole('switch', { name: 'Inject hidden fault' }).click();
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(3);
-	const diagnosis = walkthrough.locator('.diagnosis');
-	await expect(diagnosis).not.toHaveClass(/is-complete/);
-	await expect(diagnosis.getByText('carry chain stuck-at-0', { exact: true })).toHaveCount(0);
-	await expect(walkthrough.getByText(/Lab complete/)).toHaveCount(0);
-
-	const hypothesis = diagnosis.getByRole('textbox', { name: 'Your fault hypothesis' });
-	await hypothesis.fill('guess');
-	await diagnosis.getByRole('button', { name: 'Commit hypothesis and reveal answer' }).click();
-	await expect(diagnosis.getByRole('alert')).toContainText('at least two words and 12 characters');
-	await expect(diagnosis).not.toHaveClass(/is-complete/);
-
-	await hypothesis.fill('The carry chain appears stuck at zero after the least-significant stage.');
-	await diagnosis.getByRole('button', { name: 'Commit hypothesis and reveal answer' }).click();
-	await expect(diagnosis).toHaveClass(/is-complete/);
-	await expect(diagnosis.getByText('carry chain stuck-at-0', { exact: true })).toBeVisible();
-	await expect(walkthrough.getByText(/Lab complete/)).toBeVisible();
-	await expect(walkthrough.getByRole('link', { name: /Continue to Dynamic RC/ })).toBeVisible();
-
-	await page.reload();
-	await expect(walkthrough.getByText(/Lab complete/)).toBeVisible();
-
-	await page.getByRole('link', { name: 'All labs' }).click();
-	await expect(page.getByText('1 of 18 finished on this device.')).toBeVisible();
-	await expect(page.locator('#list a').first().getByText('Finished')).toBeVisible();
-});
-
-test('Grover guided contracts observe timeline controls outside the SVG host', async ({ page }) => {
-	await page.goto('/simulations/0.4.0/grover');
-	await page.locator('.prediction').getByRole('button').first().click();
-
-	const walkthrough = page.locator('.walkthrough');
-	await page.locator('.qubits button').first().click();
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(1);
-
-	const next = page
-		.getByRole('region', { name: 'Signal propagation timeline' })
-		.getByRole('button', { name: 'Next step' });
-	for (let index = 0; index < 6; index += 1) {
-		await page.waitForTimeout(350);
-		await next.click();
-	}
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(2);
-
-	for (let index = 0; index < 3; index += 1) {
-		await page.waitForTimeout(350);
-		await next.click();
-	}
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(3);
-	await expect(walkthrough.locator('.action-feedback')).toContainText(
-		'Inject the hidden fault and inspect what changes'
+test('two tabs with the same lab lose neither version', async ({ page, context }) => {
+	await open(page, 'rc');
+	const other = await context.newPage();
+	await open(other, 'rc');
+	const start = await source(page).inputValue();
+	await source(other).fill(start + '\n// from the other tab');
+	await expect.poll(() => kept(other, 'rc')).toContain('from the other tab');
+	/* This tab still shows the first source. Its change replaces a version that it never showed. */
+	await source(page).fill(start + '\n// from this tab');
+	await expect.poll(() => kept(page, 'rc')).toContain('from this tab');
+	const notes = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('schemd:lab:rc')!).notes as { source: string }[]
 	);
-	await expect(walkthrough.getByRole('textbox', { name: 'Your fault hypothesis' })).toHaveCount(0);
-
-	/* Grover's authored third step is over-rotation, not fault injection. The
-	 * diagnosis must remain sealed until the learner has also observed the
-	 * deliberately unnamed fault. */
-	await page.getByRole('switch', { name: 'Inject hidden fault' }).click();
-	await expect(walkthrough.getByRole('textbox', { name: 'Your fault hypothesis' })).toBeVisible();
+	expect(notes.map((note) => note.source)).toEqual([start + '\n// from the other tab']);
 });
 
-test('RC evidence completes only after the frequency actually crosses the cutoff', async ({
+test('the engine tab always shows the engine of the present circuit', async ({ page }) => {
+	await open(page, 'new');
+	const pane = page.locator('.bench .source');
+	const shown = () => pane.locator('textarea').inputValue();
+	await source(page).fill(`prepare:A at (80,120) #blue
+hadamard:H "H" at (240,120) #blue
+measure:M at (400,120) #rose
+A.out -> H.in #blue [quantum]
+H.out -> M.in #blue [quantum]`);
+	await expect(pane.getByRole('button', { name: 'OpenQASM' })).toBeVisible();
+	await pane.getByRole('button', { name: 'Engine' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+	await pane.getByRole('button', { name: 'Reset' }).click();
+	await expect.poll(shown).toContain('runCircuit');
+	expect(await shown()).not.toContain('runQuantum');
+	/* No cable ends at a line of TypeScript. */
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const strip = document.querySelector('[data-strip]')!.getBoundingClientRect();
+				return [...document.querySelectorAll('.cables g')].filter(
+					(cable) => cable.getBoundingClientRect().left < strip.left
+				).length;
+			})
+		)
+		.toBe(0);
+	await pane.getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+	await pane.getByRole('button', { name: 'schemd' }).click();
+	await expect.poll(shown).toContain('prepare:A');
+	await expect(page.locator('.cables g').first()).toBeAttached();
+	await pane.getByRole('button', { name: 'Engine' }).click();
+	await expect.poll(shown).toContain('runQuantum');
+});
+
+for (const size of [
+	{ width: 1280, height: 780 },
+	{ width: 375, height: 812 }
+])
+	test(`a step shows what its text names at ${size.width} px`, async ({ page }) => {
+		await page.setViewportSize(size);
+		for (const [id, part] of [
+			['uart', 'D7'],
+			['adder', 'X0'],
+			['pid', 'SET'],
+			['teleport', 'MSG']
+		] as const) {
+			await open(page, id);
+			await expect
+				.poll(() => page.evaluate(visible, part), { message: `${id} ${part}` })
+				.toBe(true);
+		}
+	});
+
+test('compound arithmetic in a value blocks saving and marks the part missing in SPICE', async ({
 	page
 }) => {
-	await page.goto('/simulations/0.4.0/rc');
-	await page.locator('.prediction').getByRole('button').first().click();
+	await open(page, 'rc');
+	const original = await source(page).inputValue();
+	for (const expr of ['5 kΩ+2 kΩ', '5 kΩ + 2 kΩ', '10 kΩ-5 kΩ', '5 kΩ+R2', '5 kΩ 2 kΩ']) {
+		await source(page).fill(original.replace('10 kΩ', expr));
+		await expect(problems(page)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Keep this run' })).toBeDisabled();
+		await expect(reading(page, 'Output amplitude')).toHaveText('–');
+		await page.locator('.source .tabs').getByRole('button', { name: 'SPICE' }).click();
+		await expect(page.locator('.source .gap')).toContainText('R1');
+		await page.locator('.source .tabs').getByRole('button', { name: 'schemd' }).click();
+	}
+});
 
-	const walkthrough = page.locator('.walkthrough');
-	const frequency = page.getByRole('slider', {
-		name: 'Stimulus frequency, 10 hertz to 100 kilohertz'
-	});
-	await frequency.evaluate((element) => {
-		for (let index = 0; index < 12; index += 1) {
-			element.dispatchEvent(new Event('input', { bubbles: true }));
-		}
-	});
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(0);
-	await expect(walkthrough.locator('.action-feedback')).not.toHaveClass(/is-mismatch/);
+test('the engine tab asks again after a failed load', async ({ page }) => {
+	await open(page, 'rc');
+	const pane = page.locator('.source');
+	const tab = (name: string) => pane.getByRole('button', { name, exact: true });
+	const address = '**/api/lab-engine/circuit';
+	await page.route(address, (route) => route.fulfill({ contentType: 'text/plain', body: '' }));
+	const failed = page.waitForResponse(address);
+	await tab('Engine').click();
+	await failed;
+	await page.unroute(address);
+	await tab('schemd').click();
+	await tab('Engine').click();
+	await expect.poll(() => pane.locator('textarea').inputValue()).toContain('runCircuit');
+});
 
-	/* 10^2.05 Hz is still below the initial 159 Hz pole. A change event is not
-	 * evidence that the requested physical boundary was crossed. */
-	await frequency.fill('2.05');
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(0);
-	await expect(walkthrough.locator('.action-feedback')).toContainText('Keep experimenting');
+test('an input button keeps a label that holds brackets', async ({ page }) => {
+	await open(page, 'new');
+	const text = (option: string) => `logic:A "D[0]" at (100,100) #blue${option}
+port:Z at (360,100) #blue
+A.out -> Z.in #blue [net=Y]`;
+	await source(page).fill(text(''));
+	const button = page.getByRole('button', { name: /^A\s*[01]$/ });
+	await expect(button).toBeVisible();
+	await button.click();
+	await expect(source(page)).toHaveValue(text(' [type=high]'));
+	await expect(button).toHaveAttribute('aria-pressed', 'true');
+	await button.click();
+	await expect(source(page)).toHaveValue(text(' [type=low]'));
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
 
-	await frequency.fill('3');
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(1);
-	await frequency.evaluate((element) => {
-		for (let index = 0; index < 12; index += 1) {
-			element.dispatchEvent(new Event('input', { bubbles: true }));
-		}
-	});
-	await expect(walkthrough.locator('.guided-step.is-complete')).toHaveCount(1);
-	await expect(walkthrough.locator('.action-feedback')).not.toHaveClass(/is-mismatch/);
+test('a port may be named after a voltage', async ({ page }) => {
+	await open(page, 'rc');
+	const before = await reading(page, 'Output amplitude').textContent();
+	const original = await source(page).inputValue();
+	await source(page).fill(original.replace('to the next stage', '5 V / 2 A'));
+	await expect(source(page)).toHaveValue(/5 V \/ 2 A/);
+	await ran(page);
+	await expect(reading(page, 'Output amplitude')).toHaveText(before!);
+	await expect(problems(page)).toBeHidden();
 });

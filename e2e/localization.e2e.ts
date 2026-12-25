@@ -127,9 +127,9 @@ test('translated docs have their own metadata, historical notice and language-aw
 });
 
 for (const [code, title, track, after] of [
-	['es', 'Sumador digital de 8 bits', 'Analógico', 'Después de'],
-	['de', '8-Bit-Digitaladdierer', 'Analog', 'Nach'],
-	['fr', 'Additionneur numérique 8 bits', 'Analogique', 'Après']
+	['es', 'Sumador de cuatro bits', 'Analógico', 'Después de'],
+	['de', 'Vier-Bit-Addierer', 'Analog', 'Nach'],
+	['fr', 'Additionneur quatre bits', 'Analogique', 'Après']
 ] as const)
 	test(`the labs are listed by track and prerequisite in ${code}`, async ({ page }) => {
 		await page.goto(`/${code}/simulations/latest`);

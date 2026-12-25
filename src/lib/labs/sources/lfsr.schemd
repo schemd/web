@@ -1,0 +1,31 @@
+//! run 18 us
+//! gate 10 ns
+//! bus STATE Q1 Q2 Q3 Q4
+//# Shift register
+clock:CLK "1 MHz" at (100,420) #slate
+flipflop:F1 at (300,260) #blue [type=d]
+junction:K1 at (300,420) #slate [labels=none]
+flipflop:F2 at (500,260) #violet [type=d]
+junction:K2 at (500,420) #slate [labels=none]
+flipflop:F3 at (700,260) #rose [type=d]
+junction:K3 at (700,420) #slate [labels=none]
+flipflop:F4 at (900,260) #amber [type=d]
+junction:K4 at (900,420) #slate [labels=none]
+port:OUT "bit stream" at (1080,249) #amber
+//# Feedback
+xnor:TAP at (620,100) #emerald [orientation=left]
+CLK.out -> K1.node #slate [ortho net=CLK]
+K1.node -> F1.clock #slate [ortho net=CLK]
+F1.q -> F2.d #blue [ortho net=Q1]
+K1.node -> K2.node #slate [ortho net=CLK]
+K2.node -> F2.clock #slate [ortho net=CLK]
+F2.q -> F3.d #violet [ortho net=Q2]
+K2.node -> K3.node #slate [ortho net=CLK]
+K3.node -> F3.clock #slate [ortho net=CLK]
+F3.q -> F4.d #rose [ortho net=Q3]
+K3.node -> K4.node #slate [ortho net=CLK]
+K4.node -> F4.clock #slate [ortho net=CLK]
+F4.q -> OUT.in #amber [ortho net=Q4]
+F4.q -> TAP.in1 #amber [ortho net=Q4]
+F3.q -> TAP.in2 #rose [ortho net=Q3]
+TAP.out -> F1.d #emerald [ortho net=NEXT]

@@ -141,7 +141,10 @@
 		{#if chromeFree}
 			{@render children()}
 		{:else}
-			<div class="sheet-stack" class:wide={/^\/(docs|packages)(\/|$)/.test(pathname)}>
+			<div
+				class="sheet-stack"
+				class:wide={/^\/(docs|packages|simulations\/[^/]+\/[^/]+)(\/|$)/.test(pathname)}
+			>
 				<div class="vellum page-sheet">
 					{@render children()}
 				</div>

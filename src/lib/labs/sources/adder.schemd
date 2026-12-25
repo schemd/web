@@ -1,0 +1,88 @@
+//! run 400 ns
+//! gate 10 ns
+//! bus A A3 A2 A1 A0
+//! bus B B3 B2 B1 B0
+//! bus SUM C4 S3 S2 S1 S0
+//# Bit 0
+logic:A0 at (100,100) #blue [type=high]
+logic:B0 at (100,200) #violet [type=high]
+logic:C0 at (460,80) #amber [type=low]
+xor:X0 at (320,150) #emerald
+and:N0 at (320,290) #rose
+xor:Y0 at (640,150) #cyan
+and:M0 at (640,240) #orange
+or:O0 at (840,290) #amber
+port:S0 at (980,150) #cyan
+//# Bit 1
+logic:A1 at (100,440) #blue [type=high]
+logic:B1 at (100,540) #violet [type=low]
+xor:X1 at (320,490) #emerald
+and:N1 at (320,630) #rose
+xor:Y1 at (640,490) #cyan
+and:M1 at (640,580) #orange
+or:O1 at (840,630) #amber
+port:S1 at (980,490) #cyan
+//# Bit 2
+logic:A2 at (100,780) #blue [type=high]
+logic:B2 at (100,880) #violet [type=low]
+xor:X2 at (320,830) #emerald
+and:N2 at (320,970) #rose
+xor:Y2 at (640,830) #cyan
+and:M2 at (640,920) #orange
+or:O2 at (840,970) #amber
+port:S2 at (980,830) #cyan
+//# Bit 3
+logic:A3 at (100,1120) #blue [type=low]
+logic:B3 at (100,1220) #violet [type=low]
+xor:X3 at (320,1170) #emerald
+and:N3 at (320,1310) #rose
+xor:Y3 at (640,1170) #cyan
+and:M3 at (640,1260) #orange
+or:O3 at (840,1310) #amber
+port:S3 at (980,1170) #cyan
+port:C4 at (980,1310) #amber
+A0.out -> X0.in1 #blue [ortho net=A0]
+B0.out -> X0.in2 #violet [ortho net=B0]
+A0.out -> N0.in1 #blue [ortho net=A0]
+B0.out -> N0.in2 #violet [ortho net=B0]
+C0.out -> Y0.in1 #amber [ortho net=C0]
+X0.out -> Y0.in2 #emerald [ortho net=HALF0]
+X0.out -> M0.in2 #emerald [ortho net=HALF0]
+C0.out -> M0.in1 #amber [ortho net=C0]
+Y0.out -> S0.in #cyan [ortho net=S0]
+M0.out -> O0.in1 #orange [ortho net=PASS0]
+N0.out -> O0.in2 #rose [ortho net=MAKE0]
+A1.out -> X1.in1 #blue [ortho net=A1]
+B1.out -> X1.in2 #violet [ortho net=B1]
+A1.out -> N1.in1 #blue [ortho net=A1]
+B1.out -> N1.in2 #violet [ortho net=B1]
+O0.out -> Y1.in1 #amber [ortho net=C1]
+X1.out -> Y1.in2 #emerald [ortho net=HALF1]
+X1.out -> M1.in2 #emerald [ortho net=HALF1]
+O0.out -> M1.in1 #amber [ortho net=C1]
+Y1.out -> S1.in #cyan [ortho net=S1]
+M1.out -> O1.in1 #orange [ortho net=PASS1]
+N1.out -> O1.in2 #rose [ortho net=MAKE1]
+A2.out -> X2.in1 #blue [ortho net=A2]
+B2.out -> X2.in2 #violet [ortho net=B2]
+A2.out -> N2.in1 #blue [ortho net=A2]
+B2.out -> N2.in2 #violet [ortho net=B2]
+O1.out -> Y2.in1 #amber [ortho net=C2]
+X2.out -> Y2.in2 #emerald [ortho net=HALF2]
+X2.out -> M2.in2 #emerald [ortho net=HALF2]
+O1.out -> M2.in1 #amber [ortho net=C2]
+Y2.out -> S2.in #cyan [ortho net=S2]
+M2.out -> O2.in1 #orange [ortho net=PASS2]
+N2.out -> O2.in2 #rose [ortho net=MAKE2]
+A3.out -> X3.in1 #blue [ortho net=A3]
+B3.out -> X3.in2 #violet [ortho net=B3]
+A3.out -> N3.in1 #blue [ortho net=A3]
+B3.out -> N3.in2 #violet [ortho net=B3]
+O2.out -> Y3.in1 #amber [ortho net=C3]
+X3.out -> Y3.in2 #emerald [ortho net=HALF3]
+X3.out -> M3.in2 #emerald [ortho net=HALF3]
+O2.out -> M3.in1 #amber [ortho net=C3]
+Y3.out -> S3.in #cyan [ortho net=S3]
+M3.out -> O3.in1 #orange [ortho net=PASS3]
+N3.out -> O3.in2 #rose [ortho net=MAKE3]
+O3.out -> C4.in #amber [ortho net=C4]
