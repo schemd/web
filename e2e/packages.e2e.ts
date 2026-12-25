@@ -82,6 +82,15 @@ test('a KiCad sheet and a SPICE netlist from disk are read in the page and never
 	await expect(live(page)).toContainText('It is not uploaded.');
 	await expect(result(page)).toHaveValue(/resistor:R1/);
 	await expect(live(page).locator('.drawn [data-node-id="R2"]')).toBeVisible();
+	/* What a drawing cannot hold is said beside the result. */
+	await live(page)
+		.locator('input[type=file]')
+		.setInputFiles({
+			name: 'start.cir',
+			mimeType: 'text/plain',
+			buffer: Buffer.from(deck.replace('.end', 'C1 mid 0 1u IC=2\n.end'))
+		});
+	await expect(live(page).getByRole('list', { name: 'Warnings' })).toContainText("'IC=2' of 'C1'");
 	await page.goto('/packages/kicad?fn=import');
 	await expect(live(page).getByRole('button', { name: 'Use my circuit' })).toBeDisabled();
 	await expect(live(page).locator('input[type=file]')).toHaveAttribute('accept', /kicad_sch/);
@@ -270,6 +279,8 @@ test('the CircuiTikZ options decide what is read, and applying it moves the labe
 	await presets.selectOption('resistors');
 	await direction.selectOption('old');
 	await expect(generated).toHaveValue(/standard=iec/);
+	await presets.selectOption('inductors');
+	await expect(generated).toHaveValue(/inductor:L1 [^\n]*standard=iec/);
 	await presets.selectOption({ label: 'Zener regulator' });
 	await studio.getByRole('combobox', { name: 'Labels', exact: true }).selectOption('value');
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
@@ -280,4 +291,17 @@ test('the CircuiTikZ options decide what is read, and applying it moves the labe
 	await expect(page.locator('#parts-panel').getByRole('combobox', { name: 'Labels' })).toHaveValue(
 		'value'
 	);
+});
+
+test('an import says what it could not keep on the pipeline page', async ({ page }) => {
+	const deck =
+		'Low pass filter 10k\nV1 in 0 SIN(0 1 1k)\nR1 in out 1k\nC1 out 0 1u IC=2\n.control\nrun\n.endc\n.end\n';
+	await page.goto('/packages/pipeline');
+	const warnings = page.locator('[data-step="convert"]').getByRole('list', { name: 'Warnings' });
+	await page.getByRole('button', { name: 'SPICE', exact: true }).click();
+	await expect(page.locator('[data-step="kicad"]')).toBeVisible();
+	await expect(warnings).toHaveCount(0);
+	await page.getByRole('textbox', { name: 'Input', exact: true }).fill(deck);
+	await expect(warnings.getByRole('listitem')).toHaveText([/SIN\(0 1 1k\)/, /IC=2/]);
+	await expect(page.locator('[data-step="spice"]')).toContainText('C1 ');
 });

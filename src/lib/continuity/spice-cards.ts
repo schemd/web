@@ -16,14 +16,14 @@ export interface SpiceCard {
 const NODES: Readonly<Record<string, number>> = { Q: 3, J: 3, M: 4, E: 4, G: 4, K: 0 };
 
 /** One name for every spelling of a device. SPICE ignores the case of ASCII letters. */
-const lower = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+export const spiceName = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 
 /**
  * One name for every spelling of a node. SPICE ignores the case of ASCII letters and reads `gnd` as
  * node 0, and so does the importer in schemd-spice, so `MID` and `mid` are the same node.
  */
 export function spiceNode(name: string): string {
-	const node = lower(name);
+	const node = spiceName(name);
 	return node === 'gnd' ? '0' : node;
 }
 
@@ -46,32 +46,15 @@ export function spiceCards(deck: string): (SpiceCard | undefined)[] {
 	});
 }
 
-function twins(names: Iterable<string>, read: (name: string) => string) {
+/** Two devices of a deck that SPICE would read under one name. `GND` is an ordinary name here. */
+export function mergedDevices(deck: string) {
 	const spelled = new Map<string, string>();
-	for (const name of names) {
-		const other = spelled.get(read(name));
-		if (other !== undefined) return [other, name] as const;
-		spelled.set(read(name), name);
+	for (const card of spiceCards(deck)) {
+		if (!card) continue;
+		const name = spiceName(card.ref);
+		const other = spelled.get(name);
+		if (other !== undefined) return [other, card.ref] as const;
+		spelled.set(name, card.ref);
 	}
 	return undefined;
-}
-
-/** Two devices of a deck that SPICE would read under one name. `GND` is an ordinary name here. */
-export const mergedDevices = (deck: string) =>
-	twins(
-		spiceCards(deck).flatMap((card) => card?.ref ?? []),
-		lower
-	);
-
-/**
- * Two nodes of a deck that SPICE would join although the drawing keeps them apart.
- *
- * `rows` are the converter's `node PART.pin` lines, which name the node of every net. Node 0 may also
- * come from a supply rail alone. Then a net named GND is that ground, and nothing is joined to it.
- */
-export function mergedNodes(deck: string, rows: string) {
-	const names = new Set(rows.split('\n').flatMap((row) => row.split(' ', 1)[0] || []));
-	for (const card of spiceCards(deck))
-		for (const node of card?.nodes ?? []) if (node !== '0') names.add(node);
-	return twins(names, spiceNode);
 }

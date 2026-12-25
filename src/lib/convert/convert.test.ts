@@ -26,8 +26,9 @@ describe('SPICE and KiCad converter module', () => {
 	it('is the build its manifest describes, within the size limits of an optional module', () => {
 		expect(sha256(bytes)).toBe(manifest.sha256);
 		expect(bytes.length).toBe(manifest.bytes);
-		expect(bytes.length).toBeLessThan(600 * 1024);
-		expect(gzipSync(bytes).length).toBeLessThan(220 * 1024);
+		// Keep in sync with scripts/check-build-budget.ts (schemd-spice 0.2.0 + zlib variance).
+		expect(bytes.length).toBeLessThan(620 * 1024);
+		expect(gzipSync(bytes).length).toBeLessThan(240 * 1024);
 		const lock = readFileSync('integrations/convert/Cargo.lock', 'utf8');
 		for (const [name, version] of Object.entries(manifest.crates))
 			expect(lock).toContain(`name = "${name}"\nversion = "${version}"\nsource = "registry`);
@@ -124,27 +125,13 @@ V1.negative -> G1.in #slate [ortho]`;
 			).toBe(true);
 	});
 	it.each([
-		['mid', 'MID', 'names that differ only in case'],
-		['GND', '0', 'a net named GND beside a ground'],
-		['gnd', '0', 'the same in small letters']
-	])('refuses to write %s and %s: %s', (name, other) => {
+		['mid', 'MID', /^R1 MID mid_2 /m, 'names that differ only in case'],
+		['GND', 'vin', /^R1 vin GND_2 /m, 'a net named GND beside a ground'],
+		['gnd', 'vin', /^R1 vin gnd_2 /m, 'the same in small letters']
+	])('keeps the nets %s and %s apart: %s', (name, other, card) => {
 		const source = filter
 			.replace('net=mid', 'net=' + name)
-			.replace(
-				'-> R1.in #blue [ortho]',
-				'-> R1.in #blue [ortho net=' + (other === '0' ? 'vin' : other) + ']'
-			);
-		for (const options of [{ strict: true }, { strict: false }, { strict: true, ltspice: true }])
-			expect(() => convert('to-spice', source, options)).toThrow(
-				/would become one\. Rename one of them\.$/
-			);
-		expect(() => convert('to-spice', source)).toThrow(`"${name}"`);
-		expect(() => convert('to-spice', source)).toThrow(`"${other}"`);
-		/* With another name the netlist is written, and reading it back joins the same pins. */
-		const renamed = source.replace('net=' + name, 'net=tap');
-		const deck = convert('to-spice', renamed, { strict: true }).text;
-		const back = convert('from-spice', deck, { strict: true });
-		expect(back.verified).toBe(true);
+			.replace('-> R1.in #blue [ortho]', '-> R1.in #blue [ortho net=' + other + ']');
 		const joined = (text: string) =>
 			netsOf(text)
 				.map((net) =>
@@ -154,24 +141,42 @@ V1.negative -> G1.in #slate [ortho]`;
 						.join(' ')
 				)
 				.sort();
-		expect(joined(back.text)).toEqual(joined(renamed));
-		expect(spiceCheck(renamed)).toMatchObject({ same: true, compared: 8 });
+		for (const options of [{ strict: true }, { strict: false }, { strict: true, ltspice: true }]) {
+			const deck = convert('to-spice', source, options).text;
+			expect(deck).toMatch(card);
+			/* Reading it back joins the same pins. */
+			const back = convert('from-spice', deck, { strict: true });
+			expect(back).toMatchObject({ verified: true, warnings: [] });
+			expect(joined(back.text)).toEqual(joined(source));
+		}
+		expect(spiceCheck(source)).toMatchObject({ same: true, compared: 8 });
+		/* A deck that was written without the suffix is not certified. */
+		expect(spiceCheck(source, (deck) => deck.replaceAll(name + '_2', name)).same).toBe(false);
 	});
-	it('refuses two parts whose names differ only in case, and no others', () => {
+	it('gives two parts whose names differ only in case a name each', () => {
 		const pair = filter.replaceAll('R2', 'r1');
-		for (const options of [{ strict: true }, { strict: false }, { strict: true, ltspice: true }])
-			expect(() => convert('to-spice', pair, options)).toThrow(
-				'SPICE ignores the case of names, so the parts "R1" and "r1" would have the same one. Rename one of them.'
-			);
+		expect(convert('to-spice', pair, { strict: true }).text).toMatch(/^r1_2 mid vout /m);
+		expect(spiceCheck(pair)).toMatchObject({ same: true, compared: 8 });
+		expect(spiceCheck(pair, (deck) => deck.replace(/^r1_2/m, 'r1')).same).toBe(false);
 		expect(spiceCheck(filter.replaceAll('R2', 'r2'))).toMatchObject({ same: true, compared: 8 });
 		/* GND is a name for a node, so a part may have it beside the ground, whose node is 0. */
 		const named = filter.replaceAll('R2', 'R0').replaceAll('C1', 'GND');
 		expect(spiceCheck(named)).toMatchObject({ same: true, compared: 8 });
-		/* A deck that was written all the same is not certified. */
-		const deck = convert('to-spice', filter.replaceAll('R2', 'r2'), { strict: true }).text;
-		expect(checkSpice(deck.replace(/^r2/m, 'r1'), parse(pair).components, netsOf(pair)).same).toBe(
-			false
-		);
+	});
+	it('says what an import cannot keep, and refuses it in strict mode', () => {
+		const deck = 'RC low-pass filter\nV1 in 0 SIN(0 1 1k)\nR1 in out 1k\nC1 out 0 1u IC=2\n.end\n';
+		const read = convert('from-spice', deck);
+		expect(read.verified).toBe(true);
+		expect(read.warnings).toEqual([
+			expect.stringMatching(/^warning\[lossy-waveform\] line 2: .*frequency/),
+			expect.stringMatching(/^warning\[dropped-parameter\] line 4: .*IC=2/)
+		]);
+		expect(() => convert('from-spice', deck, { strict: true })).toThrow('lossy-waveform');
+	});
+	it('refuses a unit that does not fit the part in strict mode', () => {
+		const wrong = filter.replace('"10 k"', '"2.2 V"');
+		expect(() => convert('to-spice', wrong, { strict: true })).toThrow('unit-mismatch');
+		expect(convert('to-spice', wrong).warnings).toHaveLength(1);
 	});
 	it('takes a net named GND as the ground when nothing else is', () => {
 		const source = filter

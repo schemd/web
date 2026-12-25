@@ -6,7 +6,7 @@
  */
 import type { SchematicComponent } from '@schemd/core';
 import type { TracedNet } from './nets.ts';
-import { mergedDevices, spiceCards, spiceNode } from './spice-cards.ts';
+import { mergedDevices, spiceCards, spiceName, spiceNode } from './spice-cards.ts';
 
 export interface PinCheck {
 	readonly compared: number;
@@ -61,7 +61,10 @@ export function kicadGroups(text: string): string[][] {
 	return groups;
 }
 
-/** The name schemd-spice gives a part: SPICE needs the first letter to say what the device is. */
+/**
+ * The name schemd-spice gives a part. SPICE needs the first letter to say what the device is, and it
+ * ignores case, so `r1` beside `R1` becomes `r1_2`.
+ */
 function spiceRef(letter: string, id: string, used: Set<string>): string {
 	const clean =
 		id
@@ -69,8 +72,8 @@ function spiceRef(letter: string, id: string, used: Set<string>): string {
 			.replace(/[^\w.$-]/g, '') || 'X';
 	const base = clean[0]!.toUpperCase() === letter ? clean : letter + '_' + clean;
 	let ref = base;
-	for (let n = 2; used.has(ref); n += 1) ref = base + '_' + n;
-	used.add(ref);
+	for (let n = 2; used.has(spiceName(ref)); n += 1) ref = base + '_' + n;
+	used.add(spiceName(ref));
 	return ref;
 }
 
@@ -154,7 +157,7 @@ export function checkSpice(
 			const ref = spiceRef(letter, id ?? part.id, used);
 			const card = cards.get(ref);
 			if (!card) {
-				if (rail) used.delete(ref);
+				if (rail) used.delete(spiceName(ref));
 				else same = false;
 				continue;
 			}

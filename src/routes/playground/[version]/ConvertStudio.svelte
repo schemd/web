@@ -11,7 +11,6 @@
 	import type { PinCheck } from '#lib/continuity/check.ts';
 	import type { RememberedNet } from '#lib/continuity/nets.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import type { StudioPatch } from '#lib/json-studio.ts';
 	import { drawCircuit, importCircuit } from '#lib/packages/client.ts';
 	import { MAX_WORKSPACE_STATE_CHARACTERS, type WorkspaceQueryState } from '#lib/state-uri.ts';
@@ -151,7 +150,7 @@
 	{:else if refused && draft === undefined}
 		<div class="empty">
 			<h2>{t('{0} cannot hold this circuit', [name])}</h2>
-			<p>{t('The exporter says: {0}', [sayRefusal(t, refused)])}</p>
+			<p>{t('The exporter says: {0}', [refused])}</p>
 			<p>{t('Your source and drawing are unchanged.')}</p>
 			<div class="actions">
 				<button type="button" class="btn primary" onclick={onback}>

@@ -10,7 +10,6 @@
 	import NetText from '#lib/continuity/NetText.svelte';
 	import { circuit, NOTATION_FILES, NOTATIONS, type Circuit } from '#lib/circuits.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import type { PackageEntry } from '#lib/packages/catalog.ts';
 	import { exampleFile, runPackage, type Ran } from '#lib/packages/client.ts';
@@ -325,8 +324,13 @@
 				</div>
 			</div>
 			{#if failed || answer.refused}
-				<p class="refused" role="status">{sayRefusal(t, failed || answer.refused || '')}</p>
+				<p class="refused" role="status">{failed || answer.refused}</p>
 			{:else}
+				{#if answer.warnings?.length}
+					<ul class="warnings" aria-label={t('Warnings')}>
+						{#each answer.warnings as warning, index (index)}<li>{warning}</li>{/each}
+					</ul>
+				{/if}
 				<NetText
 					value={answer.text}
 					language={answer.language}
@@ -498,6 +502,20 @@
 	.bad {
 		font-weight: 600;
 		color: var(--danger);
+	}
+	.warnings {
+		flex: none;
+		max-block-size: 9rem;
+		overflow: auto;
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: 10px 14px;
+		border-block-end: 1px solid var(--line);
+		box-shadow: inset 3px 0 var(--warn);
+		list-style: none;
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
 	}
 	.refused {
 		flex: 1;

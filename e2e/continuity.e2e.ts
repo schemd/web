@@ -268,7 +268,7 @@ test('an output older than the draft says so and cannot be copied', async ({ pag
 	await outdated();
 });
 
-test('names that SPICE would join are refused, not checked or measured', async ({ page }) => {
+test('names that SPICE would join are kept apart, checked and measured', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Outputs', exact: true }).click();
 	const slot = page.locator('.slot[data-view="spice"]');
@@ -276,19 +276,17 @@ test('names that SPICE would join are refused, not checked or measured', async (
 	await page.getByLabel('First output').selectOption('measure');
 	const answer = page.locator('.slot[data-view="measure"]');
 	await expect(answer).toContainText('5 V');
-	for (const [text, first, second] of [
-		[FILTER.replace('net=mid', 'net=GND'), '0', 'GND'],
-		[FILTER.replace('net=mid', 'net=VOUT'), 'VOUT', 'vout'],
-		[FILTER.replaceAll('R2', 'r1'), 'R1', 'r1']
+	const volts = await answer.locator('dd').allTextContents();
+	expect(volts.length).toBeGreaterThan(1);
+	for (const [text, card] of [
+		[FILTER.replace('net=mid', 'net=GND'), /^R1 \S+ GND_2 /m],
+		[FILTER.replace('net=mid', 'net=VOUT'), /^R2 VOUT vout_2 /m],
+		[FILTER.replaceAll('R2', 'r1'), /^r1_2 mid vout /m]
 	] as const) {
 		await source(page).fill(text);
-		for (const pane of [slot, answer]) {
-			await expect(pane).toContainText('SPICE cannot hold this circuit');
-			await expect(pane).toContainText(`"${first}"`);
-			await expect(pane).toContainText(`"${second}"`);
-			await expect(pane).not.toContainText('pins checked');
-			await expect(pane.locator('dl')).toHaveCount(0);
-		}
+		await expect(slot.getByRole('textbox')).toHaveValue(card);
+		await expect(slot).toContainText('8 of 9 pins checked, same groups');
+		await expect(answer.locator('dd')).toHaveText(volts);
 	}
 	await source(page).fill(FILTER);
 	await expect(slot).toContainText('8 of 9 pins checked, same groups');
