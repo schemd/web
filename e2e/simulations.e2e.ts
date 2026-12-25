@@ -572,3 +572,30 @@ test('the engine tab asks again after a failed load', async ({ page }) => {
 	await tab('Engine').click();
 	await expect.poll(() => pane.locator('textarea').inputValue()).toContain('runCircuit');
 });
+
+test('an input button keeps a label that holds brackets', async ({ page }) => {
+	await open(page, 'new');
+	const text = (option: string) => `logic:A "D[0]" at (100,100) #blue${option}
+port:Z at (360,100) #blue
+A.out -> Z.in #blue [net=Y]`;
+	await source(page).fill(text(''));
+	const button = page.getByRole('button', { name: /^A\s*[01]$/ });
+	await expect(button).toBeVisible();
+	await button.click();
+	await expect(source(page)).toHaveValue(text(' [type=high]'));
+	await expect(button).toHaveAttribute('aria-pressed', 'true');
+	await button.click();
+	await expect(source(page)).toHaveValue(text(' [type=low]'));
+	await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a port may be named after a voltage', async ({ page }) => {
+	await open(page, 'rc');
+	const before = await reading(page, 'Output amplitude').textContent();
+	const original = await source(page).inputValue();
+	await source(page).fill(original.replace('to the next stage', '5 V / 2 A'));
+	await expect(source(page)).toHaveValue(/5 V \/ 2 A/);
+	await ran(page);
+	await expect(reading(page, 'Output amplitude')).toHaveText(before!);
+	await expect(problems(page)).toBeHidden();
+});

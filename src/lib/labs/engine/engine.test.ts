@@ -603,3 +603,40 @@ FF1.q -> Q_OUT.in #cyan [ortho net=Q]`);
 		).toBeUndefined();
 	});
 });
+
+describe('labels that are names', () => {
+	it('keep their text when a control changes the level of an input', () => {
+		for (const [row, next] of [
+			['logic:A "D[0]" at (100,100) #blue', 'logic:A "D[0]" at (100,100) #blue [type=high]'],
+			[
+				'logic:A "type=low" at (100,100) #blue [type=low]',
+				'logic:A "type=low" at (100,100) #blue [type=high]'
+			],
+			[
+				'logic:A "a [type=low ]" at (100,100) #blue [label-pos=left]',
+				'logic:A "a [type=low ]" at (100,100) #blue [label-pos=left type=high]'
+			]
+		] as const) {
+			const wires = '\nport:Z at (360,100) #blue\nA.out -> Z.in #blue [net=Y]';
+			const changed = setType(row + wires, 'A', 'high');
+			expect(changed).toBe(next + wires);
+			expect(trace(run(changed), 'Y').at(-1), row).toBe(1);
+			const back = setType(changed, 'A', 'low');
+			expect(back).toBe(next.replace(/type=high\]$/, 'type=low]') + wires);
+			expect(trace(run(back), 'Y').at(-1), row).toBe(0);
+		}
+	});
+	it('may hold numbers, units and signs without stopping a run', () => {
+		const plain =
+			RC('5 V', 'voltage-dc', 'run 5 ms step 1 us') +
+			'\nport:VOUT "to the next stage" at (560,120) #cyan\nOUT.node -> VOUT.in #cyan';
+		for (const label of ['5 V / 2 A', '3.3 V – 5 V', '5 V + 2 V']) {
+			const named = plain.replace('to the next stage', label);
+			const result = run(named);
+			expect(result.form.gaps, label).toEqual([]);
+			expect(trace(result, 'VOUT'), label).toEqual(trace(run(plain), 'VOUT'));
+			const value = attempt(plain.replace('10 kΩ', label.replaceAll('V', 'kΩ')));
+			expect(isWhole(value), label).toBe(false);
+		}
+	});
+});

@@ -92,12 +92,9 @@ export function writeVerilog(circuit: Circuit, delay: number): OtherForm {
 			else bodies.push({ text: `  reg ${q};`, nets: [] });
 			const set = net('preset') ? `if (${say('preset')}) ${q} <= #${ns} 1; else ` : '';
 			const clear = net('clear') ? `if (${say('clear')}) ${q} <= #${ns} 0; else ` : '';
-			const wake = [
-				...['clock', 'preset', 'clear']
-					.filter((pin) => net(pin))
-					.map((pin) => 'posedge ' + say(pin)),
-				...(net('preset') && net('clear') ? ['negedge ' + say('preset')] : [])
-			];
+			const wake = ['clock', 'preset', 'clear']
+				.filter((pin) => net(pin))
+				.map((pin) => 'posedge ' + say(pin));
 			const next =
 				op === 't'
 					? `${q} ^ ${say('t')}`
@@ -114,6 +111,12 @@ export function writeVerilog(circuit: Circuit, delay: number): OtherForm {
 							? `  always @(${wake.join(' or ')}) ${set}${clear}${net('clock') ? '' : 'if (0) '}${q} <= #${ns} ${next};`
 							: `  // ${q} has no clock, so it keeps its first value`;
 			bodies.push({ text: `${text} // ${part.id}`, nets });
+			/* A clear that waited behind preset acts when preset ends. The data must not load then. */
+			if (!op.endsWith('latch') && net('preset') && net('clear'))
+				bodies.push({
+					text: `  always @(negedge ${say('preset')}) if (${say('clear')}) ${q} <= #${ns} 0;`,
+					nets
+				});
 			bodies.push({ text: `  initial ${q} = ${high.has(part.id) ? 1 : 0};`, nets: [net('q')] });
 			if (net('nq'))
 				bodies.push({ text: `  assign ${say('nq')} = ~${q};`, nets: [net('nq'), net('q')] });

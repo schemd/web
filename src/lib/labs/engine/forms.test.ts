@@ -380,7 +380,9 @@ function verilog(text: string, until: number): (name: string) => number | undefi
 	const get = (name: string) => level.get(name) ?? 0;
 	const reads = (source: string) =>
 		source.replace(/1'b[01x]/g, '').match(/\b[A-Za-z_]\w*\b/g) ?? [];
-	const wake: { on: readonly string[]; run: (changed: string, rose: boolean) => void }[] = [];
+	/** `edges` holds each signal with the level that it must change to. */
+	const wake: { on: readonly string[]; edges?: readonly [string, boolean][]; run: () => void }[] =
+		[];
 	const drive = (names: readonly string[], source: string, delay: number) => {
 		const value = js(source);
 		const run = () => {
@@ -430,12 +432,13 @@ function verilog(text: string, until: number): (name: string) => number | undefi
 				delay: Number(delay),
 				value: js(value!)
 			}));
-			const edges = [...found[1]!.matchAll(/posedge (\w+)/g)].map((item) => item[1]!);
-			const on = edges.length ? edges : reads(found[2]!.replace(/\bif\b|\belse\b/g, ''));
+			const edges = [...found[1]!.matchAll(/(pos|neg)edge (\w+)/g)].map(
+				(item): [string, boolean] => [item[2]!, item[1] === 'pos']
+			);
 			wake.push({
-				on,
-				run: (_, rose) => {
-					if (edges.length && !rose) return;
+				on: reads(found[2]!.replace(/\bif\b|\belse\b/g, '')),
+				edges: edges.length ? edges : undefined,
+				run: () => {
 					const branch = branches.find((item) => item.when(get));
 					if (!branch) return;
 					const value = branch.value(get) & 1;
@@ -461,10 +464,12 @@ function verilog(text: string, until: number): (name: string) => number | undefi
 			level.set(name, next);
 			changed.set(name, next === 1);
 		}
-		for (const { on, run } of wake) {
-			const cause = on.find((name) => changed.get(name)) ?? on.find((name) => changed.has(name));
-			if (cause) run(cause, changed.get(cause)!);
-		}
+		for (const { on, edges, run } of wake)
+			if (
+				edges?.some(([name, up]) => changed.get(name) === up) ??
+				on.some((name) => changed.has(name))
+			)
+				run();
 	}
 	return (name) => level.get(name);
 }
@@ -488,6 +493,41 @@ describe('Verilog text', () => {
 		const { form } = open(LATCH).run;
 		expect(form.text).toContain('always @* if (C) Q <= #10 D;');
 		expect(verilog(form.text, 1000)('Q')).toBe(1);
+	});
+	it('holds a bit when preset ends, and clears it when clear is still there', () => {
+		/* A JK flip-flop has no clear pin. */
+		for (const type of ['d', 't'])
+			for (const clock of [
+				'logic:CLK at (100,220) #blue [type=low]',
+				'clock:CLK "at 30 ns for 200 ns" at (100,220) #blue'
+			])
+				for (const clear of [
+					'logic:CLR at (100,500) #blue [type=low]',
+					'logic:CLR at (100,500) #blue [type=high]',
+					'clock:CLR "at 120 ns for 60 ns" at (100,500) #blue'
+				]) {
+					const { run } = open(`//! run 300 ns
+//! gate 10 ns
+logic:D1 at (100,80) #blue [type=low]
+${clock}
+clock:P "at 50 ns for 100 ns" at (100,360) #blue
+${clear}
+flipflop:F1 at (440,250) #cyan [type=${type}]
+port:OUT at (700,250) #blue
+D1.out -> F1.${type} #blue [ortho net=DATA]
+CLK.out -> F1.clock #blue [ortho net=CLK]
+P.out -> F1.preset #blue [ortho net=PRE]
+CLR.out -> F1.clear #blue [ortho net=CLR]
+F1.q -> OUT.in #blue [ortho net=Q]`);
+					const what = [type, clock, clear].join(' ');
+					expect(run.problems, what).toEqual([]);
+					const own = run.values[run.tracks.find((track) => track.name === 'Q')!.id]!;
+					/* The whole waveform must agree, and not only its end. */
+					for (let time = 25; time < 300; time += 10)
+						expect(verilog(run.form.text, time)('Q') ?? 0, `${what} at ${time} ns`).toBe(
+							own[run.at.findLastIndex((moment) => moment <= time * 1e-9)]
+						);
+				}
 	});
 	it('says which part it leaves out', () => {
 		const { run } = open(`logic:A "a" at (80,80) #blue [type=high]

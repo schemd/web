@@ -272,14 +272,13 @@ function editPart(source: string, part: string, edit: (row: string) => string): 
 /** Write a new value over the first number with that unit in a part's label. */
 export function setQuantity(source: string, part: string, unit: string, value: number): string {
 	return editPart(source, part, (row) => {
-		const open = row.indexOf('"') + 1;
-		if (!open) return row;
-		let close = open;
-		while (close < row.length && row[close] !== '"') close += row[close] === '\\' ? 2 : 1;
-		if (close >= row.length) return row;
+		const [head, , label] = DECLARATION.exec(row)!;
+		if (label === undefined) return row;
+		const close = head.length - 1;
+		const open = close - label.length;
 		/* A control never moves one half of a value that nobody can read. */
-		if (unclear(row.slice(open, close))) return row;
-		const found = quantities(row.slice(open, close)).find((item) => item.unit === unit);
+		if (unclear(label)) return row;
+		const found = quantities(label).find((item) => item.unit === unit);
 		if (!found) return row;
 		return row.slice(0, open + found.from) + say(value, unit) + row.slice(open + found.to);
 	});
@@ -288,11 +287,21 @@ export function setQuantity(source: string, part: string, unit: string, value: n
 /** Replace a `type=` option, or add one when the part uses its default. */
 export function setType(source: string, part: string, type: string): string {
 	return editPart(source, part, (row) => {
-		if (/\btype=[\w-]+/.test(row)) return row.replace(/\btype=[\w-]+/, 'type=' + type);
-		const bracket = row.lastIndexOf(']');
-		return bracket >= 0
-			? row.slice(0, bracket) + ' type=' + type + row.slice(bracket)
-			: row.trimEnd() + ' [type=' + type + ']';
+		/* A label can hold brackets and even `type=`, so quoted text is hidden from the search. */
+		const bare = row.replace(
+			/"(?:[^"\\]|\\.)*"/g,
+			(text) => '"' + '_'.repeat(text.length - 2) + '"'
+		);
+		const list = /\[([^[\]]*)\]\s*$/.exec(bare);
+		if (!list) return row.trimEnd() + ' [type=' + type + ']';
+		const from = list.index + 1;
+		const own = /(?:^|\s)type=("_*"|[\w-]+)/.exec(list[1]!);
+		if (own) {
+			const end = from + own.index + own[0].length;
+			return row.slice(0, end - own[1]!.length) + type + row.slice(end);
+		}
+		const end = from + list[1]!.length;
+		return row.slice(0, end) + (list[1]!.trim() ? ' ' : '') + 'type=' + type + row.slice(end);
 	});
 }
 

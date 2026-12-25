@@ -27,7 +27,25 @@ export function engineFor(document: SchematicDocument): EngineName {
 	return any(ANALOGUE) ? 'circuit' : 'logic';
 }
 
-const NAMED = new Set<string>(['port', 'junction', 'testpoint', 'ground', 'connector']);
+/** Parts whose label holds a value. Any other label is a name, whatever numbers are in it. */
+const VALUED = new Set<string>([
+	'resistor',
+	'capacitor',
+	'inductor',
+	'source',
+	'power',
+	'diode',
+	'transistor',
+	'switch',
+	'amplifier',
+	'load',
+	'clock',
+	'rx',
+	'ry',
+	'rz',
+	'phase',
+	'cphase'
+]);
 
 /** Values that nobody can read. A default in their place would run a circuit that is not written. */
 function misread({ document, bench }: Circuit): { problems: Problem[]; bad: Set<string> } {
@@ -42,13 +60,7 @@ function misread({ document, bench }: Circuit): { problems: Problem[]; bad: Set<
 		return !found;
 	};
 	for (const part of document.components)
-		/* The label of a port is a name and has no value to read. */
-		look(
-			part.label ?? '',
-			bench.lines.get(part.id),
-			part.id,
-			NAMED.has(part.kind) ? undefined : unclear
-		);
+		if (VALUED.has(part.kind)) look(part.label ?? '', bench.lines.get(part.id), part.id, unclear);
 	for (const word of ['run', 'gate', 'logic', 'start', 'events', 'shot']) {
 		const setting = bench.settings.get(word);
 		if (!setting || !look(setting.text, setting.line, '//! ' + word)) continue;
