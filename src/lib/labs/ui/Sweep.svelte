@@ -105,25 +105,25 @@
 <style>
 	.sweep {
 		display: grid;
-		grid-template-columns: 230px minmax(0, 1fr);
-		gap: 14px;
+		grid-template-columns: 205px minmax(0, 1fr);
+		gap: 12px;
 		block-size: 100%;
-		padding: 10px 14px;
+		padding: 8px 12px;
 		overflow: auto;
 	}
 	form {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 6px;
 	}
 	label {
 		display: grid;
-		gap: 3px;
+		gap: 2px;
 		font-size: 0.8125rem;
 	}
 	select {
-		min-block-size: 32px;
-		padding: 3px 6px;
+		min-block-size: 28px;
+		padding: 2px 6px;
 		border: 1px solid var(--line-strong);
 		border-radius: 4px;
 		background: var(--bg);
@@ -144,6 +144,9 @@
 	@media (max-width: 860px) {
 		.sweep {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		select {
+			min-block-size: 40px;
 		}
 	}
 </style>

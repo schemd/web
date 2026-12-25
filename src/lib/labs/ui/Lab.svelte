@@ -809,15 +809,19 @@
 					{t(VIEWS[view])}{view === 'notes' && kept.length ? ` (${kept.length})` : ''}
 				</button>
 			{/each}
-			{#if page.readings.length}<span class="over" id="over-run">{t('Whole run')}</span>{/if}
-			<dl aria-labelledby={page.readings.length ? 'over-run' : undefined}>
-				{#each page.readings as reading, index (index)}
-					<div>
-						<dt>{reading.name}</dt>
-						<dd>{session.live ? sayReading(results[index], reading.unit) : ''}</dd>
-					</div>
-				{/each}
-			</dl>
+			{#if page.readings.length}
+				<div class="readings">
+					<span class="over" id="over-run">{t('Whole run')}</span>
+					<dl aria-labelledby="over-run">
+						{#each page.readings as reading, index (index)}
+							<div>
+								<dt>{reading.name}</dt>
+								<dd>{session.live ? sayReading(results[index], reading.unit) : ''}</dd>
+							</div>
+						{/each}
+					</dl>
+				</div>
+			{/if}
 			<button type="button" class="btn" disabled={!session.keeps} onclick={keep}>
 				{t('Keep this run')}
 			</button>
@@ -1212,10 +1216,18 @@
 		min-block-size: 30px;
 		font-size: 0.8125rem;
 	}
-	.over {
+	.readings {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 10px;
 		margin-inline-start: auto;
+		padding-inline: 8px;
+	}
+	.over {
 		color: var(--ink-mute);
 		font-size: 0.8125rem;
+		white-space: nowrap;
 	}
 	.over::after {
 		content: ':';
@@ -1223,9 +1235,8 @@
 	dl {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2px 18px;
+		gap: 2px 14px;
 		margin: 0;
-		padding-inline: 10px;
 		font-size: 0.8125rem;
 	}
 	dl div {

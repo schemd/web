@@ -31,9 +31,10 @@
 	const span = $derived(high - low || Math.abs(high) || 1);
 	const x = (value: number) => left + ((put(value) - x0) / (x1 - x0 || 1)) * (width - left - right);
 	const y = (value: number) => height - bottom - ((value - low) / span) * (height - bottom - top);
+	const count = $derived(Math.min(5, Math.max(2, Math.floor((width - left - right) / 76) + 1)));
 	const ticks = $derived(
-		Array.from({ length: 5 }, (_, i) => {
-			const at = x0 + ((x1 - x0) * i) / 4;
+		Array.from({ length: count }, (_, i) => {
+			const at = x0 + ((x1 - x0) * i) / (count - 1);
 			return ratio ? 10 ** at : at;
 		})
 	);
@@ -49,7 +50,7 @@
 			<text
 				x={x(tick)}
 				y={height - 8}
-				text-anchor={index === 0 ? 'start' : index === 4 ? 'end' : 'middle'}
+				text-anchor={index === 0 ? 'start' : index === count - 1 ? 'end' : 'middle'}
 			>
 				{xs(tick)}
 			</text>

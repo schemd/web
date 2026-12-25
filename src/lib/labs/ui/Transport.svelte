@@ -124,7 +124,7 @@
 	.transport {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 8px;
 		padding: 5px 10px;
 		min-block-size: 42px;
 	}
@@ -165,13 +165,13 @@
 		vertical-align: -2px;
 	}
 	input {
-		flex: 1 1 12rem;
-		min-inline-size: 5rem;
+		flex: 1 2 5rem;
+		min-inline-size: 4.5rem;
 		accent-color: var(--accent);
 	}
 	output {
 		flex: none;
-		min-inline-size: 5.6rem;
+		min-inline-size: 4.4rem;
 		font: 600 0.8125rem var(--font-mono);
 		font-variant-numeric: tabular-nums;
 	}
