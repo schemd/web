@@ -12,7 +12,6 @@
 	import type JsonStudioView from '#lib/components/JsonStudio.svelte';
 	import { downloadBlob, exportSvg, exportSnippet } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { sayRefusal } from '#lib/convert/refusal.ts';
 	const { t, href } = useLanguage();
 
 	import type { PageProps } from './$types';
@@ -2060,7 +2059,7 @@
 				views: [format]
 			});
 			const made = views[format];
-			if (!made?.text) return showNotice(sayRefusal(t, made?.refused ?? 'Conversion failed'));
+			if (!made?.text) return showNotice(made?.refused ?? 'Conversion failed');
 			downloadBlob(
 				new Blob([made.text + '\n'], { type: 'text/plain' }),
 				safeFilename() + (format === 'spice' ? '.cir' : '.net')

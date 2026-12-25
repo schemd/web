@@ -48,6 +48,15 @@ export const CIRCUITIKZ_PRESETS: readonly CircuitikzPreset[] = [
 \end{circuitikz}`
 	},
 	{
+		id: 'inductors',
+		label: 'Inductor styles',
+		title: 'European and American inductors',
+		tex: String.raw`\begin{circuitikz}[european inductors]
+\draw (0,0) to[sV] (0,2) to[L=$L_1$] (2,2)
+  to[american inductor=$L_2$] (4,2) -- (4,0) -- (0,0);
+\end{circuitikz}`
+	},
+	{
 		id: 'open',
 		label: 'Open circuit',
 		title: 'Signal and chassis grounds',

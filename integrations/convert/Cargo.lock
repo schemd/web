@@ -28,9 +28,9 @@ dependencies = [
 
 [[package]]
 name = "schemd-spice"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a2cd6401143a7eee53ab853b60317f0e8927bc731783c063110c321b9016c17"
+checksum = "22eca318a2b96851e7ae14f0f5bffa6bfc4b9b75996c28d9f880d8fa0df731e8"
 dependencies = [
  "schemd-core",
 ]

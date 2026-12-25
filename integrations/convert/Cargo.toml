@@ -11,7 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 schemd-core = { version = "=0.2.1", default-features = false }
-schemd-spice = "=0.1.0"
+schemd-spice = "=0.2.0"
 schemd-kicad = "=0.1.0"
 
 [profile.release]

@@ -214,7 +214,10 @@ export const PACKAGES: readonly PackageEntry[] = [
 			tool('schemd_describe', 'Say in words what the circuit contains.'),
 			tool('schemd_layout', 'Give every part a position.'),
 			tool('schemd_from_json', 'Compile the JSON form.'),
-			tool('schemd_patch', 'Replace lines and recheck, without resending everything.'),
+			tool(
+				'schemd_patch',
+				'Change parts and wires without resending everything. Every edit is checked before the first one is made.'
+			),
 			tool('schemd_snapshot', 'A stable text form for comparing versions.'),
 			tool('schemd_decompile', 'Recover the circuit from a published SVG.'),
 			tool('schemd_schema', 'Read one part: its options and ports.')
@@ -273,7 +276,7 @@ export const PACKAGES: readonly PackageEntry[] = [
 			{
 				id: 'export',
 				signature: 'export_source(source, &options)',
-				what: 'Ground becomes node 0 and labels such as 4k7 become values. Strict mode refuses a part with no value.'
+				what: 'Ground becomes node 0 and labels such as 4k7 become values. Strict mode refuses a part with no value, or with a unit that does not fit it.'
 			},
 			{
 				id: 'ltspice',
@@ -283,12 +286,12 @@ export const PACKAGES: readonly PackageEntry[] = [
 			{
 				id: 'nodes',
 				signature: 'out.node_map',
-				what: 'Which pins each SPICE node stands for.'
+				what: 'Which pins each SPICE node stands for. SPICE ignores case, so a net named mid beside MID becomes mid_2.'
 			},
 			{
 				id: 'import',
 				signature: 'import_spice(deck, &options)',
-				what: 'Draws the netlist, compiles it, and confirms that the pins are still connected the same way.'
+				what: 'Draws the netlist, compiles it, and confirms that the pins are still connected the same way. Its warnings name what a drawing cannot hold, such as the frequency of a SIN source.'
 			}
 		],
 		commands: [

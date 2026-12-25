@@ -499,6 +499,7 @@
 	"All zeros": ["lab-text"],
 	"Allowed after wire segments only, never after to[...]": ["packages"],
 	"Along the cable": ["simulations"],
+	"american inductor, cute inductor": ["packages"],
 	"american resistor": ["packages"],
 	"ammeter, rmeter with t=A": ["packages"],
 	"Amplifier": ["lab-text"],
@@ -660,6 +661,12 @@
 	"Cars wait at red for ever and nobody may cross.": ["lab-text"],
 	"Category": ["global", "packages"],
 	"Change": ["simulations"],
+	"Change parts and wires without resending everything. Every edit is checked before the first one is made.": [
+		"home",
+		"packages",
+		"playground",
+		"showcase"
+	],
 	"Change the message without changing the check, and the third bit begins to fail.": ["lab-text"],
 	"Changed": ["packages"],
 	"Changed lines": ["simulations"],
@@ -1081,7 +1088,7 @@
 	"Drawings changed in {0}.": ["changelog"],
 	"Drawn": ["inspector"],
 	"Drawn by @schemd/core {0}. The Rust compiler can draw it here too.": ["docs"],
-	"Draws the netlist, compiles it, and confirms that the pins are still connected the same way.": [
+	"Draws the netlist, compiles it, and confirms that the pins are still connected the same way. Its warnings name what a drawing cannot hold, such as the frequency of a SIN source.": [
 		"home",
 		"packages",
 		"playground",
@@ -1173,7 +1180,10 @@
 	"Esc": ["global", "playground"],
 	"Escape": ["global", "playground"],
 	"Escapes": ["grammar"],
+	"European and American inductors": ["global"],
 	"European and American resistors": ["global"],
+	"european inductor": ["packages"],
+	"european inductors, american inductors, cute inductors": ["packages"],
 	"european resistor": ["packages"],
 	"european resistors, american resistors": ["packages"],
 	"Every {0}": ["components"],
@@ -1385,7 +1395,7 @@
 	"ground [style=chassis label-pos=right] (#slate)": ["packages"],
 	"ground [style=earth label-pos=right] (#slate)": ["packages"],
 	"ground [style=signal label-pos=right] (#slate)": ["packages"],
-	"Ground becomes node 0 and labels such as 4k7 become values. Strict mode refuses a part with no value.": [
+	"Ground becomes node 0 and labels such as 4k7 become values. Strict mode refuses a part with no value, or with a unit that does not fit it.": [
 		"home",
 		"packages",
 		"playground",
@@ -1483,6 +1493,9 @@
 	"In this page": ["packages"],
 	"Incorrect compiler checksum": ["global"],
 	"inductor (#purple)": ["packages"],
+	"inductor (#purple) · [standard=iec] with european inductors": ["packages"],
+	"inductor [standard=iec] (#purple)": ["packages"],
+	"Inductor styles": ["global"],
 	"INP": ["api", "global"],
 	"Input": ["lab-text", "packages"],
 	"Input format": ["packages"],
@@ -1606,7 +1619,7 @@
 	"KiCad uses two files, and only one goes each way": ["playground"],
 	"Kind": ["inspector"],
 	"l_=, a=, a_=": ["packages"],
-	"L, inductor, american/cute/european inductor": ["packages"],
+	"L, inductor": ["packages"],
 	"L{0} {1}": ["global"],
 	"L{0} {1}Q{2} {3} {4} {5}": ["global"],
 	"l^=, a^=": ["packages"],
@@ -2256,12 +2269,6 @@
 	"Repetition encoder, fitted": ["components", "docs", "examples"],
 	"Replace": ["global"],
 	"Replace drafted and relative positions with at (x, y)": ["playground"],
-	"Replace lines and recheck, without resending everything.": [
-		"home",
-		"packages",
-		"playground",
-		"showcase"
-	],
 	"Replace one or every literal match": ["playground"],
 	"Request body is required.": ["global"],
 	"Request body is too large.": ["global"],
@@ -2457,6 +2464,7 @@
 	"SET": ["lab-text"],
 	"Set bus width to": ["global"],
 	"Set the frequency": ["lab-text"],
+	"Set the shape of L and inductor": ["packages"],
 	"Set the shape of R and resistor": ["packages"],
 	"Share": ["global"],
 	"Share of ones": ["lab-text"],
@@ -2573,12 +2581,6 @@
 	"Speed before the load": ["lab-text"],
 	"SPEED races away in the wrong direction and ignores the wanted value.": ["lab-text"],
 	"SPICE": ["global", "home", "playground", "simulations"],
-	"SPICE ignores the case of names and reads GND as node 0, so the nets \"{0}\" and \"{1}\" would become one. Rename one of them.": [
-		"global"
-	],
-	"SPICE ignores the case of names, so the parts \"{0}\" and \"{1}\" would have the same one. Rename one of them.": [
-		"global"
-	],
 	"SPICE netlist": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist import and export": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist of the ladder": ["showcase"],
@@ -3491,6 +3493,7 @@
 	"VS Code": ["packages"],
 	"W": ["global"],
 	"Wanted speed": ["lab-text"],
+	"Warnings": ["packages"],
 	"Warnings & Limits": ["packages"],
 	"WebSite": ["global"],
 	"What @schemd/core {0} does with a circuit, one stage at a time.": ["inspector"],
@@ -3542,7 +3545,12 @@
 		"playground",
 		"showcase"
 	],
-	"Which pins each SPICE node stands for.": ["home", "packages", "playground", "showcase"],
+	"Which pins each SPICE node stands for. SPICE ignores case, so a net named mid beside MID becomes mid_2.": [
+		"home",
+		"packages",
+		"playground",
+		"showcase"
+	],
 	"Which rules fired": ["conformance"],
 	"While the output is low, `NQ` is high and `M1` connects `DIS` to ground. The capacitor then discharges through `RB` alone. When `CAP` reaches `LOW` the latch turns `M1` off, and the charge begins again.": [
 		"lab-text"

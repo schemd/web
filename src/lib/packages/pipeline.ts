@@ -32,6 +32,8 @@ export interface PipelineStep {
 	/** Set when this step refused. Later steps that need its result are not run. */
 	readonly refused?: string;
 	readonly drawing?: Drawing;
+	/** What an import could not keep, in the words of the package. */
+	readonly warnings?: readonly string[];
 }
 export interface PipelineResult {
 	readonly steps: readonly PipelineStep[];
@@ -56,7 +58,9 @@ export async function pipeline(
 	/** Returns false when the step refused. */
 	async function step(
 		head: Pick<PipelineStep, 'id' | 'name' | 'slug' | 'call'>,
-		work: () => Promise<Pick<PipelineStep, 'text' | 'language' | 'drawing' | 'refused'>>
+		work: () => Promise<
+			Pick<PipelineStep, 'text' | 'language' | 'drawing' | 'refused' | 'warnings'>
+		>
 	): Promise<boolean> {
 		const start = performance.now();
 		try {
@@ -79,6 +83,7 @@ export async function pipeline(
 	if (from !== 'schemd') {
 		const [name, slug, call] = READERS[from];
 		const ok = await step({ id: 'convert', name, slug, call }, async () => {
+			let warnings: readonly string[] = [];
 			if (from === 'json') {
 				const { jsonToSchemd } = await import('@schemd/json');
 				const result = jsonToSchemd(JSON.parse(text));
@@ -89,9 +94,13 @@ export async function pipeline(
 				source = result.source;
 				/* The document carries its own sheet settings. */
 				fence = { ...fence, ...result.fence, title: result.fence.title ?? title };
-			} else if (from === 'spice') source = (await tools.convert('from-spice', text)).text;
+			} else if (from === 'spice' || from === 'kicad')
+				({ text: source, warnings } = await tools.convert(
+					from === 'spice' ? 'from-spice' : 'from-kicad',
+					text
+				));
 			else source = (await prepare({ id: 'pipeline', from, title, text }, tools)).source;
-			return schemd(source);
+			return { ...schemd(source), warnings };
 		});
 		if (!ok) return { steps, fence };
 	}

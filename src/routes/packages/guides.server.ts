@@ -374,7 +374,13 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						['american resistor', 'resistor (#amber)', 'in → out'],
 						['european resistor', 'resistor [standard=iec] (#amber)', 'in → out'],
 						['C, capacitor', 'capacitor (#cyan)', 'in → out'],
-						['L, inductor, american/cute/european inductor', 'inductor (#purple)', 'in → out'],
+						[
+							'L, inductor',
+							'inductor (#purple) · [standard=iec] with european inductors',
+							'in → out'
+						],
+						['american inductor, cute inductor', 'inductor (#purple)', 'in → out'],
+						['european inductor', 'inductor [standard=iec] (#purple)', 'in → out'],
 						[
 							'battery, battery1, battery2',
 							'source [type=battery] (#blue)',
@@ -478,6 +484,11 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 						[
 							'european resistors, american resistors',
 							'Set the shape of R and resistor',
+							'The last style wins. Explicit part names override it.'
+						],
+						[
+							'european inductors, american inductors, cute inductors',
+							'Set the shape of L and inductor',
 							'The last style wins. Explicit part names override it.'
 						],
 						['cycle', 'Close subpath', 'Allowed after wire segments only, never after to[...]'],

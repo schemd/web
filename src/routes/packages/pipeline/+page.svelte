@@ -11,7 +11,6 @@
 	import { exportCspSvgInBrowser } from '#lib/compile-client.ts';
 	import { downloadBlob } from '#lib/export-svg.ts';
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { sayRefusal } from '#lib/convert/refusal.ts';
 	import { packageHref } from '#lib/package-href.ts';
 	import { runPipeline } from '#lib/packages/client.ts';
 	import { latestPlaygroundDraft } from '#lib/playground-draft.ts';
@@ -164,7 +163,7 @@
 				<span class="ms tabular">{step.ms.toFixed(1)} ms</span>
 			</header>
 			{#if step.refused}
-				<p class="refused" role="alert">{sayRefusal(t, step.refused)}</p>
+				<p class="refused" role="alert">{step.refused}</p>
 			{:else if step.drawing}
 				<div class="pane drawn"><Drawing {...step.drawing} {follow} /></div>
 				<div class="after">
@@ -185,6 +184,11 @@
 					/>
 				</details>
 			{:else}
+				{#if step.warnings?.length}
+					<ul class="warnings" aria-label={t('Warnings')}>
+						{#each step.warnings as warning, index (index)}<li>{warning}</li>{/each}
+					</ul>
+				{/if}
 				<div class="pane output">
 					<div class="copy"><CopyButton text={step.text} /></div>
 					<NetText
@@ -285,6 +289,15 @@
 	}
 	.fold {
 		max-inline-size: 960px;
+	}
+	.warnings {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: 12px 14px;
+		list-style: none;
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
 	}
 	.refused {
 		max-inline-size: 960px;

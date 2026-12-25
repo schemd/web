@@ -81,6 +81,8 @@ export interface Answer extends View {
 	readonly bytes?: { readonly count: number; readonly same: boolean };
 	/** Set when an import compared its own result with the file it read. */
 	readonly verified?: boolean;
+	/** What an import could not keep, in the words of the package. */
+	readonly warnings?: readonly string[];
 	/** Set when the answer places the parts somewhere new, so that is what a page draws. */
 	readonly draws?: string;
 }
@@ -556,6 +558,7 @@ async function ask(
 			),
 			language: 'schemd',
 			verified: made.verified,
+			warnings: made.warnings,
 			text: made.text.trim()
 		};
 	}
@@ -575,6 +578,7 @@ async function ask(
 		),
 		language: 'schemd',
 		verified: made.verified,
+		warnings: made.warnings,
 		draws: made.text,
 		text: made.text.trim()
 	};

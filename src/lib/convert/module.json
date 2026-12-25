@@ -1,9 +1,9 @@
 {
 	"crates": {
 		"schemd-core": "0.2.1",
-		"schemd-spice": "0.1.0",
+		"schemd-spice": "0.2.0",
 		"schemd-kicad": "0.1.0"
 	},
-	"bytes": 549539,
-	"sha256": "e8ab869b0e23b68cf277a6e5eb96dea7cf080db58fdecd5c649abe35b2c7055a"
+	"bytes": 587267,
+	"sha256": "c7a221c7f684d6897db00788d861ad01e385e64b2ceedec8f66c7a891f8801e4"
 }

@@ -59,7 +59,7 @@ it('keeps the polarity table and emitted terminal connections in sync', () => {
 	}
 });
 
-it('converts the new resistor, instrument and open-circuit examples in strict mode', () => {
+it('converts the resistor, inductor, instrument and open-circuit examples in strict mode', () => {
 	const convert = (id: string) => {
 		const preset = CIRCUITIKZ_PRESETS.find((p) => p.id === id)!;
 		const result = convertCircuitikz(preset.tex, { strict: true });
@@ -70,6 +70,9 @@ it('converts the new resistor, instrument and open-circuit examples in strict mo
 	const resistors = convert('resistors');
 	expect(resistors).toMatch(/resistor:R1 .*standard=iec/);
 	expect(resistors).not.toMatch(/resistor:R2 .*standard=iec/);
+	const inductors = convert('inductors');
+	expect(inductors).toMatch(/inductor:L1 .*standard=iec/);
+	expect(inductors).not.toMatch(/inductor:L2 .*standard=iec/);
 	const meters = convert('meters');
 	for (const kind of ['lamp', 'fuse', 'ammeter', 'voltmeter'])
 		expect(meters).toContain('type=' + kind);

@@ -39,6 +39,13 @@ describe('pipeline', () => {
 		expect(steps[0]).toMatchObject({ name: '@schemd/circuitikz', text: '' });
 		expect(steps[0]!.refused).toBeTruthy();
 	});
+	it('passes on what an import could not keep', async () => {
+		const text = 'Low pass filter 10k\nV1 in 0 SIN(0 1 1k)\nR1 in out 1k\nC1 out 0 1u\n.end\n';
+		const { steps } = await send('ladder', { text });
+		expect(steps[0]!.warnings).toEqual([expect.stringContaining('lossy-waveform')]);
+		expect(steps.at(-1)?.refused).toBeUndefined();
+		expect((await send('ladder')).steps[0]!.warnings).toEqual([]);
+	});
 	it('still draws a circuit SPICE cannot hold', async () => {
 		const { steps } = await send('ghz', { arrange: false });
 		expect(steps.find((step) => step.id === 'core')?.refused).toBeUndefined();
