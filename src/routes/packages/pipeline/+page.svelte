@@ -293,8 +293,12 @@
 	.warnings {
 		display: grid;
 		gap: 6px;
-		margin: 0;
+		max-inline-size: 960px;
+		margin: 0 0 8px;
 		padding: 12px 14px;
+		border-radius: var(--radius-sm);
+		background: var(--bg);
+		box-shadow: inset 3px 0 var(--warn);
 		list-style: none;
 		font-size: var(--text-sm);
 		overflow-wrap: anywhere;

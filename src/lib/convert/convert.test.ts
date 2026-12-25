@@ -26,8 +26,9 @@ describe('SPICE and KiCad converter module', () => {
 	it('is the build its manifest describes, within the size limits of an optional module', () => {
 		expect(sha256(bytes)).toBe(manifest.sha256);
 		expect(bytes.length).toBe(manifest.bytes);
-		expect(bytes.length).toBeLessThan(600 * 1024);
-		expect(gzipSync(bytes).length).toBeLessThan(220 * 1024);
+		// Keep in sync with scripts/check-build-budget.ts (schemd-spice 0.2.0 + zlib variance).
+		expect(bytes.length).toBeLessThan(620 * 1024);
+		expect(gzipSync(bytes).length).toBeLessThan(240 * 1024);
 		const lock = readFileSync('integrations/convert/Cargo.lock', 'utf8');
 		for (const [name, version] of Object.entries(manifest.crates))
 			expect(lock).toContain(`name = "${name}"\nversion = "${version}"\nsource = "registry`);

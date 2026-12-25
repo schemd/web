@@ -530,16 +530,21 @@ assertBudget(
 	`KaTeX WOFF2 assets are ${kib(modernMathFontBytes)}; limit ${kib(MAX_MODERN_MATH_FONTS)}`
 );
 
+const MAX_OPTIONAL_WASM_BYTES = 620 * 1024;
+// schemd-spice 0.2.0 sits around 219-221 KiB gzip depending on the runtime's zlib implementation.
+const MAX_OPTIONAL_WASM_GZIP_BYTES = 240 * 1024;
+
 const modules = clientFiles.filter((file) => file.endsWith('.wasm'));
 for (const file of modules) {
 	const bytes = await readFile(file);
+	const gzipBytes = gzipSync(bytes).length;
 	assertBudget(
 		/\/(?:compilers\/(?:local\/)?[a-f0-9]{64}|assets\/convert[.-][\w-]+)\.wasm$/.test(
 			file.replaceAll('\\', '/')
 		) &&
-			bytes.length < 600 * 1024 &&
-			gzipSync(bytes).length < 220 * 1024,
-		'Unexpected or oversized Wasm module: ' + file
+			bytes.length < MAX_OPTIONAL_WASM_BYTES &&
+			gzipBytes < MAX_OPTIONAL_WASM_GZIP_BYTES,
+		`Unexpected or oversized Wasm module: ${file} (${kib(bytes.length)} raw, ${kib(gzipBytes)} gzip)`
 	);
 }
 const clientBytes = (

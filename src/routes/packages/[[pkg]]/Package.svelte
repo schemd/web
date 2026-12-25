@@ -504,10 +504,15 @@
 		color: var(--danger);
 	}
 	.warnings {
+		flex: none;
+		max-block-size: 9rem;
+		overflow: auto;
 		display: grid;
 		gap: 6px;
 		margin: 0;
-		padding: 12px 14px;
+		padding: 10px 14px;
+		border-block-end: 1px solid var(--line);
+		box-shadow: inset 3px 0 var(--warn);
 		list-style: none;
 		font-size: var(--text-sm);
 		overflow-wrap: anywhere;
