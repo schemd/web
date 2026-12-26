@@ -7,8 +7,9 @@ import { playgroundHref } from '#lib/state-uri.ts';
 import { specimen, specimenView } from '#lib/server/packages.ts';
 import { getRegistry } from '#lib/server/registry.ts';
 import { guideLinks, recipes } from '#lib/server/recipes.ts';
+import { libraryAt } from '#lib/server/library-docs.ts';
 import { LATEST_DOCUMENTED_VERSION } from '#lib/server/versions.ts';
-import { rust, rustLine } from '#lib/server/rust-guide.ts';
+import { rust } from '#lib/server/rust-guide.ts';
 import { rustProject } from '#lib/compilers/rust.ts';
 import type { SourceLanguage } from '#lib/source-tokens.ts';
 import type { PageServerLoad } from './$types';
@@ -76,9 +77,15 @@ export const load: PageServerLoad = async ({ params }) => {
 			caption: item.title,
 			name: entry.name,
 			playground: playgroundHref(latest, { source: prepared.source, ...prepared.fence }),
-			docs: recipe.topic.startsWith('rust/')
-				? '/docs/rust/' + rustLine + '/' + recipe.topic.slice(5)
-				: '/docs/' + LATEST_DOCUMENTED_VERSION + '/' + recipe.topic
+			// A topic is a page of the compiler's guides, or a package, `latest` and one of its pages.
+			docs:
+				'/docs/' +
+				(recipe.topic.includes('/')
+					? recipe.topic.replace(
+							/^(\w+)\/latest/,
+							(_, library: string) => library + '/' + libraryAt(library)!.latest
+						)
+					: LATEST_DOCUMENTED_VERSION + '/' + recipe.topic)
 		}
 	};
 };

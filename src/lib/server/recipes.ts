@@ -16,7 +16,7 @@ export const recipes = [
 		slug: 'rust-schematics',
 		pkg: 'core-rs',
 		example: 'rc',
-		topic: 'rust/getting-started',
+		topic: 'rust/latest/getting-started',
 		title: 'Generate electrical schematics in Rust',
 		intro:
 			'Build a standalone SVG of an RC filter with schemd-core. Start a binary project with Rust 1.85 or later, then save the files inside it.',
@@ -49,7 +49,7 @@ export const recipes = [
 		slug: 'spice-netlists',
 		pkg: 'spice',
 		example: 'divider',
-		topic: 'rust/spice',
+		topic: 'spice/latest/getting-started',
 		title: 'Generate a SPICE netlist from code',
 		intro:
 			'Export the voltage divider with the schemd-spice CLI in strict mode. Save the source and compare the resulting deck with the drawing.',

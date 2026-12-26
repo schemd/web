@@ -167,7 +167,7 @@ test('the KiCad and SPICE guides carry a whole project and follow a net into its
 		['kicad', 'board.kicad_sch', 'diagram.net'],
 		['spice', 'input.cir', 'diagram.cir']
 	] as const) {
-		await page.goto('/docs/rust/latest/' + topic);
+		await page.goto(`/docs/${topic}/latest/getting-started`);
 		const files = page.getByRole('group', { name: 'Cargo project' });
 		await expect(files.getByRole('button', { name: arrives })).toHaveAttribute(
 			'aria-pressed',
@@ -177,10 +177,10 @@ test('the KiCad and SPICE guides carry a whole project and follow a net into its
 		await files.getByRole('button', { name: made }).click();
 		await expect(page.getByRole('textbox', { name: made })).toBeVisible();
 		await expect(page.locator('[data-cable-text="left"] .net-on').first()).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Open in the playground' })).toHaveAttribute(
-			'href',
-			new RegExp(`\\?${topic}=`)
-		);
+		/* The guide has a drawing of its own, whose link opens that one. */
+		await expect(
+			page.locator('.after').getByRole('link', { name: 'Open in the playground' })
+		).toHaveAttribute('href', new RegExp(`\\?${topic}=`));
 		await page.getByRole('combobox', { name: 'Circuit' }).selectOption('divider');
 		await expect(files.getByRole('button', { name: arrives })).toHaveCount(0);
 	}

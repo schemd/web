@@ -24,9 +24,12 @@ export interface FencedDiagram {
 	readonly ordinal: number;
 }
 
-/** A fresh matcher; never shared, so `lastIndex` cannot leak between readers. */
+/**
+ * A fresh matcher; never shared, so `lastIndex` cannot leak between readers. A fence starts its
+ * line: an indented one is part of a longer example, such as a Typst file.
+ */
 export function schemdFencePattern(): RegExp {
-	return /```(schemd[^\n]*)\n([\s\S]*?)\n```/g;
+	return /^```(schemd[^\n]*)\n([\s\S]*?)\n```/gm;
 }
 
 /**

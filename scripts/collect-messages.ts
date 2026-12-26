@@ -17,7 +17,6 @@ function group(file: string): string {
 	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
 		return 'packages';
 	if (file.endsWith('/server/recipes.ts')) return 'guides';
-	if (file.endsWith('/server/rust-topics.ts')) return 'docs';
 	if (/\/server\/components\.ts$/.test(file)) return 'components';
 	if (/\/server\/templates\.ts$/.test(file)) return 'templates';
 	return 'global';
@@ -69,7 +68,8 @@ function javascript(source: string, file: string): void {
 		}
 		// Raw text is example input: TeX, netlists and code. Treating it as translated copy
 		// also decodes the backslash in the environment name as a backspace.
-		if (ts.isTaggedTemplateExpression(node) && node.tag.getText(ast) === 'String.raw') return;
+		if (ts.isTaggedTemplateExpression(node) && /^(?:String\.raw|code)$/.test(node.tag.getText(ast)))
+			return;
 		// In a lesson these hold source, names of nets and other things that no language changes.
 		if (
 			file.includes('/server/labs/') &&
@@ -77,6 +77,13 @@ function javascript(source: string, file: string): void {
 			/^(?:find|put|of|to|take|part|unit|scale|follow|lanes|views?|along|spectrum|after)$/.test(
 				node.name.getText(ast)
 			)
+		)
+			return;
+		// Types and default values in the API references are code.
+		if (
+			/\/packages\/(?:guides|crates)\.server\.ts$/.test(file) &&
+			ts.isPropertyAssignment(node) &&
+			/^(?:type|defaultValue|signature|importFrom|name)$/.test(node.name.getText(ast))
 		)
 			return;
 		if (
@@ -200,6 +207,14 @@ export async function collectMessages(): Promise<void> {
 		))
 			for (const page of ['examples', 'docs', 'components'])
 				add(title, `src/routes/${page}/+page.svelte`, true);
+	const packages = 'src/lib/content/packages';
+	for (const library of readdirSync(packages).filter((name) => !/^(?:es|de|fr|\..*)$/.test(name)))
+		for (const line of readdirSync(join(packages, library)))
+			for (const file of readdirSync(join(packages, library, line)))
+				for (const [, title] of readFileSync(join(packages, library, line, file), 'utf8').matchAll(
+					/^```schemd.*?title="([^"]+)"/gm
+				))
+					add(title!, 'src/routes/docs/+page.svelte', true);
 	// The sections of a lab are comments in its source, and the page translates them.
 	const labs = 'src/lib/labs/sources';
 	for (const file of readdirSync(labs))

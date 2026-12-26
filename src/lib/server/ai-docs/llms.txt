@@ -63,6 +63,60 @@ VIN.negative -> GND.in #slate [ortho]
 - [Performance](https://schemd.johnowolabiidogun.dev/docs/1.9/performance): Separate compiler throughput, bundle cost, response amplification, and the limits a public service must add.
 - [Roadmap](https://schemd.johnowolabiidogun.dev/docs/1.9/roadmap): Release-ready capabilities, verification gates, publication order, and the boundaries outside the compiler.
 
+## Guides for `@schemd/layout` (v0.1)
+
+- [First layout](https://schemd.johnowolabiidogun.dev/docs/layout/0.1/getting-started): Install @schemd/layout, give it a circuit without coordinates and compile the source it returns.
+- [How positions are chosen](https://schemd.johnowolabiidogun.dev/docs/layout/0.1/placement): The rules for columns, rails, rows and part direction, what is kept from your source, and what happens when a sheet is too crowded.
+- [Options and result](https://schemd.johnowolabiidogun.dev/docs/layout/0.1/options): Every option of layoutSchematic with its default, the fields of a good and a failed result, and the limits to know about.
+
+## Guides for `@schemd/json` (v0.1)
+
+- [First drawing from JSON](https://schemd.johnowolabiidogun.dev/docs/json/0.1/getting-started): Install @schemd/json, describe a filter as a JSON object and compile it to SVG in one call.
+- [Document format](https://schemd.johnowolabiidogun.dev/docs/json/0.1/document-format): The fence, parts, relative positions, connections and subcircuits that a schemd JSON document can hold, with the limits on each value.
+- [Validation and schema](https://schemd.johnowolabiidogun.dev/docs/json/0.1/validation): Read the issues that validateSchemdJson reports, send them back to a language model, and use the JSON Schema for structured output.
+- [From schemd to JSON and back](https://schemd.johnowolabiidogun.dev/docs/json/0.1/round-trip): What schemdToJson keeps, which details of the source it cannot keep, and how to confirm that both forms draw the same circuit.
+
+## Guides for `@schemd/circuitikz` (v0.4)
+
+- [First conversion](https://schemd.johnowolabiidogun.dev/docs/circuitikz/0.4/getting-started): Install @schemd/circuitikz, convert one circuitikz environment to schemd source and compile it to SVG without a TeX installation.
+- [Supported syntax](https://schemd.johnowolabiidogun.dev/docs/circuitikz/0.4/supported-syntax): The parts, coordinates, path operations and labels that version 0.4 converts, with what is refused and what to write in its place.
+- [Labels and options](https://schemd.johnowolabiidogun.dev/docs/circuitikz/0.4/options): Control where labels go and which are shown, which end of a source is positive, and whether style warnings stop a conversion.
+- [Checking a conversion](https://schemd.johnowolabiidogun.dev/docs/circuitikz/0.4/checking): How the converter compares connections before it returns, what each diagnostic code means, how lines map back to the TeX, and the limits on input.
+
+## Guides for `@schemd/mcp` (v0.1)
+
+- [Set up](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/setup): Start the @schemd/mcp server from an MCP client, check that it answers, and give a model the steps that lead to a correct drawing.
+- [The ten tools](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/tools): Arguments, results and errors of the ten tools in @schemd/mcp, grouped by the work they do.
+- [Resources and prompts](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/resources-and-prompts): The five reference files and three prompts that the server offers, and when a client or a person should use them.
+- [Use it in your own program](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/embedding): Create the server with createSchemdMcpServer, call its tools directly, connect it to a stream and set limits for untrusted input.
+
+## Guides for `schemd-core` (v0.2)
+
+- [First diagram](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/getting-started): Add the schemd-core crate, compile a circuit at run time or keep it in a file, and write an SVG that needs no style sheet.
+- [Typed builder](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/builder): Create parts, wires and subcircuits with SchematicBuilder, let the Rust compiler check their names, and turn the result into source or SVG.
+- [SVG and printing](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/rendering): Write a self-contained SVG for print and images, or a figure for web pages, with your own colours and accessible text.
+- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/diagnostics): Read the fields of schemd_core::Error, print a report with the faulty line, collect several errors at once, and set limits.
+- [Command line](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/cli): Install the native schemd program, draw a file, check it in continuous integration, and write snapshots or JSON.
+- [Typst, mdBook and others](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/integrations): Draw schemd circuits in Typst and mdBook, in build scripts and web servers, as PNG files, and in the browser through WebAssembly.
+- [Nets and descriptions](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/inspecting): Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.
+- [Editing and recovery](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/editing): Apply edits that keep comments, fix positions in the text, format a drawing, and read the source back from an SVG.
+- [Differences from npm](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/differences): What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.
+
+## Guides for `schemd-spice` (v0.2)
+
+- [First netlist](https://schemd.johnowolabiidogun.dev/docs/spice/0.2/getting-started): Add the schemd-spice crate, export a drawing as a netlist for ngspice or LTspice, and read an existing netlist back.
+- [Exporting](https://schemd.johnowolabiidogun.dev/docs/spice/0.2/export): How labels become SPICE values, which card each part becomes, the default models, the two dialects and strict mode.
+- [Node names](https://schemd.johnowolabiidogun.dev/docs/spice/0.2/nodes): How nets get their SPICE node names, why some are renamed, and how to read the node map.
+- [Importing](https://schemd.johnowolabiidogun.dev/docs/spice/0.2/import): What import_spice keeps, simplifies and drops, how it reports each loss, and how it checks the connections.
+- [Command line](https://schemd.johnowolabiidogun.dev/docs/spice/0.2/command-line): Install the schemd-spice program, export and import files, and use its exit status in a script.
+
+## Guides for `schemd-kicad` (v0.1)
+
+- [First import](https://schemd.johnowolabiidogun.dev/docs/kicad/0.1/getting-started): Add the schemd-kicad crate, import a .kicad_sch file, draw it as SVG and write a KiCad netlist.
+- [What is read](https://schemd.johnowolabiidogun.dev/docs/kicad/0.1/import): The files, wires, labels and symbols that import_kicad_sch understands, the part each symbol becomes, and what strict mode refuses.
+- [Arrangement](https://schemd.johnowolabiidogun.dev/docs/kicad/0.1/arrangement): Preserve the positions from KiCad or let the compiler place the parts, adjust the scale, and understand the check that follows.
+- [Netlist and command line](https://schemd.johnowolabiidogun.dev/docs/kicad/0.1/netlist-and-cli): Export a drawing as a KiCad .net file, and import or export files with the schemd-kicad program.
+
 ## Interactive tools
 
 - [Circuit guides](https://schemd.johnowolabiidogun.dev/guides): Runnable examples for SVG, Markdown, SPICE, web applications and CI.

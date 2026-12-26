@@ -7,7 +7,10 @@
  * compiler's own one-based line number. Translations must keep the source's
  * complete fenced code, page identity, ordering and section anchors intact.
  *
- *   bun scripts/check-doc-fences.ts [0.4 …]
+ * The guides for the other packages follow the same rules, in every language, and
+ * `scripts/check-guides.ts` runs their other examples.
+ *
+ *   bun scripts/check-doc-fences.ts [0.4 json/0.1 …]
  */
 import {
 	playgroundHref,
@@ -30,6 +33,17 @@ const ROOT = join(process.cwd(), 'src/lib/content/schemd');
 const FENCE = /^```(schemd[^\n]*)\n([\s\S]*?)^```$/gm;
 const CODE_FENCE = /^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[\t ]*(?:\r?\n|$)/gm;
 const TRANSLATED_LOCALES = Object.keys(LOCALIZED_DOC_LINES) as TranslatedLocale[];
+
+const PACKAGES_ROOT = join(process.cwd(), 'src/lib/content/packages');
+const packageLines = (
+	await Promise.all(
+		(await readdir(PACKAGES_ROOT))
+			.filter((name) => !/^(?:es|de|fr|\..*)$/.test(name))
+			.map(async (name) =>
+				(await readdir(join(PACKAGES_ROOT, name))).map((line) => `${name}/${line}`)
+			)
+	)
+).flat();
 
 const requested = process.argv.slice(2);
 const documentedLines = (await readdir(ROOT, { withFileTypes: true }))
@@ -60,7 +74,8 @@ const failures: string[] = [];
 const bodiesByLine = new Map<string, string>();
 
 for (const line of requested) {
-	if (!lines.includes(line)) failures.push(`Unknown documentation line: ${line}`);
+	if (!lines.includes(line) && !packageLines.includes(line))
+		failures.push(`Unknown documentation line: ${line}`);
 }
 for (const [locale, translatedLines] of translatedLinesByLocale) {
 	for (const line of translatedLines) {
@@ -80,7 +95,7 @@ function compileFences(markdown: string, where: string, line: string, locale: Lo
 		}
 		/* A translation repeats its own line's examples by design. Only the
 		 * English corpus establishes whether an example was reused across lines. */
-		if (locale === 'en') {
+		if (locale === 'en' && !line.includes('/')) {
 			const normalized = body!.trim();
 			const seenIn = bodiesByLine.get(normalized);
 			if (seenIn !== undefined && seenIn !== line) {
@@ -198,8 +213,14 @@ function checkTranslation(
 	translatedPages += 1;
 }
 
-for (const line of lines) {
-	const directory = join(ROOT, line);
+const corpora = [
+	...lines.map((line) => ({ root: ROOT, line })),
+	...packageLines
+		.filter((line) => requested.length === 0 || requested.includes(line))
+		.map((line) => ({ root: PACKAGES_ROOT, line }))
+];
+for (const { root, line } of corpora) {
+	const directory = join(root, line);
 	const files = (await readdir(directory)).filter((name) => name.endsWith('.md')).sort();
 	const englishByFile = new Map<string, string>();
 	for (const file of files) {
@@ -208,9 +229,9 @@ for (const line of lines) {
 		compileFences(markdown, `${line}/${file}`, line, 'en');
 	}
 	for (const locale of TRANSLATED_LOCALES) {
-		if (!translatedLinesByLocale.get(locale)?.has(line)) continue;
+		if (root === ROOT && !translatedLinesByLocale.get(locale)?.has(line)) continue;
 
-		const localizedDirectory = join(ROOT, locale, line);
+		const localizedDirectory = join(root, locale, line);
 		let localizedFiles: string[];
 		try {
 			localizedFiles = (await readdir(localizedDirectory))
@@ -249,7 +270,7 @@ if (failures.length > 0) {
 	process.exit(1);
 }
 console.info(
-	`All ${totalFences} documentation schematic fences compile and reopen with matching sheets (English: ${counts.en}; Spanish: ${counts.es}; German: ${counts.de}; French: ${counts.fr}) across ${lines.join(', ')}. No English example is shared between lines.`
+	`All ${totalFences} documentation schematic fences compile and reopen with matching sheets (English: ${counts.en}; Spanish: ${counts.es}; German: ${counts.de}; French: ${counts.fr}) across ${corpora.map(({ line }) => line).join(', ')}. No English example is shared between lines.`
 );
 console.info(
 	`Translation parity: ${translatedPages} pages, ${preservedFences} byte-identical code fences, matching file sets, metadata IDs/order and section IDs.`

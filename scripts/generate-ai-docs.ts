@@ -75,6 +75,35 @@ function parseDocMeta(markdown: string): DocPageSummary | undefined {
 	return { id, label, title, summary, order };
 }
 
+interface PackageGuides {
+	readonly name: string;
+	readonly line: string;
+	readonly pages: readonly DocPageSummary[];
+}
+
+async function readPages(directory: string): Promise<readonly DocPageSummary[]> {
+	const pages: DocPageSummary[] = [];
+	for (const file of (await readdir(directory)).filter((name) => name.endsWith('.md'))) {
+		const meta = parseDocMeta(await readFile(join(directory, file), 'utf8'));
+		if (meta !== undefined) pages.push(meta);
+	}
+	return pages.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'en-US'));
+}
+
+const newestFirst = (a: string, b: string) => b.localeCompare(a, 'en', { numeric: true });
+
+/** The newest guides of every other package, at the addresses the site gives them. */
+async function packageGuides(): Promise<readonly PackageGuides[]> {
+	return Promise.all(
+		PACKAGES.filter(({ slug }) => slug !== 'core').map(async ({ slug, name }) => {
+			const library = slug === 'core-rs' ? 'rust' : slug;
+			const root = join(ROOT, 'src/lib/content/packages', library);
+			const line = (await readdir(root)).sort(newestFirst)[0]!;
+			return { name, line: `${library}/${line}`, pages: await readPages(join(root, line)) };
+		})
+	);
+}
+
 async function latestDocLine(): Promise<{
 	readonly line: string;
 	readonly coreVersion: string;
@@ -91,24 +120,10 @@ async function latestDocLine(): Promise<{
 					dependencies: Record<string, string>;
 				}
 			).dependencies['@schemd/core']!.replace(/^[^0-9]*/, '');
-	const dirs = (await readdir(DOCS_ROOT, { withFileTypes: true }))
-		.filter((d) => d.isDirectory() && /^\d+\.\d+$/.test(d.name))
-		.map((d) => d.name)
-		.sort((a, b) => {
-			const [am, an] = a.split('.').map(Number);
-			const [bm, bn] = b.split('.').map(Number);
-			return am! - bm! || an! - bn!;
-		});
-	const line = dirs.at(-1)!;
-	const files = (await readdir(join(DOCS_ROOT, line))).filter((f) => f.endsWith('.md')).sort();
-	const pages: DocPageSummary[] = [];
-	for (const file of files) {
-		const raw = await readFile(join(DOCS_ROOT, line, file), 'utf8');
-		const meta = parseDocMeta(raw);
-		if (meta !== undefined) pages.push(meta);
-	}
-	pages.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'en-US'));
-	return { line, coreVersion, pages };
+	const line = (await readdir(DOCS_ROOT))
+		.filter((name) => /^\d+\.\d+$/.test(name))
+		.sort(newestFirst)[0]!;
+	return { line, coreVersion, pages: await readPages(join(DOCS_ROOT, line)) };
 }
 
 function formatOption(opt: SchematicOptionSchema): string {
@@ -226,7 +241,12 @@ const EXAMPLE_SUBCIRCUIT = [
 	'```'
 ].join('\n');
 
-function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPageSummary[]): string {
+function buildLlmsTxt(
+	line: string,
+	coreVersion: string,
+	pages: readonly DocPageSummary[],
+	libraries: readonly PackageGuides[]
+): string {
 	const pageLines = pages.map((p) => `- [${p.label}](${SITE}/docs/${line}/${p.id}): ${p.summary}`);
 	return [
 		'# schemd',
@@ -267,6 +287,14 @@ function buildLlmsTxt(line: string, coreVersion: string, pages: readonly DocPage
 		'',
 		...pageLines,
 		'',
+		...libraries.flatMap((library) => [
+			`## Guides for \`${library.name}\` (v${library.line.split('/')[1]})`,
+			'',
+			...library.pages.map(
+				(p) => `- [${p.label}](${SITE}/docs/${library.line}/${p.id}): ${p.summary}`
+			),
+			''
+		]),
 		'## Interactive tools',
 		'',
 		`- [Circuit guides](${SITE}/guides): Runnable examples for SVG, Markdown, SPICE, web applications and CI.`,
@@ -456,6 +484,7 @@ function buildSkillMd(line: string, coreVersion: string): string {
 		`- Live EBNF / GBNF / JSON Schema: ${SITE}/grammar (\`GET ${SITE}/api/grammar?format=ebnf|gbnf|json-schema|descriptor\`)`,
 		`- Machine interfaces guide: ${SITE}/docs/${line}/machine-interfaces`,
 		`- Docs: ${SITE}/docs/${line}/overview`,
+		`- Guides for the JSON, layout, CircuiTikZ, MCP, SPICE, KiCad and Rust packages: listed in ${SITE}/llms.txt`,
 		''
 	].join('\n');
 }
@@ -483,7 +512,7 @@ function verifyFences(filename: string, content: string): number {
 const checkOnly = process.argv.includes('--check');
 const { line, coreVersion, pages } = await latestDocLine();
 const outputs: readonly [string, string][] = [
-	['llms.txt', buildLlmsTxt(line, coreVersion, pages)],
+	['llms.txt', buildLlmsTxt(line, coreVersion, pages, await packageGuides())],
 	['llms-full.txt', buildLlmsFullTxt(line, coreVersion)],
 	['SKILL.md', buildSkillMd(line, coreVersion)]
 ];

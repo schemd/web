@@ -70,21 +70,20 @@ export function isDocumentedVersion(version: string): boolean {
 }
 
 /**
- * Resolve any requested docs version — line, patch, alias, or a release this
- * site never documented — to the documented line that should serve it.
+ * The line that serves a requested line, patch or alias, from lines sorted newest first.
  * Returns `undefined` only for parameters that are not versions at all.
  */
-export function resolveDocVersion(parameter: string): string | undefined {
-	if (parameter === 'latest') return LATEST_DOCUMENTED_VERSION;
-	if (CORPORA.has(parameter)) return parameter;
+export function resolveLine(lines: readonly string[], parameter: string): string | undefined {
+	if (parameter === 'latest') return lines[0];
+	if (lines.includes(parameter)) return parameter;
 	if (!/^\d+(\.\d+){0,2}$/.test(parameter)) return undefined;
-	/* Snap to the nearest documented line at or below the request. */
-	for (const line of DOCUMENTED_VERSIONS) {
-		if (compareVersionsDesc(line, parameter) >= 0) return line;
-	}
-	/* Older than everything documented: serve the oldest history we keep. */
-	return OLDEST_DOCUMENTED_VERSION;
+	/* The nearest documented line at or below the request, else the oldest history we keep. */
+	return lines.find((line) => compareVersionsDesc(line, parameter) >= 0) ?? lines.at(-1);
 }
+
+/** Resolve any requested `@schemd/core` docs version to the documented line that serves it. */
+export const resolveDocVersion = (parameter: string): string | undefined =>
+	resolveLine(DOCUMENTED_VERSIONS, parameter);
 
 /** Raw markdown sources for one documented line, or `undefined`. */
 export function versionedRawSources(version: string): Record<string, string> | undefined {

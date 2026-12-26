@@ -1,6 +1,6 @@
 /**
- * The two Rust guides about files from other tools. The project they show runs as it is, and the
- * files beside it were made by the same crates.
+ * The projects of the two crates that read files from other tools. Each runs as it is, and the files
+ * beside it were made by the same crates.
  */
 import { circuit } from '../circuits.ts';
 import { encodeWorkspaceState, playgroundHref } from '../state-uri.ts';
@@ -83,7 +83,6 @@ const GUIDES = {
 	}
 } as const;
 export type CompanionTopic = keyof typeof GUIDES;
-export const isCompanion = (topic: string): topic is CompanionTopic => Object.hasOwn(GUIDES, topic);
 
 export async function companionGuide(
 	base: Guide,
@@ -125,7 +124,6 @@ export async function companionGuide(
 		},
 		nodes: written.nodes,
 		check: written.check,
-		snippet: `cargo add schemd-core@=${rust.version} ${crate}@=${versions[crate]}`,
 		examples: circuits.map((item) => ({ id: item, title: circuit(item)!.title })),
 		play
 	};

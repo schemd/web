@@ -5,7 +5,7 @@ import { packageHref } from '#lib/package-href.ts';
 import { componentIndex } from './components';
 import { docManifest } from './docs';
 import { getRegistry } from './registry';
-import { rustTopics } from './rust-guide';
+import { LIBRARIES } from './library-docs';
 import { LAB_IDS } from '#lib/labs/ids.ts';
 import { LATEST_DOCUMENTED_VERSION } from './versions';
 import { recipes } from './recipes';
@@ -25,7 +25,11 @@ const sections: Record<string, () => Entry[] | Promise<Entry[]>> = {
 			...PACKAGES.map(({ slug }) => packageHref(slug))
 		].map((path) => ({ path })),
 	docs: () => [
-		...rustTopics.map(({ path }) => ({ path })),
+		...LIBRARIES.flatMap(({ library, latest }) =>
+			docManifest(`${library}/${latest}`).map(({ slug }) => ({
+				path: `/docs/${library}/${latest}/${slug}`
+			}))
+		),
 		...docManifest(LATEST_DOCUMENTED_VERSION).map(({ slug }) => ({
 			path: `/docs/${LATEST_DOCUMENTED_VERSION}/${slug}`
 		}))

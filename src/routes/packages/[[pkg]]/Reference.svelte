@@ -38,7 +38,6 @@
 				[`/docs/${docLine}/component-reference`, 'Component API'],
 				['/grammar', 'Machine grammar']
 			],
-			'core-rs': [['/docs/rust/latest/getting-started', 'Rust guides']],
 			mcp: [[`/docs/${docLine}/machine-interfaces`, 'Machine interfaces']]
 		}[entry.slug] ?? []
 	);
@@ -95,11 +94,7 @@
 				<section id={'api-' + doc.id}>
 					<h3><code>{doc.name}</code></h3>
 					<p class="note">{doc.importFrom}</p>
-					<Command
-						text={doc.signature}
-						language={entry.slug === 'mcp' ? 'shell' : 'ts'}
-						label={doc.name}
-					/>
+					<Command text={doc.signature} language={doc.language ?? 'ts'} label={doc.name} />
 					<p>{t(doc.summary)}</p>
 					{#if doc.fields?.length}
 						<dl class="facts">
@@ -112,11 +107,13 @@
 							{/each}
 						</dl>
 					{/if}
-					<Command
-						text={doc.example}
-						language={entry.slug === 'mcp' ? 'json' : 'ts'}
-						label={t('Example')}
-					/>
+					{#if doc.example}
+						<Command
+							text={doc.example}
+							language={doc.exampleLanguage ?? doc.language ?? 'ts'}
+							label={t('Example')}
+						/>
+					{/if}
 				</section>
 			{/each}
 		</details>

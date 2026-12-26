@@ -437,6 +437,8 @@ test('every public page shell fits the mobile viewport without horizontal scroll
 		'/packages/compatibility',
 		'/packages/releases',
 		'/docs/rust/latest/getting-started',
+		'/docs/mcp/latest/tools',
+		'/docs/kicad/latest/import',
 		'/inspector/latest'
 	];
 

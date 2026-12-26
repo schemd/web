@@ -89,6 +89,8 @@ const ROUTES = [
 	'/components/resistor',
 	'/inspector/latest',
 	'/docs/rust/latest/builder',
+	'/docs/json/latest/document-format',
+	'/docs/spice/latest/getting-started',
 	'/playground/latest?engine=rust&compare=typescript',
 	...CURRENT_DOCS.map((slug) => `/docs/0.4.0/${slug}`),
 	'/docs/0.2.1/component-reference',
