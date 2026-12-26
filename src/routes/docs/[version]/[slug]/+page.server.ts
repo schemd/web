@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		redirect(
 			307,
 			localized(
-				`/docs/${params.version}/${line}/${docManifest(`${params.version}/${line}`)[0]!.slug}`,
+				`/docs/${params.version}/${line}/${docManifest(`${params.version}/${line}`)[0]!.slug}${url.search}`,
 				locale
 			)
 		);
@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		error(404, `No documentation release named ${params.version}.`);
 	}
 	if (params.version === 'latest') {
-		redirect(307, localized(`/docs/${version}/${params.slug}`, locale));
+		redirect(307, localized(`/docs/${version}/${params.slug}${url.search}`, locale));
 	}
 	return readerPage(version, params.slug, LATEST_DOCUMENTED_VERSION, locale, url.pathname);
 };

@@ -198,6 +198,19 @@ test('every package guide opens in every language, with its package in the conte
 		}
 });
 
+test('a short address of a package guide keeps the circuit that was picked', async ({ page }) => {
+	for (const [from, to, circuit] of [
+		['/docs/rust?example=sallen-key', '/docs/rust/', 'sallen-key'],
+		['/docs/rust/0.2?example=sallen-key', '/docs/rust/0.2/', 'sallen-key'],
+		['/es/docs/spice/latest?example=divider', '/es/docs/spice/', 'divider']
+	] as const) {
+		await page.goto(from);
+		expect(page.url(), from).toContain(to);
+		expect(page.url(), from).toMatch(new RegExp(`/getting-started\\?example=${circuit}$`));
+		await expect(page.locator('.after').getByRole('combobox').first(), from).toHaveValue(circuit);
+	}
+});
+
 test('older addresses of the crate guides lead to the package guides', async ({ request }) => {
 	for (const [from, to] of [
 		[
@@ -215,4 +228,23 @@ test('older addresses of the crate guides lead to the package guides', async ({ 
 	}
 	expect((await request.get('/docs/json/latest/not-a-guide')).status()).toBe(404);
 	expect((await request.get('/docs/not-a-package/latest/setup')).status()).toBe(404);
+});
+
+test('the API reference link of a guide opens the reference without scripts', async ({ page }) => {
+	const first = page.locator('#pkg-api section').first().locator('.listing').first();
+	for (const [guide, link] of [
+		['/docs/rust/latest/getting-started', 'API reference'],
+		['/docs/json/latest/getting-started', 'API reference'],
+		['/fr/docs/mcp/latest/setup', 'Référence API']
+	] as const) {
+		await page.goto(guide);
+		await page.locator('main').getByRole('link', { name: link, exact: true }).click();
+		await expect(page, guide).toHaveURL(/#pkg-api$/);
+		await expect(first, guide).toBeInViewport();
+	}
+	/* The address works on its own too, and a visit without it starts folded. */
+	await page.goto('/packages/spice#pkg-api');
+	await expect(first).toBeInViewport();
+	await page.goto('/packages/circuitikz');
+	await expect(first).toBeHidden();
 });

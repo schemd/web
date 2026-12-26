@@ -32,6 +32,12 @@ Un nom SPICE doit en outre commencer par la lettre de sa carte. Une résistance 
 
 `node_map` donne le nœud de chaque réseau. Sa clé est la position du réseau dans `Document::nets()` ; compilez donc la source avec `schemd-core` et utilisez `export_document`.
 
+Ce programme utilise également `schemd-core` directement. Ajoutez donc aussi ce crate :
+
+```sh
+cargo add schemd-core@0.2.1
+```
+
 ```rust
 use schemd_core::Compiler;
 use schemd_spice::{ExportOptions, export_document};

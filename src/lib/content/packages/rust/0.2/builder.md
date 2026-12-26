@@ -99,7 +99,7 @@ power:VCC "3.3 V" at (120, 80) #rose [type=vdd]
 ic:U1 "Sensor" below VCC by 80 #blue [left=VDD,GND right=SDA,SCL]
 ```
 
-`below`, `right_of` and the other relations take the ID of a part and an optional gap. Without any position, the compiler places the part.
+`right_of`, `left_of`, `above` and `below` take the ID of a part and an optional gap. `aligned_x` and `aligned_y` take the ID and two optional ports, first one of the other part and then one of this part, and line the two parts up. Without any position, the compiler places the part.
 
 <!-- /schemd-section -->
 

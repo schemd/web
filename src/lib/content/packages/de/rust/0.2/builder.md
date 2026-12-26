@@ -99,7 +99,7 @@ power:VCC "3.3 V" at (120, 80) #rose [type=vdd]
 ic:U1 "Sensor" below VCC by 80 #blue [left=VDD,GND right=SDA,SCL]
 ```
 
-`below`, `right_of` und die anderen Beziehungen nehmen die ID eines Bauteils und einen optionalen Abstand entgegen. Fehlt jede Position, platziert der Compiler das Bauteil.
+`right_of`, `left_of`, `above` und `below` nehmen die ID eines Bauteils und einen optionalen Abstand entgegen. `aligned_x` und `aligned_y` nehmen die ID und zwei optionale Ports entgegen, zuerst einen des anderen Bauteils und dann einen dieses Bauteils, und richten die beiden Bauteile aneinander aus. Fehlt jede Position, platziert der Compiler das Bauteil.
 
 <!-- /schemd-section -->
 

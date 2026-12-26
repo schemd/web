@@ -44,20 +44,19 @@ The server reads one JSON message per line and writes one line for each answer. 
 <!-- schemd-file: requests.jsonl -->
 
 ```json
-{
-	"jsonrpc": "2.0",
-	"id": 1,
-	"method": "initialize",
-	"params": {
-		"protocolVersion": "2025-03-26",
-		"capabilities": {},
-		"clientInfo": { "name": "test", "version": "1" }
-	}
-}
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}
 ```
+
+<!-- schemd-run -->
 
 ```sh
 npx -y @schemd/mcp < requests.jsonl
+```
+
+<!-- schemd-output -->
+
+```json
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","serverInfo":{"name":"@schemd/mcp","version":"0.1.2"},"capabilities":{"tools":{},"resources":{},"prompts":{}}}}
 ```
 
 The program below makes the same request from Node.js, with the server from your project.

@@ -106,7 +106,20 @@ export const guides = new Map<string, Guide>([
 					signature: `function layoutSchematic(
   source: string,
   options?: LayoutSchematicOptions
-): LayoutSchematicResult`,
+): LayoutSchematicResult
+
+interface LayoutSchematicOptions {
+  readonly fence?: SchematicFence & { readonly standard?: 'ieee' | 'iec' };
+  readonly origin?: { readonly x: number; readonly y: number };
+  readonly columnGap?: number;
+  readonly rowGap?: number;
+  readonly groupGap?: number;
+  readonly snap?: number;
+  readonly crossingSweeps?: number;
+  readonly autoOrient?: boolean;
+  readonly resolveLabels?: boolean;
+  readonly relaxScales?: readonly number[];
+}`,
 					summary:
 						'Gives grid coordinates to every part without a position. It allows for label widths, wire crossings and the size of the symbols, and the same input gives the same result.',
 					fields: [

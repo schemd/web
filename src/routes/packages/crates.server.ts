@@ -1,8 +1,10 @@
 /**
  * Public functions and types of the Rust crates, as released on crates.io.
  *
- * `scripts/check-guides.ts` compiles and runs every example here, and fails when a crate exports a
- * name that no entry mentions. Code is in `String.raw`, which keeps it out of the translations.
+ * `scripts/check-guides.ts` compiles and runs every example here. It also fails unless the entries
+ * declare exactly the functions, types, constants and own methods that a crate makes public. It does
+ * not compare fields, variants or parameters. Code is in `String.raw`, which keeps it out of the
+ * translations.
  */
 import type { ApiDocEntry } from './guides.server';
 
@@ -47,7 +49,8 @@ pub fn compile_with<'a>(source: &'a str, options: Options<'a>) -> Result<Documen
 		core(
 			'Compiler',
 			'type',
-			code`impl Compiler {
+			code`pub struct Compiler { /* private fields */ }
+impl Compiler {
     pub fn compile<'a>(&'a mut self, source: &'a str) -> Result<Document<'a>>;
     pub fn compile_with<'a>(
         &'a mut self,
@@ -86,7 +89,13 @@ fn main() -> Result<(), schemd_core::Error> {
     pub limits: Limits,
 }
 pub enum Standard { Ieee, Iec }
+impl Standard {
+    pub const fn as_str(self) -> &'static str;
+}
 pub enum Labels { Both, Id, Value, None }
+impl Labels {
+    pub const fn as_str(self) -> &'static str;
+}
 pub fn parse_fence(info: &str) -> Result<Options<'_>>;`,
 			'Settings for one drawing. parse_fence reads them from the first line of a Markdown fence.',
 			{
@@ -249,17 +258,22 @@ pub struct Sheet { pub x: f64, pub y: f64, pub width: f64, pub height: f64 }`,
     // private fields
 }
 impl<'a> Component<'a> {
+    pub fn typed_kind(&self) -> ComponentKind;
     pub fn option(&self, key: &str) -> Option<&'a str>;
     pub fn ports(&self) -> impl ExactSizeIterator<Item = Port<'a>> + '_;
     pub fn port<'s>(&self, name: &'s str) -> Option<Port<'s>>;
     pub fn text(&self) -> [Label<'_>; 2];
     pub fn body(&self) -> Rect;
     pub fn rectangle(&self) -> Rect;
+    pub fn declaration(&self, standard: Standard) -> String;
 }
 pub struct Port<'a> { pub name: &'a str, pub point: Point, pub normal: Point }
 pub struct Label<'a> { pub text: &'a str, pub x: f64, pub y: f64, pub anchor: &'static str }
 pub struct Rect { pub l: f64, pub t: f64, pub r: f64, pub b: f64 }
 pub struct Point { pub x: f64, pub y: f64 }
+impl Point {
+    pub fn rotate(self, t: u8) -> Self;
+}
 pub enum Family { Electrical, Digital, Quantum, Uml }`,
 			'One part on the sheet. body is the symbol alone and rectangle includes its margin. The normal of a port points away from the part.',
 			{
@@ -298,8 +312,12 @@ impl<'a> Wire<'a> {
     pub fn markers(&self) -> (&str, &str);
     pub fn dashed(&self) -> bool;
     pub fn curve_name(&self) -> &'static str;
+    pub fn path_data(&self, visible: bool) -> String;
 }
 pub enum Curve { Line, Ortho, Bezier }
+impl Curve {
+    pub const fn as_str(self) -> &'static str;
+}
 pub enum Branch { Start, End }
 pub struct Terminal<'a> { pub component: usize, pub port: &'a str }`,
 			'One routed wire. bridges are the places where it passes over another wire, and joins are its connection dots.',
@@ -415,6 +433,11 @@ pub enum Palette<'a> {
 impl<'a> Palette<'a> {
     pub fn entries(self) -> &'a [(&'a str, &'a str)];
     pub fn get(self, key: &str) -> Option<&'a str>;
+    pub fn ink(self) -> &'a str;
+    pub fn surface(self) -> Option<&'a str>;
+    pub fn resolve<'p>(self, raw: &'p str) -> &'p str
+    where
+        'a: 'p;
 }`,
 			'Writes one SVG image with fixed colors. to_svg uses the light palette. The functions that end in _into add to a String you already have.',
 			{
@@ -515,7 +538,24 @@ impl Error {
     pub fn render_report(&self, source: &str) -> String;
 }
 #[non_exhaustive]
-pub enum Code { Syntax, Option, Limit, Reference, Topology, Placement, Geometry, Routing, Unsupported }`,
+pub enum Code { Syntax, Option, Limit, Reference, Topology, Placement, Geometry, Routing, Unsupported }
+impl Code {
+    pub const fn as_str(self) -> &'static str;
+}
+#[non_exhaustive]
+pub enum Subcode {
+    Overlap, WireAgainstBody, WireAgainstFreePin, WireNoRoute, WireTooClose,
+    WireRouteIntersects, WireMarkerIntersects, WireBridgeCrowded, WireCrossingLimit,
+    WireComplexityLimit, WireOutOfBounds, ComponentOutOfBounds, SheetTooLarge,
+    UnknownKind, UnknownComponent, InvalidPort, SelfConnection, DuplicateId,
+    DuplicateOption, MalformedOption, InvalidColor, MissingColor, BusWidthRequired,
+    BusWidthMismatch, PlacementCycle, PlacementDepthLimit, PlacementUnknownRef,
+    PlacementInvalidPort, PlacementSelfRef, PlacementNegativeGap, SubcircuitError,
+    EmptyDocument, InvalidSource, InvalidOptions, SvgByteLimit, Other,
+}
+impl Subcode {
+    pub const fn as_str(self) -> &'static str;
+}`,
 			'What is wrong and where. Subcode names the exact case, and as_str gives the name that the npm package uses.',
 			{
 				example: code`use schemd_core::Subcode;
@@ -670,7 +710,8 @@ fn main() -> Result<(), schemd_core::Error> {
 		core(
 			'SchematicBuilder',
 			'type',
-			code`impl SchematicBuilder {
+			code`pub struct SchematicBuilder { /* private fields */ }
+impl SchematicBuilder {
     pub fn new() -> Self;
     pub fn title(self, title: impl Into<String>) -> Self;
     pub fn bounds(self, width: u32, height: u32) -> Self;
@@ -684,7 +725,66 @@ fn main() -> Result<(), schemd_core::Error> {
         id: impl Into<String>,
         f: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
     ) -> Self;
-    // resistor, capacitor, ic and other common kinds have a method of their own
+    pub fn resistor(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn capacitor(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn inductor(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn transformer(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn source(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn diode(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn transistor(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn switch(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn ground(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn junction(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn port(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
+    pub fn ic(
+        self,
+        id: impl Into<String>,
+        build: impl FnOnce(ComponentBuilder) -> ComponentBuilder,
+    ) -> Self;
     pub fn wire(
         self,
         from: impl Into<Endpoint>,
@@ -728,17 +828,45 @@ fn main() -> Result<(), schemd_core::Error> {
 		core(
 			'ComponentBuilder',
 			'type',
-			code`impl ComponentBuilder {
+			code`pub struct ComponentBuilder { /* private fields */ }
+impl ComponentBuilder {
     pub fn new(kind: ComponentKind, id: impl Into<String>) -> Self;
     pub fn label(self, label: impl Into<String>) -> Self;
     pub fn at(self, x: f64, y: f64) -> Self;
     pub fn draft(self) -> Self;
-    // right_of, left_of, above and below
     pub fn right_of(self, target: impl Into<String>, gap: Option<f64>) -> Self;
+    pub fn left_of(self, target: impl Into<String>, gap: Option<f64>) -> Self;
+    pub fn above(self, target: impl Into<String>, gap: Option<f64>) -> Self;
+    pub fn below(self, target: impl Into<String>, gap: Option<f64>) -> Self;
+    pub fn aligned_x(
+        self,
+        target: impl Into<String>,
+        port: Option<&str>,
+        own_port: Option<&str>,
+    ) -> Self;
+    pub fn aligned_y(
+        self,
+        target: impl Into<String>,
+        port: Option<&str>,
+        own_port: Option<&str>,
+    ) -> Self;
     pub fn color(self, color: impl Into<Color>) -> Self;
     pub fn option(self, key: impl Into<String>, value: impl Into<String>) -> Self;
-    // orientation, resistor_type, source_type and other typed options
     pub fn orientation(self, value: Orientation) -> Self;
+    pub fn standard(self, value: Standard) -> Self;
+    pub fn labels(self, value: Labels) -> Self;
+    pub fn label_pos(self, value: LabelPosition) -> Self;
+    pub fn resistor_type(self, value: ResistorType) -> Self;
+    pub fn capacitor_type(self, value: CapacitorType) -> Self;
+    pub fn inductor_type(self, value: InductorType) -> Self;
+    pub fn core(self, value: TransformerCore) -> Self;
+    pub fn dots(self, value: TransformerDots) -> Self;
+    pub fn diode_type(self, value: DiodeType) -> Self;
+    pub fn transistor_type(self, value: TransistorType) -> Self;
+    pub fn source_type(self, value: SourceType) -> Self;
+    pub fn switch_type(self, value: SwitchType) -> Self;
+    pub fn ground_style(self, value: GroundStyle) -> Self;
+    pub fn amplifier_type(self, value: AmplifierType) -> Self;
     pub fn fit_wires(self) -> Self;
     pub fn width(self, width: u16) -> Self;
     pub fn height(self, height: u16) -> Self;
@@ -763,7 +891,8 @@ fn main() -> Result<(), schemd_core::Error> {
 		core(
 			'WireBuilder',
 			'type',
-			code`impl WireBuilder {
+			code`pub struct WireBuilder { /* private fields */ }
+impl WireBuilder {
     pub fn new(from: Endpoint, to: Endpoint) -> Self;
     pub fn color(self, color: impl Into<Color>) -> Self;
     pub fn curve(self, curve: Curve) -> Self;
@@ -799,7 +928,8 @@ fn main() -> Result<(), schemd_core::Error> {
 		core(
 			'SubcircuitBuilder',
 			'type',
-			code`impl SubcircuitBuilder {
+			code`pub struct SubcircuitBuilder { /* private fields */ }
+impl SubcircuitBuilder {
     pub fn new(name: impl Into<String>) -> Self;
     pub fn param(self, name: impl Into<String>, default: Option<&str>) -> Self;
     pub fn component(
@@ -816,11 +946,11 @@ fn main() -> Result<(), schemd_core::Error> {
     ) -> Self;
     pub fn expose(self, external_port: impl Into<String>, target: impl Into<Endpoint>) -> Self;
 }
+pub struct InstanceBuilder { /* private fields */ }
 impl InstanceBuilder {
     pub fn new(subcircuit: impl Into<String>, id: impl Into<String>) -> Self;
     pub fn at(self, x: f64, y: f64) -> Self;
     pub fn param(self, name: impl Into<String>, value: impl Into<String>) -> Self;
-    // right_of, left_of, above and below, as for a part
 }`,
 			'A subcircuit is a block with parameters, and an instance is one copy of it. Only the ports named by expose can be connected from outside.',
 			{
@@ -895,6 +1025,9 @@ pub struct SubcircuitInstance {
     pub params: Vec<(String, String)>,
 }
 pub struct Endpoint { pub component: String, pub port: String }
+impl Endpoint {
+    pub fn new(component: impl Into<String>, port: impl Into<String>) -> Self;
+}
 pub enum Placement { At(Point), Relative(Vec<PlacementRelation>), Draft }
 pub struct PlacementRelation {
     pub kind: PlacementKind,
@@ -928,11 +1061,113 @@ impl ComponentKind {
     pub fn family(self) -> Family;
 }
 pub enum Color { Semantic(SemanticColor), Css(String), Alias(String) }
+impl Color {
+    pub fn css(value: impl Into<String>) -> Self;
+    pub fn alias(name: impl Into<String>) -> Self;
+    pub fn parse_dsl(raw: &str) -> Result<Self>;
+}
 pub enum SemanticColor { Amber, Blue, Cyan, Purple, Slate, Emerald, Rose }
-// The other choices are enums with the same two items, ALL and as_str:
-// AmplifierType, CapacitorType, DiodeType, GroundStyle, InductorType, LabelPosition, Marker,
-// Orientation, PlacementKind, ResistorType, SignalKind, SourceType, Stroke, SwitchType,
-// TransformerCore, TransformerDots, TransistorType, UmlRelation`,
+impl SemanticColor {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum AmplifierType { Opamp, Comparator, Instrumentation }
+impl AmplifierType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum CapacitorType { Fixed, Variable, Polarized }
+impl CapacitorType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum DiodeType { Standard, Schottky, Zener, Led, Photodiode, Varactor, Scr, Triac }
+impl DiodeType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum GroundStyle { Signal, Earth, Chassis }
+impl GroundStyle {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum InductorType { Fixed, Coupled, Transformer }
+impl InductorType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum LabelPosition { Auto, Top, Bottom, Left, Right }
+impl LabelPosition {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum Marker { None, Arrow, OpenArrow, Dot, Triangle, Diamond, DiamondFilled }
+impl Marker {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum Orientation { Right, Down, Left, Up }
+impl Orientation {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum PlacementKind { LeftOf, RightOf, Above, Below, AlignedX, AlignedY }
+impl PlacementKind {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum ResistorType { Fixed, Variable, Rheostat, Potentiometer, Thermistor, Ldr }
+impl ResistorType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum SignalKind { Electrical, Digital, Quantum, Classical }
+impl SignalKind {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum SourceType {
+    VoltageDc, VoltageAc, VoltagePulse, CurrentDc, CurrentAc, Battery, Vcvs, Vccs, Ccvs,
+    Cccs,
+}
+impl SourceType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum Stroke { Solid, Dashed }
+impl Stroke {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum SwitchType { Spst, SpstClosed, Spdt, Pushbutton, PushbuttonNc, Relay }
+impl SwitchType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum TransformerCore { Iron, Air }
+impl TransformerCore {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum TransformerDots { None, Same, Opposite }
+impl TransformerDots {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum TransistorType { Npn, Pnp, Nmos, Pmos, Njfet, Pjfet, Nigbt, Pigbt }
+impl TransistorType {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum UmlRelation {
+    Association, Dependency, Generalization, Realization, Aggregation, Composition,
+    Message, Synchronous, Asynchronous, Return, ControlFlow, ObjectFlow, Assembly,
+    Delegation, Transition, Include, Extend,
+}
+impl UmlRelation {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}`,
 			'Kinds, colors and options as Rust types. ALL lists every value, and as_str is its name in the source.',
 			{
 				example: code`use schemd_core::{ComponentKind, DiodeType};

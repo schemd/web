@@ -32,6 +32,12 @@ Ein SPICE-Name muss außerdem mit dem Buchstaben seiner Karte beginnen. Ein Wide
 
 `node_map` gibt den Knoten jedes Netzes an. Der Schlüssel ist die Position des Netzes in `Document::nets()`. Kompilieren Sie den Quelltext daher mit `schemd-core` und verwenden Sie `export_document`.
 
+Dieses Programm verwendet auch `schemd-core` direkt. Fügen Sie dieses Crate deshalb ebenfalls hinzu:
+
+```sh
+cargo add schemd-core@0.2.1
+```
+
 ```rust
 use schemd_core::Compiler;
 use schemd_spice::{ExportOptions, export_document};

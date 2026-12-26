@@ -185,3 +185,22 @@ test('the KiCad and SPICE guides carry a whole project and follow a net into its
 		await expect(files.getByRole('button', { name: arrives })).toHaveCount(0);
 	}
 });
+
+test('the API reference link of a guide opens the reference', async ({ page }) => {
+	const first = page.locator('#pkg-api section').first().locator('.listing').first();
+	for (const [guide, link] of [
+		['/docs/rust/latest/getting-started', 'API reference'],
+		['/docs/json/latest/getting-started', 'API reference'],
+		['/fr/docs/mcp/latest/setup', 'Référence API']
+	] as const) {
+		await page.goto(guide);
+		await page.locator('main').getByRole('link', { name: link, exact: true }).click();
+		await expect(page, guide).toHaveURL(/#pkg-api$/);
+		await expect(first, guide).toBeInViewport();
+	}
+	/* The address works on its own too, and a visit without it starts folded. */
+	await page.goto('/packages/spice#pkg-api');
+	await expect(first).toBeInViewport();
+	await page.goto('/packages/circuitikz');
+	await expect(first).toBeHidden();
+});

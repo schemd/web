@@ -10,18 +10,20 @@
  *   <!-- schemd-run -->                 the shell fence is run, with the crates' own programs
  *   <!-- schemd-typecheck -->           the TypeScript fence is checked but not run
  *
- * TypeScript and Rust fences are whole programs and always run. The crates come from crates.io at
- * the versions the site names. A machine without cargo skips them, except in CI.
+ * TypeScript and Rust fences are whole programs and always run. A program can use only the packages
+ * that its page, or the first page of its package, tells the reader to install. The crates come from
+ * crates.io. A machine without cargo skips them, except in CI.
  *
  *   bun scripts/check-guides.ts [--update] [json …]   --update writes down what the examples print
  */
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, join, resolve } from 'node:path';
 import ts from 'typescript';
 import converter from '../src/lib/convert/module.json';
 import { CRATE_DOCS } from '../src/routes/packages/crates.server.ts';
+import { describedNames, publicNames } from './rust-api.ts';
 
 const GUIDES = 'src/lib/content/packages';
 const FENCE =
@@ -44,6 +46,8 @@ interface Page {
 	readonly file: string;
 	readonly files: Record<string, string>;
 	readonly steps: Step[];
+	/** What the page tells the reader to install, such as `schemd-spice@0.2.0`. */
+	readonly installs: string[];
 }
 
 /** Every page in English at the newest line of its package. Translations repeat its fences. */
@@ -53,14 +57,21 @@ const pages: Page[] = readdirSync(GUIDES)
 		const line = readdirSync(join(GUIDES, library))
 			.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 			.at(-1)!;
-		return readdirSync(join(GUIDES, library, line)).map((name) =>
+		const guides = readdirSync(join(GUIDES, library, line)).map((name) =>
 			read(`${library}/${line}/${name.replace(/\.md$/, '')}`, join(GUIDES, library, line, name))
 		);
+		const first = guides.find(({ id }) => /\/(?:getting-started|setup)$/.test(id))!;
+		for (const page of guides) if (page !== first) page.installs.push(...first.installs);
+		return guides;
 	});
 
 function read(id: string, file: string): Page {
-	const page: Page = { id, file, files: {}, steps: [] };
-	for (const [, directive, name, language, code] of readFileSync(file, 'utf8').matchAll(FENCE)) {
+	const text = readFileSync(file, 'utf8');
+	const installs = [...text.matchAll(/^(?:cargo add|npm install) (.+)$/gm)].flatMap(([, names]) =>
+		names!.split(' ').filter((name) => !name.startsWith('--'))
+	);
+	const page: Page = { id, file, files: {}, steps: [], installs };
+	for (const [, directive, name, language, code] of text.matchAll(FENCE)) {
 		if (directive === 'file') page.files[name!] = code!;
 		else if (directive === 'output') {
 			const last = page.steps.at(-1);
@@ -77,28 +88,8 @@ function read(id: string, file: string): Page {
 	return page;
 }
 
-/** What `lib.rs` declares or re-exports, with the contents of modules it re-exports whole. */
-function exportedNames(sources: string): string[] {
-	const own = (text: string) =>
-		[...text.matchAll(/^pub (?:const )?(?:fn|struct|enum|const|trait|type) (\w+)/gm)].map(
-			([, n]) => n!
-		);
-	const library = readFileSync(join(sources, 'lib.rs'), 'utf8');
-	return [
-		...own(library),
-		...[...library.matchAll(/^pub use ([^;]+);/gm)].flatMap(([, path]) => {
-			const [module, rest] = path!.split(/::([\s\S]*)/) as [string, string];
-			const file = join(sources, module + '.rs');
-			/* A type of schemd-core that another crate passes on is described with schemd-core. */
-			if (!existsSync(file)) return [];
-			return rest === '*' ? own(readFileSync(file, 'utf8')) : (rest.match(/\w+/g) ?? []);
-		}),
-		...[...library.matchAll(/^pub mod (\w+);/gm)].flatMap(([, module]) =>
-			own(readFileSync(join(sources, module + '.rs'), 'utf8'))
-		)
-	];
-}
-
+/** The types that `schemd-spice` and `schemd-kicad` re-export from `schemd-core`. */
+const PASSED = /^(?:SchematicAst|Standard)\b/;
 const fileName = (id: string) => id.replaceAll(/[^a-zA-Z0-9]+/g, '_').toLowerCase();
 const failures: string[] = [];
 
@@ -124,57 +115,77 @@ host.readFile = (path) => modules.get(path) ?? readFile(path);
 host.fileExists = (path) => modules.has(path) || fileExists(path);
 const problems = ts.getPreEmitDiagnostics(ts.createProgram([...modules.keys()], options, host));
 if (problems.length) failures.push(ts.formatDiagnostics(problems, host));
+for (const { id, steps, installs } of pages)
+	for (const { code } of steps.filter(({ language }) => language === 'ts'))
+		for (const { fileName: name } of ts.preProcessFile(code).importedFiles)
+			if (!name.startsWith('node:') && !installs.some((it) => (name + '/').startsWith(it + '/')))
+				failures.push(`${id} imports ${name}, and the guides do not say to install it.`);
 
+const crateOf = (slug: string) => (slug === 'core-rs' ? 'schemd-core' : 'schemd-' + slug);
 const references = Object.entries(CRATE_DOCS)
 	.filter(([slug]) => !only.length || only.includes(slug === 'core-rs' ? 'rust' : slug))
 	.flatMap(([slug, docs]) =>
 		docs.map(({ id, example }) => ({ id: `api ${slug} ${id}`, code: example }))
 	);
-const programs = [
-	...references,
-	...pages.flatMap(({ steps }) => steps.filter(({ language }) => language === 'rust'))
-];
-const native = programs.length || pages.some(({ steps }) => steps.some((s) => s.language === 'sh'));
+/* One Cargo package for each page, and one for each API reference. */
+const projects = [
+	...Object.keys(CRATE_DOCS).map((slug) => ({
+		id: `api ${slug}`,
+		installs: [`${crateOf(slug)}@${crates[crateOf(slug) as keyof typeof crates]}`],
+		programs: references.filter(({ id }) => id.startsWith(`api ${slug} `))
+	})),
+	...pages.map(({ id, installs, steps }) => ({
+		id,
+		installs,
+		programs: steps.filter(({ language }) => language === 'rust')
+	}))
+].filter(({ programs }) => programs.length);
+const native = projects.length || pages.some(({ steps }) => steps.some((s) => s.language === 'sh'));
 const cargo = native && !spawnSync('cargo', ['--version']).error;
 if (native && !cargo && process.env.CI) throw new Error('The Rust guides need cargo in CI.');
 if (cargo) {
-	const project = join(root, 'project');
+	const workspace = join(root, 'project');
 	const target = { CARGO_TARGET_DIR: join(root, 'target') };
-	rmSync(join(project, 'src'), { recursive: true, force: true });
-	mkdirSync(join(project, 'src/bin'), { recursive: true });
-	writeFileSync(
-		join(project, 'Cargo.toml'),
-		'[package]\nname = "schemd-guides"\nversion = "0.0.0"\nedition = "2024"\n\n[workspace]\n\n[dependencies]\n' +
-			Object.entries(crates)
-				.map(([crate, version]) => `${crate} = "=${version}"\n`)
-				.join('')
-	);
-	for (const { id, code } of programs)
-		writeFileSync(join(project, `src/bin/${fileName(id)}.rs`), code);
-	if (programs.length)
-		execFileSync('cargo', ['build', '--quiet', '--bins'], {
-			cwd: project,
-			stdio: 'inherit',
-			env: { ...process.env, ...target, RUSTFLAGS: '-D warnings' }
-		});
-	/* Every name a crate exports stands in its API reference. */
-	const metadata = JSON.parse(
-		execFileSync('cargo', ['metadata', '--format-version', '1'], {
-			cwd: project,
-			encoding: 'utf8',
-			maxBuffer: 1 << 26
-		})
-	) as { packages: { name: string; manifest_path: string }[] };
-	for (const [slug, docs] of Object.entries(CRATE_DOCS)) {
-		const crate = slug === 'core-rs' ? 'schemd-core' : 'schemd-' + slug;
-		const sources = join(
-			dirname(metadata.packages.find(({ name }) => name === crate)!.manifest_path),
-			'src'
+	const options = {
+		cwd: workspace,
+		stdio: 'inherit',
+		env: { ...process.env, ...target, RUSTFLAGS: '-D warnings' }
+	} as const;
+	for (const name of ['src', 'members'])
+		rmSync(join(workspace, name), { recursive: true, force: true });
+	for (const { id, installs, programs } of projects) {
+		const member = join(workspace, 'members', fileName(id));
+		mkdirSync(join(member, 'src/bin'), { recursive: true });
+		writeFileSync(
+			join(member, 'Cargo.toml'),
+			`[package]\nname = "${fileName(id)}"\nversion = "0.0.0"\nedition = "2024"\n\n[dependencies]\n` +
+				[...new Set(installs)].map((it) => it.replace(/(.+)@(.+)/, '$1 = "=$2"\n')).join('')
 		);
-		const said = docs.map(({ signature }) => signature).join('\n');
-		for (const name of exportedNames(sources))
-			if (!new RegExp(`\\b${name}\\b`).test(said))
-				failures.push(`${crate} exports ${name}, and its API reference does not mention it.`);
+		for (const { id, code } of programs)
+			writeFileSync(join(member, `src/bin/${fileName(id)}.rs`), code);
+	}
+	if (projects.length) {
+		writeFileSync(
+			join(workspace, 'Cargo.toml'),
+			'[workspace]\nmembers = ["members/*"]\nresolver = "3"\n'
+		);
+		execFileSync('cargo', ['build', '--quiet', '--workspace', '--bins'], options);
+	}
+	/* The API reference of a crate and the crate declare the same names. */
+	for (const [slug, docs] of Object.entries(CRATE_DOCS)) {
+		const crate = crateOf(slug);
+		if (!references.some(({ id }) => id.startsWith(`api ${slug} `))) continue;
+		execFileSync('cargo', ['doc', '--quiet', '--no-deps', '-p', crate], options);
+		const exported = publicNames(join(root, 'target/doc', crate.replace('-', '_')));
+		/* A type of schemd-core that another crate passes on is described with schemd-core. */
+		const passed = slug === 'core-rs' ? [] : describedNames(CRATE_DOCS['core-rs']!);
+		const described = describedNames(docs);
+		for (const name of exported)
+			if (!described.includes(name) && !(passed.includes(name) && PASSED.test(name)))
+				failures.push(`${crate} makes ${name} public, and its API reference does not declare it.`);
+		for (const name of described)
+			if (!exported.includes(name))
+				failures.push(`The API reference of ${crate} declares ${name}, which is not public.`);
 	}
 	/* The programs that the shell examples call. */
 	for (const [crate, version] of Object.entries(crates)) {

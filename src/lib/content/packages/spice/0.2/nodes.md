@@ -32,6 +32,12 @@ A SPICE name must also begin with the letter of its card. A resistor called `LOA
 
 `node_map` gives the node of every net. Its key is the position of the net in `Document::nets()`, so compile the source with `schemd-core` and use `export_document`.
 
+This program also uses `schemd-core` directly, so add that crate too:
+
+```sh
+cargo add schemd-core@0.2.1
+```
+
 ```rust
 use schemd_core::Compiler;
 use schemd_spice::{ExportOptions, export_document};

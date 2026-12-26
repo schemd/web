@@ -5,5 +5,5 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, url }) => {
 	const page = libraryAt(params.version) ? 'latest' : 'overview';
-	redirect(307, localized(`/docs/${params.version}/${page}`, localeOf(url.pathname)));
+	redirect(307, localized(`/docs/${params.version}/${page}${url.search}`, localeOf(url.pathname)));
 };

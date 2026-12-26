@@ -99,7 +99,7 @@ power:VCC "3.3 V" at (120, 80) #rose [type=vdd]
 ic:U1 "Sensor" below VCC by 80 #blue [left=VDD,GND right=SDA,SCL]
 ```
 
-`below`, `right_of` et les autres relations reçoivent l’ID d’un composant et un espacement facultatif. Sans aucune position, le compilateur place le composant.
+`right_of`, `left_of`, `above` et `below` reçoivent l’ID d’un composant et un espacement facultatif. `aligned_x` et `aligned_y` reçoivent l’ID et deux ports facultatifs, d’abord un port de l’autre composant, puis un port de celui-ci, et alignent les deux composants. Sans aucune position, le compilateur place le composant.
 
 <!-- /schemd-section -->
 
