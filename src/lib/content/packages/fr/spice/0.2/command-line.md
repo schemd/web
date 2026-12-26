@@ -29,7 +29,7 @@ C1.out -> G1.in #slate [ortho]
 V1.negative -> G1.in #slate [ortho]
 ```
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice export filter.schemd --strict --title "Low-pass filter" -o filter.cir
@@ -55,7 +55,7 @@ Ne donnez au programme que le corps du dessin, sans bloc Markdown autour. Le tit
 
 <!-- schemd-section: id=import; title=Importer un fichier -->
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice import filter.cir -o again.schemd
@@ -100,7 +100,7 @@ Sans nom de fichier, ou avec `-`, le programme lit l’entrée standard. Il acce
 
 Le texte converti va sur la sortie standard et tous les messages sur l’erreur standard, de sorte qu’un tube ne reçoit que la netlist. Le code de sortie est 0 en cas de succès, avec ou sans avertissements, et 1 en cas d’erreur. Un script continue donc après un avertissement, sauf si vous ajoutez `--strict`.
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 printf 'resistor:R1 at (100, 100) #amber\n' > unfinished.schemd

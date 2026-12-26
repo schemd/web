@@ -1,10 +1,47 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync
+} from 'node:fs';
+import { delimiter, resolve } from 'node:path';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 import { describedNames } from '../../../scripts/rust-api';
 import { CRATE_DOCS } from './crates.server';
 import { guides } from './guides.server';
+
+test('the MCP guide checks stdin framing even without Cargo', () => {
+	// Splitting a request breaks the CLI but still passes the in-process handleLine example.
+	const folder = 'src/lib/content/packages/mcp/0.1';
+	const setup = readFileSync(resolve(folder, 'setup.md'), 'utf8');
+	mkdirSync('.svelte-kit', { recursive: true });
+	const cwd = mkdtempSync(resolve('.svelte-kit', 'mcp-guide-'));
+	try {
+		mkdirSync(resolve(cwd, folder), { recursive: true });
+		writeFileSync(resolve(cwd, folder, 'setup.md'), setup.replace('{"jsonrpc"', '{\n"jsonrpc"'));
+		// Cargo can share a directory with sh or node. Expose only the executables this guide uses.
+		const dirs = process.env.PATH!.split(delimiter);
+		for (const bin of ['bun', 'node', 'npx', 'sh']) {
+			const path = dirs.map((dir) => resolve(dir, bin)).find(existsSync);
+			if (!path) throw new Error(`Missing ${bin} on PATH`);
+			symlinkSync(path, resolve(cwd, bin));
+		}
+		const result = spawnSync('bun', [resolve('scripts/check-guides.ts'), 'mcp'], {
+			cwd,
+			encoding: 'utf8',
+			env: { ...process.env, PATH: cwd, CI: '', npm_config_offline: 'true' }
+		});
+		expect(result.stderr).toContain('"code":-32700');
+		expect(result.status).toBe(1);
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+}, 20_000);
 
 // Validate exactly what visitors copy. Each example is an isolated module so an
 // undeclared variable in one example cannot be supplied by a different card.

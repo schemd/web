@@ -29,7 +29,7 @@ C1.out -> G1.in #slate [ortho]
 V1.negative -> G1.in #slate [ortho]
 ```
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice export filter.schemd --strict --title "Low-pass filter" -o filter.cir
@@ -55,7 +55,7 @@ Pass only the body of the drawing to the program, without a Markdown fence aroun
 
 <!-- schemd-section: id=import; title=Import a file -->
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice import filter.cir -o again.schemd
@@ -100,7 +100,7 @@ With no file name, or with `-`, the program reads standard input. It accepts up 
 
 The converted text goes to standard output and all messages to standard error, so a pipe receives only the netlist. The exit status is 0 on success, with or without warnings, and 1 on an error, which means that a script continues after a warning unless you add `--strict`.
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 printf 'resistor:R1 at (100, 100) #amber\n' > unfinished.schemd

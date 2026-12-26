@@ -28,7 +28,7 @@ R1.out -> C1.in #amber [ortho net=OUT]
 C1.out -> G1.in #slate [ortho]
 ```
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-core -->
 
 ```sh
 schemd filter.schemd -o filter.svg
@@ -53,7 +53,7 @@ The file contains only the drawing. Its title, size and standard are given with 
 
 `--check` writes no drawing. It prints every error with its line and ends with status 1 if there is one. Add `--warn-overlaps` to hear about covered labels too, which do not change the status.
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-core -->
 
 ```sh
 printf 'resistor:R1 "10 k" at (100, 100) #amber\nR1.out -> R2.in #amber\n' > broken.schemd
@@ -97,7 +97,7 @@ exit $status
 | `format`      | The source in its standard form          |
 | `ast`         | The syntax tree, for debugging           |
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-core -->
 
 ```sh
 schemd --emit description filter.schemd

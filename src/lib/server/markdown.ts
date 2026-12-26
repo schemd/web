@@ -277,7 +277,7 @@ const captioned = (source: string) =>
 			return `<p class="caption"><code>${escapeHtml(name)}</code></p>`;
 		})
 		.replaceAll('<!-- schemd-output -->', OUTPUT_CAPTION)
-		.replace(/<!-- schemd-(?:run|typecheck) -->\s*/g, '');
+		.replace(/<!-- schemd-(?:run(?:: [^>]+)?|typecheck) -->\s*/g, '');
 
 /** Parse a `k=v; k=v` directive body into a lookup. */
 function parseAttrs(raw: string): Record<string, string> {

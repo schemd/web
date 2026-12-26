@@ -29,7 +29,7 @@ C1.out -> G1.in #slate [ortho]
 V1.negative -> G1.in #slate [ortho]
 ```
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice export filter.schemd --strict --title "Low-pass filter" -o filter.cir
@@ -55,7 +55,7 @@ C1 OUT 0 100n
 
 <!-- schemd-section: id=import; title=Datei importieren -->
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 schemd-spice import filter.cir -o again.schemd
@@ -100,7 +100,7 @@ Ohne Dateinamen oder mit `-` liest das Programm die Standardeingabe. Es nimmt bi
 
 Der umgewandelte Text geht in die Standardausgabe, alle Meldungen in die Standardfehlerausgabe. Eine Pipe erhält daher nur die Netzliste. Der Exit-Status ist bei Erfolg 0, mit oder ohne Warnungen, und bei einem Fehler 1. Ein Skript läuft nach einer Warnung also weiter, sofern Sie nicht `--strict` angeben.
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-spice -->
 
 ```sh
 printf 'resistor:R1 at (100, 100) #amber\n' > unfinished.schemd

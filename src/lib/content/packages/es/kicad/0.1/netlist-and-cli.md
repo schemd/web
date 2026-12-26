@@ -76,7 +76,7 @@ capacitor:C1 "100 nF" at (260, 100) #cyan
 R1.out -> C1.in #emerald [net=OUT]
 ```
 
-<!-- schemd-run -->
+<!-- schemd-run: schemd-kicad -->
 
 ```sh
 schemd-kicad export-netlist rc.schemd -o rc.net

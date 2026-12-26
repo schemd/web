@@ -7,7 +7,8 @@
  *
  *   <!-- schemd-file: circuit.cir -->   the fence is saved under this name before anything runs
  *   <!-- schemd-output -->              the fence is what the example above it prints
- *   <!-- schemd-run -->                 the shell fence is run, with the crates' own programs
+ *   <!-- schemd-run -->                 run the shell fence with the installed tools
+ *   <!-- schemd-run: schemd-spice -->   install this crate's CLI before running the shell fence
  *   <!-- schemd-typecheck -->           the TypeScript fence is checked but not run
  *
  * TypeScript and Rust fences are whole programs and always run. A program can use only the packages
@@ -39,6 +40,7 @@ interface Step {
 	readonly language: string;
 	readonly code: string;
 	readonly checkOnly: boolean;
+	readonly cli?: string;
 	output?: string;
 }
 interface Page {
@@ -77,13 +79,17 @@ function read(id: string, file: string): Page {
 			const last = page.steps.at(-1);
 			if (!last || last.output !== undefined) throw new Error(`${id}: output with no example`);
 			last.output = code!;
-		} else if (language === 'ts' || language === 'rust' || directive === 'run')
+		} else if (language === 'ts' || language === 'rust' || directive === 'run') {
+			const cli = directive === 'run' ? name : undefined;
+			if (cli && !Object.hasOwn(crates, cli)) throw new Error(`${id}: unknown CLI crate ${cli}`);
 			page.steps.push({
 				id: `${id} ${page.steps.length + 1}`,
 				language: language!,
 				code: code!,
+				cli,
 				checkOnly: directive === 'typecheck'
 			});
+		}
 	}
 	return page;
 }
@@ -140,7 +146,8 @@ const projects = [
 		programs: steps.filter(({ language }) => language === 'rust')
 	}))
 ].filter(({ programs }) => programs.length);
-const native = projects.length || pages.some(({ steps }) => steps.some((s) => s.language === 'sh'));
+const tools = new Set(pages.flatMap(({ steps }) => steps.map(({ cli }) => cli).filter(Boolean)));
+const native = projects.length > 0 || tools.size > 0;
 const cargo = native && !spawnSync('cargo', ['--version']).error;
 if (native && !cargo && process.env.CI) throw new Error('The Rust guides need cargo in CI.');
 if (cargo) {
@@ -189,6 +196,7 @@ if (cargo) {
 	}
 	/* The programs that the shell examples call. */
 	for (const [crate, version] of Object.entries(crates)) {
+		if (!tools.has(crate)) continue;
 		const tool = join(root, 'tools/bin', crate === 'schemd-core' ? 'schemd' : crate);
 		if (
 			spawnSync(tool, ['--version'], { encoding: 'utf8' })
@@ -233,8 +241,8 @@ await each(pages, async (page) => {
 	for (const [name, text] of Object.entries(page.files)) writeFileSync(join(directory, name), text);
 	const printed = new Map<Step, string>();
 	for (const step of page.steps) {
-		const { id, language, code, output, checkOnly } = step;
-		if (checkOnly || (language !== 'ts' && !cargo)) continue;
+		const { id, language, code, output, checkOnly, cli } = step;
+		if (checkOnly || (!cargo && (language === 'rust' || cli))) continue;
 		const module = fileName(id) + '.mts';
 		if (language === 'ts') writeFileSync(join(directory, module), code);
 		const { text, status } = await (language === 'ts'
