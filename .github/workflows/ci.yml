@@ -55,6 +55,17 @@ jobs:
       - run: bun run check
       - run: bun run test:unit
 
+      # The guides of the Rust crates are compiled and run against the released
+      # crates. Cargo is part of the runner image.
+      - name: Cache the crates that the guides use
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            .svelte-kit/guides
+          key: guides-${{ runner.os }}-${{ hashFiles('src/lib/content/packages/**/*.md') }}
+          restore-keys: guides-${{ runner.os }}-
+
       # Every `schemd` fence in the documentation corpus must compile. The docs
       # pipeline compiles fences per request, so a broken example is a 500 on
       # one page rather than a failed build — this is what turns it back into a

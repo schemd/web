@@ -1,27 +1,32 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_LOCALE, hasLocalizedDocs, LANGUAGES } from '../src/lib/i18n/locales.ts';
 import { PACKAGES } from '../src/lib/packages/catalog.ts';
-import { RUST_GUIDES } from '../src/lib/server/rust-topics.ts';
 import { readSitemaps } from './sitemap';
 
-const CURRENT_DOC_LINE = readdirSync('src/lib/content/schemd', { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && /^\d+\.\d+$/.test(entry.name))
-	.map((entry) => entry.name)
-	.sort((left, right) =>
-		right.localeCompare(left, undefined, { numeric: true, sensitivity: 'base' })
-	)[0]!;
-const RUST_DOC_LINE = (
-	JSON.parse(readFileSync('src/lib/server/port-snapshot.json', 'utf8')) as {
-		repo: string;
-		version: string;
-	}[]
-)
-	.find((entry) => entry.repo === 'schemd/core-rs')!
-	.version.split('.')
-	.slice(0, 2)
-	.join('.');
+const newestLine = (folder: string) =>
+	readdirSync(folder, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && /^\d+\.\d+$/.test(entry.name))
+		.map((entry) => entry.name)
+		.sort((left, right) =>
+			right.localeCompare(left, undefined, { numeric: true, sensitivity: 'base' })
+		)[0]!;
+const guidesIn = (folder: string) =>
+	readdirSync(folder)
+		.filter((name) => name.endsWith('.md'))
+		.map((name) => name.slice(0, -3));
+
+const CURRENT_DOC_LINE = newestLine('src/lib/content/schemd');
+const PACKAGE_DOCS = 'src/lib/content/packages';
+/** `<library>/<line>/<topic>` for each guide of the newest release of a package. */
+const PACKAGE_GUIDES = readdirSync(PACKAGE_DOCS, { withFileTypes: true })
+	.filter(({ name }) => !LANGUAGES.some(({ code }) => code === name))
+	.filter((entry) => entry.isDirectory())
+	.flatMap(({ name }) => {
+		const line = newestLine(join(PACKAGE_DOCS, name));
+		return guidesIn(join(PACKAGE_DOCS, name, line)).map((topic) => `${name}/${line}/${topic}`);
+	});
 
 test.use({ javaScriptEnabled: false });
 
@@ -39,9 +44,14 @@ test('each published package has a crawlable, self-canonical reference with its 
 		expect((await page.goto(path))?.status()).toBe(200);
 		await expect(page).toHaveTitle(entry.name + ' · ' + entry.subject + ' | schemd');
 		await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', origin + path);
-		if (entry.slug === 'kicad') {
-			const link = page.locator('article a[href$="/kicad"][href*="/docs/rust/"]');
-			await expect(link).toHaveAttribute('href', /^\/docs\/rust\/\d+\.\d+\/kicad$/);
+		if (entry.slug !== 'core') {
+			const library = entry.slug === 'core-rs' ? 'rust' : entry.slug;
+			const guides = PACKAGE_GUIDES.filter((guide) => guide.startsWith(library + '/'));
+			expect(guides.length).toBeGreaterThan(0);
+			for (const guide of guides)
+				await expect(
+					page.locator(`nav[aria-labelledby=guides] a[href="/docs/${guide}"]`)
+				).toHaveCount(1);
 		}
 		const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
 		const software = ld.map((s) => JSON.parse(s)).find((o) => o['@type'] === 'SoftwareSourceCode');
@@ -142,9 +152,7 @@ test('docs sitemap lists only the current documentation line and all Rust guides
 		docsXml.matchAll(/<loc>([^<]+)<\/loc>/g),
 		(match) => new URL(match[1]!).pathname
 	).sort();
-	const slugs = readdirSync(join('src/lib/content/schemd', CURRENT_DOC_LINE))
-		.filter((name) => name.endsWith('.md'))
-		.map((name) => name.slice(0, -3));
+	const slugs = guidesIn(join('src/lib/content/schemd', CURRENT_DOC_LINE));
 	const expected = [
 		...slugs.flatMap((slug) =>
 			LANGUAGES.filter(({ code }) => hasLocalizedDocs(code, CURRENT_DOC_LINE)).map(({ code }) => {
@@ -152,10 +160,10 @@ test('docs sitemap lists only the current documentation line and all Rust guides
 				return `${prefix}/docs/${CURRENT_DOC_LINE}/${slug}`;
 			})
 		),
-		...RUST_GUIDES.flatMap(([slug]) =>
+		...PACKAGE_GUIDES.flatMap((guide) =>
 			LANGUAGES.map(({ code }) => {
 				const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
-				return `${prefix}/docs/rust/${RUST_DOC_LINE}/${slug}`;
+				return `${prefix}/docs/${guide}`;
 			})
 		)
 	].sort();
@@ -169,4 +177,74 @@ test('docs sitemap lists only the current documentation line and all Rust guides
 	);
 	await page.goto(`/docs/${CURRENT_DOC_LINE}/overview`);
 	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index,/);
+});
+
+test('every package guide opens in every language, with its package in the contents', async ({
+	page
+}) => {
+	test.setTimeout(180_000);
+	for (const guide of PACKAGE_GUIDES)
+		for (const { code } of LANGUAGES) {
+			const prefix = code === DEFAULT_LOCALE ? '' : `/${code}`;
+			const path = `${prefix}/docs/${guide}`;
+			expect((await page.goto(path))?.status(), path).toBe(200);
+			const contents = page.locator('nav.toc.aside');
+			await expect(contents.locator(`a[href="${path}"]`), path).toHaveAttribute(
+				'aria-current',
+				'page'
+			);
+			await expect(page.locator('article h1'), path).toHaveCount(1);
+			await expect(page.locator('article'), path).not.toContainText('schemd-output');
+		}
+});
+
+test('a short address of a package guide keeps the circuit that was picked', async ({ page }) => {
+	for (const [from, to, circuit] of [
+		['/docs/rust?example=sallen-key', '/docs/rust/', 'sallen-key'],
+		['/docs/rust/0.2?example=sallen-key', '/docs/rust/0.2/', 'sallen-key'],
+		['/es/docs/spice/latest?example=divider', '/es/docs/spice/', 'divider']
+	] as const) {
+		await page.goto(from);
+		expect(page.url(), from).toContain(to);
+		expect(page.url(), from).toMatch(new RegExp(`/getting-started\\?example=${circuit}$`));
+		await expect(page.locator('.after').getByRole('combobox').first(), from).toHaveValue(circuit);
+	}
+});
+
+test('older addresses of the crate guides lead to the package guides', async ({ request }) => {
+	for (const [from, to] of [
+		[
+			'/docs/rust/latest/kicad?example=board',
+			/\/docs\/kicad\/[\d.]+\/getting-started\?example=board$/
+		],
+		['/docs/rust/latest/spice', /\/docs\/spice\/[\d.]+\/getting-started$/],
+		['/es/docs/rust/0.2/spice', /\/es\/docs\/spice\/[\d.]+\/getting-started$/],
+		['/docs/rust/latest/builder', /\/docs\/rust\/[\d.]+\/builder$/],
+		['/docs/mcp', /\/docs\/mcp\/[\d.]+\/setup$/]
+	] as const) {
+		const response = await request.get(from);
+		expect(response.status(), from).toBe(200);
+		expect(response.url(), from).toMatch(to);
+	}
+	expect((await request.get('/docs/json/latest/not-a-guide')).status()).toBe(404);
+	expect((await request.get('/docs/not-a-package/latest/setup')).status()).toBe(404);
+});
+
+test('the API reference link of a guide opens the reference without scripts', async ({ page }) => {
+	const first = page.locator('#pkg-api section').first().locator('.listing').first();
+	for (const [guide, link] of [
+		['/docs/rust/latest/getting-started', 'API reference'],
+		['/docs/json/latest/getting-started', 'API reference'],
+		['/fr/docs/mcp/latest/setup', 'Référence API']
+	] as const) {
+		await page.goto(guide);
+		await page.locator('main').getByRole('link', { name: link, exact: true }).click();
+		await expect(page, guide).toHaveURL(/#pkg-api$/);
+		await expect(first, guide).toBeInViewport();
+	}
+	/* The address works on its own too, and a visit without it starts folded. */
+	await page.goto('/packages/spice#pkg-api');
+	await expect(first).toBeInViewport();
+	await page.goto('/packages/circuitikz');
+	await expect(first).toBeHidden();
 });

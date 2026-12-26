@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Everything that is looked up instead of tried: API, rules, messages, commands, clients. */
+	import { afterNavigate } from '$app/navigation';
 	import type { PageData } from './$types';
 	import { useLanguage } from '#lib/i18n/index.ts';
 	import type { PackageEntry } from '#lib/packages/catalog.ts';
@@ -38,11 +39,22 @@
 				[`/docs/${docLine}/component-reference`, 'Component API'],
 				['/grammar', 'Machine grammar']
 			],
-			'core-rs': [['/docs/rust/latest/getting-started', 'Rust guides']],
 			mcp: [[`/docs/${docLine}/machine-interfaces`, 'Machine interfaces']]
 		}[entry.slug] ?? []
 	);
+
+	/** A link followed in the app opens the section it leads to, as the browser does on a new page. */
+	function reveal() {
+		const target = document.getElementById(location.hash.slice(1));
+		const fold = target?.closest('details');
+		if (!fold || fold.open) return;
+		fold.open = true;
+		target!.scrollIntoView();
+	}
+	afterNavigate(reveal);
 </script>
+
+<svelte:window onhashchange={reveal} />
 
 {#if entry.slug === 'mcp'}
 	<h2>{t('Connect a client')}</h2>
@@ -89,36 +101,37 @@
 		{/if}
 	{/each}
 	{#if reference.apiDocs.length}
-		<details id="pkg-api">
+		<details>
 			<summary>{t('API reference')}</summary>
-			{#each reference.apiDocs as doc (doc.id)}
-				<section id={'api-' + doc.id}>
-					<h3><code>{doc.name}</code></h3>
-					<p class="note">{doc.importFrom}</p>
-					<Command
-						text={doc.signature}
-						language={entry.slug === 'mcp' ? 'shell' : 'ts'}
-						label={doc.name}
-					/>
-					<p>{t(doc.summary)}</p>
-					{#if doc.fields?.length}
-						<dl class="facts">
-							{#each doc.fields as field (field.name)}
-								<dt><code>{field.name}</code></dt>
-								<dd>
-									<code>{field.type}</code>{#if field.defaultValue}, {t('default')}
-										<code>{field.defaultValue}</code>{/if}<br />{t(field.description)}
-								</dd>
-							{/each}
-						</dl>
-					{/if}
-					<Command
-						text={doc.example}
-						language={entry.slug === 'mcp' ? 'json' : 'ts'}
-						label={t('Example')}
-					/>
-				</section>
-			{/each}
+			<!-- The browser opens a fold for an address that points inside it, also without scripts. -->
+			<div id="pkg-api">
+				{#each reference.apiDocs as doc (doc.id)}
+					<section id={'api-' + doc.id}>
+						<h3><code>{doc.name}</code></h3>
+						<p class="note">{doc.importFrom}</p>
+						<Command text={doc.signature} language={doc.language ?? 'ts'} label={doc.name} />
+						<p>{t(doc.summary)}</p>
+						{#if doc.fields?.length}
+							<dl class="facts">
+								{#each doc.fields as field (field.name)}
+									<dt><code>{field.name}</code></dt>
+									<dd>
+										<code>{field.type}</code>{#if field.defaultValue}, {t('default')}
+											<code>{field.defaultValue}</code>{/if}<br />{t(field.description)}
+									</dd>
+								{/each}
+							</dl>
+						{/if}
+						{#if doc.example}
+							<Command
+								text={doc.example}
+								language={doc.exampleLanguage ?? doc.language ?? 'ts'}
+								label={t('Example')}
+							/>
+						{/if}
+					</section>
+				{/each}
+			</div>
 		</details>
 	{/if}
 	{#if reference.subsetSections?.length}
@@ -220,6 +233,13 @@
 	}
 	details[open] {
 		padding-block-end: 16px;
+	}
+	:is(details, section) {
+		scroll-margin-block-start: calc(var(--header-h) + 12px);
+	}
+	/* The name of the section stays in view above its contents. */
+	#pkg-api {
+		scroll-margin-block-start: calc(var(--header-h) + 60px);
 	}
 	summary {
 		padding-block: 11px;

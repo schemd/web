@@ -69,3 +69,4 @@ CX.out2 -> M1.in #cyan [line quantum]
 - Live EBNF / GBNF / JSON Schema: https://schemd.johnowolabiidogun.dev/grammar (`GET https://schemd.johnowolabiidogun.dev/api/grammar?format=ebnf|gbnf|json-schema|descriptor`)
 - Machine interfaces guide: https://schemd.johnowolabiidogun.dev/docs/1.9/machine-interfaces
 - Docs: https://schemd.johnowolabiidogun.dev/docs/1.9/overview
+- Guides for the JSON, layout, CircuiTikZ, MCP, SPICE, KiCad and Rust packages: listed in https://schemd.johnowolabiidogun.dev/llms.txt

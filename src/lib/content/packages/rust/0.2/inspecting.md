@@ -1,0 +1,166 @@
+<!-- schemd-doc: id=inspecting; label=Nets and descriptions; title=Inspect a compiled circuit; summary=Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.; category=Guides; order=70 -->
+
+The compiler knows what is connected before it draws anything. A `Document` gives you that knowledge as Rust data, and none of the functions on this page produces SVG.
+
+<!-- schemd-section: id=nets; title=Parts and nets -->
+
+`components`, `wires` and `nets` return slices. A net lists its terminals, and each of these has the index of a part and the name of a port.
+
+```rust
+const SOURCE: &str = r#"
+source:V1 "9 V" at (100, 200) #blue [type=voltage-dc orientation=up label-pos=left]
+resistor:R1 "10 k" at (260, 100) #amber
+resistor:R2 "4.7 k" at (400, 200) #amber [orientation=down]
+ground:G1 at (400, 340) #slate
+V1.positive -> R1.in #blue [ortho]
+R1.out -> R2.in #emerald [ortho net=OUT]
+R2.out -> G1.in #slate [ortho]
+V1.negative -> G1.in #slate [ortho]
+"#;
+
+fn main() -> Result<(), schemd_core::Error> {
+    let document = schemd_core::compile(SOURCE)?;
+    for part in document.components() {
+        println!("{} {} {:?} line {}", part.kind, part.id, part.label, part.line);
+    }
+    for net in document.nets() {
+        let pins: Vec<_> = net
+            .terminals
+            .iter()
+            .map(|pin| format!("{}.{}", document.components()[pin.component].id, pin.port))
+            .collect();
+        println!("{}: {}", net.name.unwrap_or("(no name)"), pins.join(", "));
+    }
+    Ok(())
+}
+```
+
+<!-- schemd-output -->
+
+```text
+source V1 "9 V" line 2
+resistor R1 "10 k" line 3
+resistor R2 "4.7 k" line 4
+ground G1 "" line 5
+(no name): V1.positive, R1.in
+OUT: R1.out, R2.in
+(no name): R2.out, G1.in, V1.negative
+```
+
+`Component::port` gives the position of a port on the sheet, `option` reads an option, and `center` is the middle of the part.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=audit; title=Audit the wiring -->
+
+`audit` looks for wiring that compiles but is probably wrong. It is a separate call, so that a plain compilation does not pay for it.
+
+| `Finding`                | Meaning                                          |
+| ------------------------ | ------------------------------------------------ |
+| `ShortedSupply`          | Two supplies, or a supply and ground, on one net |
+| `MultipleDrivers`        | Two outputs drive one digital net                |
+| `DuplicateConnection`    | The same connection is written twice             |
+| `UnconnectedComponent`   | A part has no wire                               |
+| `DisconnectedSubcircuit` | The sheet has groups that share no wire          |
+
+```rust
+use schemd_core::Finding;
+
+const SOURCE: &str = r#"
+power:VCC "5 V" at (100, 80) #rose
+ground:G1 at (100, 260) #slate
+resistor:R1 "1 k" at (300, 100) #amber
+VCC.in -> G1.in #rose [ortho]
+"#;
+
+fn main() -> Result<(), schemd_core::Error> {
+    let document = schemd_core::compile(SOURCE)?;
+    for finding in document.audit() {
+        match finding {
+            Finding::ShortedSupply { net } => {
+                println!("supply shorted on line {}", document.nets()[net].line);
+            }
+            Finding::UnconnectedComponent { component } => {
+                println!("{} has no wire", document.components()[component].id);
+            }
+            other => println!("{other:?}"),
+        }
+    }
+    Ok(())
+}
+```
+
+<!-- schemd-output -->
+
+```text
+supply shorted on line 5
+R1 has no wire
+DisconnectedSubcircuit { groups: 2 }
+```
+
+It is not a simulation and does not read values. A circuit with no findings can still be a bad design.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=describe; title=Describe the circuit in words -->
+
+`describe` writes an English description from the parts and nets. It suits a text alternative, or a search index.
+
+```rust
+const SOURCE: &str = r#"
+port:IN "Input" at (80, 100) #blue
+resistor:R1 "1 k" at (240, 100) #amber
+port:OUT "Output" at (420, 100) #emerald
+IN.out -> R1.in #blue
+R1.out -> OUT.in #emerald [net=VOUT]
+"#;
+
+fn main() -> Result<(), schemd_core::Error> {
+    let description = schemd_core::compile(SOURCE)?.describe();
+    println!("{}", description.headline);
+    println!("{}", description.inventory);
+    for connection in &description.connections {
+        println!("{connection}");
+    }
+    Ok(())
+}
+```
+
+<!-- schemd-output -->
+
+```text
+Three components joined by two nets, carrying electrical signals.
+It contains two ports (IN (Input), OUT (Output)) and one resistor R1 (1 k).
+An unnamed net ties IN.out and R1.in.
+Net VOUT ties R1.out and OUT.in.
+```
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=snapshot; title=Compare two versions -->
+
+`snapshot` writes every rectangle, position and route as text. Store it in a test, and a change to the drawing appears as a readable difference.
+
+```rust
+fn main() -> Result<(), schemd_core::Error> {
+    let before = schemd_core::compile(r#"resistor:R1 "1 k" at (100, 100) #amber"#)?.snapshot();
+    let after = schemd_core::compile(r#"resistor:R1 "1 k" at (140, 100) #amber"#)?.snapshot();
+    for (old, new) in before.lines().zip(after.lines()).filter(|(a, b)| a != b) {
+        println!("- {old}\n+ {new}");
+    }
+    Ok(())
+}
+```
+
+<!-- schemd-output -->
+
+```text
+- bounds 140x130 at 30,36
++ bounds 140x130 at 70,36
+- component R1 resistor rect=(54.000,60.000,92.000,82.000) at=(100.000,100.000) color=token:amber
++ component R1 resistor rect=(94.000,60.000,92.000,82.000) at=(140.000,100.000) color=token:amber
+```
+
+The npm package writes the same text for the same drawing, so a snapshot can be shared between the two. `document_json` has more detail, for programs in other languages.
+
+<!-- /schemd-section -->

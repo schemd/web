@@ -11,7 +11,7 @@ vi.mock('$app/server', () => ({
 }));
 
 it.each(['kicad', 'spice'] as const)('gives a whole project for %s', async (topic) => {
-	const first = await companionGuide(guide(topic, null), topic, null);
+	const first = await companionGuide(guide(null), topic, null);
 	expect(first.examples.length).toBeGreaterThan(3);
 	const made = topic === 'kicad' ? 'diagram.net' : 'diagram.cir';
 	const arrives = topic === 'kicad' ? 'board.kicad_sch' : 'input.cir';
@@ -19,7 +19,7 @@ it.each(['kicad', 'spice'] as const)('gives a whole project for %s', async (topi
 	expect(first.files['src/main.rs']).toContain(`"${arrives}"`);
 	expect(first.play).toContain(`?${topic}=`);
 	for (const { id } of first.examples) {
-		const { files, check, example } = await companionGuide(guide(topic, id), topic, id);
+		const { files, check, example } = await companionGuide(guide(id), topic, id);
 		expect(example.id).toBe(id);
 		expect(files[made], id).toBeTruthy();
 		expect(files['src/main.rs']).toContain(`"${made}"`);
@@ -29,7 +29,7 @@ it.each(['kicad', 'spice'] as const)('gives a whole project for %s', async (topi
 	if (process.env.DUMP_GUIDES) {
 		const { mkdirSync, writeFileSync } = await import('node:fs');
 		for (const id of [first.examples[0]!.id, 'divider']) {
-			const { files } = await companionGuide(guide(topic, id), topic, id);
+			const { files } = await companionGuide(guide(id), topic, id);
 			const dir = `${process.env.DUMP_GUIDES}/${topic}-${id}`;
 			mkdirSync(dir + '/src', { recursive: true });
 			for (const [name, text] of Object.entries(files)) writeFileSync(`${dir}/${name}`, text);

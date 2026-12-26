@@ -3,8 +3,6 @@
 	"—": ["global"],
 	", Col": ["global"],
 	", plain large-file mode": ["global"],
-	"'both' | 'value' | 'id' | 'none'": ["packages"],
-	"'Converted CircuiTikZ circuit'": ["packages"],
 	"\" alt=\"": ["global"],
 	"\" cy=\"": ["playground"],
 	"\" fill=\"crimson\" fill-opacity=\".2\" stroke=\"crimson\"/>": ["playground"],
@@ -47,9 +45,9 @@
 	"{ \"mcpServers\": { \"schemd\": { \"command\": \"npx\", \"args\": [\"-y\", \"@schemd/mcp\"] } } }": [
 		"packages"
 	],
-	"{ bounds: 'auto', title: 'Schematic' }": ["packages"],
 	"{$1\\,\\mathrm{k}\\Omega$}, 45\\ensuremath{^\\circ}, 25 \\ensuremath{^\\circ}C": ["packages"],
 	"{0} · schemd v{1} docs": ["docs"],
+	"{0} · v{1}": ["global"],
 	"{0} ({1}) added": ["global"],
 	"{0} ({1}) removed": ["global"],
 	"{0} (default)": ["components"],
@@ -91,12 +89,13 @@
 	"{0} geometry grid": ["playground"],
 	"{0} goes high": ["simulations"],
 	"{0} goes low": ["simulations"],
+	"{0} has no guides in content/packages/{1}.": ["global"],
 	"{0} has not been published on npm yet.": ["global"],
-	"{0} in Rust, schemd {1}": ["docs"],
 	"{0} installs of @schemd/core in the last 30 days, {1} in the last week and {2} on the last full day.": [
 		"downloads"
 	],
 	"{0} is 3 dB below its level at 10 Hz at about {1}.": ["global"],
+	"{0} is not in a folder for one release line of a package.": ["global"],
 	"{0} k": ["showcase"],
 	"{0} KiB": ["changelog"],
 	"{0} L{1} {2} L{3} {4} Z": ["global"],
@@ -285,6 +284,7 @@
 	"A column with a carry": ["lab-text"],
 	"A comparator makes the pulses": ["lab-text"],
 	"A comparator, a half bridge and a filter that turn pulses into sound.": ["lab-text"],
+	"A compiled drawing. Wires and nets refer to parts by their index in components().": ["packages"],
 	"A complete PID controller made of five amplifiers, with a motor and a tacho.": ["lab-text"],
 	"A condition in brackets": ["lab-text"],
 	"A constant voltage makes a pattern": ["lab-text"],
@@ -296,6 +296,9 @@
 	"A digital path ready for probing": ["components", "docs", "examples"],
 	"A diode here is off below 0.6 V and on above it. A real diode turns on gradually, so the real distortion is smaller.": [
 		"lab-text"
+	],
+	"A drawing as a syntax tree that owns its text. The builder produces it, and a program can read it or change it before compiling.": [
+		"packages"
 	],
 	"A figure from a paper, readable on the web": ["showcase"],
 	"A file to convert must hold between 1 byte and 256 KB of text.": ["global"],
@@ -404,6 +407,9 @@
 		"showcase"
 	],
 	"A strong 200 kHz ripple rides on the output.": ["lab-text"],
+	"A subcircuit is a block with parameters, and an instance is one copy of it. Only the ports named by expose can be connected from outside.": [
+		"packages"
+	],
 	"A sudden load": ["lab-text"],
 	"A sweep runs this source 33 times and changes the frequency of `V1` each time. The curve is flat at low frequency and bends near the cutoff. Change `R1` or `C1` and run the sweep again: the shape stays the same and the bend moves.": [
 		"lab-text"
@@ -462,6 +468,7 @@
 	],
 	"Add up the difference": ["lab-text"],
 	"Adder": ["simulations"],
+	"Adds simple models for semiconductors and operational amplifiers.": ["packages"],
 	"Adjacent components": ["components"],
 	"Adjacent documentation": ["docs"],
 	"After": ["diff"],
@@ -677,6 +684,9 @@
 	"Changes state on a rising clock edge while t is high": ["simulations"],
 	"Changes the sign of |1⟩": ["simulations"],
 	"Changes the sign while both qubits are |1⟩": ["simulations"],
+	"Changes the source text and leaves comments and all other lines as they are. Compile the result before you save it.": [
+		"packages"
+	],
 	"Chart metric": ["changelog"],
 	"Check": ["packages"],
 	"Check a circuit": ["global"],
@@ -714,9 +724,6 @@
 	"Choose a task to get a working circuit, the code that renders it and an editable example.": [
 		"guides"
 	],
-	"Choose Palette::Light or Palette::Dark before rasterizing. The archive writes a light standalone image. The diagram below shows the interactive web representation.": [
-		"docs"
-	],
 	"Choose releases": ["changelog"],
 	"Choose the angles": ["lab-text"],
 	"Choose which labels to draw. The fence records non-default modes. The source keeps every value.": [
@@ -741,6 +748,7 @@
 	"CircuiTikZ source of the bridge": ["showcase"],
 	"CircuiTikZ syntax": ["packages"],
 	"CircuiTikZ to schemd converter": ["home", "packages", "playground", "showcase"],
+	"CircuitikzConversion": ["packages"],
 	"Circuits that arrived in one format and left in another": ["showcase"],
 	"Class-D": ["simulations"],
 	"Class-D amplifier": ["lab-text"],
@@ -764,6 +772,7 @@
 	],
 	"Código desplazable: $1": ["global"],
 	"CollectionPage": ["examples"],
+	"Color of parts and wires that have none.": ["packages"],
 	"color=..., line width=...": ["packages"],
 	"Colour": ["playground"],
 	"colour works too.": ["playground"],
@@ -774,7 +783,7 @@
 		"playground"
 	],
 	"Command": ["packages"],
-	"Command line": ["docs", "packages"],
+	"Command line": ["packages"],
 	"Command palette": ["global"],
 	"Commands": ["playground"],
 	"Comment or uncomment the selection": ["playground"],
@@ -851,7 +860,7 @@
 	"Compiled revisions": ["diff"],
 	"Compiled schematic and UML examples, each openable in the playground.": ["examples"],
 	"Compiled schematic preview": ["playground"],
-	"Compiler": ["global"],
+	"Compiler": ["global", "packages"],
 	"Compiler diagnostics": ["playground"],
 	"Compiler is at capacity. Retry shortly.": ["api"],
 	"Compiler mode": ["playground"],
@@ -859,12 +868,19 @@
 	"Compiler unavailable": ["playground"],
 	"Compiler unavailable.": ["diff"],
 	"Compilers": ["packages"],
+	"Compiles a drawing without subcircuits. The document borrows the source. For a drawing with subcircuits, use a Compiler.": [
+		"packages"
+	],
 	"Compiles a few lines of text into an SVG schematic. It has no dependencies and needs no browser, so it runs in a build step, a server or a worker.": [
 		"home",
 		"packages",
 		"playground",
 		"showcase"
 	],
+	"Compiles every drawing, with subcircuits or without. It keeps its memory between drawings and holds one document at a time. Create it with Compiler::default().": [
+		"packages"
+	],
+	"Compiles the drawing and compares its connections with the file.": ["packages"],
 	"Compiles this circuit with the Rust build and compares its SVG with the TypeScript one.": [
 		"home",
 		"packages",
@@ -876,10 +892,12 @@
 	"Compiling both sides.": ["diff"],
 	"Compiling…": ["docs", "global", "playground"],
 	"Complete machine descriptor of kinds, options and 96 math symbols.": ["packages"],
-	"Component": ["inspector"],
+	"Component": ["inspector", "packages"],
 	"Component API": ["global", "packages"],
 	"Component family": ["playground"],
 	"Component segments": ["packages"],
+	"ComponentBuilder": ["packages"],
+	"ComponentKind": ["packages"],
 	"Components": ["packages"],
 	"Components and junctions": ["packages"],
 	"Conducts above {0}, then {1} in series": ["simulations"],
@@ -901,12 +919,12 @@
 	"Connections match the file it read": ["packages"],
 	"Connections were not confirmed": ["packages"],
 	"Connectivity": ["global"],
+	"Connects a server to two streams with one JSON message on each line. The schemd-mcp program does this with standard input and output.": [
+		"packages"
+	],
 	"Constrained-decoding Bell pair": ["components", "docs", "examples"],
 	"Constrained-decoding GBNF grammar for local LLM runtimes.": ["packages"],
 	"Construct": ["packages"],
-	"Construct components and wires in Rust with SchematicBuilder. Each component closure sets a label, coordinates, color and any options for its kind. Connections use pairs of component IDs and port names.": [
-		"docs"
-	],
 	"Content-Type must be application/json.": ["global"],
 	"Contents": ["docs"],
 	"Continue with {0}": ["simulations"],
@@ -935,6 +953,7 @@
 	],
 	"Cookie": ["global"],
 	"Coordinates & Paths": ["packages"],
+	"Coordinates are multiples of this number.": ["packages"],
 	"Coordinates materialized.": ["playground"],
 	"Copied": ["global", "packages"],
 	"Copied as written, with no unit added": ["packages"],
@@ -976,6 +995,9 @@
 	"Could not read file.": ["playground"],
 	"Counter datapath": ["templates"],
 	"Counts its high inputs: out1 is the sum bit and out2 the carry": ["simulations"],
+	"Creates the server without a connection. Call its tools directly, or pass it the messages from a transport of your own.": [
+		"packages"
+	],
 	"Cross-domain 1.9 specimen": ["components", "docs", "examples"],
 	"Crossing sweeps": ["packages"],
 	"Crossings": ["lab-text"],
@@ -1014,13 +1036,18 @@
 	"Default": ["global", "playground"],
 	"Deploy interaction": ["templates"],
 	"Derivative: how fast it changes": ["lab-text"],
+	"Describes a circuit with Rust values. Each method returns the builder, and nothing is checked against the drawing rules before you compile or render.": [
+		"packages"
+	],
+	"Describes the circuit in English. text contains all sentences. join_phrases joins a list of words in the same way.": [
+		"packages"
+	],
 	"Description": ["home", "inspector", "packages", "playground", "showcase"],
 	"Descriptor": ["grammar"],
 	"Descriptor as JSON": ["grammar"],
 	"Design rules": ["inspector"],
 	"diagnoseSchematicStructured(source, fence)": ["home", "packages", "playground", "showcase"],
 	"Diagnostic sub-codes": ["grammar"],
-	"Diagnostics": ["docs"],
 	"Different": ["global"],
 	"digital": ["global"],
 	"Digital": ["components", "lab-text", "playground", "simulations"],
@@ -1038,10 +1065,11 @@
 		"packages"
 	],
 	"Divided reference with selective labels": ["components", "docs", "examples"],
+	"Divider from a subcircuit": ["docs"],
+	"Divider placed by relations": ["docs"],
 	"Docs": ["changelog", "global", "packages"],
 	"docs · v{0}": ["global"],
-	"docs · v{0} · {1}": ["global"],
-	"Document": ["inspector"],
+	"Document": ["inspector", "packages"],
 	"Document could not be compiled.": ["api"],
 	"Document is too large for a reliable URL": ["playground"],
 	"Documentation": ["docs", "global", "guides"],
@@ -1084,6 +1112,7 @@
 	],
 	"Drawing only": ["simulations"],
 	"Drawing sheet": ["playground"],
+	"Drawing units for one millimeter in KiCad.": ["packages"],
 	"Drawings": ["packages"],
 	"Drawings changed in {0}.": ["changelog"],
 	"Drawn": ["inspector"],
@@ -1172,7 +1201,7 @@
 	"Enter": ["global", "playground"],
 	"ERR": ["lab-text"],
 	"error": ["global", "playground"],
-	"Error": ["lab-text", "playground"],
+	"Error": ["lab-text", "packages", "playground"],
 	"Error {0} at {1}": ["global"],
 	"error / warning": ["packages"],
 	"Error correction": ["simulations"],
@@ -1223,7 +1252,7 @@
 	"Exact text": ["global", "playground"],
 	"Exactly {0}": ["components", "playground"],
 	"example": ["global"],
-	"Example": ["docs", "global", "packages"],
+	"Example": ["global", "packages"],
 	"Examples": ["examples", "global", "packages"],
 	"Examples by family": ["coverage"],
 	"Exchanges the two qubits": ["simulations"],
@@ -1236,6 +1265,7 @@
 		"guides"
 	],
 	"export_source(source, &options)": ["home", "packages", "playground", "showcase"],
+	"ExportOptions": ["packages"],
 	"Exports a drawing as a SPICE netlist you can simulate, and draws a netlist you already have.": [
 		"home",
 		"packages",
@@ -1246,6 +1276,7 @@
 		"global"
 	],
 	"F8": ["playground"],
+	"Factors for the gaps, tried in this order until all wires fit.": ["packages"],
 	"Fail a build when a schematic is invalid or its SVG is stale. Run the setup once with Node.js 24 or later and commit the input, script, SVG and npm manifests.": [
 		"guides"
 	],
@@ -1270,6 +1301,7 @@
 	"Filter playground commands": ["playground"],
 	"Filter releases": ["changelog"],
 	"Filter these tables": ["packages"],
+	"Filter with a load": ["docs"],
 	"Final byte": ["lab-text"],
 	"Find": ["global", "playground"],
 	"Find a diagram or rule": ["conformance"],
@@ -1281,9 +1313,15 @@
 	"Findings": ["inspector"],
 	"Finds 101": ["lab-text"],
 	"Finds 111": ["lab-text"],
+	"Finds labels that lie on a wire, a symbol or another label, and suggests a free side.": [
+		"packages"
+	],
+	"Finds several errors in one pass. The list is empty when the drawing compiles. render_diagnostics prints them with their lines.": [
+		"packages"
+	],
 	"Finished": ["simulations"],
-	"First diagram": ["docs"],
 	"First install": ["packages"],
+	"First line of the netlist. None takes the title of the drawing.": ["packages"],
 	"First output": ["playground"],
 	"First release": ["packages"],
 	"Fit": ["playground", "simulations"],
@@ -1297,6 +1335,7 @@
 	"Fix the underlined text. Reading resumes at the next semicolon, so every problem is reported at once.": [
 		"packages"
 	],
+	"Fixed colors. None takes them from the CSS variables of the page.": ["packages"],
 	"Flip D0 as well": ["lab-text"],
 	"Flip direction with by {0}": ["global"],
 	"Focus": ["playground"],
@@ -1408,6 +1447,7 @@
 	"Grover search": ["lab-text", "simulations"],
 	"Guided circuit authoring workflow with schema lookup and audit loop.": ["packages"],
 	"Guided tour of this diagram": ["global"],
+	"Guides": ["packages"],
 	"H 0\" stroke=\"currentColor\" stroke-width=\"3\" fill=\"none\"/>": ["playground"],
 	"Half a bit in nine and a half is a little more than 5 %. Two devices share this allowance, so each is usually kept within 2 %.": [
 		"lab-text"
@@ -1415,6 +1455,9 @@
 	"Half adder": ["global"],
 	"Half bridge": ["lab-text"],
 	"Half ones and half zeros": ["lab-text"],
+	"handleMessage takes a parsed message and handleLine takes its text. Both return undefined for a notification, which has no answer.": [
+		"packages"
+	],
 	"Height": ["playground"],
 	"Here both digits are 1, so the sum bit is 0 and `MAKE0` is 1. In binary, 1 + 1 = 10.": [
 		"lab-text"
@@ -1454,7 +1497,9 @@
 	"How does an amplifier make a sine when nothing drives it?": ["lab-text"],
 	"How does an oscillator learn to follow another one exactly?": ["lab-text"],
 	"How many documented diagrams each design rule fired on, by severity.": ["conformance"],
+	"How many parts can be placed one after the other by relative positions.": ["packages"],
 	"How often @schemd/core is installed from npm.": ["downloads", "global"],
+	"How often the order of the rows is improved to avoid crossings.": ["packages"],
 	"How this was calculated": ["global"],
 	"How to use them": ["grammar"],
 	"How wrong may a clock be?": ["lab-text"],
@@ -1488,6 +1533,7 @@
 	"Import from package.json": ["packages"],
 	"import_kicad_sch(sheet, &options)": ["home", "packages", "playground", "showcase"],
 	"import_spice(deck, &options)": ["home", "packages", "playground", "showcase"],
+	"ImportOptions": ["packages"],
 	"in (0.84 units below point)": ["packages"],
 	"in → out": ["packages"],
 	"In this page": ["packages"],
@@ -1511,14 +1557,10 @@
 	"Install and run": ["guides"],
 	"Install size": ["changelog"],
 	"Install telemetry · schemd": ["downloads"],
-	"Install the CLI with the cli feature enabled. Check the source before producing a file. The commands below read diagram.schemd from the downloaded example.": [
-		"docs"
-	],
 	"Installed size by release": ["changelog"],
 	"installs": ["downloads"],
 	"Installs attributed to each published release over the last week.": ["downloads"],
 	"Installs by day": ["downloads"],
-	"integer (1..1_000_000)": ["packages"],
 	"Integral: the errors before": ["lab-text"],
 	"Interactive HTML preview resource for MCP-capable hosts.": ["packages"],
 	"Invalid @schemd/core manifest at {0}.": ["global"],
@@ -1588,12 +1630,11 @@
 	"JSON Schema": ["grammar"],
 	"JSON Schema for circuit diagrams": ["home", "packages", "playground", "showcase"],
 	"JSON source": ["global"],
+	"JsonRpcRequest": ["packages"],
+	"JsonToSchemdOptions": ["packages"],
 	"Keep a run to compare it with later ones. The notebook stays in this browser.": ["simulations"],
 	"Keep a version before a big change, then compare or restore it. Up to eight.": ["playground"],
 	"Keep text without an arrow": ["packages"],
-	"Keep the drawing in diagram.schemd and the compiler options in main.rs. The project pins schemd-core to the version shown here. Rust 1.85 or later is required.": [
-		"docs"
-	],
 	"Keep the wish": ["lab-text"],
 	"Keep this run": ["simulations"],
 	"Keep this version": ["playground"],
@@ -1610,14 +1651,15 @@
 	"KiCad": ["global", "home", "playground"],
 	"KiCad netlist": ["home", "packages", "playground", "showcase"],
 	"KiCad netlist of the board": ["showcase"],
-	"KiCad netlists": ["docs"],
 	"KiCad netlists (.net) and schemd text": ["home", "packages", "playground", "showcase"],
 	"KiCad schematic": ["home", "packages", "playground", "showcase"],
 	"KiCad schematic import and netlist export": ["home", "packages", "playground", "showcase"],
-	"KiCad schematics": ["docs"],
 	"KiCad schematics (.kicad_sch, versions 6 to 9)": ["home", "packages", "playground", "showcase"],
 	"KiCad uses two files, and only one goes each way": ["playground"],
 	"Kind": ["inspector"],
+	"Kinds, colors and options as Rust types. ALL lists every value, and as_str is its name in the source.": [
+		"packages"
+	],
 	"l_=, a=, a_=": ["packages"],
 	"L, inductor": ["packages"],
 	"L{0} {1}": ["global"],
@@ -1647,15 +1689,18 @@
 	"Larger": ["simulations"],
 	"Last change": ["lab-text"],
 	"layoutSchematic(source, options)": ["home", "packages", "playground", "showcase"],
+	"LayoutSchematicResult": ["packages"],
 	"LC filter": ["templates"],
 	"LC low-pass ladder": ["global"],
 	"LCP": ["api", "global"],
 	"Learn": ["global"],
 	"Leave a gap": ["packages"],
 	"Leaves by {0}": ["simulations"],
+	"Leaves out the figure element around the SVG.": ["packages"],
 	"left": ["global"],
 	"Left of the path as drawn": ["packages"],
 	"length {0}": ["simulations"],
+	"Length of the source.": ["packages"],
 	"Lesson": ["simulations"],
 	"Let an AI agent check circuits": ["home", "packages", "playground", "showcase"],
 	"Let both use the same angle": ["lab-text"],
@@ -1693,6 +1738,12 @@
 		"showcase"
 	],
 	"ListItem": ["home", "simulations"],
+	"Lists the options of a kind with their rules and default values. CORE_VERSION is the npm release that the crate follows.": [
+		"packages"
+	],
+	"Lists wiring that compiles but is probably wrong. The numbers are indices of nets and parts, or lines in the source.": [
+		"packages"
+	],
 	"Literal search in source": ["playground"],
 	"Live EBNF, GBNF constrained-decoding grammar, Draft 2020-12 JSON IR schema, diagnostic sub-codes, and all 96 math commands generated directly from @schemd/core/grammar.": [
 		"grammar"
@@ -1722,6 +1773,7 @@
 	"Loudspeaker": ["lab-text"],
 	"Low only while every input is high": ["simulations"],
 	"Low while any input is high": ["simulations"],
+	"Low-pass filter": ["docs"],
 	"Lower it, because the search turns past its goal": ["lab-text"],
 	"Lower the gain to 2.97": ["lab-text"],
 	"Lowest CAP": ["lab-text"],
@@ -1763,7 +1815,7 @@
 	"MCP client": ["packages"],
 	"MCP client configuration": ["packages"],
 	"MCP server for circuit diagrams": ["home", "packages", "playground", "showcase"],
-	"mdBook preprocessor": ["docs"],
+	"McpToolResult": ["packages"],
 	"Mean of the bits": ["lab-text"],
 	"Meaning": ["packages"],
 	"Measure": ["lab-text"],
@@ -1778,6 +1830,7 @@
 	"Memory": ["lab-text"],
 	"Menu": ["global"],
 	"Messages it can return": ["packages"],
+	"Messages of the protocol, and the two streams that a transport needs.": ["packages"],
 	"meter [type=ammeter] (#slate)": ["packages"],
 	"meter [type=voltmeter] (#slate)": ["packages"],
 	"MHz": ["global"],
@@ -1796,7 +1849,9 @@
 		"lab-text"
 	],
 	"Move the cursor and watch the edge walk along the cable.": ["lab-text"],
+	"Moves labels that would lie on something else.": ["packages"],
 	"Must be defined once before use (\\coordinate or inline)": ["packages"],
+	"Name of the drawing for screen readers.": ["packages"],
 	"NAME=text, l=text (default placement)": ["packages"],
 	"Named coordinate": ["packages"],
 	"Named-pin motor driver": ["components", "docs", "examples"],
@@ -1809,7 +1864,7 @@
 	"Needs": ["packages"],
 	"Needs one of: {0}.": ["components"],
 	"Neither qubit has a direction": ["lab-text"],
-	"Net": ["playground", "viewer"],
+	"Net": ["packages", "playground", "viewer"],
 	"Net {0} / {1}": ["global"],
 	"net {0} added": ["global"],
 	"net {0} changed": ["global"],
@@ -1833,6 +1888,7 @@
 	"Next match": ["global"],
 	"Next step": ["simulations"],
 	"No": ["packages"],
+	"No {0} release named {1}.": ["docs"],
 	"No @schemd packages found in pasted JSON.": ["packages"],
 	"No arrow waits for the event {0}.": ["simulations"],
 	"No circuit is saved in this browser yet. Draw one in the playground first.": ["packages"],
@@ -1843,7 +1899,7 @@
 	],
 	"no direction": ["simulations"],
 	"No documentation corpus found for {0}.": ["global"],
-	"No documentation page named {0}.": ["docs"],
+	"No documentation page named {0}.": ["global"],
 	"No documentation release named {0}.": ["docs"],
 	"No documented lines found under content/schemd/<major.minor>/.": ["global"],
 	"No embed release named {0}.": ["embed"],
@@ -1857,6 +1913,7 @@
 	"No matches": ["global"],
 	"No matches. Try \"ports\".": ["global"],
 	"No matching command.": ["playground"],
+	"No package named {0}.": ["docs"],
 	"No part has that name.": ["coverage"],
 	"No part matches.": ["components"],
 	"No paths, and the colours you wrote": ["playground"],
@@ -1915,8 +1972,11 @@
 	"npm gave no count per version.": ["downloads"],
 	"npm gave no sizes for these releases.": ["changelog"],
 	"npm install": ["packages"],
-	"npx -y @schemd/mcp": ["packages"],
 	"Number from {0} to {1}": ["components", "playground"],
+	"Number of parts, after subcircuits are expanded.": ["packages"],
+	"Number of places where wires cross.": ["packages"],
+	"Number of ports on all parts together.": ["packages"],
+	"Number of wires, after subcircuits are expanded.": ["packages"],
 	"Older": ["changelog"],
 	"Older than your text": ["playground"],
 	"Omit labels and invert": ["packages"],
@@ -1945,9 +2005,15 @@
 	"One of the four equal resistors around U1 was wrong. The controller did its work and removed the error that it could see, but it compared the speed with half of the wanted value.": [
 		"lab-text"
 	],
+	"One part on the sheet. body is the symbol alone and rectangle includes its margin. The normal of a port points away from the part.": [
+		"packages"
+	],
 	"One pulse at {0} that lasts {1}": ["simulations"],
 	"One qubit spread over three": ["lab-text"],
 	"One resistor and one capacitor, measured from 80 Hz to 8 kHz.": ["lab-text"],
+	"One routed wire. bridges are the places where it passes over another wire, and joins are its connection dots.": [
+		"packages"
+	],
 	"One shot gives one bit, so a real measurement of the angle needs many repetitions.": [
 		"lab-text"
 	],
@@ -1992,6 +2058,7 @@
 		"home"
 	],
 	"Open your version": ["simulations"],
+	"Open-loop gain of the amplifier model.": ["packages"],
 	"Opened from a link. Your first change saves a copy here.": ["playground"],
 	"Opens at {0}": ["simulations"],
 	"Opt-in subpaths": ["packages"],
@@ -2020,6 +2087,7 @@
 		"lab-text"
 	],
 	"Package": ["packages"],
+	"Package and API reference": ["docs"],
 	"Package manager": ["packages"],
 	"Package reference": ["guides"],
 	"Package release histories": ["packages"],
@@ -2073,7 +2141,7 @@
 	"Pipeline steps": ["packages"],
 	"Place every part again with @schemd/layout": ["playground"],
 	"Place the parts for me": ["home", "packages", "playground", "showcase"],
-	"Placement": ["inspector", "packages"],
+	"Placement": ["inspector"],
 	"Placement relations": ["grammar"],
 	"Places the parts for you. Write what connects to what, leave out every coordinate, and get back source with positions that is ready to compile.": [
 		"home",
@@ -2109,6 +2177,9 @@
 	"port:VIN \"V_{in}\" at (90, 120) #blue resistor:R1 \"1 k\\Omega\" at (250, 120) #amber junction:N1 at (400, 120) #cyan capacitor:C1 \"100 nF\" at (400, 260) #cyan [orientation=down] resistor:R2 \"10 k\\Omega\" at (560, 120) #amber junction:N2 at (710, 120) #cyan capacitor:C2 \"10 nF\" at (710, 260) #cyan [orientation=down] port:VOUT \"V_{out}\" at (880, 120) #emerald ground:G1 at (560, 400) #slate VIN.out -> R1.in #blue [ortho] R1.out -> N1.node #amber [ortho] N1.node -> C1.in #cyan [ortho] N1.node -> R2.in #cyan [ortho] R2.out -> N2.node #amber [ortho] N2.node -> C2.in #cyan [ortho] N2.node -> VOUT.in #emerald [ortho marker-end=arrow] C1.out -> G1.in #slate [ortho] C2.out -> G1.in #slate [ortho]": [
 		"templates"
 	],
+	"Ports that are connected. A net has a name only if a wire in the source gives it one.": [
+		"packages"
+	],
 	"Positions": ["global"],
 	"positive → negative": ["packages"],
 	"positive → negative (reversed by old or RP)": ["packages"],
@@ -2126,6 +2197,7 @@
 	"Presentation flags": ["packages"],
 	"Presentation key warnings": ["global"],
 	"Presentation values": ["packages"],
+	"Preserve keeps the arrangement of KiCad, and Auto places the parts again.": ["packages"],
 	"Press an input in the drawing to change it, and watch the line of the source that changes with it.": [
 		"lab-text"
 	],
@@ -2144,6 +2216,7 @@
 	"Prints the one canonical spelling of a circuit.": ["home", "packages", "playground", "showcase"],
 	"Probe net": ["playground"],
 	"Produce canonical text geometry snapshots for diffing.": ["packages"],
+	"Program output": ["global"],
 	"pronounced like": ["global"],
 	"Proportional: the error now": ["lab-text"],
 	"Protected lamp circuit": ["global"],
@@ -2179,9 +2252,10 @@
 	"Raise the source to 1.6 kHz": ["lab-text"],
 	"Rasterize a 2× preview locally": ["playground"],
 	"Rate limit exceeded.": ["global"],
-	"RC filter": ["simulations"],
+	"RC filter": ["docs", "simulations"],
 	"RC ladder": ["templates"],
-	"RC low-pass filter": ["global", "lab-text"],
+	"RC low-pass filter": ["docs", "global", "lab-text"],
+	"RC pair": ["docs"],
 	"Read": ["lab-text", "simulations"],
 	"Read an unknown angle": ["lab-text"],
 	"Read each bit in its middle": ["lab-text"],
@@ -2197,7 +2271,6 @@
 	"Read, but its connections were not checked.": ["playground"],
 	"Read, compiled again, and the same pins are connected.": ["playground"],
 	"Reading the resolved coordinates": ["components", "docs", "examples"],
-	"readonly CircuitikzMapping[]": ["packages"],
 	"Reads": ["packages"],
 	"Reads a full-mode SVG back into parts and connections, so a published drawing keeps its source.": [
 		"home",
@@ -2211,7 +2284,16 @@
 		"playground",
 		"showcase"
 	],
+	"Reads a SPICE netlist and writes a drawing without positions. The first line of the text is its title.": [
+		"packages"
+	],
 	"Reads schemd text into JSON. On an IEC sheet, a part that asks for its IEEE symbol keeps that choice.": [
+		"packages"
+	],
+	"Reads the source back from an SVG in full mode. lost names what the SVG does not contain.": [
+		"packages"
+	],
+	"Reads the text of a .kicad_sch file and writes a drawing. verified is true when its connections match those in the file.": [
 		"packages"
 	],
 	"Real circuits start from noise. The run starts from the voltage that the source gives to C2.": [
@@ -2282,9 +2364,6 @@
 	"resistor (#amber) · [standard=iec] with european resistors": ["packages"],
 	"resistor [standard=iec] (#amber)": ["packages"],
 	"Resistor styles": ["global"],
-	"Resistors, transistors, op amps and other common symbols become schemd parts, while any other chip becomes an ic with its pins on the sides. Set strict to true in ImportOptions to refuse sub-sheets and unknown symbols. The crate does not write .kicad_sch files.": [
-		"docs"
-	],
 	"Resize outputs": ["global"],
 	"Resize sheet": ["playground"],
 	"Resize source": ["global"],
@@ -2301,6 +2380,12 @@
 	"Results": ["simulations"],
 	"Return netlist topology, nodes, nets, edges and placement data.": ["packages"],
 	"Return the caret to Schemd source": ["playground"],
+	"Returns an error for a symbol or a sheet that has no equivalent.": ["packages"],
+	"Returns an error where a value or a connection is missing.": ["packages"],
+	"Returns an error where the drawing would lose information.": ["packages"],
+	"Returns the JSON Schema (draft 2020-12) of the document. Give it to a model that can write structured output.": [
+		"packages"
+	],
 	"Reveal TypeScript drawing": ["global"],
 	"Review a diagram change · schemd v{0}": ["diff"],
 	"Review against current source": ["playground"],
@@ -2335,9 +2420,6 @@
 	"Run": ["inspector"],
 	"Run {0} times": ["simulations"],
 	"Run a representative example with the pinned dependencies before deployment.": ["packages"],
-	"Run cargo run from the unpacked project directory. The compiler reads the diagram at build time, then writes diagram.svg in the working directory. Edit a value and run again to update it.": [
-		"docs"
-	],
 	"Run in CI": ["guides"],
 	"Run it here to see what the Rust compiler writes.": ["global"],
 	"Run structured diagnostics, design rules and label-overlap audits.": ["packages"],
@@ -2352,7 +2434,7 @@
 	"Running. Below is the last source that ran.": ["simulations"],
 	"Rust": ["global"],
 	"Rust circuit diagram compiler": ["home", "packages", "playground", "showcase"],
-	"Rust guides": ["global", "packages"],
+	"Rust guides": ["global"],
 	"s sets it, r resets it, and it holds while both are low": ["simulations"],
 	"S0 finds the error every time, but S1 reads 0 in half of all shots.": ["lab-text"],
 	"S0 reads 1": ["lab-text"],
@@ -2373,7 +2455,8 @@
 	"Saving…": ["playground"],
 	"Say in words what the circuit contains.": ["home", "packages", "playground", "showcase"],
 	"Schematic": ["global", "viewer"],
-	"SchematicFence": ["packages"],
+	"SchematicAst": ["packages"],
+	"SchematicBuilder": ["packages"],
 	"schemd --check --warn-overlaps circuit.schemd": ["home", "packages", "playground", "showcase"],
 	"schemd --emit json circuit.schemd": ["home", "packages", "playground", "showcase"],
 	"schemd · Circuit diagrams and schematics as code": ["home"],
@@ -2383,6 +2466,9 @@
 	"schemd example gallery": ["examples"],
 	"schemd has no component kind called {0}.": ["components"],
 	"schemd home": ["global"],
+	"Schemd is an error of the compiler, and Diagnostics lists problems of the conversion. Warnings use the same Diagnostic type.": [
+		"packages"
+	],
 	"schemd is pronounced skemd": ["global"],
 	"schemd source editor": ["global"],
 	"schemd text": ["home", "packages", "playground", "showcase"],
@@ -2435,6 +2521,9 @@
 	"schemd, CircuiTikZ, JSON, SPICE or a KiCad schematic": ["playground"],
 	"schemd, the vector schematic compiler": ["global"],
 	"schemd: schematics compiled from plain text": ["global"],
+	"SchemdJsonCompilation": ["packages"],
+	"SchemdJsonDocument": ["packages"],
+	"SchemdMcpServer": ["packages"],
 	"schemdToJson(source, fence)": ["home", "packages", "playground", "showcase"],
 	"Scroll together": ["diff"],
 	"Scrollbarer Bereich: $1": ["global"],
@@ -2466,6 +2555,20 @@
 	"Set the frequency": ["lab-text"],
 	"Set the shape of L and inductor": ["packages"],
 	"Set the shape of R and resistor": ["packages"],
+	"Sets the label, position, color and options of one part. aligned_x and aligned_y place it on a line with another part.": [
+		"packages"
+	],
+	"Sets the route, color and net of one wire. width is the number of signals in a bus.": [
+		"packages"
+	],
+	"Settings and result of an export. node_map gives the SPICE node for each net of the document.": [
+		"packages"
+	],
+	"Settings for an import. Standard is the type from schemd-core.": ["packages"],
+	"Settings for one drawing. parse_fence reads them from the first line of a Markdown fence.": [
+		"packages"
+	],
+	"Shape of the symbols.": ["packages"],
 	"Share": ["global"],
 	"Share of ones": ["lab-text"],
 	"Sheet": ["global", "playground"],
@@ -2507,7 +2610,9 @@
 	"Sigma-delta converter": ["lab-text"],
 	"Signal and chassis grounds": ["global"],
 	"Simulation curriculum": ["simulations"],
+	"Simulator that will read the netlist.": ["packages"],
 	"Size of the drawing": ["playground", "simulations"],
+	"Size of the SVG.": ["packages"],
 	"skemd": ["global"],
 	"Skip to content": ["global"],
 	"Slide to compare TypeScript (left) with {0} (right). Timings exclude download. Wasm also serializes the document and geometry.": [
@@ -2515,8 +2620,14 @@
 	],
 	"Slow the gate down": ["lab-text"],
 	"Small errors become whole ones": ["lab-text"],
+	"Small functions for programs that draw labels of their own. They read the notation for symbols and indices, and measure text as the compiler does.": [
+		"packages"
+	],
 	"Smaller": ["simulations"],
 	"Smooth the answer": ["lab-text"],
+	"snapshot writes positions and routes as text for tests. format writes the source again in its standard form, without comments.": [
+		"packages"
+	],
 	"SoftwareApplication": ["docs"],
 	"Somebody presses at 22 s, one second before the light turns green. What becomes of that press?": [
 		"lab-text"
@@ -2532,12 +2643,14 @@
 	"source [type=current-dc] (#blue)": ["packages"],
 	"source [type=voltage-ac] (#blue)": ["packages"],
 	"source [type=voltage-dc] (#blue)": ["packages"],
-	"Source code": ["docs"],
 	"Source completions": ["global"],
 	"Source copied": ["playground"],
 	"Source copied.": ["playground"],
 	"Source downloaded.": ["playground"],
 	"Source formatted.": ["playground"],
+	"source has the new coordinates when ok is true. relaxationStep is the index of the factor in relaxScales that was used.": [
+		"packages"
+	],
 	"Source length": ["packages"],
 	"Source lines": ["playground"],
 	"Source mode": ["playground"],
@@ -2584,7 +2697,6 @@
 	"SPICE netlist": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist import and export": ["home", "packages", "playground", "showcase"],
 	"SPICE netlist of the ladder": ["showcase"],
-	"SPICE netlists": ["docs"],
 	"SPICE netlists and schemd text": ["home", "packages", "playground", "showcase"],
 	"SPICE netlists for ngspice and LTspice, and schemd text": [
 		"home",
@@ -2603,6 +2715,7 @@
 	"Start a qubit with a prepare part, such as prepare:Q0 \"|0⟩\".": ["simulations"],
 	"Start again": ["playground"],
 	"Start here": ["examples"],
+	"Start of all IDs. When empty, it is made from the content of the drawing.": ["packages"],
 	"Start the target as |0⟩": ["lab-text"],
 	"Start with {0}": ["simulations"],
 	"Start with the docs": ["home"],
@@ -2622,7 +2735,11 @@
 	"Step through the gates. `H1` puts the first qubit into an equal mix of 0 and 1. `CX1` then flips the second qubit where the first is 1. Two terms remain, 00 and 11, each with a chance of one half: $(|00\\rangle + |11\\rangle)/\\sqrt{2}$.": [
 		"lab-text"
 	],
+	"Steps for the search of wire routes.": ["packages"],
 	"Steps from {0} to {1} after {2}": ["simulations"],
+	"Stops a drawing that would need too much time or memory. Lower the values for text from other people.": [
+		"packages"
+	],
 	"Strap pull-downs": ["components", "docs", "examples"],
 	"Strength of the second": ["diff"],
 	"Stretch of time shown": ["simulations"],
@@ -2633,10 +2750,10 @@
 		"showcase"
 	],
 	"Strict warnings": ["global"],
-	"string (1..120)": ["packages"],
 	"subcircuit lc [l=\"10 \\mu H\" c=\"100 nF\"] { inductor:L \"{{l}}\" at (0, 0) #purple junction:N right-of L by 50 #cyan capacitor:C \"{{c}}\" below N by 50 aligned-x with N #cyan [orientation=down] L.out -> N.node #purple [ortho] N.node -> C.in #cyan [ortho] expose in = L.in expose out = N.node expose gnd = C.out } source:SW \"V_{sw}\" at (90, 160) #blue [type=voltage-pulse] lc:F1 at (260, 160) lc:F2 at (540, 160) [l=\"4.7 \\mu H\" c=\"47 nF\"] port:VF \"V_{f}\" at (820, 160) #emerald ground:GND \"0 V\" at (420, 450) #slate SW.positive -> F1.in #blue [ortho] F1.out -> F2.in #cyan [ortho] F2.out -> VF.in #emerald [ortho] SW.negative -> GND.in #slate [ortho] F1.gnd -> GND.in #slate [ortho] F2.gnd -> GND.in #slate [ortho]": [
 		"templates"
 	],
+	"SubcircuitBuilder": ["packages"],
 	"Subject": ["inspector"],
 	"Sum": ["lab-text"],
 	"SUM runs to its limit and the bits never change.": ["lab-text"],
@@ -2646,7 +2763,6 @@
 	"SVG": ["home", "inspector", "packages", "playground", "showcase"],
 	"svg > *": ["global"],
 	"SVG and PNG colours": ["playground"],
-	"SVG and printing": ["docs"],
 	"SVG output": ["playground"],
 	"SVG output changed in {0}": ["packages"],
 	"SVG size": ["playground"],
@@ -2701,6 +2817,7 @@
 		"packages"
 	],
 	"Text and Unicode symbols": ["packages"],
+	"Text for screen readers. None describes the nets.": ["packages"],
 	"Text in, SVG out, with positions, routes and a source map.": [
 		"home",
 		"packages",
@@ -2715,6 +2832,7 @@
 	"That is right.": ["simulations"],
 	"The adder says that 7 + 1 is 0.": ["lab-text"],
 	"The adder says that 7 + 1 is 10.": ["lab-text"],
+	"The answer of a tool, and the entries that the server lists for a client.": ["packages"],
 	"The answers are the same for 010 and for 101, so they reveal the error and nothing about the state.": [
 		"lab-text"
 	],
@@ -2730,9 +2848,6 @@
 		"lab-text"
 	],
 	"The browser did not allow copying.": ["simulations"],
-	"The builder example expands subcircuits and freezes relative positions. Use the source project to preserve comments and placement rules. Run cargo run --example builder to render the typed version.": [
-		"docs"
-	],
 	"The bus shows the four bits as one number. From 0 it visits 15 different states in a mixed order and returns to 0 at the fifteenth edge. Four bits have 16 patterns, so only one is missing.": [
 		"lab-text"
 	],
@@ -2967,6 +3082,9 @@
 	"The letter A is the number 65, or `01000001`. Its bits stand at the inputs `D7` to `D0`. The sender adds a 0 in front and a 1 behind, so ten bits leave through a single wire.": [
 		"lab-text"
 	],
+	"The limits for one drawing, the versions of the protocol, the name of the server and the page of the preview resource.": [
+		"packages"
+	],
 	"The line {0} needs a value above zero with its unit, such as \"5 ms\" or \"5 V\".": [
 		"simulations"
 	],
@@ -2997,6 +3115,12 @@
 		"lab-text"
 	],
 	"The model of this part does not read the pin {0}.": ["simulations"],
+	"The module schemd_kicad::sexp reads the nested lists of KiCad files. Use it for details that the importer leaves out.": [
+		"packages"
+	],
+	"The module schemd_spice::value reads and writes numbers with prefixes. In SPICE, M means milli and Meg means mega.": [
+		"packages"
+	],
 	"The motor is a winding and a rotating mass. Its inductance and the friction of a standing motor are left out.": [
 		"lab-text"
 	],
@@ -3052,9 +3176,6 @@
 	"The receiver reads 161 and not 65.": ["lab-text"],
 	"The reference": ["packages"],
 	"The register stays at 0 for ever.": ["lab-text"],
-	"The repository includes a Typst WebAssembly plugin and an mdBook preprocessor. Both use the same Rust compiler. Each integration has a separate build and installation guide.": [
-		"docs"
-	],
 	"The resistor and the capacitor are ideal. Tolerance, leakage and temperature are left out.": [
 		"lab-text"
 	],
@@ -3090,12 +3211,6 @@
 	"The schemd {0} ({1}): {2} options with their ranges and defaults, {3} pins, and every variant drawn by the compiler.": [
 		"components"
 	],
-	"The schemd-kicad crate reads a schematic saved by KiCad 6, 7, 8 or 9 and writes a KiCad netlist. Each part keeps its position on the sheet unless you ask for a new arrangement. The crate then compiles its own result and compares the connections with those in the schematic.": [
-		"docs"
-	],
-	"The schemd-spice crate exports a drawing as a netlist for ngspice or LTspice. Ground becomes node 0, and a label such as 4k7 becomes a value. It also reads a netlist you already have and writes the circuit as schemd text.": [
-		"docs"
-	],
 	"The second correction was a CNOT gate. It flipped B, where the first bit asks for a turn of the phase.": [
 		"lab-text"
 	],
@@ -3107,6 +3222,9 @@
 		"packages",
 		"playground",
 		"showcase"
+	],
+	"The shape of a circuit in JSON. Types that start with Schematic or Uml come from @schemd/core.": [
+		"packages"
 	],
 	"The share of ones equals the input divided by 5 V, and 1.25 V is one quarter.": ["lab-text"],
 	"The share of time for {0} must be between 0 % and 100 %.": ["simulations"],
@@ -3180,6 +3298,9 @@
 	],
 	"The two versions describe the same circuit.": ["diff"],
 	"The types CircuitikzConversion, CircuitikzDiagnostic, CircuitikzMapping and ConvertCircuitikzOptions.": [
+		"packages"
+	],
+	"The types of a conversion. Lines and columns count from 1, and endColumn is the column after the last character.": [
 		"packages"
 	],
 	"The upper half of the sine is much larger than the lower half.": ["lab-text"],
@@ -3306,6 +3427,9 @@
 	"Timers are exact, and an event takes no time at all.": ["lab-text"],
 	"Timing parts": ["lab-text"],
 	"Title": ["playground"],
+	"Title of the drawing. None takes the first line of the netlist.": ["packages"],
+	"Title of the drawing. None takes the title block of the file.": ["packages"],
+	"Title when the fence has none.": ["packages"],
 	"To": ["changelog", "packages"],
 	"to (": ["global"],
 	"To inspect a circuit, read a reference or see what a release changed.": ["tools"],
@@ -3353,6 +3477,7 @@
 	"Turns the phase of |1⟩ by −90°": ["simulations"],
 	"Turns the phase of |1⟩ by 45°": ["simulations"],
 	"Turns the phase of |1⟩ by 90°": ["simulations"],
+	"Turns two-pin parts that are wired to ground so that they point down.": ["packages"],
 	"Turns warnings about presentation keys (thick, color, mirror...) into errors.": ["packages"],
 	"Twenty gates that add two numbers, with the carry visible on its way.": ["lab-text"],
 	"Two bits repair the rest": ["lab-text"],
@@ -3385,12 +3510,9 @@
 	"Two-pole LC filter from nested stages": ["components", "docs", "examples"],
 	"Two-pole RC ladder": ["components", "docs", "examples"],
 	"Type a command…": ["playground"],
-	"Typed builder": ["docs"],
 	"TypeScript": ["global"],
 	"TypeScript circuit diagram compiler": ["home", "packages", "playground", "showcase"],
 	"TypeScript drawing": ["global"],
-	"Typst and mdBook": ["docs"],
-	"Typst plugin": ["docs"],
 	"UART": ["simulations"],
 	"UART, from sender to receiver": ["lab-text"],
 	"uml": ["global"],
@@ -3408,7 +3530,6 @@
 	"Unknown layout direction.": ["global"],
 	"Unknown package": ["packages"],
 	"Unknown release.": ["viewer"],
-	"Unknown schemd-core documentation line": ["docs"],
 	"unpacked": ["changelog"],
 	"Unpacked install footprint per @schemd/core release.": ["changelog"],
 	"Unpacked size": ["packages"],
@@ -3423,11 +3544,10 @@
 	"Untitled": ["packages"],
 	"Upgrade from version": ["changelog"],
 	"Upgrade to version": ["changelog"],
+	"Upper bounds for one drawing. Values that you leave out keep their default.": ["packages"],
+	"Upper bounds for the work on one drawing.": ["packages"],
 	"usages": ["coverage"],
 	"Use": ["global"],
-	"Use --emit snapshot for geometry tests or --emit json for a machine-readable document. Add --warn-overlaps during review. The CLI defaults to standalone SVG.": [
-		"docs"
-	],
 	"Use {0}": ["packages"],
 	"Use @schemd/json to validate three qubits, a Hadamard gate and two controlled gates. Generate the GHZ circuit as SVG with Node.js 24 or later.": [
 		"guides"
@@ -3437,23 +3557,11 @@
 	],
 	"Use auto sheet bounds": ["playground"],
 	"Use circuit SVGs in React, SvelteKit, Astro and Next.js": ["guides", "packages"],
-	"Use compiler.diagnose to collect independent errors in a single pass. Each diagnostic carries a category, a subcode, a source location and an optional repair hint.": [
-		"docs"
-	],
-	"Use doc.render with RenderOptions for a web figure. Full mode adds accessible node and wire hooks. Use doc.to_resvg_svg for concrete colors and portable, standalone SVG.": [
-		"docs"
-	],
-	"Use error.render_report(source) in a terminal. After compilation, doc.audit() reports connectivity findings separately from syntax and layout errors.": [
-		"docs"
-	],
 	"Use fixed bounds to resize the sheet.": ["playground"],
 	"Use fixed sheet bounds": ["playground"],
 	"Use my circuit": ["packages"],
 	"Use the event buttons beside Play. Each press moves to the next moment at which a part changed.": [
 		"lab-text"
-	],
-	"Use the Typst adapter to render SVG bytes in a document. For mdBook, add the preprocessor to your book configuration and place the drawing in a schemd code fence.": [
-		"docs"
 	],
 	"Use these versions": ["packages"],
 	"Used in the documentation": ["components"],
@@ -3469,6 +3577,7 @@
 	],
 	"Validate structured data and convert between JSON and schemd source.": ["packages"],
 	"Values and labels": ["global"],
+	"Values for a document that leaves out its colors or its title.": ["packages"],
 	"Values you can change": ["simulations"],
 	"VC is an average of the output of the gate, so it stays below 5 V, and 5 V means about 5 kHz. In practice the lock ends sooner, because the phase also has to stay in range while the loop moves.": [
 		"lab-text"
@@ -3481,6 +3590,7 @@
 	"Version {0}. {1} releases, read from npm.": ["global"],
 	"Version restored. Undo brings back what you had.": ["playground"],
 	"Versions": ["playground"],
+	"Vertical distance between circuits that share no wire.": ["packages"],
 	"Vertical distance between parts in the same column.": ["packages"],
 	"Vertical Zener reference": ["components", "docs", "examples"],
 	"View as table": ["global"],
@@ -3488,7 +3598,7 @@
 	"voltage dir": ["packages"],
 	"voltage dir=": ["global"],
 	"Voltage direction": ["global"],
-	"Voltage divider": ["global"],
+	"Voltage divider": ["docs", "global"],
 	"voltmeter, rmeter with t=V": ["packages"],
 	"VS Code": ["packages"],
 	"W": ["global"],
@@ -3497,6 +3607,9 @@
 	"Warnings & Limits": ["packages"],
 	"WebSite": ["global"],
 	"What @schemd/core {0} does with a circuit, one stage at a time.": ["inspector"],
+	"What a conversion and a compilation return. Check ok first. issues are faults in the JSON, and diagnostics are errors from the compiler.": [
+		"packages"
+	],
 	"What becomes what": ["packages"],
 	"What comes back": ["components", "docs", "examples"],
 	"What do you want to do?": ["home", "packages"],
@@ -3508,7 +3621,11 @@
 	"What each release of the language and its compiler changed.": ["global"],
 	"What happens if RD is 4.7 kΩ, so that the gain is 2.97?": ["lab-text"],
 	"What happens if the target starts as |0⟩?": ["lab-text"],
+	"What is included: the drawing alone, its style sheet, or data for scripts.": ["packages"],
 	"What is the output amplitude at 1.6 kHz, ten times the cutoff?": ["lab-text"],
+	"What is wrong and where. Subcode names the exact case, and as_str gives the name that the npm package uses.": [
+		"packages"
+	],
 	"What it answers": ["conformance"],
 	"What it can do": ["packages"],
 	"What it does": ["simulations"],
@@ -3524,10 +3641,13 @@
 	"What you start with. Edit it here.": ["packages"],
 	"What you write": ["home"],
 	"When both switches are on": ["lab-text"],
+	"Where the first part is placed.": ["packages"],
 	"Which @schemd/core each package accepts": ["packages"],
 	"Which @schemd/core primitives the documentation exercises, derived from the compiler's own exported vocabulary and every schemd fence in the docs corpus.": [
 		"coverage"
 	],
+	"Which data attributes full mode writes.": ["packages"],
+	"Which labels are drawn beside the parts.": ["packages"],
 	"Which line drew what": ["inspector"],
 	"Which one do I need?": ["docs", "packages"],
 	"Which package versions work together.": ["global"],
@@ -3561,9 +3681,12 @@
 	"Why does a capacitor weaken a fast signal and leave a slow one alone?": ["lab-text"],
 	"Why does a computer need time to add 7 and 1?": ["lab-text"],
 	"Width": ["playground"],
+	"Width and height of the sheet. None measures them from the drawing.": ["packages"],
 	"Wien bridge oscillator": ["lab-text"],
 	"Wien oscillator": ["simulations"],
+	"Wire": ["packages"],
 	"Wire bridges": ["playground"],
+	"WireBuilder": ["packages"],
 	"Wires": ["global"],
 	"With a constant input the pattern can be counted. At 3.75 V, which is three quarters of 5 V, three of every four bits are ones.": [
 		"lab-text"
@@ -3572,9 +3695,6 @@
 		"lab-text"
 	],
 	"With both angles at 0° the results always differ, where they should always agree.": ["lab-text"],
-	"With strict set to true, a part with no value stops the export and the error gives its line. A netlist holds no positions, so the compiler places the parts when it draws the text. Simulation needs ngspice or LTspice, since the crate only writes the file.": [
-		"docs"
-	],
 	"Without H1 the two qubits A and B were not entangled. They were both 1, and a definite pair cannot carry a message.": [
 		"lab-text"
 	],
@@ -3592,6 +3712,19 @@
 	],
 	"Write a circuit once. Follow it into every file.": ["home"],
 	"Writes": ["packages"],
+	"Writes a drawing as a SPICE netlist. export_document takes a drawing that you have already compiled with schemd-core.": [
+		"packages"
+	],
+	"Writes one SVG image with fixed colors. to_svg uses the light palette. The functions that end in _into add to a String you already have.": [
+		"packages"
+	],
+	"Writes the figure for a web page, as the npm package does.": ["packages"],
+	"Writes the parts and nets as a KiCad netlist. It contains no footprints, and it is not a schematic file.": [
+		"packages"
+	],
+	"Writes the positions that the compiler chose into the source. Relative positions are replaced only if you ask for it.": [
+		"packages"
+	],
 	"Written from the connections. Play it and each net lights up in the drawing.": ["inspector"],
 	"Wrong numbers": ["lab-text"],
 	"X1 did nothing. T0 should answer to the pattern 1 and 0, and without X1 it answered to 1 and 1. It flipped D0, which was intact.": [

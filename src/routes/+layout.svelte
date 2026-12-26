@@ -70,9 +70,7 @@
 		{ href: '/tools', label: 'Tools', match: TOOLS }
 	]);
 	/* A release or documentation line only means something on a page that is pinned to one. */
-	const versioned = $derived(
-		page.params['version'] !== undefined && !pathname.startsWith('/docs/rust/')
-	);
+	const versioned = $derived(page.params['version'] !== undefined);
 
 	let menu = $state<HTMLElement>();
 	function closeMenu(): void {

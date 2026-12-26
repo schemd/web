@@ -1,19 +1,20 @@
 <script lang="ts">
 	/** The same contents beside every guide. The open page also lists its sections. */
 	import { useLanguage } from '#lib/i18n/index.ts';
-	import { PACKAGES } from '#lib/packages/catalog.ts';
+	import { packageHref } from '#lib/package-href.ts';
+	import type { ReaderPage } from '#lib/server/reader.ts';
 	const { t, href } = useLanguage();
 	let {
-		version,
-		pages,
-		rust,
+		volumes,
+		line,
 		current,
 		sections = [],
 		reading = ''
 	}: {
-		version: string;
-		pages: readonly { readonly slug: string; readonly label: string; readonly group: string }[];
-		rust: readonly { readonly slug: string; readonly title: string; readonly path: string }[];
+		/** Every package that has guides. */
+		volumes: ReaderPage['volumes'];
+		/** The line being read, such as `1.9` or `json/0.1`. */
+		line: string;
 		/** Path of the open page. */
 		current: string;
 		sections?: readonly {
@@ -24,7 +25,11 @@
 		/** Id of the section being read. */
 		reading?: string;
 	} = $props();
-	const groups = $derived([...new Set(pages.map((page) => page.group))]);
+	type Volume = (typeof volumes)[number];
+	/** The package being read is first and open. The others are one fold each. */
+	const shown = $derived(volumes.find((volume) => volume.line === line)!);
+	const others = $derived(volumes.filter((volume) => volume !== shown));
+	const groupsOf = (volume: Volume) => [...new Set(volume.pages.map((page) => page.group))];
 	const notes = $derived(sections.filter((section) => section.release));
 	const parts = $derived(sections.filter((section) => !section.release));
 	const mark = (path: string) => (path === current ? 'page' : undefined);
@@ -47,11 +52,11 @@
 		{/each}
 	</ol>
 {/snippet}
-{#snippet list()}
-	{#each groups as group (group)}
-		<h2>{t(group)}</h2>
-		{#each pages.filter((page) => page.group === group) as page (page.slug)}
-			{@const path = `/docs/${version}/${page.slug}`}
+{#snippet chapters(volume: Volume)}
+	{#each groupsOf(volume) as group (group)}
+		{#if volume.slug === 'core'}<h2>{t(group)}</h2>{/if}
+		{#each volume.pages.filter((page) => page.group === group) as page (page.slug)}
+			{@const path = `/docs/${volume.line}/${page.slug}`}
 			<a href={href(path)} aria-current={mark(path)} onclick={() => (open = false)}>{page.label}</a>
 			{#if path === current && sections.length}
 				{@render links(parts)}
@@ -64,15 +69,21 @@
 			{/if}
 		{/each}
 	{/each}
-	<h2>Rust</h2>
-	{#each rust as topic (topic.slug)}
-		<a href={href(topic.path)} aria-current={mark(topic.path)} onclick={() => (open = false)}>
-			{t(topic.title)}
+{/snippet}
+{#snippet list()}
+	{#if shown.slug !== 'core'}<h2>{shown.name}</h2>{/if}
+	{@render chapters(shown)}
+	{#if shown.slug !== 'core'}
+		<a href={href(packageHref(shown.slug))} onclick={() => (open = false)}>
+			{t('Package and API reference')}
 		</a>
-	{/each}
+	{/if}
 	<h2>{t('Packages')}</h2>
-	{#each PACKAGES as entry (entry.slug)}
-		<a href={href('/packages/' + entry.slug)}>{entry.name}</a>
+	{#each others as volume (volume.slug)}
+		<details class="volume">
+			<summary>{volume.name}</summary>
+			{@render chapters(volume)}
+		</details>
 	{/each}
 	<a href={href('/packages')}>{t('Which one do I need?')}</a>
 {/snippet}
@@ -114,6 +125,20 @@
 		box-shadow: none;
 		font-weight: 600;
 		color: var(--ink);
+	}
+	.volume > summary {
+		padding: 6px 10px;
+		font-size: inherit;
+		color: var(--ink);
+	}
+	.volume[open] {
+		padding-block-end: 8px;
+	}
+	.volume :global(a) {
+		margin-inline-start: 12px;
+	}
+	.volume :global(h2) {
+		margin-inline-start: 12px;
 	}
 	.menu {
 		display: none;

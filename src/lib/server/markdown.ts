@@ -264,6 +264,21 @@ marked.use({ renderer: { code: renderCodeBlock } });
 const DOC_META = /<!--\s*schemd-doc:\s*([\s\S]*?)-->/;
 const SECTION = /<!--\s*schemd-section:\s*([\s\S]*?)-->([\s\S]*?)<!--\s*\/schemd-section\s*-->/g;
 
+/** The caption of what an example prints. A page in another language replaces it. */
+export const OUTPUT_CAPTION = '<p class="caption">Program output</p>';
+
+/**
+ * `scripts/check-guides.ts` reads directives that stand before a fence. Two of them also tell the
+ * reader what the block is, a file with a name or the output of the example above it.
+ */
+const captioned = (source: string) =>
+	source
+		.replace(/<!-- schemd-file: ([^>]*?) -->/g, (_, name: string) => {
+			return `<p class="caption"><code>${escapeHtml(name)}</code></p>`;
+		})
+		.replaceAll('<!-- schemd-output -->', OUTPUT_CAPTION)
+		.replace(/<!-- schemd-(?:run(?:: [^>]+)?|typecheck) -->\s*/g, '');
+
 /** Parse a `k=v; k=v` directive body into a lookup. */
 function parseAttrs(raw: string): Record<string, string> {
 	const attrs: Record<string, string> = {};
@@ -438,7 +453,7 @@ function renderProse(markdown: string, figures: Map<string, string>): string {
  * @param docSlug - Stable prefix for example and SVG definition IDs.
  */
 export function renderMarkdownDoc(source: string, docSlug: string): RenderedDoc {
-	const normalized = source.replace(/\r\n?/g, '\n');
+	const normalized = captioned(source.replace(/\r\n?/g, '\n'));
 	const sections: DocSection[] = [];
 	const examples: DocExample[] = [];
 	const out: string[] = [];

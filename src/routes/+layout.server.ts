@@ -10,6 +10,7 @@ import { localeOf } from '#lib/i18n/index.ts';
 import type { LayoutServerLoad } from './$types';
 import { getRegistry } from '#lib/server/registry.ts';
 import { DOC_SLUGS_BY_LINE, docSearchIndex } from '#lib/server/docs.ts';
+import { LIBRARIES, resolveLibraryLine } from '#lib/server/library-docs.ts';
 import {
 	DOCUMENTED_VERSIONS,
 	LATEST_DOCUMENTED_VERSION,
@@ -75,7 +76,12 @@ export const load: LayoutServerLoad = async ({ params, url }) => {
 				hint: entry.task,
 				href: packageHref(entry.slug)
 			})),
-			...docSearchIndex(activeVersion, locale)
+			...docSearchIndex(activeVersion, locale),
+			...LIBRARIES.flatMap((entry) => {
+				const reading = params.library === entry.library;
+				const line = (reading && resolveLibraryLine(entry, params.line ?? '')) || entry.latest;
+				return docSearchIndex(`${entry.library}/${line}`, locale, reading);
+			})
 		]
 	};
 };

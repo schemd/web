@@ -24,6 +24,7 @@ import {
 	type Locale,
 	type TranslatedLocale
 } from '#lib/i18n/index.ts';
+import { LIBRARY_LINES, librarySources } from './library-docs';
 import { DOCUMENTED_VERSIONS, LATEST_DOCUMENTED_VERSION, versionedRawSources } from './versions';
 
 /** Ordered navigation manifest for the left index tree. */
@@ -76,10 +77,16 @@ function buildCorpus(sources: Readonly<Record<string, string>>): DocCorpus {
 	return { rawBySlug, sectionsBySlug, manifest: entries.map((entry) => entry.meta) };
 }
 
-/** One corpus per discovered version, built once at module load. */
-const CORPORA = new Map<string, DocCorpus>(
-	DOCUMENTED_VERSIONS.map((version) => [version, buildCorpus(versionedRawSources(version)!)])
-);
+/**
+ * One corpus per discovered line, built once at module load. A line is what stands between `/docs/`
+ * and the page: `1.9` for `@schemd/core`, and `json/0.1` for a package with releases of its own.
+ */
+const CORPORA = new Map<string, DocCorpus>([
+	...DOCUMENTED_VERSIONS.map(
+		(version) => [version, buildCorpus(versionedRawSources(version)!)] as const
+	),
+	...LIBRARY_LINES.map((line) => [line, buildCorpus(librarySources(line, 'en')!)] as const)
+]);
 
 const localizedSources = import.meta.glob<string>('/src/lib/content/schemd/{es,de,fr}/*/*.md', {
 	query: '?raw',
@@ -94,6 +101,10 @@ for (const locale of Object.keys(LOCALIZED_DOC_LINES) as TranslatedLocale[]) {
 			Object.entries(localizedSources).filter(([path]) => path.includes(`/${locale}/${version}/`))
 		);
 		if (Object.keys(sources).length) byVersion.set(version, buildCorpus(sources));
+	}
+	for (const line of LIBRARY_LINES) {
+		const sources = librarySources(line, locale);
+		if (sources) byVersion.set(line, buildCorpus(sources));
 	}
 	LOCALIZED_CORPORA.set(locale, byVersion);
 }
@@ -147,7 +158,7 @@ export function loadDoc(
 	if (cached) return cached;
 	const raw = corpusFor(version, locale)?.rawBySlug.get(slug);
 	if (!raw) return undefined;
-	let doc = renderMarkdownDoc(raw, `${version}-${slug}`);
+	let doc = renderMarkdownDoc(raw, `${version.replace('/', '-')}-${slug}`);
 	const SCROLLABLE_LABEL: Readonly<Record<TranslatedLocale, string>> = {
 		es: 'Código desplazable: $1',
 		de: 'Scrollbarer Bereich: $1',
@@ -158,7 +169,7 @@ export function loadDoc(
 			...doc,
 			html: doc.html
 				.replace(
-					/href="(\/(?:docs|playground|components|simulations|inspector|changelog|templates|examples|packages)[^"]*)"/g,
+					/href="(\/(?:docs|playground|components|simulations|inspector|changelog|templates|examples|packages|guides|grammar)[^"]*)"/g,
 					(_, path: string) => `href="${localized(path, locale)}"`
 				)
 				.replace(/aria-label="Scrollable ([^"]*)"/g, `aria-label="${SCROLLABLE_LABEL[locale]}"`)
@@ -170,16 +181,21 @@ export function loadDoc(
 /** Flat palette/search index across one historically accurate corpus. */
 export function docSearchIndex(
 	version: string,
-	locale: Locale = 'en'
+	locale: Locale = 'en',
+	/** Without its sections, a page of a package that is not being read costs one entry. */
+	sections = true
 ): readonly { title: string; hint: string; href: string }[] {
 	const corpus = corpusFor(version, locale);
+	const [line, library] = version.split('/').reverse() as [string, string?];
+	const where = library ? `${library} · v${line}` : `docs · v${line}`;
 	return docManifest(version, locale).flatMap((page) => {
 		const base = `/docs/${version}/${page.slug}`;
-		const root = { title: page.label, hint: `docs · v${version}`, href: base };
+		const root = { title: page.label, hint: where, href: base };
+		if (!sections) return [root];
 		const children =
 			corpus?.sectionsBySlug.get(page.slug)?.map((section) => ({
 				title: section.title,
-				hint: `docs · v${version} · ${page.label}`,
+				hint: `${where} · ${page.label}`,
 				href: `${base}#${section.id}`
 			})) ?? [];
 		return [root, ...children];

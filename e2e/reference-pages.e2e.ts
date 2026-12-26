@@ -167,7 +167,7 @@ test('the KiCad and SPICE guides carry a whole project and follow a net into its
 		['kicad', 'board.kicad_sch', 'diagram.net'],
 		['spice', 'input.cir', 'diagram.cir']
 	] as const) {
-		await page.goto('/docs/rust/latest/' + topic);
+		await page.goto(`/docs/${topic}/latest/getting-started`);
 		const files = page.getByRole('group', { name: 'Cargo project' });
 		await expect(files.getByRole('button', { name: arrives })).toHaveAttribute(
 			'aria-pressed',
@@ -177,11 +177,30 @@ test('the KiCad and SPICE guides carry a whole project and follow a net into its
 		await files.getByRole('button', { name: made }).click();
 		await expect(page.getByRole('textbox', { name: made })).toBeVisible();
 		await expect(page.locator('[data-cable-text="left"] .net-on').first()).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Open in the playground' })).toHaveAttribute(
-			'href',
-			new RegExp(`\\?${topic}=`)
-		);
+		/* The guide has a drawing of its own, whose link opens that one. */
+		await expect(
+			page.locator('.after').getByRole('link', { name: 'Open in the playground' })
+		).toHaveAttribute('href', new RegExp(`\\?${topic}=`));
 		await page.getByRole('combobox', { name: 'Circuit' }).selectOption('divider');
 		await expect(files.getByRole('button', { name: arrives })).toHaveCount(0);
 	}
+});
+
+test('the API reference link of a guide opens the reference', async ({ page }) => {
+	const first = page.locator('#pkg-api section').first().locator('.listing').first();
+	for (const [guide, link] of [
+		['/docs/rust/latest/getting-started', 'API reference'],
+		['/docs/json/latest/getting-started', 'API reference'],
+		['/fr/docs/mcp/latest/setup', 'Référence API']
+	] as const) {
+		await page.goto(guide);
+		await page.locator('main').getByRole('link', { name: link, exact: true }).click();
+		await expect(page, guide).toHaveURL(/#pkg-api$/);
+		await expect(first, guide).toBeInViewport();
+	}
+	/* The address works on its own too, and a visit without it starts folded. */
+	await page.goto('/packages/spice#pkg-api');
+	await expect(first).toBeInViewport();
+	await page.goto('/packages/circuitikz');
+	await expect(first).toBeHidden();
 });

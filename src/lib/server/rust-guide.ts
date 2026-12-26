@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import { formatSchematicDocument } from '@schemd/core/format';
 import { loadConformance } from './conformance';
 import { builderSource, rustProject } from '../compilers/rust';
@@ -10,17 +9,12 @@ import type { PinCheck } from '../continuity/check.ts';
 import { traceNets } from '../continuity/nets.ts';
 import { plotterEvidence } from '../plotter-evidence.ts';
 import ports from './port-snapshot.json';
-import { RUST_GUIDES } from './rust-topics.ts';
 import { WEBSITE_CORE_VERSION } from './registry';
 
 export const rust = ports.find((p) => p.repo === 'schemd/core-rs')!;
-export const rustLine = rust.version.split('.').slice(0, 2).join('.');
-const base = '/docs/rust/' + rustLine + '/';
-const tag = 'https://github.com/schemd/core-rs/tree/v' + rust.version;
-export const rustTopics = RUST_GUIDES.map(([slug, title]) => ({ slug, title, path: base + slug }));
-export function guide(topic: string | undefined, id: string | null) {
-	const article = RUST_GUIDES.find((g) => g[0] === topic);
-	if (topic && !article) error(404, 'Unknown compiler guide');
+
+/** One example circuit as a whole Cargo project, with its drawing. */
+export function guide(id: string | null) {
 	const entries = [
 		...CIRCUITS.filter((item) => item.from === 'schemd').map(({ id, text, title }) => ({
 			id,
@@ -43,26 +37,10 @@ export function guide(topic: string | undefined, id: string | null) {
 		compiled.document,
 		formatSchematicDocument(compiled.document, { standard: standard ?? 'ieee' })
 	);
-	const command = 'cargo install schemd-core --version =' + rust.version + ' --features cli';
-	const cli =
-		command +
-		'\nschemd --check --warn-overlaps diagram.schemd\nschemd --emit snapshot diagram.schemd\nschemd -o diagram.svg diagram.schemd';
-	const snippets: Record<string, string> = {
-		'getting-started': 'cargo add schemd-core@=' + rust.version + '\ncargo run',
-		diagnostics:
-			'for issue in compiler.diagnose(source, options) {\n    eprintln!("{}", issue.render_report(source));\n}',
-		rendering:
-			'use schemd_core::{Mode, RenderOptions};\nlet figure = doc.render(RenderOptions {\n    mode: Mode::Full,\n    ..RenderOptions::default()\n})?;',
-		cli,
-		integrations: '[preprocessor.schemd]\ncommand = "mdbook-schemd"'
-	};
 	return {
 		nodes: undefined as readonly (readonly [string, string])[] | undefined,
 		check: undefined as PinCheck | undefined,
-		article,
-		topics: rustTopics,
 		rust,
-		tag,
 		files,
 		example: {
 			...fence,
@@ -71,7 +49,6 @@ export function guide(topic: string | undefined, id: string | null) {
 			nets: traceNets(buildNetlist(compiled.document)),
 			wires: plotterEvidence(core, compiled, fence).wires.map(({ line, d }) => ({ line, d }))
 		},
-		snippet: topic ? snippets[topic] : undefined,
 		examples: entries.map(({ id, title }) => ({ id, title })) as { id: string; title: string }[],
 		play: playgroundHref(WEBSITE_CORE_VERSION, { ...diagram, mode: 'full' }) + '&engine=rust'
 	};

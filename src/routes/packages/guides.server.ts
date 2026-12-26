@@ -1,4 +1,6 @@
 import { CIRCUITIKZ_PRESETS } from '#lib/circuitikz-presets.ts';
+import type { SourceLanguage } from '#lib/source-tokens.ts';
+import { CRATE_DOCS } from './crates.server';
 
 type Topic = readonly [string, string];
 
@@ -20,12 +22,13 @@ export interface ApiDocEntry {
 	readonly name: string;
 	readonly kind: 'function' | 'type' | 'subpath';
 	readonly importFrom: string;
+	/** Of the signature, and of the example unless it has its own. TypeScript when left out. */
+	readonly language?: SourceLanguage;
+	readonly exampleLanguage?: SourceLanguage;
 	readonly signature: string;
-	readonly signatureHtml?: string;
 	readonly summary: string;
 	readonly fields?: readonly ApiFieldRow[];
-	readonly example: string;
-	readonly exampleHtml?: string;
+	readonly example?: string;
 }
 
 export interface SubsetTableSection {
@@ -103,7 +106,20 @@ export const guides = new Map<string, Guide>([
 					signature: `function layoutSchematic(
   source: string,
   options?: LayoutSchematicOptions
-): LayoutSchematicResult`,
+): LayoutSchematicResult
+
+interface LayoutSchematicOptions {
+  readonly fence?: SchematicFence & { readonly standard?: 'ieee' | 'iec' };
+  readonly origin?: { readonly x: number; readonly y: number };
+  readonly columnGap?: number;
+  readonly rowGap?: number;
+  readonly groupGap?: number;
+  readonly snap?: number;
+  readonly crossingSweeps?: number;
+  readonly autoOrient?: boolean;
+  readonly resolveLabels?: boolean;
+  readonly relaxScales?: readonly number[];
+}`,
 					summary:
 						'Gives grid coordinates to every part without a position. It allows for label widths, wire crossings and the size of the symbols, and the same input gives the same result.',
 					fields: [
@@ -124,6 +140,48 @@ export const guides = new Map<string, Guide>([
 							type: 'number',
 							defaultValue: '70',
 							description: 'Vertical distance between parts in the same column.'
+						},
+						{
+							name: 'options.groupGap',
+							type: 'number',
+							defaultValue: '110',
+							description: 'Vertical distance between circuits that share no wire.'
+						},
+						{
+							name: 'options.origin',
+							type: '{ x: number; y: number }',
+							defaultValue: '{ x: 100, y: 120 }',
+							description: 'Where the first part is placed.'
+						},
+						{
+							name: 'options.snap',
+							type: 'number',
+							defaultValue: '10',
+							description: 'Coordinates are multiples of this number.'
+						},
+						{
+							name: 'options.crossingSweeps',
+							type: 'number',
+							defaultValue: '4',
+							description: 'How often the order of the rows is improved to avoid crossings.'
+						},
+						{
+							name: 'options.autoOrient',
+							type: 'boolean',
+							defaultValue: 'true',
+							description: 'Turns two-pin parts that are wired to ground so that they point down.'
+						},
+						{
+							name: 'options.resolveLabels',
+							type: 'boolean',
+							defaultValue: 'true',
+							description: 'Moves labels that would lie on something else.'
+						},
+						{
+							name: 'options.relaxScales',
+							type: 'readonly number[]',
+							defaultValue: '[1, 1.35, 1.75, 2.25]',
+							description: 'Factors for the gaps, tried in this order until all wires fit.'
 						}
 					],
 					example: `import { layoutSchematic } from '@schemd/layout';
@@ -136,6 +194,47 @@ const placed = layoutSchematic(\`${ladder}\`, {
 if (placed.ok) {
   const { svg } = compileSchematic(placed.source, placed.fence);
 }`
+				},
+				{
+					id: 'LayoutSchematicResult',
+					name: 'LayoutSchematicResult',
+					kind: 'type',
+					importFrom: '@schemd/layout',
+					signature: String.raw`type LayoutSchematicResult =
+  | {
+      readonly ok: false;
+      readonly source: string;
+      readonly diagnostics: readonly ClassifiedSchematicDiagnostic[];
+      readonly placements: readonly LayoutPlacement[];
+      readonly relaxationStep: number;
+      readonly labelAdjustments: readonly { readonly id: string; readonly labelPos: string }[];
+      readonly labelOverlaps: readonly [];
+    }
+  | {
+      readonly ok: true;
+      readonly source: string;
+      readonly fence: SchematicFence;
+      readonly placements: readonly LayoutPlacement[];
+      readonly relaxationStep: number;
+      readonly labelAdjustments: readonly { readonly id: string; readonly labelPos: string }[];
+      readonly sheet: SchematicSheet;
+      readonly netlist: SchematicNetlist;
+      readonly rules: readonly SchematicDiagnostic[];
+      readonly labelOverlaps: readonly LabelOverlap[];
+      readonly routing: SchematicRoutingReport;
+      readonly diagnostics: readonly [];
+    };
+interface LayoutPlacement {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly layer: number;
+  readonly row: number;
+  readonly role: 'main' | 'power' | 'ground';
+  readonly orientation?: 'down';
+}`,
+					summary:
+						'source has the new coordinates when ok is true. relaxationStep is the index of the factor in relaxScales that was used.'
 				}
 			]
 		}
@@ -193,9 +292,8 @@ const ir = schemdToJson('resistor:R1 "1 k" at (120, 100) #amber', {
 					signature: `function validateSchemdJson(input: unknown): readonly SchemdJsonIssue[]`,
 					summary:
 						'Checks JSON from a model or an API without compiling it. Each invalid field comes back with its JSON Pointer.',
-					example: `import { validateSchemdJson, getSchemdJsonSchema } from '@schemd/json';
+					example: `import { validateSchemdJson } from '@schemd/json';
 
-const schema = getSchemdJsonSchema();
 const issues = validateSchemdJson({ components: [{ id: 'R1' }] });
 for (const { path, message } of issues) console.error(path, message);`
 				},
@@ -215,6 +313,147 @@ for (const { path, message } of issues) console.error(path, message);`
 
 const compiled = compileSchemdJson(${JSON.stringify(iecDocumentIR, null, 2)});
 if (compiled.ok) console.log(compiled.svg);`
+				},
+				{
+					id: 'getSchemdJsonSchema',
+					name: 'getSchemdJsonSchema',
+					kind: 'function',
+					importFrom: '@schemd/json',
+					signature: `function getSchemdJsonSchema(): Readonly<Record<string, unknown>>`,
+					summary:
+						'Returns the JSON Schema (draft 2020-12) of the document. Give it to a model that can write structured output.',
+					example: `import { getSchemdJsonSchema } from '@schemd/json';
+
+const schema = getSchemdJsonSchema();
+console.log(JSON.stringify(schema));`
+				},
+				{
+					id: 'SchemdJsonDocument',
+					name: 'SchemdJsonDocument',
+					kind: 'type',
+					importFrom: '@schemd/json',
+					signature: String.raw`interface SchemdJsonDocument {
+  readonly fence?: SchemdJsonFence;
+  readonly subcircuits?: readonly SchemdJsonSubcircuit[];
+  readonly components: readonly SchemdJsonComponent[];
+  readonly connections?: readonly SchemdJsonConnection[];
+}
+interface SchemdJsonFence {
+  readonly title?: string;
+  readonly bounds?: 'auto' | SchematicBounds;
+  readonly labels?: SchematicLabelMode;
+  readonly standard?: SchemdJsonStandard;
+}
+interface SchemdJsonComponent {
+  readonly kind: string;
+  readonly id: string;
+  readonly label?: string;
+  readonly at?: { readonly x: number; readonly y: number };
+  readonly placement?: readonly SchemdJsonRelation[];
+  readonly color?: string;
+  readonly options?: Readonly<Record<string, string | number>>;
+}
+interface SchemdJsonRelation {
+  readonly kind: SchematicPlacementKind;
+  readonly ref: string;
+  readonly port?: string;
+  readonly gap?: number;
+  readonly at?: string;
+}
+interface SchemdJsonConnection {
+  readonly from: string;
+  readonly to: string;
+  readonly color?: string;
+  readonly curve?: SchemdJsonCurve;
+  readonly dashed?: boolean;
+  readonly signal?: SchematicSignalKind;
+  readonly relation?: UmlRelationKind;
+  readonly markerStart?: SchematicSignalMarker;
+  readonly markerEnd?: SchematicSignalMarker;
+  readonly net?: string;
+  readonly width?: number;
+  readonly trunk?: boolean;
+  readonly label?: string;
+}
+interface SchemdJsonSubcircuit {
+  readonly name: string;
+  readonly params?: Readonly<Record<string, string | null>>;
+  readonly components: readonly SchemdJsonComponent[];
+  readonly connections?: readonly SchemdJsonConnection[];
+  readonly expose?: Readonly<Record<string, string>>;
+}
+type SchemdJsonStandard = 'ieee' | 'iec';
+type SchemdJsonCurve = 'line' | 'ortho' | 'bezier';`,
+					summary:
+						'The shape of a circuit in JSON. Types that start with Schematic or Uml come from @schemd/core.'
+				},
+				{
+					id: 'JsonToSchemdOptions',
+					name: 'JsonToSchemdOptions',
+					kind: 'type',
+					importFrom: '@schemd/json',
+					signature: String.raw`interface JsonToSchemdOptions {
+  readonly defaultColor?: string;
+  readonly defaultTitle?: string;
+}`,
+					summary: 'Values for a document that leaves out its colors or its title.',
+					fields: [
+						{
+							name: 'defaultColor',
+							type: 'string',
+							defaultValue: "'#slate'",
+							description: 'Color of parts and wires that have none.'
+						},
+						{
+							name: 'defaultTitle',
+							type: 'string',
+							defaultValue: "'Schematic'",
+							description: 'Title when the fence has none.'
+						}
+					]
+				},
+				{
+					id: 'SchemdJsonCompilation',
+					name: 'SchemdJsonCompilation',
+					kind: 'type',
+					importFrom: '@schemd/json',
+					signature: String.raw`interface SchemdJsonIssue {
+  readonly path: string;
+  readonly message: string;
+}
+type SchemdJsonConversion =
+  | { readonly ok: false; readonly issues: readonly SchemdJsonIssue[] }
+  | {
+      readonly ok: true;
+      readonly source: string;
+      readonly fence: SchematicFence;
+      readonly issues: readonly [];
+    };
+type SchemdJsonCompilation =
+  | {
+      readonly ok: false;
+      readonly source?: string;
+      readonly fence?: SchematicFence;
+      readonly issues: readonly SchemdJsonIssue[];
+      readonly diagnostics: readonly ClassifiedSchematicDiagnostic[];
+    }
+  | {
+      readonly ok: true;
+      readonly source: string;
+      readonly fence: SchematicFence;
+      readonly svg: string;
+      readonly sheet: SchematicSheet;
+      readonly netlist: SchematicNetlist;
+      readonly rules: readonly SchematicDiagnostic[];
+      readonly labelOverlaps: readonly LabelOverlap[];
+      readonly routing: SchematicRoutingReport;
+      readonly placements: readonly SchematicPlacement[];
+      readonly metrics: SchematicCompilation['metrics'];
+      readonly issues: readonly [];
+      readonly diagnostics: readonly [];
+    };`,
+					summary:
+						'What a conversion and a compilation return. Check ok first. issues are faults in the JSON, and diagnostics are errors from the compiler.'
 				}
 			]
 		}
@@ -335,6 +574,49 @@ if (mismatch) throw new Error(mismatch);`
 					example: `import { canonical } from '@schemd/circuitikz';
 
 const normalized = canonical([['R2.in', 'R1.out', 'R1.out'], ['B1.positive', 'R2.out']]);`
+				},
+				{
+					id: 'CircuitikzConversion',
+					name: 'CircuitikzConversion',
+					kind: 'type',
+					importFrom: '@schemd/circuitikz',
+					signature: String.raw`interface CircuitikzConversion {
+  readonly ok: boolean;
+  readonly source: string | undefined;
+  readonly fence: SchematicFence | undefined;
+  readonly diagnostics: readonly CircuitikzDiagnostic[];
+  readonly sourceMap: readonly CircuitikzMapping[];
+}
+interface CircuitikzDiagnostic {
+  readonly code: CircuitikzDiagnosticCode;
+  readonly message: string;
+  readonly line: number;
+  readonly column: number;
+  readonly endColumn: number;
+  readonly severity: 'error' | 'warning';
+}
+type CircuitikzDiagnosticCode =
+  | 'syntax'
+  | 'unsupported'
+  | 'geometry'
+  | 'reference'
+  | 'limit'
+  | 'internal';
+interface CircuitikzMapping {
+  readonly schemdLine: number;
+  readonly line: number;
+  readonly column: number;
+  readonly endColumn: number;
+}
+interface ConvertCircuitikzOptions {
+  readonly title?: string;
+  readonly strict?: boolean;
+  readonly maxSourceLength?: number;
+  readonly labels?: SchematicLabelMode;
+}
+type CircuitConnectivity = readonly (readonly string[])[];`,
+					summary:
+						'The types of a conversion. Lines and columns count from 1, and endColumn is the column after the last character.'
 				},
 				{
 					id: 'types-subpath',
@@ -653,6 +935,8 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
 					name: 'npx -y @schemd/mcp',
 					kind: 'subpath',
 					importFrom: '@schemd/mcp',
+					language: 'shell',
+					exampleLanguage: 'json',
 					signature: `npx -y @schemd/mcp`,
 					summary:
 						'Starts a Model Context Protocol server over standard input and output. It uses @schemd/core, @schemd/layout and @schemd/json, and limits how much one request can compile.',
@@ -664,6 +948,139 @@ function formatDiagnostic(d: CircuitikzDiagnostic): string {
     }
   }
 }`
+				},
+				{
+					id: 'createSchemdMcpServer',
+					name: 'createSchemdMcpServer',
+					kind: 'function',
+					importFrom: '@schemd/mcp',
+					signature: `function createSchemdMcpServer(serverOptions?: SchemdMcpServerOptions): SchemdMcpServer`,
+					summary:
+						'Creates the server without a connection. Call its tools directly, or pass it the messages from a transport of your own.',
+					fields: [
+						{
+							name: 'serverOptions.limits',
+							type: 'SchematicLimitOptions',
+							defaultValue: 'DEFAULT_MCP_LIMITS',
+							description:
+								'Upper bounds for one drawing. Values that you leave out keep their default.'
+						}
+					],
+					example: `import { createSchemdMcpServer } from '@schemd/mcp';
+
+const server = createSchemdMcpServer({ limits: { components: 200 } });
+const result = server.callTool('schemd_compile', {
+  source: 'resistor:R1 "10 k" at (120, 100) #amber'
+});
+console.log(result.isError ?? false, Object.keys(result.structuredContent));`
+				},
+				{
+					id: 'attachStdioTransport',
+					name: 'attachStdioTransport',
+					kind: 'function',
+					importFrom: '@schemd/mcp',
+					signature: `function attachStdioTransport(
+  server: SchemdMcpServer,
+  input: LineReadable,
+  output: LineWritable
+): void`,
+					summary:
+						'Connects a server to two streams with one JSON message on each line. The schemd-mcp program does this with standard input and output.',
+					example: `import { attachStdioTransport, createSchemdMcpServer } from '@schemd/mcp';
+
+attachStdioTransport(createSchemdMcpServer(), process.stdin, process.stdout);`
+				},
+				{
+					id: 'SchemdMcpServer',
+					name: 'SchemdMcpServer',
+					kind: 'type',
+					importFrom: '@schemd/mcp',
+					signature: String.raw`interface SchemdMcpServer {
+  readonly tools: readonly McpToolDefinition[];
+  readonly resources: readonly McpResourceDefinition[];
+  readonly prompts: readonly McpPromptDefinition[];
+  callTool(name: string, args?: Readonly<Record<string, unknown>>): McpToolResult;
+  handleMessage(raw: unknown): JsonRpcResponse | undefined;
+  handleLine(line: string): string | undefined;
+}
+interface SchemdMcpServerOptions {
+  readonly limits?: SchematicLimitOptions;
+}`,
+					summary:
+						'handleMessage takes a parsed message and handleLine takes its text. Both return undefined for a notification, which has no answer.'
+				},
+				{
+					id: 'McpToolResult',
+					name: 'McpToolResult',
+					kind: 'type',
+					importFrom: '@schemd/mcp',
+					signature: String.raw`interface McpToolResult {
+  readonly content: readonly { readonly type: 'text'; readonly text: string }[];
+  readonly structuredContent: Readonly<Record<string, unknown>>;
+  readonly isError?: boolean;
+}
+interface McpToolDefinition {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+}
+interface McpResourceDefinition {
+  readonly uri: string;
+  readonly name: string;
+  readonly description: string;
+  readonly mimeType: string;
+}
+interface McpPromptDefinition {
+  readonly name: string;
+  readonly description: string;
+  readonly arguments: readonly {
+    readonly name: string;
+    readonly description: string;
+    readonly required?: boolean;
+  }[];
+}`,
+					summary: 'The answer of a tool, and the entries that the server lists for a client.'
+				},
+				{
+					id: 'JsonRpcRequest',
+					name: 'JsonRpcRequest',
+					kind: 'type',
+					importFrom: '@schemd/mcp',
+					signature: String.raw`interface JsonRpcRequest {
+  readonly jsonrpc: '2.0';
+  readonly id?: string | number | null;
+  readonly method: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+}
+interface JsonRpcResponse {
+  readonly jsonrpc: '2.0';
+  readonly id: string | number | null;
+  readonly result?: unknown;
+  readonly error?: { readonly code: number; readonly message: string };
+}
+interface LineReadable {
+  on(event: 'data', listener: (chunk: string | Uint8Array) => void): unknown;
+  on(event: 'end', listener: () => void): unknown;
+}
+interface LineWritable {
+  write(chunk: string): unknown;
+}`,
+					summary: 'Messages of the protocol, and the two streams that a transport needs.'
+				},
+				{
+					id: 'mcp-constants',
+					name: 'DEFAULT_MCP_LIMITS',
+					kind: 'type',
+					importFrom: '@schemd/mcp',
+					signature: String.raw`const DEFAULT_MCP_LIMITS: SchematicLimitOptions;
+const SUPPORTED_PROTOCOL_VERSIONS: readonly ['2025-03-26', '2024-11-05'];
+const SERVER_INFO: Readonly<{ name: '@schemd/mcp'; version: string }>;
+const PREVIEW_HTML: string;`,
+					summary:
+						'The limits for one drawing, the versions of the protocol, the name of the server and the page of the preview resource.',
+					example: `import { DEFAULT_MCP_LIMITS, SERVER_INFO, SUPPORTED_PROTOCOL_VERSIONS } from '@schemd/mcp';
+
+console.log(SERVER_INFO.version, SUPPORTED_PROTOCOL_VERSIONS[0], DEFAULT_MCP_LIMITS);`
 				}
 			],
 			capabilityGroups: [
@@ -739,7 +1156,8 @@ export function packageSummary(slug: string, fallback: string): string {
 
 /** What sits below a package's functions: its API, its rules and its messages. */
 export function reference(slug: string) {
-	const guide = guides.get(slug);
+	const crate = CRATE_DOCS[slug];
+	const guide = guides.get(slug) ?? (crate && { summary: '', apiDocs: crate });
 	if (!guide) return;
 	return {
 		apiDocs: guide.apiDocs,

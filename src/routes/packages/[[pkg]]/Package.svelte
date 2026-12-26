@@ -172,22 +172,14 @@
 				{/if}
 				<a href={data.links.repo}>GitHub</a>
 			</dd>
-			<dt>{t('Circuit guides')}</dt>
-			<dd class="links">
-				{#each data.guides as guide (guide.slug)}
-					<a href={href('/guides/' + guide.slug)}>{t(guide.title)}</a>
-				{:else}
-					{#if entry.slug === 'kicad'}
-						<a href={href(`/docs/rust/${data.rustLine}/kicad`)}>{t('Read or write KiCad files')}</a>
-					{:else if entry.slug === 'layout'}
-						<a href={href('/docs/' + data.docLines[0] + '/placement')}>{t('Placement')}</a>
-					{:else}
-						<a href={href('/docs/' + data.docLines[0] + '/machine-interfaces')}>
-							{t('Machine interfaces')}
-						</a>
-					{/if}
-				{/each}
-			</dd>
+			{#if data.recipes.length}
+				<dt>{t('Circuit guides')}</dt>
+				<dd class="links">
+					{#each data.recipes as recipe (recipe.slug)}
+						<a href={href('/guides/' + recipe.slug)}>{t(recipe.title)}</a>
+					{/each}
+				</dd>
+			{/if}
 		</dl>
 
 		<h2 id="functions">{entry.slug === 'mcp' ? t('Tools') : t('What it can do')}</h2>
@@ -202,6 +194,11 @@
 					<code>{item.signature}</code>
 				</a>
 			{/each}
+		</nav>
+
+		<h2 id="guides">{t('Guides')}</h2>
+		<nav class="guides" aria-labelledby="guides">
+			{#each data.docs as page (page.path)}<a href={href(page.path)}>{page.label}</a>{/each}
 		</nav>
 
 		{#if entry.slug === 'layout'}
@@ -371,6 +368,17 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 14px;
+	}
+	.guides {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 18px;
+		font-weight: 600;
+	}
+	.guides a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 28px;
 	}
 	.functions {
 		display: grid;

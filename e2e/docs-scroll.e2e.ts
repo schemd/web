@@ -63,7 +63,7 @@ test('a deep link keeps the drawing before it and marks its section', async ({ p
 test('on a phone the contents open from the top and lead to a section', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 740 });
 	await page.goto('/docs/1.6/math-labels');
-	const contents = page.locator('.contents summary').first();
+	const contents = page.locator('.contents .menu > summary');
 	await contents.click();
 	await page.getByRole('link', { name: 'Grammar', exact: true }).first().click();
 	await expect(page).toHaveURL(/\/docs\/1\.6\/grammar$/);
