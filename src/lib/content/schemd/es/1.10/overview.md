@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.10.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con referencias de tensión y corriente, símbolos IEC 60617, renderizado diferido y salida compatible con CSP.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.10.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con referencias de tensión y corriente, símbolos IEC 60617, renderizado diferido y salida compatible con CSP.; category=Primeros pasos; order=10 -->
 
 Marque las tensiones y las corrientes de un circuito en su dibujo, junto a los componentes y cables de las versiones 1.x anteriores. [Vea las novedades de 1.10.0](/docs/1.10/overview#voltage-and-current).
 
@@ -369,6 +369,17 @@ En este circuito, las dos marcas fijan los signos de $i_C = C\,\mathrm{d}v_C/\ma
 - `@schemd/core/diagnostics` tiene 41 subcódigos, cinco más que antes. `limits.maxAnnotations` permite 512 referencias por defecto.
 - `SCHEMATIC_GRAMMAR_VERSION` es ahora 2, y `@schemd/json` 0.2.0 conserva las referencias entre JSON y schemd.
 - El [contrato de la versión](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json) abarca 115 tipos de componente y 21 vectores de conformidad. Su [suma SHA-256](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json.sha256) se publica con él.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-10-1; release=true; title=1.10.1: un paquete npm más pequeño -->
+
+La versión **1.10.1** reduce el tamaño del paquete npm. La gramática, las funciones y los tipos públicos y los dibujos son los mismos que en 1.10.0, por lo que este parche comparte la documentación de 1.10.
+
+- El paquete descomprimido pasa de `260,277 B` a `246,729 B`, y la descarga de `92,780 B` a `89,312 B`.
+- El README de npm es más corto. Sus ejemplos más largos y las notas de migración están ahora en la [guía de autoría](https://github.com/schemd/core/blob/main/docs/guide.md).
+- [`schemd-core` 0.3.0](/docs/rust/0.3/getting-started), el compilador para Rust, sigue esta versión y dibuja las referencias de tensión y corriente.
+- El [contrato de la versión](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json) solo se diferencia del de 1.10.0 en el número de versión. Su [suma SHA-256](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json.sha256) se publica con él.
 
 <!-- /schemd-section -->
 

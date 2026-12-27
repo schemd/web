@@ -127,12 +127,15 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.10/overview`);
 		await page.goto(`${prefix}/docs/1.10.0/overview#voltage-and-current`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.10/overview#voltage-and-current$`));
-		await expect(page.locator('h1')).toContainText('1.10.0');
+		await expect(page.locator('h1')).toContainText('1.10.1');
 		const note = page.locator('details:has(#voltage-and-current)');
 		const contract =
 			'https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json';
 		await expect(note.locator(`a[href="${contract}"]`)).toBeVisible();
 		await expect(note.locator('.schematic-annotation')).toHaveCount(2);
+		const patch = page.locator('details:has(#patch-1-10-1)');
+		await expect(patch.locator('a[href*="/download/v1.10.1/schemd-contract.json"]')).toHaveCount(2);
+		await expect(patch.locator(`a[href="${prefix}/docs/rust/0.3/getting-started"]`)).toHaveCount(1);
 		await note.locator(`a[href="${prefix}/docs/1.10/references"]`).click();
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.10/references$`));
 		await expect(

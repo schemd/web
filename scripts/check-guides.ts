@@ -22,6 +22,7 @@ import { availableParallelism } from 'node:os';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import ts from 'typescript';
+import engines from '../src/lib/compilers/browser-snapshot.json';
 import converter from '../src/lib/convert/module.json';
 import { CRATE_DOCS } from '../src/routes/packages/crates.server.ts';
 import { describedNames, publicNames } from './rust-api.ts';
@@ -33,7 +34,11 @@ const update = process.argv.includes('--update');
 const only = process.argv.slice(2).filter((name) => !name.startsWith('--'));
 /* Node.js strips types only outside node_modules, and packages resolve from any folder here. */
 const root = resolve('.svelte-kit/guides');
-const { crates } = converter;
+/* The converter is built with the schemd-core that its two crates require, which can be older. */
+const crates = {
+	...converter.crates,
+	'schemd-core': engines.find(({ language }) => language === 'Rust')!.version
+};
 
 interface Step {
 	readonly id: string;
@@ -182,7 +187,8 @@ if (cargo) {
 	for (const [slug, docs] of Object.entries(CRATE_DOCS)) {
 		const crate = crateOf(slug);
 		if (!references.some(({ id }) => id.startsWith(`api ${slug} `))) continue;
-		execFileSync('cargo', ['doc', '--quiet', '--no-deps', '-p', crate], options);
+		const spec = `${crate}@${crates[crate as keyof typeof crates]}`;
+		execFileSync('cargo', ['doc', '--quiet', '--no-deps', '-p', spec], options);
 		const exported = publicNames(join(root, 'target/doc', crate.replace('-', '_')));
 		/* A type of schemd-core that another crate passes on is described with schemd-core. */
 		const passed = slug === 'core-rs' ? [] : describedNames(CRATE_DOCS['core-rs']!);

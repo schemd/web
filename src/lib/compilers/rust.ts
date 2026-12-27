@@ -138,6 +138,23 @@ export function builderSource(d: Diagram, doc: SchematicDocument, formatted: str
 			'        })'
 		);
 	}
+	for (const a of doc.annotations ?? []) {
+		let chain = 'r.color(' + color(a.color) + ')';
+		const item = (k: string, s: string) => {
+			chain += '\n                .' + k + '(' + s + ')';
+		};
+		const typed = (k: string, v: string) =>
+			item(k, literal(v) + '.parse().expect("validated option")');
+		if (a.label) item('label', literal(a.label));
+		if (a.side !== 'auto') typed('side', a.side);
+		if (a.quantity === 'voltage' && a.style !== 'arrow') typed('style', a.style);
+		if (a.quantity === 'current' && a.pos !== 'mid') typed('position', a.pos);
+		out.push(
+			'        .' + a.quantity + '(' + ep(a.from) + ', ' + ep(a.to) + ', |r| {',
+			'            ' + chain,
+			'        })'
+		);
+	}
 	return (
 		out.join('\n') +
 		';\n    let svg = circuit.to_resvg_svg(Palette::Light)?;\n    std::fs::write("diagram.svg", svg)?;\n    Ok(())\n}\n'

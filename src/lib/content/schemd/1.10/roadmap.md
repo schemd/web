@@ -29,7 +29,7 @@ With core 1.8.0, a build can check the wiring and measure the sheet before decid
 
 Earlier releases remain part of the same compiler: 0.8's sub-circuits and trunk syntax, 0.6's `snapshotSchematic` and `parseSchematicSvg`, 0.5's relative placement, and 0.4's removal of the global ceilings on components and connections. So do quarter-turn geometry, typed primitives, net semantics, collision checks, netlist inspection, structural design rules, accessible descriptions, deterministic fuzzing and source maps.
 
-`^1.10.0` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
+`^1.10.1` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
 
 ```schemd bounds="980x420" title="Cross-domain 1.10 specimen" labels="value" standard="iec"
 source:PU10 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]

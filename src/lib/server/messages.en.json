@@ -431,6 +431,9 @@
 	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": [
 		"playground"
 	],
+	"A voltage or current reference. A voltage is positive at from, and a current points to to. mark is its place on the sheet, and wire is the wire that a current follows.": [
+		"packages"
+	],
 	"A winding of {0}, and a voltage that follows the speed. It reaches most of its speed in {1}": [
 		"simulations"
 	],
@@ -535,6 +538,7 @@
 	"An XOR gate, a filter and a voltage-controlled oscillator in one loop.": ["lab-text"],
 	"Analogue": ["lab-text", "simulations"],
 	"Anchored to a part": ["components", "docs", "examples"],
+	"Annotation": ["packages"],
 	"anode → cathode": ["packages"],
 	"answers the only question a build asks. The badge below reports this corpus:": ["conformance"],
 	"Any hex,": ["playground"],
@@ -1335,6 +1339,9 @@
 	"Finds several errors in one pass. The list is empty when the drawing compiles. render_diagnostics prints them with their lines.": [
 		"packages"
 	],
+	"Finds the symbols, labels and wires under a voltage or current reference. annotation is its index in annotations().": [
+		"packages"
+	],
 	"Finished": ["simulations"],
 	"First install": ["packages"],
 	"First line of the netlist. None takes the title of the drawing.": ["packages"],
@@ -1997,6 +2004,7 @@
 	"Number of parts, after subcircuits are expanded.": ["packages"],
 	"Number of places where wires cross.": ["packages"],
 	"Number of ports on all parts together.": ["packages"],
+	"Number of voltage and current references.": ["packages"],
 	"Number of wires, after subcircuits are expanded.": ["packages"],
 	"Older": ["changelog"],
 	"Older than your text": ["playground"],
@@ -2582,6 +2590,9 @@
 	"Set the frequency": ["lab-text"],
 	"Set the shape of L and inductor": ["packages"],
 	"Set the shape of R and resistor": ["packages"],
+	"Sets the label, color and place of one voltage or current reference. A voltage can be drawn as an arrow or as two signs.": [
+		"packages"
+	],
 	"Sets the label, position, color and options of one part. aligned_x and aligned_y place it on a line with another part.": [
 		"packages"
 	],
@@ -3395,9 +3406,6 @@
 	"This documentation is available in English. Documentation in this language starts at version {0}.": [
 		"docs"
 	],
-	"This engine does not support voltage and current references yet. Select TypeScript to draw them.": [
-		"global"
-	],
 	"This engine stops at ten qubits.": ["simulations"],
 	"This file is too large to convert in a page.": ["packages"],
 	"This function reads {0}. Open a file of your own, or use this example.": ["packages"],
@@ -3633,6 +3641,7 @@
 	"Voltage direction": ["global"],
 	"Voltage divider": ["docs", "global"],
 	"voltage reference": ["inspector"],
+	"VoltageBuilder": ["packages"],
 	"Voltages and currents": ["global", "grammar"],
 	"voltmeter, rmeter with t=V": ["packages"],
 	"VS Code": ["packages"],

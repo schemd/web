@@ -9,7 +9,6 @@ import { instantiate } from './abi';
 import runtimes from './browser-snapshot.json';
 import ports from '../server/port-snapshot.json';
 import { connectivity } from './compare';
-import { WEBSITE_CORE_VERSION as installed } from '../server/registry';
 
 for (const runtime of runtimes)
 	it(
@@ -36,11 +35,6 @@ for (const runtime of runtimes)
 					mode: 'full',
 					...(bounds === 'auto' ? { autoBounds: true, width: 760, height: 440 } : bounds)
 				});
-				/* References came with core 1.10, so an engine that follows an older one refuses them. */
-				if (ts.document.annotations && core !== installed) {
-					expect(result.ok, e.title + ' has references').toBe(false);
-					continue;
-				}
 				if (!result.ok) throw Error(e.title + ' did not compile');
 				expect(result.canonical.trim(), e.title + ' canonical source').toEqual(
 					formatSchematicDocument(ts.document, { standard: standard ?? 'ieee' }).trim()

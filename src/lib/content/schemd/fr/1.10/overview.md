@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.10.0; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec références de tension et de courant, symboles IEC 60617, rendu différé et sortie compatible CSP.; category=Prise en main; order=10 -->
+<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.10.1; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec références de tension et de courant, symboles IEC 60617, rendu différé et sortie compatible CSP.; category=Prise en main; order=10 -->
 
 Indiquez les tensions et les courants d’un circuit sur son dessin, à côté des composants et des fils des versions 1.x précédentes. [Voir les nouveautés de 1.10.0](/docs/1.10/overview#voltage-and-current).
 
@@ -369,6 +369,17 @@ Dans ce circuit, les deux marques fixent les signes de $i_C = C\,\mathrm{d}v_C/\
 - `@schemd/core/diagnostics` compte 41 sous-codes, cinq de plus qu’auparavant. `limits.maxAnnotations` autorise 512 références par défaut.
 - `SCHEMATIC_GRAMMAR_VERSION` vaut maintenant 2, et `@schemd/json` 0.2.0 transmet les références entre JSON et schemd.
 - Le [contrat de version](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json) couvre 115 types de composants et 21 vecteurs de conformité. Sa [somme SHA-256](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json.sha256) est publiée avec lui.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-10-1; release=true; title=1.10.1 : un paquet npm plus petit -->
+
+La version **1.10.1** réduit la taille du paquet npm. La grammaire, les fonctions et les types publics ainsi que les dessins sont les mêmes qu’en 1.10.0. Ce correctif partage donc la documentation de 1.10.
+
+- Le paquet décompressé passe de `260,277 B` à `246,729 B`, et le téléchargement de `92,780 B` à `89,312 B`.
+- Le README sur npm est plus court. Ses exemples plus longs et les notes de migration se trouvent maintenant dans le [guide de rédaction](https://github.com/schemd/core/blob/main/docs/guide.md).
+- [`schemd-core` 0.3.0](/docs/rust/0.3/getting-started), le compilateur pour Rust, suit cette version et dessine les références de tension et de courant.
+- Le [contrat de version](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json) ne diffère de celui de 1.10.0 que par son numéro de version. Sa [somme SHA-256](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json.sha256) est publiée avec lui.
 
 <!-- /schemd-section -->
 

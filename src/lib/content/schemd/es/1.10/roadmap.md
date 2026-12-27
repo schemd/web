@@ -29,7 +29,7 @@ Con core 1.8.0 puedes comprobar las conexiones y medir la hoja antes de decidir 
 
 Las versiones anteriores siguen formando parte del mismo compilador: los subcircuitos y la sintaxis trunk de 0.8, `snapshotSchematic` y `parseSchematicSvg` de 0.6, la colocación relativa de 0.5 y la eliminación en 0.4 de los límites globales de componentes y conexiones. También se conservan la geometría de giros de un cuarto de vuelta, las primitivas tipadas, la semántica de redes, las comprobaciones de colisión, la inspección de listas de conexiones, las reglas estructurales de diseño, las descripciones accesibles, las pruebas aleatorias deterministas y los mapas de origen.
 
-`^1.10.0` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
+`^1.10.1` es la versión que debe instalarse. En la línea 1.0, 1.0.1 es el código de 1.0.0 con un número nuevo, porque se etiquetó antes de integrar las correcciones previstas; 1.0.2 contiene esas correcciones.
 
 ```schemd bounds="980x420" title="Cross-domain 1.10 specimen" labels="value" standard="iec"
 source:PU10 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]

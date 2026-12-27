@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.10.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.10.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.; category=Get started; order=10 -->
 
 Mark the voltages and currents of a circuit on its drawing, next to the parts and wires of earlier 1.x releases. [See what is new in 1.10.0](/docs/1.10/overview#voltage-and-current).
 
@@ -369,6 +369,17 @@ For this circuit the two marks fix the signs in $i_C = C\,\mathrm{d}v_C/\mathrm{
 - `@schemd/core/diagnostics` has 41 sub-codes, five more than before. `limits.maxAnnotations` allows 512 references by default.
 - `SCHEMATIC_GRAMMAR_VERSION` is now 2, and `@schemd/json` 0.2.0 carries references between JSON and schemd.
 - The [release contract](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json) covers 115 component kinds and 21 conformance vectors. Its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.10.0/schemd-contract.json.sha256) is published with it.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-10-1; release=true; title=1.10.1: a smaller npm package -->
+
+Version **1.10.1** makes the npm package smaller. The grammar, the public functions and types, and the drawings are the same as in 1.10.0, so this patch shares the 1.10 documentation.
+
+- The unpacked package goes from `260,277 B` to `246,729 B`, and the download from `92,780 B` to `89,312 B`.
+- The README on npm is shorter. Its longer examples and the migration notes are now in the [authoring guide](https://github.com/schemd/core/blob/main/docs/guide.md).
+- [`schemd-core` 0.3.0](/docs/rust/0.3/getting-started), the compiler for Rust, follows this version and draws voltage and current references.
+- The [release contract](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json) differs from that of 1.10.0 only in its version number. Its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json.sha256) is published with it.
 
 <!-- /schemd-section -->
 

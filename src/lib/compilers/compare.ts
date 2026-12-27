@@ -111,11 +111,7 @@ export async function compilePort(
 		result = {
 			ok: false,
 			line: first.line,
-			/* The published engine can follow an older core, which reads a reference as a mistake. */
-			message:
-				ref?.ok && ref.analysis?.references.some((mark) => mark.line === first.line)
-					? 'This engine does not support voltage and current references yet. Select TypeScript to draw them.'
-					: first.message,
+			message: first.message,
 			analysis: same && report.checks?.Diagnostics ? ref.analysis : undefined
 		};
 	} else {

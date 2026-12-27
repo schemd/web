@@ -29,7 +29,7 @@ La version 1.0 a reconstruit le cœur du compilateur derrière le même langage 
 
 Les versions antérieures restent intégrées au même compilateur : les sous-circuits et la syntaxe `trunk` de la 0.8, `snapshotSchematic` et `parseSchematicSvg` de la 0.6, le placement relatif de la 0.5 et la suppression des plafonds globaux de composants et connexions de la 0.4, tout comme la géométrie par quarts de tour, les primitives typées, la sémantique des réseaux, les contrôles de collision, l’inspection de netlist, les règles de conception structurelles, les descriptions accessibles, le fuzzing déterministe et les cartes source.
 
-`^1.10.0` est la version à installer. Sur la branche 1.0, 1.0.1 contient le code de 1.0.0 sous un nouveau numéro car le tag a été posé avant la fusion des correctifs prévus ; 1.0.2 embarque ces correctifs.
+`^1.10.1` est la version à installer. Sur la branche 1.0, 1.0.1 contient le code de 1.0.0 sous un nouveau numéro car le tag a été posé avant la fusion des correctifs prévus ; 1.0.2 embarque ces correctifs.
 
 ```schemd bounds="980x420" title="Cross-domain 1.10 specimen" labels="value" standard="iec"
 source:PU10 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]

@@ -722,7 +722,7 @@ test('release notes are folded, last on the page, and open from a link', async (
 	await expect(page.locator('.release-note[open]')).toHaveCount(0);
 	const headings = page.locator('.prose h2');
 	await expect(headings.first()).toHaveText('Run one file first');
-	await expect(notes.first()).toContainText('1.10.0');
+	await expect(notes.first()).toContainText('1.10.1');
 	await page.goto('/docs/1.10/overview#patch-1-7-1');
 	await expect(page.locator('details[open] #patch-1-7-1')).toBeInViewport();
 	await expect(page.locator('.release-note[open]')).toHaveCount(1);

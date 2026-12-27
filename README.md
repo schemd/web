@@ -141,7 +141,7 @@ selector, sitemap, and fence compiler discover it.
 - `/packages` and `/packages/[pkg]` — unified `@schemd/*` ecosystem directory, stack builder, package datasheets, interactive pipeline, compatibility checker, and release comparison
 - `/playground/1.7.0` — dependency-free source/vector IDE with IEEE/IEC standard switching and CSP standalone SVG export
 - `/embed/1.7.0` — standalone compiled SVG (supports `?s=iec`, `?csp=1`, and `?desc=...`)
-- `/simulations/1.10.0`, `/simulations/1.10.0/[lab]` and `/simulations/1.10.0/new`: the list of labs, one lab, and an empty lab for your own circuit
+- `/simulations/1.10.1`, `/simulations/1.10.1/[lab]` and `/simulations/1.10.1/new`: the list of labs, one lab, and an empty lab for your own circuit
 - `/inspector/1.7.0` and `/diff/1.7.0` — eight-stage compiler inspector (with structured diagnostics, label-overlap auditing and canonical formatting) and topology review
 - `/grammar` — live explorer for `@schemd/core/grammar` (EBNF, GBNF, JSON IR Schema and 96 math commands)
 - `/llms.txt`, `/llms-full.txt`, and `/SKILL.md` — generated agent discovery and skill documents

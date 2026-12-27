@@ -29,7 +29,7 @@ Version 1.0 baute den Kern des Compilers bei unveränderter Sprache und unverän
 
 Frühere Versionen bleiben Bestandteil desselben Compilers: die Teilschaltungen und Stammleitungssyntax aus 0.8, `snapshotSchematic` und `parseSchematicSvg` aus 0.6, die relative Platzierung aus 0.5 sowie die Aufhebung globaler Obergrenzen für Bauteile und Verbindungen aus 0.4. Gleiches gilt für die Vierteldrehungs-Geometrie, typisierte Primitive, Netzsemantik, Kollisionsprüfungen, Netzlisten-Inspektion, strukturelle Entwurfsregeln, barrierefreie Beschreibungen, deterministisches Fuzzing und Source Maps.
 
-`^1.10.0` ist die zu installierende Version. In der 1.0-Linie entspricht 1.0.1 demselben Code wie 1.0.0 unter einer neuen Versionsnummer, da das Tag gesetzt wurde, bevor die vorgesehenen Korrekturen zusammengeführt waren; 1.0.2 enthält diese Korrekturen.
+`^1.10.1` ist die zu installierende Version. In der 1.0-Linie entspricht 1.0.1 demselben Code wie 1.0.0 unter einer neuen Versionsnummer, da das Tag gesetzt wurde, bevor die vorgesehenen Korrekturen zusammengeführt waren; 1.0.2 enthält diese Korrekturen.
 
 ```schemd bounds="980x420" title="Cross-domain 1.10 specimen" labels="value" standard="iec"
 source:PU10 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]

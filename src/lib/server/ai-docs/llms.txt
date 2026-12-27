@@ -1,6 +1,6 @@
 # schemd
 
-> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.10.0`, 115 component kinds, no DOM or font engine).
+> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.10.1`, 115 component kinds, no DOM or font engine).
 
 ## AI reference files
 
@@ -93,17 +93,17 @@ VIN.negative -> GND.in #slate [ortho]
 - [Resources and prompts](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/resources-and-prompts): The five reference files and three prompts that the server offers, and when a client or a person should use them.
 - [Use it in your own program](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/embedding): Create the server with createSchemdMcpServer, call its tools directly, connect it to a stream and set limits for untrusted input.
 
-## Guides for `schemd-core` (v0.2)
+## Guides for `schemd-core` (v0.3)
 
-- [First diagram](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/getting-started): Add the schemd-core crate, compile a circuit at run time or keep it in a file, and write an SVG that needs no style sheet.
-- [Typed builder](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/builder): Create parts, wires and subcircuits with SchematicBuilder, let the Rust compiler check their names, and turn the result into source or SVG.
-- [SVG and printing](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/rendering): Write a self-contained SVG for print and images, or a figure for web pages, with your own colours and accessible text.
-- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/diagnostics): Read the fields of schemd_core::Error, print a report with the faulty line, collect several errors at once, and set limits.
-- [Command line](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/cli): Install the native schemd program, draw a file, check it in continuous integration, and write snapshots or JSON.
-- [Typst, mdBook and others](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/integrations): Draw schemd circuits in Typst and mdBook, in build scripts and web servers, as PNG files, and in the browser through WebAssembly.
-- [Nets and descriptions](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/inspecting): Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.
-- [Editing and recovery](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/editing): Apply edits that keep comments, fix positions in the text, format a drawing, and read the source back from an SVG.
-- [Differences from npm](https://schemd.johnowolabiidogun.dev/docs/rust/0.2/differences): What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.
+- [First diagram](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/getting-started): Add the schemd-core crate, compile a circuit at run time or keep it in a file, and write an SVG that needs no style sheet.
+- [Typed builder](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/builder): Create parts, wires and subcircuits with SchematicBuilder, let the Rust compiler check their names, and turn the result into source or SVG.
+- [SVG and printing](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/rendering): Write a self-contained SVG for print and images, or a figure for web pages, with your own colours and accessible text.
+- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/diagnostics): Read the fields of schemd_core::Error, print a report with the faulty line, collect several errors at once, and set limits.
+- [Command line](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/cli): Install the native schemd program, draw a file, check it in continuous integration, and write snapshots or JSON.
+- [Typst, mdBook and others](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/integrations): Draw schemd circuits in Typst and mdBook, in build scripts and web servers, as PNG files, and in the browser through WebAssembly.
+- [Nets and descriptions](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/inspecting): Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.
+- [Editing and recovery](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/editing): Apply edits that keep comments, fix positions in the text, format a drawing, and read the source back from an SVG.
+- [Differences from npm](https://schemd.johnowolabiidogun.dev/docs/rust/0.3/differences): What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.
 
 ## Guides for `schemd-spice` (v0.2)
 
@@ -133,7 +133,7 @@ VIN.negative -> GND.in #slate [ortho]
 - [schemd-kicad](https://schemd.johnowolabiidogun.dev/packages/kicad): KiCad schematic import and netlist export.
 - [Packages & pipeline](https://schemd.johnowolabiidogun.dev/packages): Interactive multi-package directory, live CircuiTikZ → JSON IR → Layout → Core → SVG pipeline, peer compatibility solver, and release comparisons.
 - [Playground](https://schemd.johnowolabiidogun.dev/playground): Live browser compiler running `@schemd/core` in a Web Worker.
-- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.10.0): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
+- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.10.1): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
 - [Machine grammar](https://schemd.johnowolabiidogun.dev/grammar): Copy or download EBNF, GBNF, JSON IR Schema, and descriptor JSON.
 - [HTTP APIs](https://schemd.johnowolabiidogun.dev/docs/1.10/machine-interfaces#endpoints-and-companions): `POST /api/verify`, `POST /api/format`, `GET /api/grammar`, `POST /api/compile`.
 - [Changelog](https://schemd.johnowolabiidogun.dev/changelog): Versioned release history.

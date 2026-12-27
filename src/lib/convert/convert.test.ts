@@ -44,6 +44,12 @@ describe('SPICE and KiCad converter module', () => {
 		expect(arranged.text).not.toContain(' at (');
 	});
 
+	it('exports a drawing with voltage and current references as if it had none', () => {
+		const marked = `${divider}\nvoltage "V" across R1.in -> R1.out\n  current along R1.in -> R1.out`;
+		for (const operation of ['to-spice', 'to-kicad'] as const)
+			expect(convert(operation, marked)).toEqual(convert(operation, divider));
+	});
+
 	it('writes a KiCad netlist with the same pins on the same nets', () => {
 		const { text } = convert('to-kicad', divider);
 		const nets = netsOf(divider);
