@@ -171,6 +171,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
 				id: `${connection.from.componentId}.${connection.from.port} -> ${connection.to.componentId}.${connection.to.port}`,
 				summary: `${connection.curve} trace`,
 				fields: astFields(connection as unknown as Record<string, unknown>)
+			})),
+			...(compilation.document.annotations ?? []).map((mark) => ({
+				line: mark.line,
+				kind: mark.quantity,
+				id: `${mark.from.componentId}.${mark.from.port} -> ${mark.to.componentId}.${mark.to.port}`,
+				summary: mark.quantity === 'voltage' ? 'voltage reference' : 'current reference',
+				fields: astFields(mark as unknown as Record<string, unknown>)
 			}))
 		].sort((left, right) => left.line - right.line);
 
@@ -187,7 +194,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			fence
 		).map((overlap) => {
 			let patchedSource: string | undefined;
-			if (overlap.suggestedLabelPos !== undefined && overlap.subject.role !== 'wire') {
+			if (
+				overlap.suggestedLabelPos !== undefined &&
+				overlap.subject.role !== 'wire' &&
+				overlap.subject.role !== 'annotation'
+			) {
 				try {
 					patchedSource = patchSchematicSource(source, [
 						{

@@ -111,7 +111,11 @@ export async function compilePort(
 		result = {
 			ok: false,
 			line: first.line,
-			message: first.message,
+			/* The published engine can follow an older core, which reads a reference as a mistake. */
+			message:
+				ref?.ok && ref.analysis?.references.some((mark) => mark.line === first.line)
+					? 'This engine does not support voltage and current references yet. Select TypeScript to draw them.'
+					: first.message,
 			analysis: same && report.checks?.Diagnostics ? ref.analysis : undefined
 		};
 	} else {
@@ -124,7 +128,7 @@ export async function compilePort(
 				SVG: ref.svg === port.svg
 			};
 		}
-		const { components, connections } = port.doc;
+		const { components, connections, annotations = [] } = port.doc;
 		const assist = match && ref.ok && report.checks?.Geometry ? ref : undefined;
 		const endpoint = (pin: { componentId: string; port: string }) =>
 			pin.componentId + '.' + pin.port;
@@ -145,7 +149,18 @@ export async function compilePort(
 					source: endpoint(from),
 					target: endpoint(to),
 					line
-				}))
+				})),
+				...(annotations.length
+					? {
+							annotations: annotations.map(({ quantity, from, to, line }, index) => ({
+								index,
+								quantity,
+								from: endpoint(from),
+								to: endpoint(to),
+								line
+							}))
+						}
+					: {})
 			},
 			analysis: assist?.analysis,
 			placements: assist?.placements ?? [],

@@ -1,5 +1,5 @@
 /** What replacing one compiled document with another would change, in the words a reviewer uses. */
-import { diffNetlists } from '../diagram-diff.ts';
+import { diffNetlists, namedReferences } from '../diagram-diff.ts';
 import type { CompileRequest, DrawingAnalysis } from '../compile-contract.ts';
 
 export type ReviewName =
@@ -9,6 +9,7 @@ export type ReviewName =
 	| 'Part options'
 	| 'Positions'
 	| 'Wires'
+	| 'Voltages and currents'
 	| 'Sheet'
 	| 'Drawing'
 	| 'Exact text';
@@ -50,7 +51,10 @@ const DEFAULTS: Readonly<Record<string, string>> = {
 	dashed: 'false',
 	relation: 'signal',
 	markerStart: 'none',
-	markerEnd: 'none'
+	markerEnd: 'none',
+	side: 'auto',
+	style: 'arrow',
+	pos: 'mid'
 };
 /** Names a reader writes in schemd, where the compiler uses another one. */
 const NAMES: Readonly<Record<string, string>> = {
@@ -138,6 +142,23 @@ function wires(before: ReviewSide, after: ReviewSide): string[] {
 	];
 }
 
+function references(before: ReviewSide, after: ReviewSide): string[] {
+	const [had, has] = [before, after].map(({ analysis }) => namedReferences(analysis.references));
+	return [
+		...[...had!.keys()].filter((name) => !has!.has(name)).map((name) => '− ' + name),
+		...[...has!].flatMap(([name, mark]) => {
+			const old = had!.get(name);
+			if (!old) return ['+ ' + name];
+			/* `connectionIndex` counts the wires above it, which another row reports. */
+			return properties(
+				[old, mark],
+				[before, after],
+				['quantity', 'from', 'to', 'connectionIndex']
+			).map((change) => name + ' ' + change);
+		})
+	];
+}
+
 /**
  * The drawing without what comes from the text alone: line numbers, a default that was written out,
  * and ids made from its hash.
@@ -164,6 +185,7 @@ export function reviewDocuments(before: ReviewSide, after: ReviewSide): ReviewRo
 		['Part options', options(before, after)],
 		['Positions', pick('component-moved')],
 		['Wires', wires(before, after)],
+		['Voltages and currents', references(before, after)],
 		[
 			'Sheet',
 			sheet(before).flatMap((value, index) => {

@@ -10,7 +10,7 @@
  * compiler's own topology resolution rather than guessing from geometry. Pure
  * and DOM-free; the route only renders what this returns.
  */
-import type { NetlistNode, SchematicNetlist } from '@schemd/core';
+import type { NetlistNode, SchematicAnnotation, SchematicNetlist } from '@schemd/core';
 
 /** How a single subject differs between the two documents. */
 export type DiagramChangeKind =
@@ -23,7 +23,10 @@ export type DiagramChangeKind =
 	| 'net-removed'
 	| 'net-terminals-changed'
 	| 'connection-added'
-	| 'connection-removed';
+	| 'connection-removed'
+	| 'reference-added'
+	| 'reference-removed'
+	| 'reference-changed';
 
 /** One reviewable difference, phrased the way a reviewer would say it. */
 export interface DiagramChange {
@@ -42,8 +45,9 @@ export interface DiagramDelta {
 		readonly components: number;
 		readonly nets: number;
 		readonly connections: number;
+		readonly references: number;
 	};
-	/** True when the two netlists are topologically identical. */
+	/** True when the two netlists, and the references marked on them, are the same. */
 	readonly identical: boolean;
 }
 
@@ -135,17 +139,43 @@ const KIND_ORDER: readonly DiagramChangeKind[] = [
 	'net-added',
 	'net-terminals-changed',
 	'connection-removed',
-	'connection-added'
+	'connection-added',
+	'reference-removed',
+	'reference-added',
+	'reference-changed'
 ];
+
+/**
+ * What a reference marks. Its direction is its meaning, so a voltage read the other way round is
+ * another reference. Several may mark the same two terminals, in the order they were written.
+ */
+export function namedReferences<T extends SchematicAnnotation>(
+	references: readonly T[]
+): Map<string, T> {
+	const seen = new Map<string, number>();
+	return new Map(
+		references.map((mark) => {
+			const name = `${mark.quantity} ${terminalKey(mark.from)} → ${terminalKey(mark.to)}`;
+			const count = (seen.get(name) ?? 0) + 1;
+			seen.set(name, count);
+			return [count > 1 ? `${name} (${count})` : name, mark] as const;
+		})
+	);
+}
 
 /**
  * Compare two netlists.
  *
  * @param before - Netlist of the original document.
  * @param after - Netlist of the revised document.
+ * @param references - Voltage and current references of the two documents. A netlist has none.
  * @returns Ordered changes plus per-category counts.
  */
-export function diffNetlists(before: SchematicNetlist, after: SchematicNetlist): DiagramDelta {
+export function diffNetlists(
+	before: SchematicNetlist,
+	after: SchematicNetlist,
+	references: readonly [readonly SchematicAnnotation[], readonly SchematicAnnotation[]] = [[], []]
+): DiagramDelta {
 	const changes: DiagramChange[] = [];
 
 	const beforeNodes = new Map(before.nodes.map((node) => [node.id, node]));
@@ -255,6 +285,35 @@ export function diffNetlists(before: SchematicNetlist, after: SchematicNetlist):
 		});
 	}
 
+	const [had, has] = [namedReferences(references[0]), namedReferences(references[1])];
+	for (const name of had.keys()) {
+		if (has.has(name)) continue;
+		changes.push({
+			kind: 'reference-removed',
+			subject: name,
+			summary: `reference ${name} removed`,
+			details: []
+		});
+	}
+	for (const [name, mark] of has) {
+		const original = had.get(name);
+		if (!original) {
+			changes.push({
+				kind: 'reference-added',
+				subject: name,
+				summary: `reference ${name} added`,
+				details: [`line ${mark.line}`]
+			});
+		} else if (original.label !== mark.label) {
+			changes.push({
+				kind: 'reference-changed',
+				subject: name,
+				summary: `reference ${name} relabelled`,
+				details: [`"${original.label}" → "${mark.label}"`]
+			});
+		}
+	}
+
 	changes.sort(
 		(left, right) =>
 			KIND_ORDER.indexOf(left.kind) - KIND_ORDER.indexOf(right.kind) ||
@@ -264,7 +323,8 @@ export function diffNetlists(before: SchematicNetlist, after: SchematicNetlist):
 	const counts = {
 		components: changes.filter((change) => change.kind.startsWith('component-')).length,
 		nets: changes.filter((change) => change.kind.startsWith('net-')).length,
-		connections: changes.filter((change) => change.kind.startsWith('connection-')).length
+		connections: changes.filter((change) => change.kind.startsWith('connection-')).length,
+		references: changes.filter((change) => change.kind.startsWith('reference-')).length
 	};
 
 	return { changes, counts, identical: changes.length === 0 };

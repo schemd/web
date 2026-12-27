@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Différences avec npm; title=Différences avec le paquet npm; summary=Ce que partagent schemd-core et @schemd/core, les noms qui diffèrent, ce qu’un seul des deux possède et comment garder les deux à la même version.; category=Guides; order=90 -->
 
-Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.2.1 du crate correspond à `@schemd/core` 1.9.0. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés.
+Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.2.1 du crate correspond à `@schemd/core` 1.9.0. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés. Les références de tension et de courant de `@schemd/core` 1.10.0 sont plus récentes que cette version, et le crate les signale donc comme des erreurs.
 
 <!-- schemd-section: id=version; title=Quelles versions vont ensemble -->
 

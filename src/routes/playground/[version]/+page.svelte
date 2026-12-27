@@ -1025,12 +1025,12 @@
 	/* ---------- Source ↔ vector mapping (driven by the compiler source map) ---------- */
 
 	/**
-	 * 0-based caret line → the node or wire declared there, resolved through the
+	 * 0-based caret line → the node, wire or reference declared there, resolved through the
 	 * compiler's own source map rather than re-parsing the DSL in the browser.
 	 */
 	function lineTarget(
 		line: number
-	): { node?: string; wire?: { source: string; target: string } } | undefined {
+	): { node?: string; wire?: { source: string; target: string }; reference?: number } | undefined {
 		const map = result.sourceMap;
 		if (!map) return undefined;
 		const oneBased = line + 1;
@@ -1038,6 +1038,8 @@
 		if (node) return { node: node.id };
 		const wire = map.wires.find((entry) => entry.line === oneBased);
 		if (wire) return { wire: { source: wire.source, target: wire.target } };
+		const mark = map.annotations?.find((entry) => entry.line === oneBased);
+		if (mark) return { reference: mark.index };
 		return undefined;
 	}
 
@@ -1072,6 +1074,10 @@
 				.querySelector(
 					`[data-wire-source="${CSS.escape(target.wire.source)}"][data-wire-target="${CSS.escape(target.wire.target)}"]`
 				)
+				?.classList.add('is-selected');
+		} else if (target.reference !== undefined) {
+			host
+				.querySelector(`[data-annotation-index="${target.reference}"]`)
 				?.classList.add('is-selected');
 		}
 	});

@@ -50,6 +50,7 @@ export function mergeJson(
 ): string | undefined {
 	if (
 		!same(before.connections ?? [], after.connections ?? []) ||
+		!same(before.annotations ?? [], after.annotations ?? []) ||
 		!same(before.components.map(rest), after.components.map(rest))
 	)
 		return undefined;
@@ -66,7 +67,8 @@ export function mergeJson(
 	try {
 		const result = read(merged, after);
 		return same(result.components, after.components) &&
-			same(result.connections ?? [], after.connections ?? [])
+			same(result.connections ?? [], after.connections ?? []) &&
+			same(result.annotations ?? [], after.annotations ?? [])
 			? merged
 			: undefined;
 	} catch {

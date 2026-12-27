@@ -36,16 +36,21 @@ it('only recognizes a matching report for the exact reference release', () => {
 	expect(parsePort('other/port', 'v1.0.0', manifest)).toBeUndefined();
 	expect(parsePort('schemd/port', 'v1.0.0-beta', manifest)).toBeUndefined();
 });
-it('lists the published Rust compiler matching the reference contract', () => {
+it('lists the published Rust compiler with the core release it follows', () => {
 	const published = ports.find((p) => p.repo === 'schemd/core-rs')!;
 	const rust = runtimes().find((rt) => rt.language === 'Rust');
+	/* A crate follows the npm release, so it may trail by one until it is published in turn. */
+	const matches = matchesReference(
+		parsePort(published.repo, 'v' + published.version, published)!,
+		reference()
+	);
 	expect(rust).toMatchObject({
 		language: 'Rust',
 		name: 'schemd-core',
 		version: published.version,
-		core: reference().core,
-		matches: true,
-		command: 'cargo add schemd-core@=' + published.version,
+		core: published.core,
+		matches,
+		command: matches ? 'cargo add schemd-core@=' + published.version : undefined,
 		repoUrl: 'https://github.com/schemd/core-rs',
 		registryUrl: 'https://crates.io/crates/schemd-core',
 		docsUrl: 'https://docs.rs/schemd-core'

@@ -220,6 +220,25 @@ export function parseSourceMap(value: unknown): SchematicSourceMap | undefined {
 	if (!isRecord(value)) return undefined;
 	const rawNodes = Array.isArray(value['nodes']) ? value['nodes'] : [];
 	const rawWires = Array.isArray(value['wires']) ? value['wires'] : [];
+	const rawReferences = Array.isArray(value['annotations']) ? value['annotations'] : [];
+	const annotations = rawReferences.flatMap((mark) =>
+		isRecord(mark) &&
+		typeof mark['index'] === 'number' &&
+		(mark['quantity'] === 'voltage' || mark['quantity'] === 'current') &&
+		typeof mark['from'] === 'string' &&
+		typeof mark['to'] === 'string' &&
+		typeof mark['line'] === 'number'
+			? [
+					{
+						index: mark['index'],
+						quantity: mark['quantity'],
+						from: mark['from'],
+						to: mark['to'],
+						line: mark['line']
+					} as const
+				]
+			: []
+	);
 	return {
 		nodes: rawNodes.flatMap((node) =>
 			isRecord(node) && typeof node['id'] === 'string' && typeof node['line'] === 'number'
@@ -233,6 +252,7 @@ export function parseSourceMap(value: unknown): SchematicSourceMap | undefined {
 			typeof wire['line'] === 'number'
 				? [{ source: wire['source'], target: wire['target'], line: wire['line'] }]
 				: []
-		)
+		),
+		...(annotations.length ? { annotations } : {})
 	};
 }

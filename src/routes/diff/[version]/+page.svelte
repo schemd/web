@@ -103,7 +103,7 @@
 			afterError = undefined;
 			afterSvg = result.svg;
 		}
-		return result.netlist;
+		return result;
 	}
 
 	$effect(() => {
@@ -116,7 +116,10 @@
 				compile(sources.after, 'after', sources.autoBounds, controller.signal)
 			]);
 			if (mine !== generation) return;
-			delta = left && right ? diffNetlists(left, right) : undefined;
+			delta =
+				left && right
+					? diffNetlists(left.netlist, right.netlist, [left.references, right.references])
+					: undefined;
 		}, 40);
 		return () => {
 			clearTimeout(timer);

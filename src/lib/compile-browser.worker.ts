@@ -7,7 +7,7 @@
  * keeps parsing, routing, netlist inspection, and SVG serialization off the UI
  * thread without adding an editor or worker dependency.
  */
-import type { SchematicDiagnostic, SchematicNetlist } from '@schemd/core';
+import type { SchematicAnnotation, SchematicDiagnostic, SchematicNetlist } from '@schemd/core';
 import {
 	HOST_COMPILER_LIMITS,
 	MALFORMED_COMPILE_REQUEST,
@@ -46,6 +46,7 @@ type InspectionOutcome =
 			readonly svg: string;
 			readonly netlist: SchematicNetlist;
 			readonly diagnostics: readonly SchematicDiagnostic[];
+			readonly references: readonly SchematicAnnotation[];
 	  }
 	| CompileFailure;
 
@@ -115,7 +116,10 @@ async function execute(message: WorkerRequest): Promise<WorkerResponse> {
 				idPrefix: 'review'
 			});
 			const { netlist, diagnostics } = core.inspectSchematic(document);
-			return { id: message.id, result: { ok: true, svg, netlist, diagnostics } };
+			return {
+				id: message.id,
+				result: { ok: true, svg, netlist, diagnostics, references: document.annotations ?? [] }
+			};
 		}
 
 		const { analyzeDrawing, formatDrawing } = await import('./playground-analysis');

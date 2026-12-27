@@ -107,6 +107,17 @@
 					<dd><code>{data.connection.markers.join(', ')}</code></dd>
 				</div>
 				<div>
+					<dt>{t('Voltages and currents')}</dt>
+					<dd>
+						{#each data.reference.quantities as quantity (quantity)}
+							<code>{quantity} … {data.reference.prepositions[quantity]} A.port -&gt; B.port</code>.
+						{/each}
+						<code>side</code> ({data.reference.sides.join(' | ')}),
+						<code>style</code> ({data.reference.styles.join(' | ')}),
+						<code>pos</code> ({data.reference.positions.join(' | ')})
+					</dd>
+				</div>
+				<div>
 					<dt>{t('Semantic colors')}</dt>
 					<dd><code>{data.colors.join(', ')}</code></dd>
 				</div>
