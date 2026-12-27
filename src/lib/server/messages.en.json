@@ -467,6 +467,7 @@
 		"packages"
 	],
 	"Add up the difference": ["lab-text"],
+	"added by Cargo": ["packages"],
 	"Adder": ["simulations"],
 	"Adds simple models for semiconductors and operational amplifiers.": ["packages"],
 	"Adjacent components": ["components"],
@@ -855,6 +856,9 @@
 	"Compile schemd source to SVG with bounded host limits and IEEE/IEC standards.": ["packages"],
 	"Compile source to SVG, with layout if asked.": ["home", "packages", "playground", "showcase"],
 	"Compile the JSON form.": ["home", "packages", "playground", "showcase"],
+	"Compile your drawings with both versions and compare the SVG and the snapshot text.": [
+		"packages"
+	],
 	"Compiled": ["inspector"],
 	"Compiled just now, in this page, by both.": ["showcase"],
 	"Compiled revisions": ["diff"],
@@ -995,6 +999,9 @@
 	"Could not read file.": ["playground"],
 	"Counter datapath": ["templates"],
 	"Counts its high inputs: out1 is the sum bit and out2 the carry": ["simulations"],
+	"crates.io downloads": ["packages"],
+	"crates.io sent no dependency list": ["global"],
+	"crates.io sent no versions of": ["global"],
 	"Creates the server without a connection. Call its tools directly, or pass it the messages from a transport of your own.": [
 		"packages"
 	],
@@ -1034,6 +1041,7 @@
 	"Decompile and explain an existing full-mode schemd SVG.": ["packages"],
 	"default": ["packages"],
 	"Default": ["global", "playground"],
+	"Dependencies": ["packages"],
 	"Deploy interaction": ["templates"],
 	"Derivative: how fast it changes": ["lab-text"],
 	"Describes a circuit with Rust values. Each method returns the builder, and nothing is checked against the drawing rules before you compile or render.": [
@@ -1085,6 +1093,7 @@
 	"Download KiCad netlist": ["playground"],
 	"Download PNG": ["playground"],
 	"Download project": ["docs", "global"],
+	"Download size": ["packages"],
 	"Download source": ["playground"],
 	"Download SPICE netlist": ["playground"],
 	"Download SVG": ["packages", "playground"],
@@ -1263,6 +1272,9 @@
 	"Export snippet copied.": ["playground"],
 	"Export the voltage divider with the schemd-spice CLI in strict mode. Save the source and compare the resulting deck with the drawing.": [
 		"guides"
+	],
+	"Export your circuits with both versions and compare the netlists. Import in strict mode to see what a drawing cannot keep.": [
+		"packages"
 	],
 	"export_source(source, &options)": ["home", "packages", "playground", "showcase"],
 	"ExportOptions": ["packages"],
@@ -1530,6 +1542,9 @@
 		"showcase"
 	],
 	"image/svg+xml; charset=utf-8": ["badge", "embed"],
+	"Import a saved sheet again and compare its parts and nets with the earlier result.": [
+		"packages"
+	],
 	"Import from package.json": ["packages"],
 	"import_kicad_sch(sheet, &options)": ["home", "packages", "playground", "showcase"],
 	"import_spice(deck, &options)": ["home", "packages", "playground", "showcase"],
@@ -1927,7 +1942,7 @@
 	"No release named {0}.": ["diff"],
 	"No run gave this reading. Choose another one.": ["simulations"],
 	"No simulation release named {0}.": ["simulations"],
-	"No stable npm release yet.": ["packages"],
+	"No stable release yet.": ["packages"],
 	"No wire reaches {0}, so it counts as 0.": ["simulations"],
 	"No wires reach this part.": ["playground"],
 	"No, B is useless until the two bits arrive": ["lab-text"],
@@ -1979,6 +1994,7 @@
 	"Number of wires, after subcircuits are expanded.": ["packages"],
 	"Older": ["changelog"],
 	"Older than your text": ["playground"],
+	"Oldest Rust version": ["packages"],
 	"Omit labels and invert": ["packages"],
 	"On a rising clock edge j sets it, k resets it, and both together change it": ["simulations"],
 	"on line {0}": ["playground"],
@@ -2518,6 +2534,7 @@
 		"playground",
 		"showcase"
 	],
+	"schemd-web (https://github.com/schemd/web)": ["global"],
 	"schemd, CircuiTikZ, JSON, SPICE or a KiCad schematic": ["playground"],
 	"schemd, the vector schematic compiler": ["global"],
 	"schemd: schematics compiled from plain text": ["global"],
@@ -3391,7 +3408,7 @@
 	"This page is closed": ["global"],
 	"This part has no numeric value.": ["global"],
 	"This part in schemd": ["components"],
-	"This reads the peer ranges each package published. Run your own tests before upgrading.": [
+	"This reads the version ranges each package published. Run your own tests before upgrading.": [
 		"packages"
 	],
 	"This run has too many steps, so each step was made longer.": ["simulations"],

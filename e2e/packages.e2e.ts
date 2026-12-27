@@ -224,6 +224,35 @@ test('release ranges and package links preserve version context', async ({ page 
 	}
 });
 
+test('the Rust crates have releases and can be checked beside the npm packages', async ({
+	page
+}) => {
+	await page.goto('/packages/spice');
+	await page.locator('.facts').getByRole('link', { name: 'Releases' }).click();
+	await expect(page).toHaveURL(/releases\?pkg=spice/);
+	const main = page.locator('main');
+	await page.goto('/packages/releases?pkg=spice&to=0.2.0&from=0.1.0');
+	await expect(main.getByRole('heading', { name: '0.2.0' })).toBeVisible();
+	await expect(main).toContainText('GND_2');
+	await expect(main).toContainText('schemd-core ^0.2.1, added by Cargo');
+	await expect(main).toContainText('crates.io downloads');
+	const histories = page.getByRole('navigation', { name: 'Package release histories' });
+	await histories.getByRole('link', { name: 'schemd-kicad' }).click();
+	await expect(main).toContainText('First release');
+	await page.getByRole('link', { name: 'Check versions' }).click();
+	const verdict = page.locator('.verdict');
+	await expect(verdict).toContainText('cargo add schemd-kicad@=');
+	await expect(verdict).not.toContainText('npm install');
+	await page.getByLabel('schemd-core version', { exact: true }).selectOption('0.1.0');
+	await expect(verdict).toContainText('schemd-kicad requires schemd-core ^0.2.1');
+	await expect(verdict).not.toContainText('cargo add');
+	await verdict.getByRole('button', { name: /Use schemd-core@/ }).click();
+	await expect(verdict).toContainText('cargo add schemd-core@=');
+	await page.getByLabel('@schemd/json version').selectOption({ index: 1 });
+	await expect(verdict).toContainText('npm install --save-exact @schemd/core@');
+	await expect(verdict).toContainText('cargo add schemd-core@=');
+});
+
 test('package tools carry the selected package between them', async ({ page }) => {
 	await page.goto('/packages/json');
 	const packages = page.getByRole('navigation', { name: 'Packages', exact: true }).first();

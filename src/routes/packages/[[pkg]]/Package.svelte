@@ -171,6 +171,7 @@
 					<a href={'https://docs.rs/' + entry.name}>docs.rs</a>
 				{/if}
 				<a href={data.links.repo}>GitHub</a>
+				<a href={href('/packages/releases?pkg=' + entry.slug)}>{t('Releases')}</a>
 			</dd>
 			{#if data.recipes.length}
 				<dt>{t('Circuit guides')}</dt>

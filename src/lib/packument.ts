@@ -6,8 +6,13 @@ export interface PackageRelease {
 	version: string;
 	publishedAt?: string;
 	unpackedSize?: number;
+	/** Bytes of the compressed package. crates.io gives no unpacked size. */
+	downloadSize?: number;
+	/** Oldest Rust version that builds the crate. */
+	rust?: string;
 	notes?: string;
-	peers: { name: string; range: string; optional: boolean }[];
+	/** `automatic`: the package manager installs it, so a reader does not have to choose it. */
+	peers: { name: string; range: string; optional: boolean; automatic?: boolean }[];
 }
 export interface PackumentSummary {
 	readonly name: string;
