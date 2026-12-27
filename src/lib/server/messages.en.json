@@ -431,6 +431,9 @@
 	"A voltage is not defined where no steady current can reach ground. A capacitor does not pass one.": [
 		"playground"
 	],
+	"A voltage or current reference. A voltage is positive at from, and a current points to to. mark is its place on the sheet, and wire is the wire that a current follows.": [
+		"packages"
+	],
 	"A winding of {0}, and a voltage that follows the speed. It reaches most of its speed in {1}": [
 		"simulations"
 	],
@@ -535,6 +538,7 @@
 	"An XOR gate, a filter and a voltage-controlled oscillator in one loop.": ["lab-text"],
 	"Analogue": ["lab-text", "simulations"],
 	"Anchored to a part": ["components", "docs", "examples"],
+	"Annotation": ["packages"],
 	"anode → cathode": ["packages"],
 	"answers the only question a build asks. The badge below reports this corpus:": ["conformance"],
 	"Any hex,": ["playground"],
@@ -659,6 +663,7 @@
 	"Canonical": ["inspector"],
 	"Canvas unavailable.": ["global"],
 	"capacitor (#cyan)": ["packages"],
+	"Capacitor that charges through a resistor": ["components", "docs", "examples"],
 	"capacitor, npn, qubit": ["components"],
 	"cargo add": ["global", "packages"],
 	"cargo install schemd-core --features cli": ["home", "packages", "playground", "showcase"],
@@ -1005,15 +1010,17 @@
 	"Creates the server without a connection. Call its tools directly, or pass it the messages from a transport of your own.": [
 		"packages"
 	],
-	"Cross-domain 1.9 specimen": ["components", "docs", "examples"],
+	"Cross-domain 1.10 specimen": ["components", "docs", "examples"],
 	"Crossing sweeps": ["packages"],
 	"Crossings": ["lab-text"],
 	"CSP export requires the local compiler.": ["playground"],
 	"CSP-safe standalone SVG ({0}) downloaded.": ["playground"],
 	"current in {0}": ["simulations"],
+	"current reference": ["inspector"],
 	"Current through `RA` and `RB` charges `CT`, so `CAP` rises. When it passes `HIGH`, comparator `U1` reports it. Comparator `U2` reports the moment at which it falls below `LOW`.": [
 		"lab-text"
 	],
+	"Currents at a node": ["components", "docs", "examples"],
 	"Cursor": ["packages"],
 	"Curtain": ["diff"],
 	"Curves & signals": ["grammar"],
@@ -1075,6 +1082,7 @@
 	"Divided reference with selective labels": ["components", "docs", "examples"],
 	"Divider from a subcircuit": ["docs"],
 	"Divider placed by relations": ["docs"],
+	"Divider with its voltages and current": ["components", "docs", "examples"],
 	"Docs": ["changelog", "global", "packages"],
 	"docs · v{0}": ["global"],
 	"Document": ["inspector", "packages"],
@@ -1331,6 +1339,9 @@
 	"Finds several errors in one pass. The list is empty when the drawing compiles. render_diagnostics prints them with their lines.": [
 		"packages"
 	],
+	"Finds the symbols, labels and wires under a voltage or current reference. annotation is its index in annotations().": [
+		"packages"
+	],
 	"Finished": ["simulations"],
 	"First install": ["packages"],
 	"First line of the netlist. None takes the title of the drawing.": ["packages"],
@@ -1371,6 +1382,7 @@
 		"guides"
 	],
 	"Follow the releases": ["global"],
+	"Follows @schemd/core {0}": ["packages"],
 	"Follows d while clock is high, then holds": ["simulations"],
 	"For": ["packages"],
 	"For a KiCad board": ["playground"],
@@ -1593,6 +1605,7 @@
 	"Invalid source or sheet settings.": ["global"],
 	"Invalid status": ["global"],
 	"Invalid strict option.": ["global"],
+	"Inverting amplifier with its input current": ["components", "docs", "examples"],
 	"Isolated IEC filter with two-winding transformer": ["components", "docs", "examples"],
 	"It describes the same document as your source.": ["playground"],
 	"It does not write schematics. Strict mode refuses sub-sheets and symbols it has no part for.": [
@@ -1991,6 +2004,7 @@
 	"Number of parts, after subcircuits are expanded.": ["packages"],
 	"Number of places where wires cross.": ["packages"],
 	"Number of ports on all parts together.": ["packages"],
+	"Number of voltage and current references.": ["packages"],
 	"Number of wires, after subcircuits are expanded.": ["packages"],
 	"Older": ["changelog"],
 	"Older than your text": ["playground"],
@@ -2335,6 +2349,9 @@
 	"Recovery draft saved.": ["playground"],
 	"Redo": ["playground"],
 	"Reference": ["lab-text"],
+	"reference {0} added": ["global"],
+	"reference {0} relabelled": ["global"],
+	"reference {0} removed": ["global"],
 	"Reference unavailable": ["global"],
 	"Reflections in a cable": ["lab-text"],
 	"Reflow a saved drawing and check connected pins, label spacing and sheet size.": ["packages"],
@@ -2573,6 +2590,9 @@
 	"Set the frequency": ["lab-text"],
 	"Set the shape of L and inductor": ["packages"],
 	"Set the shape of R and resistor": ["packages"],
+	"Sets the label, color and place of one voltage or current reference. A voltage can be drawn as an arrow or as two signs.": [
+		"packages"
+	],
 	"Sets the label, position, color and options of one part. aligned_x and aligned_y place it on a line with another part.": [
 		"packages"
 	],
@@ -2621,6 +2641,7 @@
 	"Show the SVG": ["inspector"],
 	"Showcase": ["global"],
 	"Shown to break a rule, {0}": ["conformance"],
+	"Shunt with its voltage and current": ["docs"],
 	"sI, isourcesin, sinusoidal current source": ["packages"],
 	"Side": ["components"],
 	"Side by side": ["diff"],
@@ -3502,6 +3523,7 @@
 	"Two bits, two corrections": ["lab-text"],
 	"Two comparators": ["lab-text"],
 	"Two compilers, one file": ["showcase"],
+	"Two conventions on one loop": ["components", "docs", "examples"],
 	"Two diodes hold the size": ["lab-text"],
 	"Two errors are too many": ["lab-text"],
 	"Two gates make a Bell pair, and two angles test it.": ["lab-text"],
@@ -3515,6 +3537,7 @@
 	"Two passive RC stages with supply and return.": ["templates"],
 	"Two reference voltages": ["lab-text"],
 	"Two rounds of 20 gates that raise one answer above seven others.": ["lab-text"],
+	"Two sense resistors from one block": ["components", "docs", "examples"],
 	"Two switches, one output": ["lab-text"],
 	"Two versions of a circuit, compared by what connects to what.": ["diff", "global"],
 	"Two voltages to compare with": ["lab-text"],
@@ -3617,6 +3640,9 @@
 	"voltage dir=": ["global"],
 	"Voltage direction": ["global"],
 	"Voltage divider": ["docs", "global"],
+	"voltage reference": ["inspector"],
+	"VoltageBuilder": ["packages"],
+	"Voltages and currents": ["global", "grammar"],
 	"voltmeter, rmeter with t=V": ["packages"],
 	"VS Code": ["packages"],
 	"W": ["global"],

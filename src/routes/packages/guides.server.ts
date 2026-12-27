@@ -337,6 +337,7 @@ console.log(JSON.stringify(schema));`
   readonly subcircuits?: readonly SchemdJsonSubcircuit[];
   readonly components: readonly SchemdJsonComponent[];
   readonly connections?: readonly SchemdJsonConnection[];
+  readonly annotations?: readonly SchemdJsonAnnotation[];
 }
 interface SchemdJsonFence {
   readonly title?: string;
@@ -375,11 +376,22 @@ interface SchemdJsonConnection {
   readonly trunk?: boolean;
   readonly label?: string;
 }
+type SchemdJsonAnnotation = {
+  readonly from: string;
+  readonly to: string;
+  readonly label?: string;
+  readonly color?: string;
+  readonly side?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
+} & (
+  | { readonly quantity: 'voltage'; readonly style?: 'arrow' | 'signs' }
+  | { readonly quantity: 'current'; readonly pos?: 'before' | 'mid' | 'after' }
+);
 interface SchemdJsonSubcircuit {
   readonly name: string;
   readonly params?: Readonly<Record<string, string | null>>;
   readonly components: readonly SchemdJsonComponent[];
   readonly connections?: readonly SchemdJsonConnection[];
+  readonly annotations?: readonly SchemdJsonAnnotation[];
   readonly expose?: Readonly<Record<string, string>>;
 }
 type SchemdJsonStandard = 'ieee' | 'iec';

@@ -283,9 +283,10 @@
 					<td>{runtime.version ?? ''}</td>
 					<td>
 						{#if runtime.language === 'TypeScript'}{t('The reference')}
-						{:else if runtime.version}{runtime.matches
-								? t('@schemd/core {0}', [runtime.core])
-								: t('Not confirmed')}{/if}
+						{:else if runtime.matches}{t('@schemd/core {0}', [runtime.core])}
+						{:else if runtime.core && runtime.core !== data.runtimes[0]?.version}
+							{t('Follows @schemd/core {0}', [runtime.core])}
+						{:else if runtime.version}{t('Not confirmed')}{/if}
 					</td>
 					<td class="links">
 						{#each runtime.links ?? [] as [label, url] (label)}<a href={url}>{label}</a>{/each}

@@ -26,7 +26,28 @@ export interface CompletionVocabulary {
 	readonly ports?: Readonly<Record<string, readonly string[]>>;
 }
 
-export type CompletionKind = 'kind' | 'color' | 'orientation' | 'option' | 'value' | 'port';
+/** The two references, as `SCHEMATIC_ANNOTATION_SCHEMA` lists them. */
+const REFERENCES: Readonly<
+	Record<string, { readonly word: string; readonly options: readonly CompletionOption[] }>
+> = {
+	voltage: {
+		word: 'across',
+		options: [
+			{ name: 'side', values: ['auto', 'top', 'bottom', 'left', 'right'] },
+			{ name: 'style', values: ['arrow', 'signs'] }
+		]
+	},
+	current: {
+		word: 'along',
+		options: [
+			{ name: 'side', values: ['auto', 'top', 'bottom', 'left', 'right'] },
+			{ name: 'pos', values: ['before', 'mid', 'after'] }
+		]
+	}
+};
+
+export type CompletionKind =
+	'word' | 'kind' | 'color' | 'orientation' | 'option' | 'value' | 'port';
 
 export interface CompletionContext {
 	/** Candidates in vocabulary order, best (shortest) match first. */
@@ -93,12 +114,14 @@ export function completionAt(
 
 	/* A declaration's own kind decides which options and values its brackets accept. */
 	const declared = /^\s*([A-Za-z][A-Za-z-]*):/.exec(head)?.[1]?.toLowerCase();
+	const reference = REFERENCES[/^\s*(voltage|current)\s/.exec(head)?.[1] ?? ''];
 	const accepted =
-		declared !== undefined &&
+		reference?.options ??
+		(declared !== undefined &&
 		vocabulary.options !== undefined &&
 		Object.hasOwn(vocabulary.options, declared)
 			? vocabulary.options[declared]
-			: undefined;
+			: undefined);
 	/* Inside an unclosed bracket on a declaration line, outside any quotes. */
 	const bracket =
 		!Array.isArray(accepted) || bracketStart < 0 ? undefined : head.slice(bracketStart + 1);
@@ -125,7 +148,8 @@ export function completionAt(
 	}
 
 	/* `ID.` offers the part's real terminals, known from the last compile. */
-	const port = /(?:^\s*|->\s*)([A-Za-z][A-Za-z0-9_-]*)\.([A-Za-z0-9_+-]*)$/.exec(head);
+	const port =
+		/(?:^\s*|->\s*|\b(?:across|along)\s+)([A-Za-z][A-Za-z0-9_-]*)\.([A-Za-z0-9_+-]*)$/.exec(head);
 	if (port && vocabulary.ports !== undefined) {
 		const prefix = port[2] ?? '';
 		const items = matches(
@@ -155,12 +179,25 @@ export function completionAt(
 			: undefined;
 	}
 
+	/* `voltage "V" ` must continue with `across`, and `current "I" ` with `along`. */
+	const word = /^\s*(?:voltage|current)\s+(?:"[^"]*"\s+)?([a-z]*)$/.exec(head);
+	if (reference && word) {
+		const prefix = word[1] ?? '';
+		const items = matches([reference.word], prefix);
+		return items.length
+			? { items, from: caret - prefix.length, to: caret, kind: 'word' }
+			: undefined;
+	}
+
 	/* A component declaration always opens its line: `resistor:R1 …`. */
 	const kind = /^\s*([A-Za-z][A-Za-z-]*)?$/.exec(head);
 	if (kind) {
 		const prefix = kind[1] ?? '';
 		if (prefix === '') return undefined;
 		const items = matches(vocabulary.kinds, prefix);
+		const words = matches(Object.keys(REFERENCES), prefix);
+		if (words.length && !items.length)
+			return { items: words, from: caret - prefix.length, to: caret, kind: 'word' };
 		return items.length
 			? { items, from: caret - prefix.length, to: caret, kind: 'kind' }
 			: undefined;
@@ -172,6 +209,7 @@ export function completionAt(
 /** Text inserted when an item is accepted: kinds carry their `:`, options their `=`. */
 export function completionInsertion(item: string, kind: CompletionKind): string {
 	if (kind === 'kind') return `${item}:`;
+	if (kind === 'word') return `${item} `;
 	if (kind === 'option') return `${item}=`;
 	return item;
 }

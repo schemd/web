@@ -13,7 +13,7 @@
 	}: {
 		/** Every package that has guides. */
 		volumes: ReaderPage['volumes'];
-		/** The line being read, such as `1.9` or `json/0.1`. */
+		/** The line being read, such as `1.10` or `json/0.2`. */
 		line: string;
 		/** Path of the open page. */
 		current: string;

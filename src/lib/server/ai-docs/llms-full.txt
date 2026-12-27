@@ -1,6 +1,6 @@
-# schemd: complete machine reference (`@schemd/core@1.9.0`, docs v1.9)
+# schemd: complete machine reference (`@schemd/core@1.10.1`, docs v1.10)
 
-Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 1), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
+Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 2), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
 ## 1. Key invariants
 
@@ -56,11 +56,17 @@ For validation, routing, source maps or netlists without SVG, use `compileSchema
   - Markers (`marker-start=`, `marker-end=`): `none`, `arrow`, `open-arrow`, `dot`, `triangle`, `diamond`, `diamond-filled`.
   - UML relations (`relation=` or bare token): `association`, `dependency`, `generalization`, `realization`, `aggregation`, `composition`, `message`, `synchronous`, `asynchronous`, `return`, `control-flow`, `object-flow`, `assembly`, `delegation`, `transition`, `include`, `extend`.
   - Metadata: `label="..."` (1..256 chars), `net=NAME` (identifier), `width=N` (integer 1..256).
+- Voltage and current references (core 1.10+), which draw a mark and leave the netlist and the routes unchanged:
+  - `voltage "optional label" across A.port -> B.port #color [side=auto|top|bottom|left|right style=arrow|signs]`
+  - `current "optional label" along A.port -> B.port #color [side=auto|top|bottom|left|right pos=before|mid|after]`
+  - A voltage is positive at the first terminal, and its arrow points there. A current points toward the second terminal.
+  - The two terminals of a current are on one part, or exactly one connection joins them (declared in either order).
+  - Label and color are optional (default `#slate`). `side` must lie beside the path: `top`/`bottom` when it is horizontal, `left`/`right` when it is vertical.
 - Subcircuits:
   - `subcircuit name [param="default"] { ... expose term = ID.port }`
   - Instantiate as `name:ID at (x, y) [param="value"]` (no label or color on instance).
 - Micro-math inside labels: subscripts `x_1` / `x_{in}`, superscripts `2^n`, 49 Greek commands (`\alpha`..`\omega`, `\Alpha`..`\Omega`), 47 engineering/physics/quantum symbols (`\Omega`, `\ohm`, `\mu`, `\cdot`, `\times`, `\pm`, `\leq`, `\geq`, `\neq`, `\approx`, `\langle`, `\rangle`, `\oplus`, `\otimes`, `\dagger`, `\hbar`, `\to`, etc.), upright wrappers (`\text{...}`, `\mathrm{...}`, `\rm{...}`), and spacing (`\,`, `\;`, `\:`, `\ `).
-- Default resource limits: bounds 64..1048576, sourceChars 16777216, wireCrossings 32768, svgOutputBytes 268435456, placementDepth 64, routingAttempts 12.
+- Default resource limits: bounds 64..1048576, sourceChars 16777216, wireCrossings 32768, svgOutputBytes 268435456, placementDepth 64, routingAttempts 12, maxAnnotations 512.
 
 ## 4. Structural design rules (`verifyNetlist`) & diagnostic sub-codes
 
@@ -72,7 +78,7 @@ For validation, routing, source maps or netlists without SVG, use `compileSchema
 - `multiple-drivers` (warning): More than one output terminal drives the same net.
 - `disconnected-subcircuit` (info): The diagram contains more than one independent connected group.
 
-Structured diagnostic sub-codes (`@schemd/core/diagnostics`, 36 total): `overlap`, `wire-against-body`, `wire-against-free-pin`, `wire-no-route`, `wire-too-close`, `wire-route-intersects`, `wire-marker-intersects`, `wire-bridge-crowded`, `wire-crossing-limit`, `wire-complexity-limit`, `wire-out-of-bounds`, `component-out-of-bounds`, `sheet-too-large`, `unknown-kind`, `unknown-component`, `invalid-port`, `self-connection`, `duplicate-id`, `duplicate-option`, `malformed-option`, `invalid-color`, `missing-color`, `bus-width-required`, `bus-width-mismatch`, `placement-cycle`, `placement-depth-limit`, `placement-unknown-ref`, `placement-invalid-port`, `placement-self-ref`, `placement-negative-gap`, `subcircuit-error`, `empty-document`, `invalid-source`, `invalid-options`, `svg-byte-limit`, `other`.
+Structured diagnostic sub-codes (`@schemd/core/diagnostics`, 41 total): `overlap`, `wire-against-body`, `wire-against-free-pin`, `wire-no-route`, `wire-too-close`, `wire-route-intersects`, `wire-marker-intersects`, `wire-bridge-crowded`, `wire-crossing-limit`, `wire-complexity-limit`, `wire-out-of-bounds`, `component-out-of-bounds`, `sheet-too-large`, `unknown-kind`, `unknown-component`, `invalid-port`, `self-connection`, `self-annotation`, `missing-current-branch`, `ambiguous-current-branch`, `competing-annotation`, `annotation-limit`, `duplicate-id`, `duplicate-option`, `malformed-option`, `invalid-color`, `missing-color`, `bus-width-required`, `bus-width-mismatch`, `placement-cycle`, `placement-depth-limit`, `placement-unknown-ref`, `placement-invalid-port`, `placement-self-ref`, `placement-negative-gap`, `subcircuit-error`, `empty-document`, `invalid-source`, `invalid-options`, `svg-byte-limit`, `other`.
 
 ## 4b. Built-in math commands (96 total)
 
@@ -96,6 +102,24 @@ R1.out -> VOUT.node #amber [ortho]
 VOUT.node -> C1.in #cyan [ortho]
 C1.out -> GND.in #slate [ortho]
 VIN.negative -> GND.in #slate [ortho]
+```
+
+### Voltage and current references
+
+```schemd bounds="auto" title="Divider with reference directions"
+source:V1 "9 V" at (100, 200) #blue [type=voltage-dc orientation=up label-pos=left]
+resistor:R1 "2.2 k\Omega" at (290, 90) #amber
+resistor:R2 "1 k\Omega" at (480, 200) #amber [orientation=down label-pos=left]
+ground:G1 at (290, 350) #slate [labels=none]
+
+V1.positive -> R1.in #blue [ortho]
+R1.out -> R2.in #cyan [ortho]
+R2.out -> G1.in #slate [ortho]
+V1.negative -> G1.in #slate [ortho]
+
+voltage "V_1" across R1.in -> R1.out
+voltage "V_2" across R2.in -> R2.out [style=signs]
+current "I" along V1.positive -> R1.in
 ```
 
 ### Coordinate-free drafting

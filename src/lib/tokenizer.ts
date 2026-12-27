@@ -19,7 +19,7 @@ export interface SchemdToken {
 /** A tokenized source line plus its structural classification. */
 export interface SchemdTokenLine {
 	readonly tokens: readonly SchemdToken[];
-	readonly kind: 'component' | 'connection' | 'comment' | 'blank' | 'other';
+	readonly kind: 'component' | 'connection' | 'reference' | 'comment' | 'blank' | 'other';
 }
 
 /** Mirrors the parser's component-declaration head: `kind:ID "label"`. */
@@ -36,6 +36,10 @@ const SUBCIRCUIT_HEAD = /^subcircuit(\s+)([A-Za-z][A-Za-z0-9_-]*)/;
 /** Mirrors an exposed terminal: `expose NAME = ID.port`. */
 const EXPOSE_LINE =
 	/^expose(\s+)([A-Za-z][A-Za-z0-9_+-]*)(\s*)=(\s*)([A-Za-z][A-Za-z0-9_-]*)\.([A-Za-z][A-Za-z0-9_+-]*)/;
+
+/** Mirrors a voltage or current reference: `voltage "V" across ID.port -> ID.port`. */
+const REFERENCE_HEAD =
+	/^(voltage|current)(?:(\s+)("[^"]*"))?(\s+)(across|along)(\s+)([A-Za-z][A-Za-z0-9_-]*)\.([A-Za-z][A-Za-z0-9_+-]*?)(\s*)->(\s*)([A-Za-z][A-Za-z0-9_-]*)\.([A-Za-z][A-Za-z0-9_+-]*)/;
 
 function pushToken(out: SchemdToken[], text: string, cls?: string): void {
 	if (text.length > 0) out.push({ text, cls });
@@ -146,6 +150,30 @@ export function tokenizeLine(line: string): SchemdTokenLine {
 			out
 		);
 		return { tokens: out, kind: 'connection' };
+	}
+
+	const reference = body.match(REFERENCE_HEAD);
+	if (
+		reference &&
+		(reference[1] === 'voltage' ? reference[5] === 'across' : reference[5] === 'along')
+	) {
+		pushToken(out, reference[1]!, 'keyword');
+		pushToken(out, reference[2] ?? '');
+		pushToken(out, reference[3] ?? '', 'string');
+		pushToken(out, reference[4]!);
+		pushToken(out, reference[5]!, 'keyword');
+		pushToken(out, reference[6]!);
+		pushToken(out, reference[7]!, 'id');
+		pushToken(out, '.', 'punct');
+		pushToken(out, reference[8]!, 'kind');
+		pushToken(out, reference[9]!);
+		pushToken(out, '->', 'arrow');
+		pushToken(out, reference[10]!);
+		pushToken(out, reference[11]!, 'id');
+		pushToken(out, '.', 'punct');
+		pushToken(out, reference[12]!, 'kind');
+		tokenizeTail(body.slice(reference[0].length), out);
+		return { tokens: out, kind: 'reference' };
 	}
 
 	const instance = body.match(INSTANCE_HEAD);

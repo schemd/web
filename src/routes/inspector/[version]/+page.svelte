@@ -411,6 +411,16 @@
 						<td class="mono">{t('{0} to {1}', [wire.source, wire.target])}</td>
 					</tr>
 				{/each}
+				{#each data.sourceMap.annotations ?? [] as mark (mark.index)}
+					<tr class:is-selected={selectedLine === mark.line}>
+						<td class="num">
+							<button class="jump" disabled={dirty} onclick={() => pick(mark.line)}>
+								{mark.line}
+							</button>
+						</td>
+						<td class="mono">{mark.quantity} {t('{0} to {1}', [mark.from, mark.to])}</td>
+					</tr>
+				{/each}
 			</tbody>
 		</table>
 	{:else if stage === 'describe'}

@@ -42,6 +42,7 @@ export const load: PageServerLoad = () => ({
 		markers: SCHEMATIC_LANGUAGE_DESCRIPTOR.connection.markers,
 		flags: SCHEMATIC_LANGUAGE_DESCRIPTOR.connection.flags
 	},
+	reference: SCHEMATIC_LANGUAGE_DESCRIPTOR.annotation,
 	fence: SCHEMATIC_LANGUAGE_DESCRIPTOR.fence,
 	subcodes: SCHEMATIC_DIAGNOSTIC_SUBCODES,
 	artifacts: {

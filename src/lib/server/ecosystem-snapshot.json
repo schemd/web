@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.9.0",
-			"publishedAt": "2026-12-20T15:29:44.303Z",
-			"description": "Zero-dependency text-to-SVG compiler for schematics and UML.",
-			"unpackedSize": 242484,
-			"fileCount": 45,
+			"latest": "1.10.1",
+			"publishedAt": "2026-12-27T19:17:21.661Z",
+			"description": "Zero-dependency TypeScript compiler for electrical schematics, digital and quantum circuit diagrams, and UML as SVG.",
+			"unpackedSize": 246729,
+			"fileCount": 46,
 			"repo": "schemd/core",
-			"releaseCount": 37,
+			"releaseCount": 39,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -60,15 +60,28 @@
 		},
 		{
 			"name": "@schemd/json",
-			"latest": "0.1.2",
-			"publishedAt": "2026-12-25T20:51:08.848Z",
+			"latest": "0.2.0",
+			"publishedAt": "2026-12-27T04:38:21.198Z",
 			"description": "Validate circuit diagrams with JSON Schema and convert between JSON and schemd source for structured outputs.",
-			"unpackedSize": 40772,
+			"unpackedSize": 45761,
 			"fileCount": 5,
 			"peerCoreRange": "^1.6.0",
 			"repo": "schemd/json",
-			"releaseCount": 3,
+			"releaseCount": 4,
 			"history": [
+				{
+					"version": "0.2.0",
+					"publishedAt": "2026-12-27T04:38:21.198Z",
+					"unpackedSize": 45761,
+					"peers": [
+						{
+							"name": "@schemd/core",
+							"range": "^1.6.0",
+							"optional": false
+						}
+					],
+					"notes": "- Add `SchemdJsonAnnotation` and optional `annotations` arrays to documents and\n  subcircuits. With `@schemd/core` 1.10.0, voltage polarity, current direction,\n  placement and optional labels survive conversion between JSON and schemd.\n- Match the generated schema to the installed compiler. Older core versions\n  report unsupported annotations at the array's JSON pointer. Documents without\n  annotations keep working across the existing `^1.6.0` peer range."
+				},
 				{
 					"version": "0.1.2",
 					"publishedAt": "2026-12-25T20:51:08.848Z",
@@ -275,8 +288,24 @@
 			"slug": "core-rs",
 			"changelog": "CHANGELOG.md",
 			"tag": "v",
-			"latest": "0.2.1",
+			"latest": "0.3.1",
 			"history": [
+				{
+					"version": "0.3.1",
+					"publishedAt": "2026-12-27T20:42:47.441813Z",
+					"downloadSize": 117556,
+					"rust": "1.85",
+					"peers": [],
+					"notes": "### Before you upgrade\n\n- Drawings of parts with options that change their shape are different now, because they match `@schemd/core`. A stored drawing can therefore change. Parts with default options keep their drawing.\n- A sheet smaller than 64 units has a new origin, because the extra space is now the same on both sides.\n\n### Changed\n\n- `to_svg` and the `resvg` output draw the real symbol of a part with counts. Before, a gate with three inputs was a box with the word `and` in it.\n\n### Fixed\n\n- The figure modes draw gates, digital blocks and quantum gates with their own number of inputs, outputs, controls, targets and wires. Before, they drew the default symbol.\n- The figure modes draw the operator of a `controlled` gate.\n- A flip-flop or a comparator with `inputs` or `outputs` has the same height as in `@schemd/core`.\n- The document JSON gives the `controls` and `targets` of `cz`, `cphase`, `swap` and `toffoli` from the source. It lists `rows` and `rails` only when a wire sets them.\n- A fitted `cnot` and other fitted gates have the same height as in `@schemd/core`, and the terminal on the lowest rail points down.\n- Sizes and terminals of UML boxes are rounded to the nearest 0.001 units, so a width such as `317.125` gives the same drawing as `@schemd/core`.\n- Text such as `@1` or `VAL` in IC pins, the rows of a UML box or a quantum gate is printed as written.\n- `to_svg` and the `resvg` output draw UML `attributes`, `operations` and `details` even when the box keeps its default size."
+				},
+				{
+					"version": "0.3.0",
+					"publishedAt": "2026-12-27T19:37:19.831538Z",
+					"downloadSize": 116245,
+					"rust": "1.85",
+					"peers": [],
+					"notes": "This release follows `@schemd/core` `1.10.1`, which adds directed references for voltage and current.\n\n### Before you upgrade\n\n- `Limits`, `SchematicAst` and `SubcircuitDecl` have a new public field, `annotations`. Code that writes one of these structures with every field needs the new field, or `..Default::default()`.\n- The figure modes no longer print the name of a block that has an empty label, and UML boxes grow with their text. A stored drawing can therefore change.\n\n### Added\n\n- `voltage ... across` and `current ... along` references in the source, the typed AST and the builder. A reference has no effect on the netlist, the audit or the routes.\n- `Document::annotations()` gives each reference with its terminals, its place on the sheet and, for a current between two parts, the wire that it follows.\n- `Document::check_annotation_overlaps()` lists the parts, labels and wires under a reference. `schemd --warn-overlaps` prints them.\n- `Limits::annotations`, which is 512 by default.\n- The `Subcode`s `SelfAnnotation`, `MissingCurrentBranch`, `AmbiguousCurrentBranch`, `CompetingAnnotation` and `AnnotationLimit`. The enum now has 41 codes.\n- References in the document JSON, the canonical format, the prose description, the full SVG mode, `parse_schematic_svg` and the `resvg` output.\n\n### Changed\n\n- `patch_source` removes the references of a part that it removes with its connections. It also removes the currents that follow a removed connection.\n- The published crate holds the source and the benchmark. The tests stay in the repository.\n\n### Fixed\n\n- The figure modes draw the attribute and operation rows of UML classifiers and the details of a state. Before, these boxes kept their default size, and long text ran outside them.\n- Long labels of a quantum gate are fitted to the box, as `@schemd/core` does.\n- The document JSON of digital and quantum parts lists `orientation` in the same place as `@schemd/core`. This also gives such drawings the same default element identifiers.\n- Routed points are rounded to 0.001 units, so a coordinate such as `248.33300000000003` no longer appears in the SVG.\n- A spelling hint is the same on every run when two names are equally close."
+				},
 				{
 					"version": "0.2.1",
 					"publishedAt": "2026-12-20T22:44:39.163347Z",
@@ -308,8 +337,23 @@
 			"slug": "spice",
 			"changelog": "crates/schemd-spice/CHANGELOG.md",
 			"tag": "spice-v",
-			"latest": "0.2.0",
+			"latest": "0.3.0",
 			"history": [
+				{
+					"version": "0.3.0",
+					"publishedAt": "2026-12-27T20:42:26.419629Z",
+					"downloadSize": 42039,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.3.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.3.0, which reads the directed references of `@schemd/core` 1.10.1. A\n  voltage or current reference in a drawing has no effect on the exported netlist."
+				},
 				{
 					"version": "0.2.0",
 					"publishedAt": "2026-12-25T20:52:42.729257Z",
@@ -347,8 +391,23 @@
 			"slug": "kicad",
 			"changelog": "crates/schemd-kicad/CHANGELOG.md",
 			"tag": "kicad-v",
-			"latest": "0.1.0",
+			"latest": "0.2.0",
 			"history": [
+				{
+					"version": "0.2.0",
+					"publishedAt": "2026-12-27T20:42:46.710717Z",
+					"downloadSize": 24960,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.3.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.3.0, which reads the directed references of `@schemd/core` 1.10.1. A\n  voltage or current reference in a drawing has no effect on the exported netlist."
+				},
 				{
 					"version": "0.1.0",
 					"publishedAt": "2026-12-21T03:28:41.033228Z",

@@ -33,6 +33,7 @@ import {
 } from '@schemd/core';
 import {
 	describeComponentPorts,
+	SCHEMATIC_ANNOTATION_SCHEMA,
 	SCHEMATIC_COMPONENT_SCHEMAS,
 	type SchematicComponentFamily,
 	type SchematicOptionSchema
@@ -188,6 +189,31 @@ const EXAMPLE_RC = [
 	'```'
 ].join('\n');
 
+const EXAMPLE_REFERENCES = [
+	'```schemd bounds="auto" title="Divider with reference directions"',
+	'source:V1 "9 V" at (100, 200) #blue [type=voltage-dc orientation=up label-pos=left]',
+	'resistor:R1 "2.2 k\\Omega" at (290, 90) #amber',
+	'resistor:R2 "1 k\\Omega" at (480, 200) #amber [orientation=down label-pos=left]',
+	'ground:G1 at (290, 350) #slate [labels=none]',
+	'',
+	'V1.positive -> R1.in #blue [ortho]',
+	'R1.out -> R2.in #cyan [ortho]',
+	'R2.out -> G1.in #slate [ortho]',
+	'V1.negative -> G1.in #slate [ortho]',
+	'',
+	'voltage "V_1" across R1.in -> R1.out',
+	'voltage "V_2" across R2.in -> R2.out [style=signs]',
+	'current "I" along V1.positive -> R1.in',
+	'```'
+].join('\n');
+
+/** The options of each kind of reference, as the schema of the installed compiler lists them. */
+const REFERENCE_SIDES = SCHEMATIC_ANNOTATION_SCHEMA.sides.join('|');
+const REFERENCE_FORMS = [
+	`voltage "optional label" across A.port -> B.port #color [side=${REFERENCE_SIDES} style=${SCHEMATIC_ANNOTATION_SCHEMA.styles.join('|')}]`,
+	`current "optional label" along A.port -> B.port #color [side=${REFERENCE_SIDES} pos=${SCHEMATIC_ANNOTATION_SCHEMA.positions.join('|')}]`
+];
+
 const EXAMPLE_DRAFT = [
 	'```schemd bounds="auto" title="Coordinate-free divider"',
 	'source:V1 "5 V" #blue [type=battery]',
@@ -266,6 +292,7 @@ function buildLlmsTxt(
 		'kind:ID "optional label" right-of REF by 160 #color [key=value ...]',
 		'kind:ID "optional label" #color [key=value ...]              // coordinate-free draft',
 		'SRC.port -> DST.port #color [ortho|line|bezier options...]',
+		...REFERENCE_FORMS,
 		'```',
 		'',
 		`- Semantic colors: ${SEMANTIC_COLORS.map((c) => `\`#${c}\``).join(', ')} (or hex, \`rgb()\`, \`hsl()\`).`,
@@ -379,11 +406,16 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		`  - Markers (\`marker-start=\`, \`marker-end=\`): ${SCHEMATIC_SIGNAL_MARKERS.map((m) => `\`${m}\``).join(', ')}.`,
 		`  - UML relations (\`relation=\` or bare token): ${UML_RELATION_KINDS.map((u) => `\`${u}\``).join(', ')}.`,
 		'  - Metadata: `label="..."` (1..256 chars), `net=NAME` (identifier), `width=N` (integer 1..256).',
+		'- Voltage and current references (core 1.10+), which draw a mark and leave the netlist and the routes unchanged:',
+		...REFERENCE_FORMS.map((form) => `  - \`${form}\``),
+		'  - A voltage is positive at the first terminal, and its arrow points there. A current points toward the second terminal.',
+		'  - The two terminals of a current are on one part, or exactly one connection joins them (declared in either order).',
+		'  - Label and color are optional (default `#slate`). `side` must lie beside the path: `top`/`bottom` when it is horizontal, `left`/`right` when it is vertical.',
 		'- Subcircuits:',
 		'  - `subcircuit name [param="default"] { ... expose term = ID.port }`',
 		'  - Instantiate as `name:ID at (x, y) [param="value"]` (no label or color on instance).',
 		'- Micro-math inside labels: subscripts `x_1` / `x_{in}`, superscripts `2^n`, 49 Greek commands (`\\alpha`..`\\omega`, `\\Alpha`..`\\Omega`), 47 engineering/physics/quantum symbols (`\\Omega`, `\\ohm`, `\\mu`, `\\cdot`, `\\times`, `\\pm`, `\\leq`, `\\geq`, `\\neq`, `\\approx`, `\\langle`, `\\rangle`, `\\oplus`, `\\otimes`, `\\dagger`, `\\hbar`, `\\to`, etc.), upright wrappers (`\\text{...}`, `\\mathrm{...}`, `\\rm{...}`), and spacing (`\\,`, `\\;`, `\\:`, `\\ `).',
-		`- Default resource limits: bounds ${SCHEMATIC_LIMITS.minimumBound}..${SCHEMATIC_LIMITS.maximumBound}, sourceChars ${SCHEMATIC_LIMITS.sourceCharacters}, wireCrossings ${SCHEMATIC_LIMITS.wireCrossings}, svgOutputBytes ${SCHEMATIC_LIMITS.svgOutputBytes}, placementDepth ${SCHEMATIC_LIMITS.placementDepth}, routingAttempts ${SCHEMATIC_LIMITS.routingAttempts}.`,
+		`- Default resource limits: bounds ${SCHEMATIC_LIMITS.minimumBound}..${SCHEMATIC_LIMITS.maximumBound}, sourceChars ${SCHEMATIC_LIMITS.sourceCharacters}, wireCrossings ${SCHEMATIC_LIMITS.wireCrossings}, svgOutputBytes ${SCHEMATIC_LIMITS.svgOutputBytes}, placementDepth ${SCHEMATIC_LIMITS.placementDepth}, routingAttempts ${SCHEMATIC_LIMITS.routingAttempts}, maxAnnotations ${SCHEMATIC_LIMITS.maxAnnotations}.`,
 		'',
 		'## 4. Structural design rules (`verifyNetlist`) & diagnostic sub-codes',
 		'',
@@ -404,6 +436,10 @@ function buildLlmsFullTxt(line: string, coreVersion: string): string {
 		'### Electrical (relative placement)',
 		'',
 		EXAMPLE_RC,
+		'',
+		'### Voltage and current references',
+		'',
+		EXAMPLE_REFERENCES,
 		'',
 		'### Coordinate-free drafting',
 		'',

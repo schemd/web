@@ -18,7 +18,7 @@
  * embeds must not drift.
  */
 import type { SchematicSourceEdit } from '@schemd/core/format';
-import type { SchematicDiagnostic, SchematicNetlist } from '@schemd/core';
+import type { SchematicAnnotation, SchematicDiagnostic, SchematicNetlist } from '@schemd/core';
 import {
 	MALFORMED_COMPILE_REQUEST,
 	normalizeCompileRequest,
@@ -40,6 +40,7 @@ type InspectionOutcome =
 			readonly svg: string;
 			readonly netlist: SchematicNetlist;
 			readonly diagnostics: readonly SchematicDiagnostic[];
+			readonly references: readonly SchematicAnnotation[];
 	  }
 	| CompileFailure;
 

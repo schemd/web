@@ -124,7 +124,7 @@ export async function compilePort(
 				SVG: ref.svg === port.svg
 			};
 		}
-		const { components, connections } = port.doc;
+		const { components, connections, annotations = [] } = port.doc;
 		const assist = match && ref.ok && report.checks?.Geometry ? ref : undefined;
 		const endpoint = (pin: { componentId: string; port: string }) =>
 			pin.componentId + '.' + pin.port;
@@ -145,7 +145,18 @@ export async function compilePort(
 					source: endpoint(from),
 					target: endpoint(to),
 					line
-				}))
+				})),
+				...(annotations.length
+					? {
+							annotations: annotations.map(({ quantity, from, to, line }, index) => ({
+								index,
+								quantity,
+								from: endpoint(from),
+								to: endpoint(to),
+								line
+							}))
+						}
+					: {})
 			},
 			analysis: assist?.analysis,
 			placements: assist?.placements ?? [],

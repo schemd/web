@@ -20,7 +20,40 @@ describe('diffNetlists', () => {
 		const delta = diffNetlists(netlist(BASE), netlist(BASE));
 		expect(delta.identical).toBe(true);
 		expect(delta.changes).toEqual([]);
-		expect(delta.counts).toEqual({ components: 0, nets: 0, connections: 0 });
+		expect(delta.counts).toEqual({ components: 0, nets: 0, connections: 0, references: 0 });
+	});
+
+	it('reports a reference that was reversed, relabelled or added, which no netlist shows', () => {
+		const before = `${BASE}
+voltage "V_1" across R1.in -> R1.out
+current "I" along V1.positive -> R1.in`;
+		const delta = (after: string) => {
+			const [a, b] = [before, after].map((source) => parseSchematic(source, fence));
+			return diffNetlists(buildNetlist(a!), buildNetlist(b!), [
+				a!.annotations ?? [],
+				b!.annotations ?? []
+			]);
+		};
+		expect(delta(before).identical).toBe(true);
+		/* A side is only a place on the sheet. */
+		expect(delta(before.replace('R1.out\ncurrent', 'R1.out [side=top]\ncurrent')).identical).toBe(
+			true
+		);
+		const reversed = delta(before.replace('across R1.in -> R1.out', 'across R1.out -> R1.in'));
+		expect(reversed.changes.map((change) => change.summary)).toEqual([
+			'reference voltage R1.in → R1.out removed',
+			'reference voltage R1.out → R1.in added'
+		]);
+		expect(reversed.counts).toEqual({ components: 0, nets: 0, connections: 0, references: 2 });
+		expect(delta(before.replace('"V_1"', '"V_2"')).changes).toMatchObject([
+			{ kind: 'reference-changed', details: ['"V_1" → "V_2"'] }
+		]);
+		expect(delta(before.replace('voltage "V_1" ', 'voltage ')).changes).toMatchObject([
+			{ kind: 'reference-changed', details: ['"V_1" → (none)'] }
+		]);
+		expect(delta(`${before}\ncurrent along R1.in -> R1.out`).changes).toMatchObject([
+			{ kind: 'reference-added', details: ['line 9'] }
+		]);
 	});
 
 	it('ignores pure whitespace and ordering differences', () => {

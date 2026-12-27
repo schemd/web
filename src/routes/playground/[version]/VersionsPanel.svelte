@@ -39,7 +39,12 @@
 	{:else}
 		<ol>
 			{#each [...versions].reverse() as version (version.id)}
-				{@const delta = analysis && diffNetlists(version.analysis.netlist, analysis.netlist)}
+				{@const delta =
+					analysis &&
+					diffNetlists(version.analysis.netlist, analysis.netlist, [
+						version.analysis.references,
+						analysis.references
+					])}
 				<li>
 					<strong>{version.settings.title}</strong>
 					<p>

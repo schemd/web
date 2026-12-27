@@ -23,9 +23,10 @@ export function analyzeDrawing(compiled: core.SchematicCompilation, options: cor
 		netlist,
 		diagnostics,
 		pins,
-		/** Every property of each part and wire, so a review cannot miss one. */
+		/** Every property of each part, wire and reference, so a review cannot miss one. */
 		components: compiled.document.components,
 		connections: compiled.document.connections,
+		references: compiled.document.annotations ?? [],
 		orientations: Object.fromEntries(
 			compiled.document.components.map((p) => [
 				p.id,

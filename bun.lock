@@ -6,8 +6,8 @@
       "name": "schemd-web",
       "dependencies": {
         "@schemd/circuitikz": "0.4.0",
-        "@schemd/core": "1.9.0",
-        "@schemd/json": "0.1.2",
+        "@schemd/core": "1.10.1",
+        "@schemd/json": "0.2.0",
         "@schemd/layout": "0.1.1",
         "@schemd/mcp": "0.1.2",
         "katex": "^0.19.2",
@@ -130,9 +130,9 @@
 
     "@schemd/circuitikz": ["@schemd/circuitikz@0.4.0", "", { "peerDependencies": { "@schemd/core": "^1.9.0" } }, "sha512-lX/kVVrPbdHR3/ZS7FjMA0VBDobHOQwohGakU+pTQfuiSbfQreW/So6iegvhLDGVsthSU9mDz8vBjRC8ICbQnQ=="],
 
-    "@schemd/core": ["@schemd/core@1.9.0", "", {}, "sha512-PG9U05w6FVQf1rtstlcS0kICGO0a6SJi4G1N03mCevb6JJ7iBaFebnZwhljj0Kf/begOC9aPKjeX6JszDu0z5g=="],
+    "@schemd/core": ["@schemd/core@1.10.1", "", {}, "sha512-B8/H60C9PE11NTpubCJiWa2kPJ1jK57NHq0AYTelqv0of/6h1BbnP7fcUTvKx7kEor+KUKd+U0WPowYLFVsLKQ=="],
 
-    "@schemd/json": ["@schemd/json@0.1.2", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-aBxyfWw5e7r4b9g40Lxh9yHklIVKCXTCJseT8JkbFpe3B3H1LQnustJb4ZuQrVxa7bx0dqSndWmV8VAXDe/xvg=="],
+    "@schemd/json": ["@schemd/json@0.2.0", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-03atxWFi75VKLVtYPYNxJ9rDFWG6u2ON/WSVkgUgVFaWoZNnTVPIG2HVKFjVn9eTNtAdR4hMcYZpIL5jzebitQ=="],
 
     "@schemd/layout": ["@schemd/layout@0.1.1", "", { "peerDependencies": { "@schemd/core": "^1.6.0" } }, "sha512-yDiuam6uQ3Png66J68Giv8dRIDEA5BZi1mopIhIl1OvI7UfSBSesxZI6UjkMEG95zHuARkD0XA+HlePmP0cBlQ=="],
 

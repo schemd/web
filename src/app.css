@@ -829,6 +829,14 @@ input.field {
 	stroke: none;
 }
 
+/* Core draws a glow for a selected part or wire. A reference has none, so its mark grows heavier. */
+.schematic-annotation.is-selected {
+	--schematic-stroke-width: 3;
+}
+.schematic-annotation.is-selected .schematic-annotation-label {
+	font-weight: 700;
+}
+
 .schematic-token--amber {
 	color: var(--schematic-color-amber);
 	--schematic-vector: var(--schematic-color-amber);

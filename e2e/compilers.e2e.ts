@@ -77,3 +77,19 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 	await expect(picker).toHaveValue('rust');
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
 });
+
+test('the Rust engine draws the same voltage and current references', async ({ page }) => {
+	failOnClientErrors(page);
+	await page.goto('/playground/latest?engine=rust');
+	await page.getByRole('textbox', { name: 'schemd source editor' }).fill(
+		`source:V1 "5 V" at (120, 180) #blue
+resistor:R1 "1 k" at (320, 180) #amber
+V1.out -> R1.in #blue [ortho]
+voltage "V_R" across R1.in -> R1.out #rose [style=signs]
+current "I" along V1.out -> R1.in`
+	);
+	await expect(page.locator('.preview-stage svg .schematic-annotation')).toHaveCount(2);
+	await page.locator('.compiler-row').getByText('Compare', { exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByText('Match', { exact: true })).toHaveCount(4);
+});

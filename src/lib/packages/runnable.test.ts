@@ -5,11 +5,16 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { circuit } from '../circuits.ts';
-import manifest from '../convert/module.json';
 import { PACKAGES } from './catalog.ts';
 import { nativeTools } from './native.ts';
 import { prepare, run as answerOf, type Prepared } from './run.ts';
-import { runnable } from './runnable.ts';
+import { CRATES, runnable } from './runnable.ts';
+
+const REFERENCES = `source:V1 "5 V" at (120, 180) #blue [type=battery]
+resistor:R1 "1 k" at (320, 180) #amber
+V1.out -> R1.in #blue [ortho]
+voltage "V_R" across R1.in -> R1.out #rose [side=bottom style=signs]
+current "I" along V1.out -> R1.in [pos=after]`;
 
 const run = promisify(execFile);
 /* Inside the project, so Node resolves the same installed packages. */
@@ -49,7 +54,7 @@ it.skipIf(!cargo)(
 		await writeFile(
 			join(project, 'Cargo.toml'),
 			'[workspace]\n\n[package]\nname = "copied"\nversion = "0.0.0"\nedition = "2024"\n\n[dependencies]\n' +
-				Object.entries(manifest.crates)
+				Object.entries(CRATES)
 					.map(([name, version]) => `${name} = "=${version}"\n`)
 					.join('')
 		);
@@ -64,6 +69,13 @@ it.skipIf(!cargo)(
 					await writeFile(join(project, 'src/bin', bin + '.rs'), text);
 					copied.push({ bin, slug: entry.slug, id, circuit: prepared });
 				}
+		/* The typed builder repeats the voltage and current references of a drawing. */
+		const marked = await prepare(
+			{ id: 'references', from: 'schemd', title: 'References', text: REFERENCES },
+			tools
+		);
+		const { text } = await runnable('core-rs', 'builder', marked, tools);
+		await writeFile(join(project, 'src/bin/references.rs'), text);
 		const from = new Set(
 			copied.flatMap((file) =>
 				file.slug === 'spice' && file.id === 'import' ? [file.circuit.from] : []
@@ -82,6 +94,11 @@ it.skipIf(!cargo)(
 			expect(answer.verified, bin).toBe(true);
 			expect(stdout.trim(), bin).toBe('verified: true\n\n' + answer.text);
 		}
+		await run(join(project, 'target/debug/references'), { cwd: project });
+		const drawn = await readFile(join(project, 'diagram.svg'), 'utf8');
+		/* The two signs below the resistor, and the arrow at the far end of the wire. */
+		expect(drawn).toContain('M 282 232 H 290 M 286 228 V 236 M 350 232 H 358');
+		expect(drawn).toContain('M 237 168 L 261 168');
 	},
 	180_000
 );

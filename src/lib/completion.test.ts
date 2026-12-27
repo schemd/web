@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SCHEMATIC_ANNOTATION_SCHEMA } from '@schemd/core/schema';
 import { completionAt, completionInsertion, type CompletionVocabulary } from './completion';
 
 const vocabulary: CompletionVocabulary = {
@@ -117,6 +118,37 @@ describe('completion from the component schema', () => {
 	it('inserts an option with its equals sign', () => {
 		expect(completionInsertion('type', 'option')).toBe('type=');
 		expect(completionInsertion('select', 'port')).toBe('select');
+	});
+});
+
+describe('completion of voltage and current references', () => {
+	it('starts a reference and continues it with the word it needs', () => {
+		expect(atSchema('vol')).toMatchObject({ items: ['voltage'], kind: 'word' });
+		expect(atSchema('cur')?.items).toEqual(['current']);
+		expect(atSchema('voltage ')?.items).toEqual(['across']);
+		expect(atSchema('voltage "V_1" ac')).toMatchObject({ items: ['across'], from: 14, to: 16 });
+		expect(atSchema('  current "I" ')?.items).toEqual(['along']);
+		expect(atSchema('voltage "a')).toBeUndefined();
+		expect(completionInsertion('across', 'word')).toBe('across ');
+	});
+	it('offers real terminals, colours and the options of each quantity', () => {
+		expect(atSchema('voltage "V" across R1.')?.items).toEqual(['in', 'out']);
+		expect(atSchema('current along R1.out -> U1.s')?.items).toEqual(['select']);
+		expect(atSchema('voltage across R1.in -> R1.out #am')?.items).toEqual(['amber']);
+		expect(atSchema('voltage across R1.in -> R1.out [')?.items).toEqual(['side', 'style']);
+		expect(atSchema('current along R1.in -> R1.out [side=top ')?.items).toEqual(['pos']);
+		expect(atSchema('current along R1.in -> R1.out [pos=')?.items).toEqual([
+			'before',
+			'mid',
+			'after'
+		]);
+	});
+	it('offers exactly what the installed compiler accepts', () => {
+		const { sides, styles, positions } = SCHEMATIC_ANNOTATION_SCHEMA;
+		const values = (line: string) => atSchema(line)?.items;
+		expect(values('voltage across A.a -> A.b [side=')).toEqual(sides);
+		expect(values('voltage across A.a -> A.b [style=')).toEqual(styles);
+		expect(values('current along A.a -> A.b [pos=')).toEqual(positions);
 	});
 });
 

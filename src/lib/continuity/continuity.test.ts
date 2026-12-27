@@ -173,6 +173,23 @@ describe('applying edited JSON', () => {
 			})
 		).toBeUndefined();
 	});
+	it('never loses an edit to the references', () => {
+		const marked = source + '\nvoltage "V_1" across R1.in -> R1.out';
+		const was = schemdToJson(marked, fence);
+		const withEdit = (
+			edit: (document: { annotations: { label?: string }[] } & Draft) => unknown
+		) => {
+			const after = structuredClone(was);
+			edit(after as never);
+			return mergeJson(marked, was, after, lineOf, (text) => schemdToJson(text, fence));
+		};
+		expect(withEdit((document) => (document.annotations[0]!.label = 'V_2'))).toBeUndefined();
+		expect(withEdit((document) => document.annotations.pop())).toBeUndefined();
+		/* An edit to a part keeps the line of the reference as it was written. */
+		expect(withEdit((document) => (document.components[2]!.label = '2 k'))).toBe(
+			marked.replace('"1 k"', '"2 k"')
+		);
+	});
 	it('refuses to move a part whose position is written relative to another', () => {
 		const relative = source.replace('at (410, 80)', 'right-of R1 by 60');
 		const was = schemdToJson(relative, fence);
@@ -233,6 +250,26 @@ describe('applying edited JSON', () => {
 			'+ V1.negative -> C1.out'
 		]);
 		expect(detail('Connections', 'V1.negative -> G1.in', 'V1.negative -> C1.out')).toEqual([]);
+		const mark = (line: string) => side(source + '\n' + line);
+		const marks = (a: string, b: string) =>
+			reviewDocuments(mark(a), mark(b))
+				.filter((row) => row.changed)
+				.map((row) => [row.name, row.details]);
+		expect(
+			marks('voltage "V" across R1.in -> R1.out', 'voltage "V" across R1.out -> R1.in')
+		).toEqual([
+			['Voltages and currents', ['− voltage R1.in → R1.out', '+ voltage R1.out → R1.in']],
+			['Exact text', []]
+		]);
+		expect(
+			marks('current "I" along R1.in -> R1.out', 'current "J" along R1.in -> R1.out [pos=after]')[0]
+		).toEqual([
+			'Voltages and currents',
+			['current R1.in → R1.out label: I → J', 'current R1.in → R1.out pos: mid → after']
+		]);
+		expect(
+			marks('voltage across R1.in -> R1.out', 'voltage "V_R" across R1.in -> R1.out')[0]
+		).toEqual(['Voltages and currents', ['voltage R1.in → R1.out label: (none) → V_R']]);
 		/* Nothing it compares differs here, only the order of the parts, so it does not say "same". */
 		const [first, ...others] = parts.split('\n').slice(1);
 		expect(rows(make(wires, ['// input filter', ...others, first].join('\n')))).toEqual([

@@ -60,3 +60,46 @@ describe('sub-circuit syntax (0.8)', () => {
 		expect(tokenizeLine(line).tokens[2]).toEqual({ text: 'R1', cls: 'id' });
 	});
 });
+
+describe('voltage and current references (1.10)', () => {
+	test('a reference is coloured in every part, and its text is kept', () => {
+		const line = '  voltage "V_{in}" across R1.in -> U1.out+ #rose [side=left style=signs]';
+		roundTrips(line);
+		const { tokens, kind } = tokenizeLine(line);
+		expect(kind).toBe('reference');
+		expect(
+			tokens.filter((token) => token.cls !== undefined).map((token) => [token.cls, token.text])
+		).toEqual([
+			['keyword', 'voltage'],
+			['string', '"V_{in}"'],
+			['keyword', 'across'],
+			['id', 'R1'],
+			['punct', '.'],
+			['kind', 'in'],
+			['arrow', '->'],
+			['id', 'U1'],
+			['punct', '.'],
+			['kind', 'out+'],
+			['color', '#rose'],
+			['punct', '['],
+			['option', 'side=left'],
+			['option', 'style=signs'],
+			['punct', ']']
+		]);
+	});
+
+	test('the label may be missing, and an unfinished line keeps its text', () => {
+		const line = 'current along V1.positive->R1.in';
+		roundTrips(line);
+		expect(tokenizeLine(line).kind).toBe('reference');
+		expect(tokenizeLine('voltage "V" along R1.in -> R1.out').kind).toBe('other');
+		expect(tokenizeLine('current "I" across R1.in -> R1.out').kind).toBe('other');
+		for (const typed of [
+			'voltage',
+			'voltage "V',
+			'current "I" along V1.',
+			'current:X1 "I" at (1, 2)'
+		])
+			roundTrips(typed);
+	});
+});

@@ -152,6 +152,7 @@ fn main() -> Result<(), schemd_core::Error> {
     pub work: usize,
     pub wire_crossings: usize,
     pub terminals: usize,
+    pub annotations: usize,
 }`,
 			'Stops a drawing that would need too much time or memory. Lower the values for text from other people.',
 			{
@@ -203,6 +204,12 @@ fn main() -> Result<(), schemd_core::Error> {
 						type: 'usize',
 						defaultValue: '1_000_000',
 						description: 'Number of ports on all parts together.'
+					},
+					{
+						name: 'annotations',
+						type: 'usize',
+						defaultValue: '512',
+						description: 'Number of voltage and current references.'
 					}
 				],
 				example: code`use schemd_core::{Limits, Options, compile_with};
@@ -224,6 +231,7 @@ fn main() {
 impl<'a> Document<'a> {
     pub fn components(&self) -> &[Component<'a>];
     pub fn wires(&self) -> &[Wire<'a>];
+    pub fn annotations(&self) -> &[Annotation<'a>];
     pub fn nets(&self) -> &[Net<'a>];
     pub fn sheet(&self) -> Sheet;
     pub fn title(&self) -> &'a str;
@@ -347,6 +355,64 @@ pub struct Terminal<'a> { pub component: usize, pub port: &'a str }`,
     let source = "resistor:R1 at (100, 100) #amber\nresistor:R2 at (260, 100) #amber\nR1.out -> R2.in #amber [net=OUT]";
     let document = schemd_core::compile(source)?;
     assert_eq!(document.nets()[0].name, Some("OUT"));
+    Ok(())
+}`
+			}
+		),
+		core(
+			'Annotation',
+			'type',
+			code`pub struct Annotation<'a> {
+    pub quantity: Quantity,
+    pub label: &'a str,
+    pub from: Terminal<'a>,
+    pub to: Terminal<'a>,
+    pub color: &'a str,
+    pub side: AnnotationSide,
+    pub line: usize,
+    pub wire: Option<usize>,
+    pub mark: Mark,
+}
+#[non_exhaustive]
+pub enum Quantity { Voltage(AnnotationStyle), Current(AnnotationPosition) }
+impl Quantity {
+    pub const fn as_str(self) -> &'static str;
+}
+pub struct Mark {
+    pub side: AnnotationSide,
+    pub start: Point,
+    pub end: Point,
+    pub label: Point,
+    pub anchor: &'static str,
+    pub rect: Rect,
+    // private fields
+}
+pub enum AnnotationSide { Auto, Top, Bottom, Left, Right }
+impl AnnotationSide {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+#[non_exhaustive]
+pub enum AnnotationStyle { Arrow, Signs }
+impl AnnotationStyle {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
+pub enum AnnotationPosition { Before, Mid, After }
+impl AnnotationPosition {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}`,
+			'A voltage or current reference. A voltage is positive at from, and a current points to to. mark is its place on the sheet, and wire is the wire that a current follows.',
+			{
+				example: code`use schemd_core::Quantity;
+
+fn main() -> Result<(), schemd_core::Error> {
+    let source = "resistor:R1 at (100, 100) #amber\ncurrent \"I\" along R1.in -> R1.out";
+    let document = schemd_core::compile(source)?;
+    let current = &document.annotations()[0];
+    assert!(matches!(current.quantity, Quantity::Current(_)));
+    println!("{} at {}", current.label, document.endpoint(current.from));
     Ok(())
 }`
 			}
@@ -547,8 +613,9 @@ pub enum Subcode {
     Overlap, WireAgainstBody, WireAgainstFreePin, WireNoRoute, WireTooClose,
     WireRouteIntersects, WireMarkerIntersects, WireBridgeCrowded, WireCrossingLimit,
     WireComplexityLimit, WireOutOfBounds, ComponentOutOfBounds, SheetTooLarge,
-    UnknownKind, UnknownComponent, InvalidPort, SelfConnection, DuplicateId,
-    DuplicateOption, MalformedOption, InvalidColor, MissingColor, BusWidthRequired,
+    UnknownKind, UnknownComponent, InvalidPort, SelfConnection, SelfAnnotation,
+    MissingCurrentBranch, AmbiguousCurrentBranch, CompetingAnnotation, AnnotationLimit,
+    DuplicateId, DuplicateOption, MalformedOption, InvalidColor, MissingColor, BusWidthRequired,
     BusWidthMismatch, PlacementCycle, PlacementDepthLimit, PlacementUnknownRef,
     PlacementInvalidPort, PlacementSelfRef, PlacementNegativeGap, SubcircuitError,
     EmptyDocument, InvalidSource, InvalidOptions, SvgByteLimit, Other,
@@ -602,6 +669,26 @@ pub struct LabelOverlap {
 				example: code`fn main() -> Result<(), schemd_core::Error> {
     let document = schemd_core::compile("resistor:R1 at (100, 100) #amber")?;
     assert!(document.check_label_overlaps().is_empty());
+    Ok(())
+}`
+			}
+		),
+		core(
+			'Document::check_annotation_overlaps',
+			'function',
+			code`pub fn check_annotation_overlaps(&self) -> Vec<AnnotationOverlap>;
+
+pub struct AnnotationOverlap {
+    pub annotation: usize,
+    pub target_kind: &'static str,
+    pub target_index: usize,
+}`,
+			'Finds the symbols, labels and wires under a voltage or current reference. annotation is its index in annotations().',
+			{
+				example: code`fn main() -> Result<(), schemd_core::Error> {
+    let source = "resistor:R1 at (100, 100) #amber\nvoltage \"V\" across R1.in -> R1.out";
+    let document = schemd_core::compile(source)?;
+    assert!(document.check_annotation_overlaps().is_empty());
     Ok(())
 }`
 			}
@@ -670,6 +757,7 @@ pub struct Relation<'a> {
 pub struct Recovery {
     pub components: Vec<RecoveredNode>,
     pub connections: Vec<RecoveredWire>,
+    pub annotations: Vec<RecoveredAnnotation>,
     pub source: String,
     pub lost: Vec<&'static str>,
 }
@@ -694,6 +782,15 @@ pub struct RecoveredWire {
     pub width: Option<u16>,
     pub trunk: bool,
     pub markers: [String; 2],
+}
+pub struct RecoveredAnnotation {
+    pub quantity: Quantity,
+    pub label: String,
+    pub from: String,
+    pub to: String,
+    pub line: usize,
+    pub side: AnnotationSide,
+    pub color: String,
 }`,
 			'Reads the source back from an SVG in full mode. lost names what the SVG does not contain.',
 			{
@@ -790,6 +887,18 @@ impl SchematicBuilder {
         from: impl Into<Endpoint>,
         to: impl Into<Endpoint>,
         f: impl FnOnce(WireBuilder) -> WireBuilder,
+    ) -> Self;
+    pub fn voltage(
+        self,
+        from: impl Into<Endpoint>,
+        to: impl Into<Endpoint>,
+        build: impl FnOnce(VoltageBuilder) -> VoltageBuilder,
+    ) -> Self;
+    pub fn current(
+        self,
+        from: impl Into<Endpoint>,
+        to: impl Into<Endpoint>,
+        build: impl FnOnce(CurrentBuilder) -> CurrentBuilder,
     ) -> Self;
     pub fn subcircuit(
         self,
@@ -926,6 +1035,39 @@ fn main() -> Result<(), schemd_core::Error> {
 			}
 		),
 		core(
+			'VoltageBuilder',
+			'type',
+			code`pub struct VoltageBuilder { /* private fields */ }
+impl VoltageBuilder {
+    pub fn new(from: Endpoint, to: Endpoint) -> Self;
+    pub fn label(self, label: impl Into<String>) -> Self;
+    pub fn color(self, color: impl Into<Color>) -> Self;
+    pub fn side(self, side: AnnotationSide) -> Self;
+    pub fn style(self, value: AnnotationStyle) -> Self;
+}
+pub struct CurrentBuilder { /* private fields */ }
+impl CurrentBuilder {
+    pub fn new(from: Endpoint, to: Endpoint) -> Self;
+    pub fn label(self, label: impl Into<String>) -> Self;
+    pub fn color(self, color: impl Into<Color>) -> Self;
+    pub fn side(self, side: AnnotationSide) -> Self;
+    pub fn position(self, value: AnnotationPosition) -> Self;
+}`,
+			'Sets the label, color and place of one voltage or current reference. A voltage can be drawn as an arrow or as two signs.',
+			{
+				example: code`use schemd_core::{AnnotationStyle, SchematicBuilder};
+
+fn main() -> Result<(), schemd_core::Error> {
+    SchematicBuilder::new()
+        .resistor("R1", |c| c.at(100.0, 100.0))
+        .voltage(("R1", "in"), ("R1", "out"), |v| v.label("V_R").style(AnnotationStyle::Signs))
+        .current(("R1", "in"), ("R1", "out"), |i| i.label("I"))
+        .to_svg()?;
+    Ok(())
+}`
+			}
+		),
+		core(
 			'SubcircuitBuilder',
 			'type',
 			code`pub struct SubcircuitBuilder { /* private fields */ }
@@ -943,6 +1085,18 @@ impl SubcircuitBuilder {
         from: impl Into<Endpoint>,
         to: impl Into<Endpoint>,
         f: impl FnOnce(WireBuilder) -> WireBuilder,
+    ) -> Self;
+    pub fn voltage(
+        self,
+        from: impl Into<Endpoint>,
+        to: impl Into<Endpoint>,
+        build: impl FnOnce(VoltageBuilder) -> VoltageBuilder,
+    ) -> Self;
+    pub fn current(
+        self,
+        from: impl Into<Endpoint>,
+        to: impl Into<Endpoint>,
+        build: impl FnOnce(CurrentBuilder) -> CurrentBuilder,
     ) -> Self;
     pub fn expose(self, external_port: impl Into<String>, target: impl Into<Endpoint>) -> Self;
 }
@@ -981,6 +1135,7 @@ fn main() -> Result<(), schemd_core::Error> {
     pub components: Vec<ComponentDecl>,
     pub instances: Vec<SubcircuitInstance>,
     pub connections: Vec<ConnectionDecl>,
+    pub annotations: Vec<AnnotationDecl>,
 }
 impl SchematicAst {
     pub fn to_dsl(&self) -> String;
@@ -1010,12 +1165,21 @@ pub struct ConnectionDecl {
     pub trunk: bool,
     pub label: Option<String>,
 }
+pub struct AnnotationDecl {
+    pub quantity: Quantity,
+    pub label: Option<String>,
+    pub from: Endpoint,
+    pub to: Endpoint,
+    pub color: Color,
+    pub side: AnnotationSide,
+}
 pub struct SubcircuitDecl {
     pub name: String,
     pub params: Vec<(String, Option<String>)>,
     pub components: Vec<ComponentDecl>,
     pub instances: Vec<SubcircuitInstance>,
     pub connections: Vec<ConnectionDecl>,
+    pub annotations: Vec<AnnotationDecl>,
     pub exposes: Vec<(String, Endpoint)>,
 }
 pub struct SubcircuitInstance {

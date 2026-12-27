@@ -4,7 +4,7 @@
  */
 import { circuit } from '../circuits.ts';
 import { encodeWorkspaceState, playgroundHref } from '../state-uri.ts';
-import { rust, type Guide } from './rust-guide.ts';
+import type { Guide } from './rust-guide.ts';
 import { drawing } from '../packages/run.ts';
 import { convert, specimen, specimenView } from './packages.ts';
 import { WEBSITE_CORE_VERSION } from './registry.ts';
@@ -17,7 +17,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-schemd-core = "=${rust.version}"
+schemd-core = "=${versions['schemd-core']}"
 ${crate} = "=${versions[crate]}"
 `;
 

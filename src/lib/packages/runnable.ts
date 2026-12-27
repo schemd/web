@@ -2,7 +2,8 @@
  * The short call beside a result leaves things out. This is the whole file: how to install it, the
  * imports, the circuit, the call and a print. `runnable.test.ts` runs every JavaScript one.
  */
-import crates from '../convert/module.json';
+import { runtimeFor } from '../compilers/abi.ts';
+import converter from '../convert/module.json';
 import { builderSource } from '../compilers/rust.ts';
 import {
 	LAYOUT,
@@ -36,9 +37,11 @@ function rustLiteral(text: string): string {
 	while (text.includes('"' + hashes)) hashes += '#';
 	return `r${hashes}"${text.trim()}"${hashes}`;
 }
-const add = (crate: keyof typeof crates.crates) =>
-	`// cargo add ${crate}@=${crates.crates[crate]}\n// save as src/main.rs, then: cargo run\n`;
-const cargo = (crate: keyof typeof crates.crates, uses: string, body: string): Runnable => ({
+/** The crate releases that run in these pages. */
+export const CRATES = { ...converter.crates, 'schemd-core': runtimeFor('rust')!.version };
+const add = (crate: keyof typeof CRATES) =>
+	`// cargo add ${crate}@=${CRATES[crate]}\n// save as src/main.rs, then: cargo run\n`;
+const cargo = (crate: keyof typeof CRATES, uses: string, body: string): Runnable => ({
 	file: 'main.rs',
 	text:
 		add(crate) +
