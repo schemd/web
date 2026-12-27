@@ -2555,6 +2555,7 @@
 	"Sections of the drawing": ["simulations"],
 	"See the drawings": ["packages"],
 	"See what moved": ["packages"],
+	"Select at least one package or crate.": ["packages"],
 	"Selecting a language reloads this page.": ["global"],
 	"Selective visibility and side anchors": ["components", "docs", "examples"],
 	"Self-contained meter and switch check": ["components", "docs", "examples"],

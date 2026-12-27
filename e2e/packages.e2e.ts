@@ -251,6 +251,12 @@ test('the Rust crates have releases and can be checked beside the npm packages',
 	await page.getByLabel('@schemd/json version').selectOption({ index: 1 });
 	await expect(verdict).toContainText('npm install --save-exact @schemd/core@');
 	await expect(verdict).toContainText('cargo add schemd-core@=');
+	/* Deselecting the last crate keeps @schemd/core unselected instead of forcing an empty verdict. */
+	await page.goto('/packages/compatibility?pkg=kicad&kicad=0.1.0');
+	await page.getByLabel('schemd-kicad version', { exact: true }).selectOption('');
+	await expect(page.getByLabel('@schemd/core version', { exact: true })).toHaveValue('');
+	await expect(verdict).toContainText('Select at least one package or crate.');
+	await expect(verdict).not.toContainText('These versions work together.');
 });
 
 test('package tools carry the selected package between them', async ({ page }) => {

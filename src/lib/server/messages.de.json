@@ -1395,6 +1395,7 @@
 	"S0 reads 1": "S0 ergibt 1",
 	"S0 reads 1 and S1 reads 0. Which qubit was flipped?": "S0 ergibt 1 und S1 ergibt 0. Welches Qubit wurde gekippt?",
 	"S1 reads 1": "S1 ergibt 1",
+	"Select at least one package or crate.": "Wählen Sie mindestens ein Paket oder eine Crate aus.",
 	"SPEED races away in the wrong direction and ignores the wanted value.": "SPEED läuft in die falsche Richtung davon und beachtet den gewünschten Wert nicht.",
 	"SPICE netlist": "SPICE-Netzliste",
 	"SPICE netlist import and export": "SPICE-Netzlisten importieren und exportieren",

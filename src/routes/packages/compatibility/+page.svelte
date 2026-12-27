@@ -72,7 +72,7 @@
 			};
 			const next: Pins = {};
 			let matched = 0;
-			for (const pkg of data.packages) {
+			for (const pkg of data.packages.filter((p) => p.registry === 'npm')) {
 				const raw = deps[pkg.name];
 				if (typeof raw !== 'string') continue;
 				const clean = raw.replace(/^[\^~>=<\s]+/, '');
@@ -125,7 +125,7 @@
 				{#each packages as pkg (pkg.name)}
 					{@const version = plan.selected.get(pkg.name)}
 					{@const required =
-						(pkg.slug === 'core' && !chosen[1]!.length) ||
+						(pkg.slug === 'core' && chosen[0]!.length > 0) ||
 						plan.checks.some((c) => !c.optional && c.name === pkg.name)}
 					<tr>
 						<th scope="row"><a href={href(packageHref(pkg.slug))}>{pkg.name}</a></th>
@@ -181,6 +181,8 @@
 				</button>
 			{/each}
 		</div>
+	{:else if !chosen[0]!.length && !chosen[1]!.length}
+		<p class="note">{t('Select at least one package or crate.')}</p>
 	{:else}
 		<p class="good">{t('These versions work together.')}</p>
 		{#if chosen[0]!.length}<Command bind:manager={picked.manager} text={command} />{/if}

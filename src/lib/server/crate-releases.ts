@@ -90,7 +90,15 @@ export function crateDownloads(payload: unknown): { day: string; downloads: numb
 		if (!isRecord(entry)) continue;
 		const day = asString(entry.date);
 		const count = entry.downloads;
-		if (!day || !/^\d{4}-\d\d-\d\d$/.test(day) || typeof count !== 'number' || !(count >= 0))
+		if (
+			!day ||
+			!/^\d{4}-\d\d-\d\d$/.test(day) ||
+			!Number.isFinite(Date.parse(day)) ||
+			new Date(Date.parse(day)).toISOString().slice(0, 10) !== day ||
+			typeof count !== 'number' ||
+			!Number.isFinite(count) ||
+			count < 0
+		)
 			continue;
 		days.set(day, (days.get(day) ?? 0) + count);
 	}

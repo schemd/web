@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { changelogEntry, crateDownloads, readCrate, type CrateSeed } from './crate-releases';
-import { _createCrateStore, crateInUse, getCrates } from './crates';
+import {
+	_createCrateHistory,
+	_createCrateStore,
+	_serialize,
+	crateInUse,
+	getCrates
+} from './crates';
 
 const seed: CrateSeed = {
 	name: 'schemd-spice',
@@ -92,7 +98,10 @@ describe('crate releases', () => {
 					{ date: '2026-12-23', downloads: 2 },
 					{ date: '2026-12-21', downloads: 1 },
 					{ date: '2026-12-23', downloads: 3 },
-					{ date: 'never', downloads: 9 }
+					{ date: 'never', downloads: 9 },
+					{ date: '2026-99-99', downloads: 9 },
+					{ date: '2026-02-31', downloads: 9 },
+					{ date: '2026-12-22', downloads: Number.POSITIVE_INFINITY }
 				],
 				meta: { extra_downloads: [{ date: '2026-12-21', downloads: 4 }] }
 			})
@@ -102,6 +111,45 @@ describe('crate releases', () => {
 			{ day: '2026-12-23', downloads: 5 }
 		]);
 		expect(crateDownloads({ version_downloads: null })).toEqual([]);
+	});
+
+	it('serializes concurrent crates.io requests to one in flight at a time', async () => {
+		let inFlight = 0;
+		let peak = 0;
+		const serialized = _serialize(async (id: string) => {
+			inFlight += 1;
+			peak = Math.max(peak, inFlight);
+			await new Promise((done) => setTimeout(done, 5));
+			inFlight -= 1;
+			return id;
+		});
+		const results = await Promise.all([serialized('a'), serialized('b'), serialized('c')]);
+		expect(results).toEqual(['a', 'b', 'c']);
+		expect(peak).toBe(1);
+	});
+
+	it('keeps the last good download series on transient failure and retries after backoff', async () => {
+		let at = 0;
+		let fail = false;
+		let calls = 0;
+		const history = _createCrateHistory(
+			async () => {
+				calls += 1;
+				if (fail) throw new Error('down');
+				return { version_downloads: [{ date: '2026-12-23', downloads: calls * 10 }] };
+			},
+			() => at,
+			[seed]
+		);
+		expect(await history('schemd-spice')).toEqual([{ day: '2026-12-23', downloads: 10 }]);
+		at = 11 * 60_000;
+		fail = true;
+		/* Failure preserves the last good series instead of wiping it to []. */
+		expect(await history('schemd-spice')).toEqual([{ day: '2026-12-23', downloads: 10 }]);
+		/* Retries after the 60 s backoff rather than waiting a full 10 minutes. */
+		fail = false;
+		at += 61_000;
+		expect(await history('schemd-spice')).toEqual([{ day: '2026-12-23', downloads: 30 }]);
 	});
 
 	it('stores each crate with the release these pages run and its notes', () => {
