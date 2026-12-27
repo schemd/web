@@ -305,11 +305,12 @@ export function diffNetlists(
 				details: [`line ${mark.line}`]
 			});
 		} else if (original.label !== mark.label) {
+			const shown = (label: string) => (label ? `"${label}"` : '(none)');
 			changes.push({
 				kind: 'reference-changed',
 				subject: name,
 				summary: `reference ${name} relabelled`,
-				details: [`"${original.label}" → "${mark.label}"`]
+				details: [`${shown(original.label)} → ${shown(mark.label)}`]
 			});
 		}
 	}

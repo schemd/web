@@ -48,6 +48,9 @@ current "I" along V1.positive -> R1.in`;
 		expect(delta(before.replace('"V_1"', '"V_2"')).changes).toMatchObject([
 			{ kind: 'reference-changed', details: ['"V_1" → "V_2"'] }
 		]);
+		expect(delta(before.replace('voltage "V_1" ', 'voltage ')).changes).toMatchObject([
+			{ kind: 'reference-changed', details: ['"V_1" → (none)'] }
+		]);
 		expect(delta(`${before}\ncurrent along R1.in -> R1.out`).changes).toMatchObject([
 			{ kind: 'reference-added', details: ['line 9'] }
 		]);

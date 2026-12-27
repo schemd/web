@@ -93,7 +93,7 @@ function properties(
 		/* Neither says anything of its own, so a new sheet setting is reported once, under Sheet. */
 		if (had![key] === undefined && has![key] === undefined) return [];
 		const [old, next] = [had![key], has![key]].map((value, side) =>
-			value === undefined ? unset(key, sides[side]!) : readable(value)
+			value === undefined || value === '' ? unset(key, sides[side]!) : readable(value)
 		);
 		return old === next ? [] : [(NAMES[key] ?? key) + ': ' + old + ' → ' + next];
 	});

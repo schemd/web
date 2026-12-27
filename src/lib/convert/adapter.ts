@@ -43,8 +43,13 @@ interface Exports {
  * These releases of the crates stop at a voltage or current reference. A netlist has no place for one,
  * so its line is left blank and the numbers of the other lines stay the same.
  */
-const withoutReferences = (source: string) =>
-	source.replace(/^[ \t]*(?:voltage|current)[ \t][^\n]*/gm, '');
+const withoutReferences = (source: string) => {
+	const stripped = source.replace(
+		/^[ \t]*(?:voltage[ \t]+(?:"[^"\r\n]*"[ \t]+)?across|current[ \t]+(?:"[^"\r\n]*"[ \t]+)?along)[ \t]+[^\r\n]*/gm,
+		''
+	);
+	return stripped.length || !source.length ? stripped : '\n';
+};
 
 export function adapter(module: WebAssembly.Module): Convert {
 	if (WebAssembly.Module.imports(module).length) throw new Error('Unexpected converter imports');

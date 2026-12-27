@@ -153,7 +153,10 @@ export function tokenizeLine(line: string): SchemdTokenLine {
 	}
 
 	const reference = body.match(REFERENCE_HEAD);
-	if (reference) {
+	if (
+		reference &&
+		(reference[1] === 'voltage' ? reference[5] === 'across' : reference[5] === 'along')
+	) {
 		pushToken(out, reference[1]!, 'keyword');
 		pushToken(out, reference[2] ?? '');
 		pushToken(out, reference[3] ?? '', 'string');

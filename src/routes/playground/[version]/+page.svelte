@@ -1030,7 +1030,9 @@
 	 */
 	function lineTarget(
 		line: number
-	): { node?: string; wire?: { source: string; target: string }; reference?: number } | undefined {
+	):
+		| { node?: string; wire?: { source: string; target: string }; references?: readonly number[] }
+		| undefined {
 		const map = result.sourceMap;
 		if (!map) return undefined;
 		const oneBased = line + 1;
@@ -1038,8 +1040,8 @@
 		if (node) return { node: node.id };
 		const wire = map.wires.find((entry) => entry.line === oneBased);
 		if (wire) return { wire: { source: wire.source, target: wire.target } };
-		const mark = map.annotations?.find((entry) => entry.line === oneBased);
-		if (mark) return { reference: mark.index };
+		const marks = map.annotations?.filter((entry) => entry.line === oneBased);
+		if (marks?.length) return { references: marks.map((entry) => entry.index) };
 		return undefined;
 	}
 
@@ -1075,10 +1077,10 @@
 					`[data-wire-source="${CSS.escape(target.wire.source)}"][data-wire-target="${CSS.escape(target.wire.target)}"]`
 				)
 				?.classList.add('is-selected');
-		} else if (target.reference !== undefined) {
-			host
-				.querySelector(`[data-annotation-index="${target.reference}"]`)
-				?.classList.add('is-selected');
+		} else if (target.references) {
+			for (const index of target.references) {
+				host.querySelector(`[data-annotation-index="${index}"]`)?.classList.add('is-selected');
+			}
 		}
 	});
 

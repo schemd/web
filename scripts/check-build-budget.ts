@@ -100,14 +100,14 @@ const COMPILER_WORKER = /\/workers\/compile-browser\.worker-[^/]+\.js$/;
 // so a private circuit viewed as JSON is converted in the browser instead of on the server.
 // Raised to 76 KiB, measured 74.1: the worker now loads its JSON and diagnostics code as chunks
 // of its own, which compress less well apart. The figure covers the worker and those chunks.
-// Raised to 80 KiB for `@schemd/core` 1.10.0, measured 78.3: the voltage and current references,
+// Raised to 80 KiB for `@schemd/core` 1.10.1, measured 78.6: the voltage and current references,
 // and the search for a clear place for each, are in the compiler and in its diagnostics.
 const MAX_COMPILER_JS_GZIP = 80 * 1024;
 /*
  * The second worker runs every companion package (layout, JSON, CircuiTikZ, MCP) beside its own
  * copy of the compiler. A page starts it only when a visitor runs a package, opens another format
  * or asks for an output, so it is budgeted apart from the documents. Measured 104.7 KiB.
- * Raised to 114 KiB for `@schemd/core` 1.10.0, measured 111.9.
+ * Raised to 114 KiB for `@schemd/core` 1.10.1, measured 112.4.
  */
 const PACKAGES_WORKER = /\/workers\/packages\.worker-[^/]+\.js$/;
 const MAX_PACKAGES_JS_GZIP = 114 * 1024;
@@ -116,7 +116,7 @@ const MAX_PACKAGES_JS_GZIP = 114 * 1024;
  * Only a lab page starts it. Raised from 72 to 74 KiB (measured 72.8 KiB): convergence checks,
  * t=0 initial-condition solving, conflicting supply checks, quantum branch/register guards,
  * 3-valued flip-flop propagation, SPICE switching TMAX, and compound value rejection.
- * Raised to 77 KiB for `@schemd/core` 1.10.0, measured 75.7.
+ * Raised to 77 KiB for `@schemd/core` 1.10.1, measured 75.8.
  */
 const LAB_WORKER = /\/workers\/lab\.worker-[^/]+\.js$/;
 const MAX_LAB_WORKER_JS_GZIP = 77 * 1024;
@@ -365,7 +365,7 @@ const MAX_MODERN_MATH_FONTS = 320 * 1024;
 // (every companion package) are the rise. No page loads them until a package runs.
 // Kept at 2,040 KiB, measured 2,008.1: moving the raw engine TypeScript sources to /api/lab-engine
 // freed ~64 KiB of client output, keeping total client output below main's ceiling.
-// Raised to 2,064 KiB for `@schemd/core` 1.10.0, measured 2,052.5: each of the three workers holds
+// Raised to 2,064 KiB for `@schemd/core` 1.10.1, measured 2,053.1: each of the three workers holds
 // its own copy of the compiler.
 const MAX_CLIENT_OUTPUT = 2_064 * 1024;
 function assertBudget(condition: unknown, message: string): asserts condition {

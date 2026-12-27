@@ -91,7 +91,7 @@ R1.out -> R2.in #amber
 
 <!-- schemd-section: id=recover; title=Quelltext aus einem SVG zurücklesen -->
 
-Ein SVG im Modus full enthält die Angaben, die zum Wiederaufbau seines Quelltexts nötig sind. `parse_schematic_svg` liest sie und nennt in `lost`, was das SVG nicht enthält.
+Ein SVG im Modus full enthält die Angaben, die zum Wiederaufbau seines Quelltexts nötig sind. `parse_schematic_svg` liest sie in `components`, `connections` und `annotations` ein und nennt in `lost`, was das SVG nicht enthält.
 
 ```rust
 use schemd_core::{Mode, RenderOptions, parse_schematic_svg};

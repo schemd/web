@@ -267,6 +267,9 @@ describe('applying edited JSON', () => {
 			'Voltages and currents',
 			['current R1.in → R1.out label: I → J', 'current R1.in → R1.out pos: mid → after']
 		]);
+		expect(
+			marks('voltage across R1.in -> R1.out', 'voltage "V_R" across R1.in -> R1.out')[0]
+		).toEqual(['Voltages and currents', ['voltage R1.in → R1.out label: (none) → V_R']]);
 		/* Nothing it compares differs here, only the order of the parts, so it does not say "same". */
 		const [first, ...others] = parts.split('\n').slice(1);
 		expect(rows(make(wires, ['// input filter', ...others, first].join('\n')))).toEqual([

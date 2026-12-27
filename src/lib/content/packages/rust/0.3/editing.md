@@ -91,7 +91,7 @@ R1.out -> R2.in #amber
 
 <!-- schemd-section: id=recover; title=Read the source back from an SVG -->
 
-An SVG in full mode carries the facts that are needed to rebuild its source. `parse_schematic_svg` reads them and lists in `lost` what the SVG does not contain.
+An SVG in full mode carries the facts that are needed to rebuild its source. `parse_schematic_svg` reads them into `components`, `connections` and `annotations`, and lists in `lost` what the SVG does not contain.
 
 ```rust
 use schemd_core::{Mode, RenderOptions, parse_schematic_svg};

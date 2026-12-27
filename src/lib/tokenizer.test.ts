@@ -92,6 +92,8 @@ describe('voltage and current references (1.10)', () => {
 		const line = 'current along V1.positive->R1.in';
 		roundTrips(line);
 		expect(tokenizeLine(line).kind).toBe('reference');
+		expect(tokenizeLine('voltage "V" along R1.in -> R1.out').kind).toBe('other');
+		expect(tokenizeLine('current "I" across R1.in -> R1.out').kind).toBe('other');
 		for (const typed of [
 			'voltage',
 			'voltage "V',
