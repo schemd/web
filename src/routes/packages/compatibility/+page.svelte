@@ -15,10 +15,24 @@
 	let importText = $state('');
 	let importError = $state('');
 	const plan = $derived(resolve(data.packages, pins));
+	const registries = $derived(
+		(['npm', 'crates.io'] as const).map((registry) => ({
+			registry,
+			packages: data.packages.filter((p) => p.registry === registry)
+		}))
+	);
+	const chosen = $derived(
+		registries.map(({ packages }) =>
+			packages.flatMap((p) => {
+				const version = plan.selected.get(p.name);
+				return version ? [p.name + (p.registry === 'npm' ? '@' : '@=') + version] : [];
+			})
+		)
+	);
 	const command = $derived(
 		MANAGERS[picked.manager] +
 			(picked.manager === 'npm' || picked.manager === 'pnpm' ? ' --save-exact ' : ' --exact ') +
-			plan.specs.join(' ')
+			chosen[0]!.join(' ')
 	);
 	const query = $derived(
 		new URLSearchParams(
@@ -36,7 +50,9 @@
 		}
 		return out;
 	});
-	const companions = $derived(data.packages.filter((p) => p.slug !== 'core' && p.latest));
+	const companions = $derived(
+		data.packages.filter((p) => p.registry === 'npm' && p.slug !== 'core' && p.latest)
+	);
 	function updatePin(name: string, value: string) {
 		dismissedMissing = true;
 		pins = { ...pins, [name]: value };
@@ -56,7 +72,7 @@
 			};
 			const next: Pins = {};
 			let matched = 0;
-			for (const pkg of data.packages) {
+			for (const pkg of data.packages.filter((p) => p.registry === 'npm')) {
 				const raw = deps[pkg.name];
 				if (typeof raw !== 'string') continue;
 				const clean = raw.replace(/^[\^~>=<\s]+/, '');
@@ -104,39 +120,45 @@
 				<th scope="col">{t('Needs')}</th>
 			</tr>
 		</thead>
-		<tbody>
-			{#each data.packages as pkg (pkg.name)}
-				{@const version = plan.selected.get(pkg.name)}
-				{@const required =
-					pkg.slug === 'core' || plan.checks.some((c) => !c.optional && c.name === pkg.name)}
-				<tr>
-					<th scope="row"><a href={href(packageHref(pkg.slug))}>{pkg.name}</a></th>
-					<td>
-						{#if pkg.latest}
-							<select
-								class="field"
-								aria-label={t('{0} version', [pkg.name])}
-								value={version ?? ''}
-								onchange={(event) => updatePin(pkg.name, event.currentTarget.value)}
-							>
-								{#if !required}<option value="">{t('Not used')}</option>{/if}
-								{#each pkg.releases as release (release.version)}
-									<option>{release.version}</option>
-								{/each}
-							</select>
-						{:else}{t('Not published')}{/if}
-					</td>
-					<td>
-						{#each plan.checks.filter((c) => c.owner === pkg.name) as need (need.name)}
-							<span class="need" class:bad={plan.conflicts.includes(need)}>
-								{need.name}
-								{need.range}{need.optional ? ', ' + t('optional') : ''}
-							</span>
-						{/each}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
+		{#each registries as { registry, packages } (registry)}<tbody>
+				<tr class="registry"><th scope="rowgroup" colspan="3">{registry}</th></tr>
+				{#each packages as pkg (pkg.name)}
+					{@const version = plan.selected.get(pkg.name)}
+					{@const required =
+						(pkg.slug === 'core' && chosen[0]!.length > 0) ||
+						plan.checks.some((c) => !c.optional && c.name === pkg.name)}
+					<tr>
+						<th scope="row"><a href={href(packageHref(pkg.slug))}>{pkg.name}</a></th>
+						<td>
+							{#if pkg.latest}
+								<select
+									class="field"
+									aria-label={t('{0} version', [pkg.name])}
+									value={version ?? ''}
+									onchange={(event) => updatePin(pkg.name, event.currentTarget.value)}
+								>
+									{#if !required}<option value="">{t('Not used')}</option>{/if}
+									{#each pkg.releases as release (release.version)}
+										<option>{release.version}</option>
+									{/each}
+								</select>
+							{:else}{t('Not published')}{/if}
+						</td>
+						<td>
+							{#each plan.checks.filter((c) => c.owner === pkg.name) as need (need.name)}
+								<span class="need" class:bad={plan.conflicts.includes(need)}>
+									{need.name}
+									{need.range}{need.automatic
+										? ', ' + t('added by Cargo')
+										: need.optional
+											? ', ' + t('optional')
+											: ''}
+								</span>
+							{/each}
+						</td>
+					</tr>
+				{/each}
+			</tbody>{/each}
 	</table>
 </div>
 
@@ -159,12 +181,17 @@
 				</button>
 			{/each}
 		</div>
+	{:else if !chosen[0]!.length && !chosen[1]!.length}
+		<p class="note">{t('Select at least one package or crate.')}</p>
 	{:else}
 		<p class="good">{t('These versions work together.')}</p>
-		<Command bind:manager={picked.manager} text={command} />
+		{#if chosen[0]!.length}<Command bind:manager={picked.manager} text={command} />{/if}
+		{#if chosen[1]!.length}<Command text={'cargo add ' + chosen[1]!.join(' ')} />{/if}
 	{/if}
 	<p class="note">
-		{t('This reads the peer ranges each package published. Run your own tests before upgrading.')}
+		{t(
+			'This reads the version ranges each package published. Run your own tests before upgrading.'
+		)}
 	</p>
 	<div class="fixes">
 		<a class="btn" href={href('/packages/compatibility?' + query.toString())}>
@@ -273,6 +300,15 @@
 {/each}
 
 <style>
+	.registry th {
+		padding-block: 14px 4px !important;
+		background: none !important;
+		font-size: var(--text-sm);
+		color: var(--ink-mute);
+	}
+	.verdict :global(.command + .command) {
+		margin-block-start: 8px;
+	}
 	.need {
 		display: block;
 	}

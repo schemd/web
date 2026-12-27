@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	const { t, href, locale } = useLanguage();
 	let { data }: PageProps = $props();
+	const crate = $derived(data.registry === 'crates.io');
 	const base = $derived('/packages/releases?pkg=' + data.slug);
 	const older = $derived(data.versions.slice(data.versions.indexOf(data.target) + 1));
 	const peersChanged = $derived(
@@ -32,7 +33,21 @@
 						? t(
 								'Restart the MCP client, refresh its tool list and run schemd_compile on a known example.'
 							)
-						: t('Run a representative example with the pinned dependencies before deployment.')
+						: data.slug === 'core-rs'
+							? t(
+									'Compile your drawings with both versions and compare the SVG and the snapshot text.'
+								)
+							: data.slug === 'spice'
+								? t(
+										'Export your circuits with both versions and compare the netlists. Import in strict mode to see what a drawing cannot keep.'
+									)
+								: data.slug === 'kicad'
+									? t(
+											'Import a saved sheet again and compare its parts and nets with the earlier result.'
+										)
+									: t(
+											'Run a representative example with the pinned dependencies before deployment.'
+										)
 	);
 </script>
 
@@ -52,7 +67,7 @@
 			href={href('/packages/releases?pkg=' + pkg.slug)}
 			aria-current={data.slug === pkg.slug ? 'page' : undefined}
 		>
-			@schemd/{pkg.slug}
+			{pkg.name}
 		</a>
 	{/each}
 </nav>
@@ -119,7 +134,7 @@
 								</div>
 							</details>
 						{/if}
-					{:else}<a href={data.repo + '/tree/v' + note.version}>{t('Source on GitHub')}</a>{/if}
+					{:else}<a href={data.source + note.version}>{t('Source on GitHub')}</a>{/if}
 				</section>
 			{/each}
 			{#if data.slug === 'core'}
@@ -144,7 +159,7 @@
 						{:else}{t('Every compared SVG has the same bytes')}{/if}
 					</dd>
 				{/if}
-				<dt>{t('Peers')}</dt>
+				<dt>{crate ? t('Dependencies') : t('Peers')}</dt>
 				<dd>
 					{#if data.previous}{peersChanged ? t('Changed') : t('Not changed')}{/if}
 					{#each data.peers as peer (peer.name)}
@@ -153,12 +168,25 @@
 							{#if data.previous && peersChanged && peer.from?.range !== peer.to?.range}
 								<s>{peer.from?.range ?? t('none')}</s>
 							{/if}
-							{peer.to?.range ?? t('none')}{peer.to?.optional ? ', ' + t('optional') : ''}
+							{peer.to?.range ?? t('none')}{peer.to?.automatic
+								? ', ' + t('added by Cargo')
+								: peer.to?.optional
+									? ', ' + t('optional')
+									: ''}
 						</div>
 					{:else}<div>{t('It has none.')}</div>{/each}
 				</dd>
+				{#if data.rust.to}
+					<dt>{t('Oldest Rust version')}</dt>
+					<dd>
+						{#if data.previous && data.rust.from !== data.rust.to}
+							<s>{data.rust.from ?? t('none')}</s>
+						{/if}
+						{data.rust.to}
+					</dd>
+				{/if}
 				{#if data.sizeDelta !== undefined}
-					<dt>{t('Unpacked size')}</dt>
+					<dt>{crate ? t('Download size') : t('Unpacked size')}</dt>
 					<dd>
 						{data.sizeDelta > 0 ? '+' : ''}{(data.sizeDelta / 1024).toFixed(1)} KiB
 					</dd>
@@ -174,7 +202,7 @@
 			>
 				{t('Check versions')}
 			</a>
-			<h2>{t('npm downloads')}</h2>
+			<h2>{crate ? t('crates.io downloads') : t('npm downloads')}</h2>
 			{#if data.points.length}
 				<p>
 					{t('{0} from {1} to {2}.', [
@@ -196,7 +224,7 @@
 	</div>
 {:else}
 	<h2>{data.name}</h2>
-	<p>{t('No stable npm release yet.')}</p>
+	<p>{t('No stable release yet.')}</p>
 	<a href={data.repo}>GitHub</a>
 {/if}
 

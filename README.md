@@ -87,7 +87,7 @@ Building the site needs no Rust. To take a newer crate, change its version in `i
 
 The development server also recognizes built siblings at `../layout/dist/index.js`, `../json/dist/index.js` and `../circuitikz/dist/index.js`. Restart after building a new sibling. Production loads installed dependencies only. The endpoints serve other programs; the pages convert in the browser. A missing companion returns HTTP 501 with its availability.
 
-Run `bun scripts/sync-ecosystem.ts --check --json` for a read-only registry check and `bun test scripts/sync-ecosystem.test.ts` to verify adoption rules offline. The scheduled GitHub Actions workflow checks twice daily and proposes a reviewed dependency update for compatible stable releases of layout, JSON and CircuiTikZ. It tracks MCP and newly discovered packages without installing them. The repository must allow Actions to open pull requests. Merging and deploying a verified update enables the corresponding service.
+Run `bun scripts/sync-ecosystem.ts --check --json` for a read-only check of npm and crates.io and `bun test scripts/sync-ecosystem.test.ts` to verify adoption rules offline. The scheduled GitHub Actions workflow checks twice daily and proposes a reviewed dependency update for compatible stable releases of layout, JSON and CircuiTikZ. It tracks MCP and newly discovered packages without installing them. The repository must allow Actions to open pull requests. Merging and deploying a verified update enables the corresponding service.
 
 ## Verify it
 
@@ -186,7 +186,7 @@ are also included in the sitemap for every supported language.
 
 - `/packages/pipeline` runs the selected example on opening. Edits stay local until Run or Ctrl/⌘+Enter. The existing same-origin services convert JSON and lay out the drawing. The browser compiler produces the final SVG. Until the full CircuiTikZ converter is installed, the local reader accepts only supported coordinate paths.
 - `/packages/compatibility?pkg=mcp` resolves required peers, checks optional peers when selected and generates exact install commands. A link such as `?core=1.7.0&json=0.1.1` restores a selection. Peer metadata describes declared compatibility. The deployment still runs its installed compiler.
-- `/packages/releases?pkg=core&from=1.3.0&to=1.7.0` lists the releases after the baseline through the target. Download trends cover the whole package. Companion notes come from the matching `## [x.y.z]` section of `CHANGELOG.md` at tag `vx.y.z`. Rerun the ecosystem sync to pick up notes if the tag arrives after npm publication.
+- `/packages/releases?pkg=core&from=1.3.0&to=1.7.0` lists the releases after the baseline through the target. Download trends cover the whole package. Companion notes come from the matching `## [x.y.z]` section of `CHANGELOG.md` at tag `vx.y.z`. The Rust crates are read from crates.io, with notes from their changelogs on the `main` branch of `schemd/core-rs`. Rerun the ecosystem sync to pick up notes if the tag arrives after npm publication.
 
 ### Registering a Rust or Go compiler
 

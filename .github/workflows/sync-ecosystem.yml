@@ -2,7 +2,8 @@ name: Sync ecosystem packages
 
 # Auto-detects when companion `@schemd/*` packages (such as `@schemd/layout`,
 # `@schemd/json`, `@schemd/circuitikz`, `@schemd/mcp`, or any newly published
-# scoped package) appear or release a new version on npm.
+# scoped package) appear or release a new version on npm, and when a Rust crate
+# releases a new version on crates.io.
 #
 # Refreshes `src/lib/server/ecosystem-snapshot.json` and, for compatible
 # browser/server companions marked `autoAdopt: true`, installs the release with
@@ -128,7 +129,7 @@ jobs:
 
             The compiler sync checks registry releases and pins compatible browser artifacts by SHA-256. Review changes to the compiler manifests and binaries alongside the conformance tests.
 
-            Detected updates in the `@schemd` npm scope and refreshed `src/lib/server/ecosystem-snapshot.json` (plus installed any newly published or updated compatible companions marked `autoAdopt: true`).
+            Detected updates in the `@schemd` npm scope or the Rust crates and refreshed `src/lib/server/ecosystem-snapshot.json` (plus installed any newly published or updated compatible companions marked `autoAdopt: true`).
 
             ```json
             ${{ steps.sync.outputs.summary }}

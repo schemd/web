@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { catalog } from '../catalog.server';
 import { packageHistory } from '#lib/server/downloads.ts';
+import { crateHistory } from '#lib/server/crates.ts';
 import { classifyCorpus } from '#lib/server/corpus.ts';
 import { compileNotes } from '#lib/server/release-notes.ts';
 import { error } from '@sveltejs/kit';
@@ -31,11 +32,20 @@ export const load: PageServerLoad = async ({ url }) => {
 		from: previous?.peers.find((p) => p.name === name),
 		to: target?.peers.find((p) => p.name === name)
 	}));
-	const days = target ? await packageHistory(pkg.name) : [];
+	const days = !target
+		? []
+		: pkg.registry === 'npm'
+			? await packageHistory(pkg.name)
+			: await crateHistory(pkg.name);
+	/* npm reports the unpacked size, crates.io the size of the download. */
+	const size = (release: typeof target) => release?.unpackedSize ?? release?.downloadSize;
+	const sizes = [size(target), size(previous)];
 	return {
-		packages: packages.map((p) => ({ slug: p.slug, latest: p.latest })),
+		packages: packages.map(({ slug, name }) => ({ slug, name })),
 		name: pkg.name,
 		slug: pkg.slug,
+		registry: pkg.registry,
+		source: pkg.repoUrl + '/tree/' + pkg.tag,
 		repo: pkg.repoUrl,
 		installed: pkg.installedVersion,
 		versions: releases.map((r) => r.version),
@@ -43,10 +53,8 @@ export const load: PageServerLoad = async ({ url }) => {
 		previous: previous?.version,
 		peers,
 		drawingChanges,
-		sizeDelta:
-			target?.unpackedSize && previous?.unpackedSize
-				? target.unpackedSize - previous.unpackedSize
-				: undefined,
+		rust: { from: previous?.rust, to: target?.rust },
+		sizeDelta: sizes[0] && sizes[1] ? sizes[0] - sizes[1] : undefined,
 		notes: span.map((r) => {
 			const note = compileNotes(pkg.name + '@' + r.version, r.notes);
 			return {

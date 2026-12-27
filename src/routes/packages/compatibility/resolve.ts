@@ -2,6 +2,8 @@ export interface Dependency {
 	name: string;
 	range: string;
 	optional: boolean;
+	/** Cargo installs it. It only matters here when a version of it is also chosen. */
+	automatic?: boolean;
 	accepts: string[];
 }
 export interface Choice {
