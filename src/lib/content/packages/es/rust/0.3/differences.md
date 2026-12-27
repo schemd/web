@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Diferencias con npm; title=Diferencias con el paquete de npm; summary=Lo que comparten schemd-core y @schemd/core, qué nombres difieren, lo que solo tiene uno de ellos y cómo mantener ambos en la misma versión.; category=Guías; order=90 -->
 
-Ambos compiladores siguen la misma gramática y se prueban con los mismos dibujos. La versión 0.3.0 del crate corresponde a `@schemd/core` 1.10.1. Un dibujo que compila en uno debería compilar en el otro, con las mismas posiciones y recorridos.
+Ambos compiladores siguen la misma gramática y se prueban con los mismos dibujos. La versión 0.3.1 del crate corresponde a `@schemd/core` 1.10.1. Un dibujo que compila en uno debería compilar en el otro, con las mismas posiciones y recorridos.
 
 <!-- schemd-section: id=version; title=Qué versiones van juntas -->
 

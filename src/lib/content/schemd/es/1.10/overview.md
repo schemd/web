@@ -378,7 +378,7 @@ La versión **1.10.1** reduce el tamaño del paquete npm. La gramática, las fun
 
 - El paquete descomprimido pasa de `260,277 B` a `246,729 B`, y la descarga de `92,780 B` a `89,312 B`.
 - El README de npm es más corto. Sus ejemplos más largos y las notas de migración están ahora en la [guía de autoría](https://github.com/schemd/core/blob/main/docs/guide.md).
-- [`schemd-core` 0.3.0](/docs/rust/0.3/getting-started), el compilador para Rust, sigue esta versión y dibuja las referencias de tensión y corriente.
+- [`schemd-core` 0.3.1](/docs/rust/0.3/getting-started), el compilador para Rust, sigue esta versión y dibuja las referencias de tensión y corriente.
 - El [contrato de la versión](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json) solo se diferencia del de 1.10.0 en el número de versión. Su [suma SHA-256](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json.sha256) se publica con él.
 
 <!-- /schemd-section -->

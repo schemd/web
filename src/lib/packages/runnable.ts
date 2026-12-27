@@ -37,7 +37,7 @@ function rustLiteral(text: string): string {
 	while (text.includes('"' + hashes)) hashes += '#';
 	return `r${hashes}"${text.trim()}"${hashes}`;
 }
-/** The releases that run in these pages. The converter holds an older schemd-core of its own. */
+/** The crate releases that run in these pages. */
 export const CRATES = { ...converter.crates, 'schemd-core': runtimeFor('rust')!.version };
 const add = (crate: keyof typeof CRATES) =>
 	`// cargo add ${crate}@=${CRATES[crate]}\n// save as src/main.rs, then: cargo run\n`;

@@ -51,9 +51,10 @@ describe('SPICE and KiCad converter module', () => {
 		expect(() => convert('to-spice', `${divider}\nvoltage "V" along R1.in -> R1.out`)).toThrow(
 			/line \d+/
 		);
-		expect(() => convert('to-spice', 'voltage "V" across R1.in -> R1.out')).not.toThrow(
-			'between 1 byte and 256 KB'
-		);
+		expect(() =>
+			convert('to-spice', `${divider}\nvoltage "V" across MISSING.in -> R1.out`)
+		).toThrow(/line \d+/);
+		expect(() => convert('to-spice', 'voltage "V" across R1.in -> R1.out')).toThrow(/line 1/);
 	});
 
 	it('writes a KiCad netlist with the same pins on the same nets', () => {

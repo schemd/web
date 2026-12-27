@@ -378,7 +378,7 @@ Version **1.10.1** verkleinert das npm-Paket. Grammatik, öffentliche Funktionen
 
 - Das entpackte Paket schrumpft von `260.277 B` auf `246.729 B` und der Download von `92.780 B` auf `89.312 B`.
 - Die README auf npm ist kürzer. Ihre längeren Beispiele und die Hinweise zur Migration stehen jetzt im [Leitfaden für Autoren](https://github.com/schemd/core/blob/main/docs/guide.md).
-- [`schemd-core` 0.3.0](/docs/rust/0.3/getting-started), der Compiler für Rust, folgt dieser Version und zeichnet Spannungs- und Stromreferenzen.
+- [`schemd-core` 0.3.1](/docs/rust/0.3/getting-started), der Compiler für Rust, folgt dieser Version und zeichnet Spannungs- und Stromreferenzen.
 - Der [Release-Vertrag](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json) unterscheidet sich von dem zu 1.10.0 nur in der Versionsnummer. Seine [SHA-256-Prüfsumme](https://github.com/schemd/core/releases/download/v1.10.1/schemd-contract.json.sha256) wird mit ihm veröffentlicht.
 
 <!-- /schemd-section -->

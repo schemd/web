@@ -7,7 +7,7 @@
 Rust 1.85 or later is required.
 
 ```sh
-cargo add schemd-core@0.3.0
+cargo add schemd-core@0.3.1
 ```
 
 SVG output is a default feature. If you need only the nets and positions, turn it off with `--no-default-features` and get a smaller library.

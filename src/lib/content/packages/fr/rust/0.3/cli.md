@@ -5,7 +5,7 @@ Le crate comprend un programme appelé `schemd`. C’est un seul fichier, qui d�
 <!-- schemd-section: id=install; title=Installer le programme -->
 
 ```sh
-cargo install schemd-core --version 0.3.0 --features cli --locked
+cargo install schemd-core --version 0.3.1 --features cli --locked
 ```
 
 Si vous utilisez `cargo-binstall`, `cargo binstall schemd-core` télécharge le programme déjà compilé. Les mêmes fichiers pour Linux, macOS et Windows accompagnent chaque [version](https://github.com/schemd/core-rs/releases), avec une liste de sommes de contrôle.
