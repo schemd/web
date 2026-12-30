@@ -10,7 +10,8 @@ import {
 	componentTextAnchors,
 	parseSchematic,
 	resolvePortGeometry,
-	type SchematicFence
+	type SchematicFence,
+	type SchematicPoint
 } from '@schemd/core';
 import {
 	describeComponentPorts,
@@ -39,7 +40,7 @@ export interface Specimen {
 
 export interface PinRow {
 	readonly name: string;
-	readonly side: 'left' | 'right' | 'top' | 'bottom';
+	readonly side: 'left' | 'right' | 'top' | 'bottom' | 'any side';
 }
 
 /** A designator a reader would expect: R1 for a resistor, U1 for most blocks. */
@@ -130,7 +131,8 @@ export function specimen(
 		/* Side pins are labelled past their end; top and bottom pins beside it,
 		   clear of the designator and label rows above and below the part. */
 		const across = normal.x !== 0;
-		const x = across ? point.x + normal.x * 6 : point.x + 5;
+		const end = central(component, point, pinNames.length) ? body.minX + 2 : point.x;
+		const x = across ? end + normal.x * 6 : point.x + 5;
 		const y = across ? point.y + 3.5 : point.y + (normal.y < 0 ? 8 : -2);
 		const anchor = normal.x < 0 ? 'end' : 'start';
 		labels += `<text class="pin-label" x="${x}" y="${y}" text-anchor="${anchor}" font-size="9" stroke="none">${escape(name)}</text>`;
@@ -156,7 +158,15 @@ export function specimen(
 	};
 }
 
-function side(normal: { readonly x: number; readonly y: number }): PinRow['side'] {
+/**
+ * A junction and a test point are one pin at the centre, and wires reach it from any side. The
+ * centre pin of a quantum control is one of several, and its wires still come from the top.
+ */
+function central(part: SchematicPoint, pin: SchematicPoint, count: number): boolean {
+	return count === 1 && pin.x === part.x && pin.y === part.y;
+}
+
+function side(normal: SchematicPoint): PinRow['side'] {
 	if (normal.x < 0) return 'left';
 	if (normal.x > 0) return 'right';
 	return normal.y < 0 ? 'top' : 'bottom';
@@ -169,10 +179,10 @@ export function pins(
 	const options = { ...baseOptions(schema), ...variant };
 	const component = parseSchematic(declaration(schema.kind, 'slate', options), fence('pins'))
 		.components[0]!;
-	return describeComponentPorts(schema.kind, options).map((name) => ({
-		name,
-		side: side(resolvePortGeometry(component, name).normal)
-	}));
+	return describeComponentPorts(schema.kind, options).map((name, _index, names) => {
+		const { point, normal } = resolvePortGeometry(component, name);
+		return { name, side: central(component, point, names.length) ? 'any side' : side(normal) };
+	});
 }
 
 export interface PartRequest {

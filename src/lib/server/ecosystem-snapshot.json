@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.10.1",
-			"publishedAt": "2026-12-27T19:17:21.661Z",
+			"latest": "1.11.0",
+			"publishedAt": "2026-12-29T04:48:44.117Z",
 			"description": "Zero-dependency TypeScript compiler for electrical schematics, digital and quantum circuit diagrams, and UML as SVG.",
-			"unpackedSize": 246729,
+			"unpackedSize": 247041,
 			"fileCount": 46,
 			"repo": "schemd/core",
-			"releaseCount": 39,
+			"releaseCount": 40,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -288,8 +288,16 @@
 			"slug": "core-rs",
 			"changelog": "CHANGELOG.md",
 			"tag": "v",
-			"latest": "0.3.1",
+			"latest": "0.4.0",
 			"history": [
+				{
+					"version": "0.4.0",
+					"publishedAt": "2026-12-29T04:50:34.962412Z",
+					"downloadSize": 122719,
+					"rust": "1.85",
+					"peers": [],
+					"notes": "This release follows `@schemd/core` `1.11.0`, which changes how wires meet at a test point.\n\n### Before you upgrade\n\n- Drawings with a test point are different now. A stored drawing can therefore change. Junctions keep theirs, unless connections close a loop or a wire covered the marker of another one.\n- A test point with a long name near the right edge of the sheet can be refused, because its text is on that side.\n\n### Changed\n\n- The name and the value of a test point stand at its upper right, where a junction has them. Use `label-pos=top` to put them above the circle. A part placed beside a test point keeps its gap from this text.\n\n### Fixed\n\n- Wires written to a test point meet at its centre, from any side. Only the first one reached it before, and the others joined that wire nearby.\n- A wire that carries a `triangle` or a `diamond` to a test point enters the marker from its back.\n- A fifth wire at a junction or a test point joins its net beside it. A junction with five wires had no route in `0.3.1`.\n- A net without a route is drawn again with the wires that carry a marker first, so they get a side of their own.\n- A wire to a test point goes round its name and its value. Both can stand in the way when `label-pos` is set.\n- When a connection is written twice, the order of the two lines does not change the drawing of the pair, also when only the stroke, the width or the label differs. The second one follows the wires of its net if it has no way of its own.\n- A trunk in one net no longer changes how the wires of a net with a test point or a loop are ordered. The other nets keep the order of the source, and are drawn again in another order only when a wire has no route.\n- In a net where connections close a loop, the color decides which wire is on top. The order of the lines decided it before. All other nets keep that order."
+				},
 				{
 					"version": "0.3.1",
 					"publishedAt": "2026-12-27T20:42:47.441813Z",
@@ -337,8 +345,23 @@
 			"slug": "spice",
 			"changelog": "crates/schemd-spice/CHANGELOG.md",
 			"tag": "spice-v",
-			"latest": "0.3.0",
+			"latest": "0.4.0",
 			"history": [
+				{
+					"version": "0.4.0",
+					"publishedAt": "2026-12-30T01:28:28.159507Z",
+					"downloadSize": 42040,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.4.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.4.0, which follows `@schemd/core` 1.11.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.3.0",
 					"publishedAt": "2026-12-27T20:42:26.419629Z",
@@ -391,8 +414,23 @@
 			"slug": "kicad",
 			"changelog": "crates/schemd-kicad/CHANGELOG.md",
 			"tag": "kicad-v",
-			"latest": "0.2.0",
+			"latest": "0.3.0",
 			"history": [
+				{
+					"version": "0.3.0",
+					"publishedAt": "2026-12-30T01:28:23.704735Z",
+					"downloadSize": 24960,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.4.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.4.0, which follows `@schemd/core` 1.11.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.2.0",
 					"publishedAt": "2026-12-27T20:42:46.710717Z",

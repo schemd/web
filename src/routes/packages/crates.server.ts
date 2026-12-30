@@ -314,10 +314,10 @@ pub enum Family { Electrical, Digital, Quantum, Uml }`,
 impl<'a> Wire<'a> {
     pub fn option(&self, key: &str) -> Option<&'a str>;
     pub fn vertices(&self) -> Cow<'_, [Point]>;
-    pub fn label(&self) -> Option<&str>;
+    pub fn label(&self) -> Option<&'a str>;
     pub fn label_point(&self) -> Point;
     pub fn label_rect(&self) -> Option<Rect>;
-    pub fn markers(&self) -> (&str, &str);
+    pub fn markers(&self) -> (&'a str, &'a str);
     pub fn dashed(&self) -> bool;
     pub fn curve_name(&self) -> &'static str;
     pub fn path_data(&self, visible: bool) -> String;
