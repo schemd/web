@@ -716,14 +716,14 @@ test('the home page follows one net from source to drawing and both outputs', as
 });
 
 test('release notes are folded, last on the page, and open from a link', async ({ page }) => {
-	await page.goto('/docs/1.10/overview');
+	await page.goto('/docs/1.11/overview');
 	const notes = page.locator('.release-note');
 	expect(await notes.count()).toBeGreaterThan(5);
 	await expect(page.locator('.release-note[open]')).toHaveCount(0);
 	const headings = page.locator('.prose h2');
 	await expect(headings.first()).toHaveText('Run one file first');
-	await expect(notes.first()).toContainText('1.10.1');
-	await page.goto('/docs/1.10/overview#patch-1-7-1');
+	await expect(notes.first()).toContainText('1.11.0');
+	await page.goto('/docs/1.11/overview#patch-1-7-1');
 	await expect(page.locator('details[open] #patch-1-7-1')).toBeInViewport();
 	await expect(page.locator('.release-note[open]')).toHaveCount(1);
 });
