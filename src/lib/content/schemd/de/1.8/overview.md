@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.8.2; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG mit automatischer Leitungsführung – inklusive Zeichnungsnorm IEC 60617, differenzierter Schaltersymbole, eigenständigem SVG und CSP-sicherer Palettenausgabe.; category=Erste Schritte; order=10 -->
 
-Prüfe die Verdrahtung und bestimme die Blattgröße, bevor du ein SVG erzeugst. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
+Prüfen Sie die Verdrahtung und bestimmen Sie die Blattgröße, bevor Sie ein SVG erzeugen. [Kompilieren ohne SVG-Ausgabe](/docs/1.8/output-modes#without-svg).
 
 <!-- schemd-section: id=install; eyebrow=01 / Installation; title=Auf dem Server kompilieren; example-title=Mikrofonvorverstärker; example-summary=Ein Koppelkondensator, ein Bias-Widerstand und ein nichtinvertierender Verstärker mit einer Verstärkung von rund 46. -->
 
