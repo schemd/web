@@ -54,6 +54,11 @@ export function localized(path: string, locale: Locale): string {
 		: `/${locale}${bare === '/' ? '' : bare.startsWith('/?') || bare.startsWith('/#') ? bare.slice(1) : bare}`;
 }
 
+/** How much of a pattern is fixed text rather than placeholders. */
+function fixedLength(pattern: string): number {
+	return pattern.replace(/\{\d+\}/g, '').length;
+}
+
 /** Message formatting is shared by SSR and hydration; source code never enters it. */
 export function translator(messages: Messages) {
 	let patterns: { expression: RegExp; value: string }[] | undefined;
@@ -70,9 +75,13 @@ export function translator(messages: Messages) {
 		if (!found && values === undefined && Object.keys(messages).length) {
 			patterns ??= Object.entries(messages)
 				.filter(([key]) => key.includes('{0}'))
+				// Most fixed text first, so "One of {0} values" is tried before "{0} of {1}".
+				.sort(([a], [b]) => fixedLength(b) - fixedLength(a))
 				.map(([key, value]) => ({
 					expression: new RegExp(
 						'^' +
+							// "{0} of {1}" joins two values. It must not take in a whole sentence.
+							(/^\{\d+\}.*\{\d+\}$/.test(key) ? '(?!.*\\.$)' : '') +
 							key
 								.split(/\{\d+\}/)
 								.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))

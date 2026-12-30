@@ -784,7 +784,7 @@
 	"colour works too.": ["playground"],
 	"Colours": ["playground"],
 	"Column gap": ["packages"],
-	"Comma-separated pin names, at most {0}; each starts with a letter, and {1} are reserved": [
+	"Comma-separated pin names, at most {0}; each starts with a letter; reserved: {1}": [
 		"components",
 		"playground"
 	],

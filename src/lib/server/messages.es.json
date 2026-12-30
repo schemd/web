@@ -333,7 +333,7 @@
 	"Colour": "Color",
 	"Colours": "Colores",
 	"Column gap": "Separación entre columnas",
-	"Comma-separated pin names, at most {0}; each starts with a letter, and {1} are reserved": "Nombres de terminal separados por comas, como máximo {0}; cada uno comienza por una letra y {1} están reservados",
+	"Comma-separated pin names, at most {0}; each starts with a letter; reserved: {1}": "Nombres de terminal separados por comas, como máximo {0}; cada uno comienza por una letra; reservados: {1}",
 	"Command": "Comando",
 	"Command line": "Línea de comandos",
 	"Command palette": "Paleta de comandos",

@@ -333,7 +333,7 @@
 	"Colour": "Couleur",
 	"Colours": "Couleurs",
 	"Column gap": "Écart entre colonnes",
-	"Comma-separated pin names, at most {0}; each starts with a letter, and {1} are reserved": "Noms de broches séparés par des virgules, au plus {0} ; chacun commence par une lettre, et {1} sont réservés",
+	"Comma-separated pin names, at most {0}; each starts with a letter; reserved: {1}": "Noms de broches séparés par des virgules, au plus {0} ; chacun commence par une lettre ; réservés : {1}",
 	"Command": "Commande",
 	"Command line": "Ligne de commande",
 	"Command palette": "Palette de commandes",

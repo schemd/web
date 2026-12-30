@@ -333,7 +333,7 @@
 	"Colour": "Farbe",
 	"Colours": "Farben",
 	"Column gap": "Spaltenabstand",
-	"Comma-separated pin names, at most {0}; each starts with a letter, and {1} are reserved": "Kommagetrennte Pin-Namen, höchstens {0}; jeder beginnt mit einem Buchstaben, und {1} sind reserviert",
+	"Comma-separated pin names, at most {0}; each starts with a letter; reserved: {1}": "Kommagetrennte Pin-Namen, höchstens {0}; jeder beginnt mit einem Buchstaben; reserviert: {1}",
 	"Command": "Befehl",
 	"Command line": "Kommandozeile",
 	"Command palette": "Befehlspalette",

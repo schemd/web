@@ -110,7 +110,7 @@ function accepts(option: SchematicOptionSchema): string {
 					: 'Any text'
 				: `Text of ${option.minLength} to ${option.maxLength} characters`;
 		case 'pins':
-			return `Comma-separated pin names, at most ${option.maxItems}; each starts with a letter, and ${option.reserved.join(' and ')} are reserved`;
+			return `Comma-separated pin names, at most ${option.maxItems}; each starts with a letter; reserved: ${option.reserved.join(', ')}`;
 		case 'rows':
 			return `Semicolon-separated rows, at most ${option.maxItems}, each up to ${option.maxLength} characters`;
 	}

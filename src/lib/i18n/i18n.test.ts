@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { localeOf, localized, unlocalized, translator } from './index';
+import { messagesFor } from '#lib/server/message-catalog.ts';
 import { firstLocalizedDocLine, hasLocalizedDocs, isLocale } from './locales';
 
 describe('language routes', () => {
@@ -63,6 +64,40 @@ describe('message formatting', () => {
 		expect(t('constructor')).toBe('constructor');
 		expect(t(' Pins ')).toBe(' Pines ');
 		expect(t('untranslated')).toBe('untranslated');
+	});
+	it('prefers a specific pattern to a broad one, in any catalog order', () => {
+		const entries = [
+			['{0} of {1}', '{0} von {1}'],
+			['One of {0} values', 'Einer von {0} Werten']
+		];
+		for (const order of [entries, entries.toReversed()]) {
+			const translate = translator(Object.fromEntries(order));
+			expect(translate('One of 4 values')).toBe('Einer von 4 Werten');
+			expect(translate('3 of 7')).toBe('3 von 7');
+		}
+	});
+	it('does not translate the joining word of a sentence that has no entry', () => {
+		const translate = translator({
+			'{0} of {1}': '{0} von {1}',
+			'Compilation error{0}: {1}': 'Kompilierungsfehler{0}: {1}'
+		});
+		const sentence = 'The same pair of terminals is connected more than once.';
+		expect(translate(sentence)).toBe(sentence);
+		expect(translate('Compilation error on line 2: Unknown kind.')).toBe(
+			'Kompilierungsfehler on line 2: Unknown kind.'
+		);
+	});
+	it('translates the option notes of a part page as a whole', () => {
+		const notes = {
+			es: ['Uno de 4 valores', 'Texto de 1 a 128 caracteres'],
+			de: ['Einer von 4 Werten', 'Text mit 1 bis 128 Zeichen'],
+			fr: ['Une valeur parmi 4', 'Texte de 1 à 128 caractères']
+		};
+		for (const code of ['es', 'de', 'fr'] as const) {
+			const translate = translator(messagesFor('/components/testpoint', code));
+			expect(translate('One of 4 values')).toBe(notes[code][0]);
+			expect(translate('Text of 1 to 128 characters')).toBe(notes[code][1]);
+		}
 	});
 });
 
