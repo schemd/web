@@ -116,6 +116,30 @@ for (const locale of ['en', 'es']) {
 }
 
 for (const locale of ['en', 'es', 'de', 'fr'] as const) {
+	test(`1.11.0 ${locale} docs describe test points and draw wires to their centre`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.11.0/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.11/overview`);
+		await page.goto(`${prefix}/docs/1.11.0/overview#test-points`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.11/overview#test-points$`));
+		await expect(page.locator('h1')).toContainText('1.11.0');
+		const note = page.locator('details:has(#test-points)');
+		await expect(note.locator('a[href*="/download/v1.11.0/schemd-contract.json"]')).toHaveCount(2);
+		await note.locator(`a[href="${prefix}/docs/rust/0.4/differences#upgrade"]`).click();
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/rust/0\\.4/differences#upgrade$`));
+		await page.goto(`${prefix}/docs/1.11/integrations`);
+		/* The gate, the test point at (590, 130) and the output are on one line, with no detour. */
+		const wires = page.locator('.schematic-svg:has-text("TPD") .schematic-trace');
+		const paths = await wires.evaluateAll((all) => all.map((wire) => wire.getAttribute('d')));
+		expect(paths.join(' ')).toMatch(/H 590(?: |$)/);
+		expect(paths.join(' ')).toContain('M 590 130 H');
+	});
+
 	test(`1.10.0 ${locale} docs draw voltage and current references and link the contract`, async ({
 		page,
 		request

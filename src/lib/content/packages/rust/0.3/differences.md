@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Differences from npm; title=Differences from the npm package; summary=What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.; category=Guides; order=90 -->
 
-Both compilers follow the same grammar and are tested against the same drawings. Version 0.3.1 of the crate matches `@schemd/core` 1.10.1. A drawing that compiles in one should compile in the other, with the same positions and routes.
+Both compilers follow the same grammar and are tested against the same drawings. Version 0.3.1 of the crate matches `@schemd/core` 1.10.1. A drawing that compiles in one should compile in the other, with the same positions and routes. `@schemd/core` 1.11.0 changed how wires meet at a test point after this version. [Version 0.4](/docs/rust/0.4/differences#upgrade) draws them in the same way.
 
 <!-- schemd-section: id=version; title=Which versions belong together -->
 

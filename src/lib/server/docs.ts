@@ -79,7 +79,7 @@ function buildCorpus(sources: Readonly<Record<string, string>>): DocCorpus {
 
 /**
  * One corpus per discovered line, built once at module load. A line is what stands between `/docs/`
- * and the page: `1.10` for `@schemd/core`, and `json/0.2` for a package with releases of its own.
+ * and the page: `1.11` for `@schemd/core`, and `json/0.2` for a package with releases of its own.
  */
 const CORPORA = new Map<string, DocCorpus>([
 	...DOCUMENTED_VERSIONS.map(

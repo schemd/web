@@ -58,6 +58,25 @@ describe('generated component references', () => {
 			expect(document.components).toHaveLength(evidence.parts.length + 1);
 		}
 	});
+	it('says any side only for the parts that are one pin at their centre', () => {
+		const central = core.COMPONENT_KINDS.filter((kind) =>
+			componentSheet(kind)!.pins.some((pin) => pin.side === 'any side')
+		);
+		expect(central.sort()).toEqual(['junction', 'testpoint']);
+		for (const kind of central)
+			for (const [x, y] of [
+				[150, 400],
+				[650, 400],
+				[400, 150],
+				[400, 650]
+			])
+				expect(
+					core.compileSchematic(
+						`${kind}:A at (400, 400) #blue\njunction:B at (${x}, ${y}) #blue\nB.node -> A.node #blue [ortho]`,
+						{ bounds: { width: 800, height: 800 }, title: kind }
+					).svg
+				).toContain(`M ${x} ${y} ${x === 400 ? 'V' : 'H'} 400"`);
+	});
 	it('reports each variant terminal set from its actual options', () => {
 		const sheet = componentSheet('transistor')!;
 		for (const variant of sheet.variants!.specimens)

@@ -356,6 +356,7 @@
 	"A press that arrives during the walk is lost. If it should count, `WALK` needs its own arrow for the button. One line is enough.": [
 		"lab-text"
 	],
+	"A probe point behind a divider": ["components", "docs", "examples"],
 	"A processor cannot know which sums are slow, so its clock must allow for the slowest. Some sums need no carry at all: 5 + 2 is ready after two gates.": [
 		"lab-text"
 	],
@@ -548,6 +549,7 @@
 		"playground",
 		"showcase"
 	],
+	"any side": ["global"],
 	"Any text": ["components", "playground"],
 	"Any text, or empty": ["components", "playground"],
 	"API reference": ["docs", "packages"],
@@ -1010,7 +1012,7 @@
 	"Creates the server without a connection. Call its tools directly, or pass it the messages from a transport of your own.": [
 		"packages"
 	],
-	"Cross-domain 1.10 specimen": ["components", "docs", "examples"],
+	"Cross-domain 1.11 specimen": ["components", "docs", "examples"],
 	"Crossing sweeps": ["packages"],
 	"Crossings": ["lab-text"],
 	"CSP export requires the local compiler.": ["playground"],

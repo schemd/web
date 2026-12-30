@@ -113,10 +113,10 @@ test('TeX draft survives mode changes and invalid input clears the old drawing',
 
 test('every listing is coloured, and numbered unless it is a shell command', async ({ page }) => {
 	for (const path of [
-		'/docs/1.10/overview',
-		'/docs/1.10/framework-adapters',
-		'/docs/1.10/grammar',
-		'/docs/1.10/references',
+		'/docs/1.11/overview',
+		'/docs/1.11/framework-adapters',
+		'/docs/1.11/grammar',
+		'/docs/1.11/references',
 		'/docs/rust/latest/kicad',
 		'/docs/rust/latest/rendering',
 		'/docs/json/latest/validation',
