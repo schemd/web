@@ -81,7 +81,7 @@
 			<BarSeries
 				items={ruleBars}
 				summary={t('How many documented diagrams each design rule fired on, by severity.')}
-				unit="diagrams"
+				unit={t('diagrams')}
 			/>
 		</section>
 	{/if}
@@ -100,7 +100,7 @@
 				<ul class="flagged">
 					{#each group.items as entry (entry.id)}
 						<li class={entry.verdict}>
-							<h3>{t(entry.title)} <a href={href('/docs/latest/' + entry.doc)}>{entry.doc}</a></h3>
+							<h3>{entry.title} <a href={href('/docs/latest/' + entry.doc)}>{entry.doc}</a></h3>
 							<ul>
 								{#each entry.diagnostics as diagnostic}
 									<li>

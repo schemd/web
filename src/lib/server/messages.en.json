@@ -15,7 +15,7 @@
 	"\" r=\"6\" fill=\"var(--paper,white)\" stroke=\"currentColor\"><title>": ["playground"],
 	"\" r=\"7\" fill=\"none\" stroke=\"var(--danger)\" stroke-width=\"2\"/>": ["playground"],
 	"\" stroke=\"crimson\" stroke-width=\"3\" stroke-dasharray=\"8 5\" fill=\"none\"/></svg>": [
-		"global"
+		"playground"
 	],
 	"\" stroke=\"currentColor\" stroke-dasharray=\"3 3\"/>": ["playground"],
 	"\" stroke=\"none\" fill=\"currentColor\">": ["playground"],
@@ -54,6 +54,7 @@
 	"{0} {1} by {2}": ["global"],
 	"{0} acts": ["simulations"],
 	"{0} against {1}": ["simulations"],
+	"{0} and {1} are already connected on line {2}.": ["netlist-text"],
 	"{0} asks for a state that this engine cannot prepare. It knows |0⟩, |1⟩, |+⟩, |−⟩, |+i⟩ and |−i⟩.": [
 		"simulations"
 	],
@@ -90,6 +91,7 @@
 	"{0} goes high": ["simulations"],
 	"{0} goes low": ["simulations"],
 	"{0} has no guides in content/packages/{1}.": ["global"],
+	"{0} has no release named {1}.": ["docs"],
 	"{0} has not been published on npm yet.": ["global"],
 	"{0} installs of @schemd/core in the last 30 days, {1} in the last week and {2} on the last full day.": [
 		"downloads"
@@ -169,6 +171,7 @@
 	"{0}/{1} clean": ["badge"],
 	"{0}% of the week": ["downloads"],
 	"@schemd/core {0}": ["packages"],
+	"@schemd/core refused the result, or its connections differ from those in the TeX.": ["packages"],
 	"/skɛmd/": ["global"],
 	"\\ensuremath{\\surd}2 → \\sqrt{}2 → √2": ["packages"],
 	"\\mathrm · \\ensuremath{...}": ["packages"],
@@ -292,7 +295,8 @@
 	"A corridor with a budget": ["components", "docs", "examples"],
 	"A crossing described by its states, its timers and one stored wish.": ["lab-text"],
 	"A custom gate that carries its matrix": ["components", "docs", "examples"],
-	"A declaration color is required.": ["global"],
+	"A declaration color is required.": ["playground"],
+	"A declared component takes part in no connection.": ["conformance", "inspector"],
 	"A digital path ready for probing": ["components", "docs", "examples"],
 	"A diode here is off below 0.6 V and on above it. A real diode turns on gradually, so the real distortion is smaller.": [
 		"lab-text"
@@ -455,7 +459,7 @@
 	"Accepted in text and in math": ["packages"],
 	"Accessible title for the fence.": ["packages"],
 	"Actions": ["simulations"],
-	"Add": ["global"],
+	"Add {0}": ["playground"],
 	"Add 5 and 2": ["lab-text"],
 	"Add a ground symbol. Every voltage is measured from it.": ["simulations"],
 	"Add a voltage source to measure this circuit.": ["global"],
@@ -531,6 +535,8 @@
 		"playground",
 		"showcase"
 	],
+	"An unnamed net reaches only {0}.": ["netlist-text"],
+	"An unnamed net ties {0}.": ["netlist-text"],
 	"An X gate of the second round was missing. The question marked another pattern and then left Q1 changed.": [
 		"lab-text"
 	],
@@ -553,7 +559,7 @@
 	"API reference": ["docs", "packages"],
 	"application/json; charset=utf-8": ["api"],
 	"application/schema+json; charset=utf-8": ["api"],
-	"Apply": ["global"],
+	"Apply {0} safe fixes": ["playground"],
 	"Apply language": ["global"],
 	"Apply structured edits to the source.": ["packages"],
 	"Apply to source": ["playground"],
@@ -562,6 +568,7 @@
 	"Around the transformer": ["components", "docs", "examples"],
 	"Arrange": ["playground"],
 	"Arrange with @schemd/layout": ["packages"],
+	"arrow": ["inspector"],
 	"ArrowDown": ["global", "playground"],
 	"ArrowLeft": ["global"],
 	"ArrowRight": ["global"],
@@ -571,7 +578,7 @@
 	"Ask for 3.3 V": ["lab-text"],
 	"Ask whether two are equal": ["lab-text"],
 	"Asking npm for the latest count.": ["downloads"],
-	"at (": ["global"],
+	"at (": ["playground"],
 	"at ({0}, {1})": ["global"],
 	"at (0, 0)": ["components", "playground"],
 	"at (X, Y)": ["components", "global", "playground"],
@@ -616,6 +623,7 @@
 	"Bit 1": ["lab-text"],
 	"Bit 2": ["lab-text"],
 	"Bit 3": ["lab-text"],
+	"blank": ["inspector"],
 	"Bob reads 1": ["lab-text"],
 	"Both ends of D1 were on the same net, so only D2 limited the sine, and it works on one half of it.": [
 		"lab-text"
@@ -758,6 +766,7 @@
 	"Circuits that arrived in one format and left in another": ["showcase"],
 	"Class-D": ["simulations"],
 	"Class-D amplifier": ["lab-text"],
+	"classical": ["netlist-text"],
 	"Claude Desktop": ["packages"],
 	"Clean": ["playground"],
 	"Clear": ["changelog"],
@@ -778,6 +787,7 @@
 	],
 	"Código desplazable: $1": ["global"],
 	"CollectionPage": ["examples"],
+	"color": ["inspector"],
 	"Color of parts and wires that have none.": ["packages"],
 	"color=..., line width=...": ["packages"],
 	"Colour": ["playground"],
@@ -792,6 +802,7 @@
 	"Command line": ["packages"],
 	"Command palette": ["global"],
 	"Commands": ["playground"],
+	"comment": ["inspector"],
 	"Comment or uncomment the selection": ["playground"],
 	"Comments and spacing are not part of the JSON form.": [
 		"home",
@@ -901,7 +912,9 @@
 	"Compiling both sides.": ["diff"],
 	"Compiling…": ["docs", "global", "playground"],
 	"Complete machine descriptor of kinds, options and 96 math symbols.": ["packages"],
+	"component": ["inspector"],
 	"Component": ["inspector", "packages"],
+	"Component {0} takes part in no connection.": ["netlist-text"],
 	"Component API": ["global", "packages"],
 	"Component family": ["playground"],
 	"Component segments": ["packages"],
@@ -921,6 +934,7 @@
 		"playground",
 		"showcase"
 	],
+	"connection": ["inspector"],
 	"connection {0} added": ["global"],
 	"connection {0} removed": ["global"],
 	"Connections": ["global"],
@@ -1063,6 +1077,7 @@
 	"Design rules": ["inspector"],
 	"diagnoseSchematicStructured(source, fence)": ["home", "packages", "playground", "showcase"],
 	"Diagnostic sub-codes": ["grammar"],
+	"diagrams": ["conformance"],
 	"Different": ["global"],
 	"digital": ["global"],
 	"Digital": ["components", "lab-text", "playground", "simulations"],
@@ -1273,7 +1288,7 @@
 	"Examples": ["examples", "global", "packages"],
 	"Examples by family": ["coverage"],
 	"Exchanges the two qubits": ["simulations"],
-	"Expand sheet to": ["global"],
+	"Expand sheet to {0} × {1}": ["playground"],
 	"expected": ["conformance"],
 	"Export": ["playground"],
 	"Export a SPICE netlist": ["home", "packages", "playground", "showcase"],
@@ -1349,7 +1364,7 @@
 	"First release": ["packages"],
 	"Fit": ["playground", "simulations"],
 	"Fit sheet": ["playground"],
-	"Fit sheet automatically": ["global", "playground"],
+	"Fit sheet automatically": ["playground"],
 	"Fit the sheet to the drawing": ["diff"],
 	"Fitted CNOT": ["templates"],
 	"Fitted CNOT, both qubits set": ["components", "docs", "examples"],
@@ -1360,7 +1375,7 @@
 	],
 	"Fixed colors. None takes them from the CSS variables of the page.": ["packages"],
 	"Flip D0 as well": ["lab-text"],
-	"Flip direction with by {0}": ["global"],
+	"Flip direction with by {0}": ["playground"],
 	"Focus": ["playground"],
 	"Focus source editor": ["playground"],
 	"Follow `BIT` and compare it with `LINE` above it.": ["lab-text"],
@@ -1534,6 +1549,7 @@
 	"I collects the errors of the past": ["lab-text"],
 	"I, isource, current source, european current source": ["packages"],
 	"I, sI": ["packages"],
+	"id": ["inspector"],
 	"IEC interlock with push-button and closed switch": ["components", "docs", "examples"],
 	"IEC RC stage": ["packages"],
 	"If the network keeps a third, an amplifier with a gain of three gives back exactly what was lost. The gain is $1 + (R_F + R_D)/R_G$, which is 3.5 here while the diodes are off. Each turn of the loop is therefore a little larger than the last.": [
@@ -1569,6 +1585,7 @@
 	"inductor (#purple) · [standard=iec] with european inductors": ["packages"],
 	"inductor [standard=iec] (#purple)": ["packages"],
 	"Inductor styles": ["global"],
+	"info": ["conformance", "inspector", "playground"],
 	"INP": ["api", "global"],
 	"Input": ["lab-text", "packages"],
 	"Input format": ["packages"],
@@ -1676,6 +1693,7 @@
 	"Keys that only change the look give warnings, or errors under strict: true. Size limits keep the time bounded on untrusted input.": [
 		"packages"
 	],
+	"keyword": ["inspector"],
 	"KiCad": ["global", "home", "playground"],
 	"KiCad netlist": ["home", "packages", "playground", "showcase"],
 	"KiCad netlist of the board": ["showcase"],
@@ -1684,6 +1702,7 @@
 	"KiCad schematic import and netlist export": ["home", "packages", "playground", "showcase"],
 	"KiCad schematics (.kicad_sch, versions 6 to 9)": ["home", "packages", "playground", "showcase"],
 	"KiCad uses two files, and only one goes each way": ["playground"],
+	"kind": ["inspector"],
 	"Kind": ["inspector"],
 	"Kinds, colors and options as Rust types. ALL lists every value, and as_str is its name in the source.": [
 		"packages"
@@ -1811,6 +1830,11 @@
 	"M{0} {1}h{2}": ["global"],
 	"M{0} {1}H{2}": ["global"],
 	"M{0} {1}V{2}": ["global"],
+	"M1 is a switch of 10 Ω. The bipolar 555 uses a transistor that stops near 0.1 V.": ["lab-text"],
+	"M1 reads 1": ["lab-text"],
+	"M2 reads 1": ["lab-text"],
+	"M3 is right whenever M1 reads 0, and often wrong when M1 reads 1.": ["lab-text"],
+	"M3 reads 0": ["lab-text"],
 	"Machine grammar": ["global", "grammar", "packages"],
 	"Machine interfaces": ["global", "packages"],
 	"Make the integral ten times faster": ["lab-text"],
@@ -1864,14 +1888,16 @@
 	"MHz": ["global"],
 	"Microphone preamplifier": ["components", "docs", "examples"],
 	"mirror, thick, thin, dashed, -*, *-, *-*, -o, o-, o-o": ["packages"],
-	"Missing edit.": ["global"],
+	"Missing edit.": ["playground"],
 	"Missing JSON IR document.": ["global"],
 	"MIT licence, © {0} John Owolabi Idogun.": ["global"],
 	"Mixed forms": ["components", "docs", "examples"],
 	"More options": ["playground"],
+	"More than one output terminal drives the same net.": ["conformance", "inspector"],
 	"Most clients": ["packages"],
 	"Motor and tacho": ["lab-text"],
-	"Move": ["global"],
+	"Move {0} to ({1}, {2})": ["playground"],
+	"Move {0} to {1} = {2}": ["playground"],
 	"Move component": ["playground"],
 	"Move the cursor along the trace. The notes beside `R1` and `C1` in the source always show the same current, and `OUT` reaches its peak exactly where that current passes through zero.": [
 		"lab-text"
@@ -1896,7 +1922,13 @@
 	"Net {0} / {1}": ["global"],
 	"net {0} added": ["global"],
 	"net {0} changed": ["global"],
+	"Net {0} declares widths {1}.": ["netlist-text"],
+	"Net {0} is driven by {1}.": ["netlist-text"],
+	"Net {0} mixes the {1} domains.": ["netlist-text"],
+	"Net {0} reaches only {1}.": ["netlist-text"],
 	"net {0} removed": ["global"],
+	"Net {0} ties {1}.": ["netlist-text"],
+	"Net {0} ties supply rails {1} together.": ["netlist-text"],
 	"Net paths": ["playground"],
 	"Net paths:": ["playground"],
 	"Netlist, wiring rules, routes and positions in one call.": [
@@ -1916,7 +1948,6 @@
 	"Next match": ["global"],
 	"Next step": ["simulations"],
 	"No": ["packages"],
-	"No {0} release named {1}.": ["docs"],
 	"No @schemd packages found in pasted JSON.": ["packages"],
 	"No arrow waits for the event {0}.": ["simulations"],
 	"No circuit is saved in this browser yet. Draw one in the playground first.": ["packages"],
@@ -1972,6 +2003,7 @@
 	"Not confirmed": ["packages"],
 	"Not defined": ["playground"],
 	"Not enough observations to plot a series.": ["global"],
+	"Not Found": ["global"],
 	"Not in this file: {0}": ["global"],
 	"Not listed": ["packages"],
 	"Not published": ["packages"],
@@ -2000,6 +2032,7 @@
 	"npm gave no count per version.": ["downloads"],
 	"npm gave no sizes for these releases.": ["changelog"],
 	"npm install": ["packages"],
+	"number": ["inspector"],
 	"Number from {0} to {1}": ["components", "playground"],
 	"Number of parts, after subcircuits are expanded.": ["packages"],
 	"Number of places where wires cross.": ["packages"],
@@ -2031,6 +2064,8 @@
 	"One is TypeScript, the other Rust. Each square is one byte of the SVG they wrote for the Sallen–Key filter. A byte that differs would be marked in red.": [
 		"showcase"
 	],
+	"One net carries connections declaring different bus widths.": ["conformance", "inspector"],
+	"One net mixes signal domains, such as quantum and digital.": ["conformance", "inspector"],
 	"One of {0} values": ["components", "playground"],
 	"One of the four equal resistors around U1 was wrong. The controller did its work and removed the error that it could see, but it compared the speed with half of the wanted value.": [
 		"lab-text"
@@ -2092,6 +2127,7 @@
 	"Opened from a link. Your first change saves a copy here.": ["playground"],
 	"Opens at {0}": ["simulations"],
 	"Opt-in subpaths": ["packages"],
+	"option": ["inspector"],
 	"optional": ["packages"],
 	"Options": ["components", "global", "packages", "playground"],
 	"or": ["playground"],
@@ -2099,6 +2135,7 @@
 	"Oscillator": ["lab-text"],
 	"Oscillator: change direction": ["lab-text"],
 	"Oscillator: ramp": ["lab-text"],
+	"other": ["inspector"],
 	"Other labs": ["simulations"],
 	"OUT": ["global"],
 	"OUT is a perfect copy of IN at every frequency.": ["lab-text"],
@@ -2131,6 +2168,8 @@
 	"Parts": ["components", "global"],
 	"Parts arranged. Undo puts them back.": ["playground"],
 	"Parts of the lab": ["simulations"],
+	"Parts: {0}. Nets: {1}. No wire carries a signal.": ["netlist-text"],
+	"Parts: {0}. Nets: {1}. Signals: {2}.": ["netlist-text"],
 	"Passes in1 while select is low and in2 while it is high": ["simulations"],
 	"Paste package.json dependencies": ["packages"],
 	"Paste valid JSON from package.json.": ["packages"],
@@ -2263,6 +2302,7 @@
 	"Publish date not in the seed": ["changelog"],
 	"Published before drawings were compared.": ["changelog"],
 	"Pulse source": ["lab-text"],
+	"punct": ["inspector"],
 	"push button, nopb, normally open push button": ["packages"],
 	"Put the line back": ["simulations"],
 	"Put this fault in": ["simulations"],
@@ -2348,6 +2388,7 @@
 	"Recovered the last local draft.": ["playground"],
 	"Recovery draft saved.": ["playground"],
 	"Redo": ["playground"],
+	"reference": ["inspector"],
 	"Reference": ["lab-text"],
 	"reference {0} added": ["global"],
 	"reference {0} relabelled": ["global"],
@@ -2370,9 +2411,9 @@
 	"Release signal": ["components", "docs", "examples"],
 	"Releases": ["packages"],
 	"Remove": ["playground", "simulations"],
-	"Remove repeated": ["global"],
+	"Remove repeated {0}": ["playground"],
 	"Removed, since the compiler draws upright text": ["packages"],
-	"Rename declaration to": ["global"],
+	"Rename declaration to {0}": ["playground"],
 	"Render circuit diagrams in Markdown": ["guides", "packages"],
 	"Repair": ["inspector"],
 	"Repair it": ["simulations"],
@@ -2442,7 +2483,7 @@
 	"Round 1: turn about the average": ["lab-text"],
 	"Round 2: mark 101": ["lab-text"],
 	"Round 2: turn about the average": ["lab-text"],
-	"Route orthogonally": ["global"],
+	"Route orthogonally": ["playground"],
 	"Routing": ["inspector"],
 	"Routing attempts": ["playground"],
 	"Routing congestion heatmap": ["inspector"],
@@ -2473,7 +2514,6 @@
 	"S0 reads 1": ["lab-text"],
 	"S0 reads 1 and S1 reads 0. Which qubit was flipped?": ["lab-text"],
 	"S1 reads 1": ["lab-text"],
-	"safe fixes": ["global"],
 	"Sallen–Key low-pass filter": ["global"],
 	"Same connections": ["diff"],
 	"Same connections as now.": ["playground"],
@@ -2586,7 +2626,7 @@
 	"Series battery loop": ["global"],
 	"Series RC labels": ["global"],
 	"SET": ["lab-text"],
-	"Set bus width to": ["global"],
+	"Set bus width to {0}": ["playground"],
 	"Set the frequency": ["lab-text"],
 	"Set the shape of L and inductor": ["packages"],
 	"Set the shape of R and resistor": ["packages"],
@@ -2789,6 +2829,7 @@
 		"showcase"
 	],
 	"Strict warnings": ["global"],
+	"string": ["inspector"],
 	"subcircuit lc [l=\"10 \\mu H\" c=\"100 nF\"] { inductor:L \"{{l}}\" at (0, 0) #purple junction:N right-of L by 50 #cyan capacitor:C \"{{c}}\" below N by 50 aligned-x with N #cyan [orientation=down] L.out -> N.node #purple [ortho] N.node -> C.in #cyan [ortho] expose in = L.in expose out = N.node expose gnd = C.out } source:SW \"V_{sw}\" at (90, 160) #blue [type=voltage-pulse] lc:F1 at (260, 160) lc:F2 at (540, 160) [l=\"4.7 \\mu H\" c=\"47 nF\"] port:VF \"V_{f}\" at (820, 160) #emerald ground:GND \"0 V\" at (420, 450) #slate SW.positive -> F1.in #blue [ortho] F1.out -> F2.in #cyan [ortho] F2.out -> VF.in #emerald [ortho] SW.negative -> GND.in #slate [ortho] F1.gnd -> GND.in #slate [ortho] F2.gnd -> GND.in #slate [ortho]": [
 		"templates"
 	],
@@ -2855,6 +2896,7 @@
 	"TeX that cannot be read: a missing semicolon or brace, more than 2 decimal places, a blank line inside a command, or a repeated kind or label.": [
 		"packages"
 	],
+	"text": ["inspector"],
 	"Text and Unicode symbols": ["packages"],
 	"Text for screen readers. None describes the nets.": ["packages"],
 	"Text in, SVG out, with positions, routes and a source map.": [
@@ -2996,6 +3038,10 @@
 	"The default is noold. The last voltage dir option sets the positive terminal for each source. Use invert to swap one part's terminals.": [
 		"packages"
 	],
+	"The diagram contains {0} independent connected groups.": ["netlist-text"],
+	"The diagram contains {0}.": ["netlist-text"],
+	"The diagram contains more than one independent connected group.": ["conformance", "inspector"],
+	"The diagram declares no components.": ["netlist-text"],
 	"The digested diagram": ["components", "docs", "examples"],
 	"The diode takes a little more, so the real share is somewhat above 5/12.": ["lab-text"],
 	"The discharge switch was driven by the wrong output of the latch. It was closed exactly while the capacitor had to charge.": [
@@ -3241,6 +3287,7 @@
 		"showcase"
 	],
 	"The same export for LTspice.": ["home", "packages", "playground", "showcase"],
+	"The same pair of terminals is connected more than once.": ["conformance", "inspector"],
 	"The same rules run as a service, so a project can gate its own build without installing the compiler. Nothing is stored and no source leaves the request.": [
 		"conformance"
 	],
@@ -3470,7 +3517,6 @@
 	"Title of the drawing. None takes the title block of the file.": ["packages"],
 	"Title when the fence has none.": ["packages"],
 	"To": ["changelog", "packages"],
-	"to (": ["global"],
 	"To inspect a circuit, read a reference or see what a release changed.": ["tools"],
 	"To read it": ["packages"],
 	"To write it": ["packages"],
@@ -3532,6 +3578,7 @@
 	"Two LC stages are declared as reusable subcircuits, so each stage can be placed and connected independently.": [
 		"templates"
 	],
+	"Two or more supply or ground components share one net.": ["conformance", "inspector"],
 	"Two outputs, one node": ["components", "docs", "examples"],
 	"Two parity questions": ["lab-text"],
 	"Two passive RC stages with supply and return.": ["templates"],
@@ -3565,6 +3612,7 @@
 	"Unexpected compiler imports": ["global"],
 	"Unexpected converter imports": ["global"],
 	"Unknown conversion direction.": ["global"],
+	"Unknown guide": ["guides"],
 	"Unknown lab engine.": ["api"],
 	"Unknown lab: {0}": ["simulations"],
 	"Unknown language": ["locale"],
@@ -3576,7 +3624,7 @@
 	"Unpacked size": ["packages"],
 	"Unpin": ["playground"],
 	"Unreachable: canonical benchmark fence.": ["changelog"],
-	"Unrecognized schematic declaration.": ["global"],
+	"Unrecognized schematic declaration.": ["playground"],
 	"Unsupported compiler ABI": ["global"],
 	"Unsupported constructs include v= and i= arrows, standalone \\node statements and the broad european option. Presentation keys give a warning, or an error in strict mode.": [
 		"packages"
@@ -3588,8 +3636,7 @@
 	"Upper bounds for one drawing. Values that you leave out keep their default.": ["packages"],
 	"Upper bounds for the work on one drawing.": ["packages"],
 	"usages": ["coverage"],
-	"Use": ["global"],
-	"Use {0}": ["packages"],
+	"Use {0}": ["packages", "playground"],
 	"Use @schemd/json to validate three qubits, a Hadamard gate and two controlled gates. Generate the GHZ circuit as SVG with Node.js 24 or later.": [
 		"guides"
 	],
@@ -3647,6 +3694,8 @@
 	"VS Code": ["packages"],
 	"W": ["global"],
 	"Wanted speed": ["lab-text"],
+	"warn": ["conformance"],
+	"warning": ["conformance", "inspector", "playground"],
 	"Warnings": ["packages"],
 	"Warnings & Limits": ["packages"],
 	"WebSite": ["global"],

@@ -173,13 +173,13 @@
 	<ol class="transcript" aria-live="polite">
 		<li class:is-current={index < 0}>
 			<span class="marker">{t('Summary')}</span>
-			<span class="text">{t(tour.headline)} {t(tour.inventory)}</span>
+			<span class="text">{tour.headline} {tour.inventory}</span>
 		</li>
 		{#each tour.stops as stop, stopIndex (stop.netId)}
 			<li class:is-current={index === stopIndex}>
 				<button type="button" class="jump" onclick={() => step(stopIndex - index)}>
-					<span class="marker">{t(stop.name ?? stop.netId)}</span>
-					<span class="text">{t(stop.text)}</span>
+					<span class="marker">{stop.name ?? stop.netId}</span>
+					<span class="text">{stop.text}</span>
 				</button>
 			</li>
 		{/each}
