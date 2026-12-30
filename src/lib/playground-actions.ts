@@ -38,13 +38,13 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 				)
 				.slice(0, 12)) {
 				const next = data.componentId + '.' + port;
-				propose('Use ' + next, changeUnquoted(endpoint, next));
+				propose(`Use ${next}`, changeUnquoted(endpoint, next));
 			}
 	} else if (subcode === 'missing-color') {
 		const kind = original.trimStart().split(':')[0];
 		const color = kind === 'resistor' ? '#amber' : kind === 'diode' ? '#rose' : '#slate';
 		const end = /(?:\s*\[[^\]]*\])?\s*$/.exec(original)!.index;
-		propose('Add ' + color, original.slice(0, end) + ' ' + color + original.slice(end));
+		propose(`Add ${color}`, original.slice(0, end) + ' ' + color + original.slice(end));
 	} else if (subcode === 'duplicate-id') {
 		const id = String(data.componentId);
 		const ids = new Set(lines.map((line) => /^\s*[\w-]+:([\w-]+)/.exec(line)?.[1]));
@@ -52,7 +52,7 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 		let n = 1;
 		while (ids.has(stem + n)) n++;
 		propose(
-			'Rename declaration to ' + stem + n,
+			`Rename declaration to ${stem + n}`,
 			original.replace(/^(\s*[\w-]+:)[\w-]+/, '$1' + stem + n)
 		);
 	} else if (subcode === 'unknown-kind' && Array.isArray(data.validKinds)) {
@@ -75,7 +75,7 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 			.sort((a, b) => a.score - b.score)
 			.slice(0, 4)
 			.map((r) => r.k)) {
-			propose('Use ' + candidate, original.replace(/^(\s*)[\w-]+:/, '$1' + candidate + ':'));
+			propose(`Use ${candidate}`, original.replace(/^(\s*)[\w-]+:/, '$1' + candidate + ':'));
 		}
 	} else if (subcode === 'wire-route-intersects') {
 		const options = /\[([^\]]*)\]\s*$/.exec(original);
@@ -113,7 +113,7 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 						: /\]\s*$/.test(original)
 							? original.replace(/\](\s*)$/, ' ' + option + ']$1')
 							: original.trimEnd() + ' [ortho ' + option + ']';
-				propose('Set bus width to ' + width, next);
+				propose(`Set bus width to ${width}`, next);
 			}
 		}
 	} else if (subcode === 'duplicate-option') {
@@ -124,7 +124,7 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 			if (last >= 0) {
 				parts.splice(last, 1);
 				propose(
-					'Remove repeated ' + data.option,
+					`Remove repeated ${data.option}`,
 					original.slice(0, options.index) + '[' + parts.join(' ') + ']'
 				);
 			}
@@ -147,7 +147,7 @@ export function sourceRepairs(source: string, issue: ClassifiedSchematicDiagnost
 		const line = lines[at];
 		if (line)
 			propose(
-				'Move ' + data.moveId + ' to ' + data.axis + ' = ' + data.target,
+				`Move ${data.moveId} to ${data.axis} = ${data.target}`,
 				line.replace(
 					/(\bat\s*\(\s*)(-?[\d.]+)(\s*,\s*)(-?[\d.]+)(\s*\))(?=[^"]*(?:"[^"]*"[^"]*)*$)/,
 					(_, start, x, sep, y, end) =>
