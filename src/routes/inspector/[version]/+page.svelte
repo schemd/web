@@ -219,14 +219,14 @@
 				<li class:is-selected={selectedLine === node.line}>
 					<button type="button" disabled={dirty} onclick={() => pick(node.line)}>
 						<span class="gutter">{t(node.line)}</span>
-						<span class="ast-id">{t(node.id)}</span>
+						<span class="ast-id">{node.id}</span>
 						<span class="ast-kind">{t(node.summary)}</span>
 					</button>
 					<dl class="fields">
 						{#each node.fields as field (field.name)}
 							<div>
-								<dt>{t(field.name)}</dt>
-								<dd>{t(field.value)}</dd>
+								<dt>{field.name}</dt>
+								<dd>{field.value}</dd>
 							</div>
 						{/each}
 					</dl>
@@ -255,14 +255,15 @@
 									{placement.line}
 								</button>
 							</td>
-							<td class="mono">{t(placement.id)}</td>
+							<td class="mono">{placement.id}</td>
 							<td>
 								{#each placement.relations as relation, index (index)}
 									<span class="relation">
 										{t(relation.kind)}
-										{t(relation.ref)}{relation.port
-											? t(`.${relation.port}`)
-											: t('')}{relation.gap !== undefined ? t(' by {0}', [relation.gap]) : t('')}
+										{relation.ref}{relation.port ? t(`.${relation.port}`) : t('')}{relation.gap !==
+										undefined
+											? t(' by {0}', [relation.gap])
+											: t('')}
 									</span>
 								{/each}
 							</td>
@@ -361,7 +362,7 @@
 				{#each data.diagnostics as finding, index (index)}
 					<li>
 						<b>{t(finding.severity)}</b> <span class="mono">{t(finding.code)}</span>
-						{t(finding.message)}
+						{finding.message}
 					</li>
 				{/each}
 			</ul>
@@ -370,7 +371,7 @@
 		<ul class="nets">
 			{#each data.netlist.nets as net (net.id)}
 				<li>
-					<span class="mono">{t(net.name ?? net.id)}</span>
+					<span class="mono">{net.name ?? net.id}</span>
 					<span class="net-terminals">{t(net.terminals.join(', '))}</span>
 				</li>
 			{/each}
@@ -398,7 +399,7 @@
 							<button class="jump" disabled={dirty} onclick={() => pick(node.line)}>
 								{node.line}
 							</button>
-						</td><td class="mono">{t(node.id)}</td>
+						</td><td class="mono">{node.id}</td>
 					</tr>
 				{/each}
 				{#each data.sourceMap.wires as wire, index (index)}
@@ -424,7 +425,7 @@
 			</tbody>
 		</table>
 	{:else if stage === 'describe'}
-		<p class="headline">{t(data.description.headline)}</p>
+		<p class="headline">{data.tour.headline}</p>
 		<p class="note">
 			{t('Written from the connections. Play it and each net lights up in the drawing.')}
 		</p>

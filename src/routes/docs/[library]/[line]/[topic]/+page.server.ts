@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	if (moved)
 		redirect(308, localized(`/docs/${topic}/${entry.latest}/getting-started${url.search}`, locale));
 	const line = resolveLibraryLine(entry, params.line);
-	if (!line) error(404, `No ${entry.name} release named ${params.line}.`);
+	if (!line) error(404, `${entry.name} has no release named ${params.line}.`);
 	if (line !== params.line)
 		redirect(307, localized(`/docs/${entry.library}/${line}/${topic}${url.search}`, locale));
 	const newest = `${entry.library}/${entry.latest}`;

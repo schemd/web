@@ -26,7 +26,6 @@ import {
 	verifyNetlist,
 	type SchematicDiagnostic
 } from '@schemd/core';
-import { describeNetlist } from '@schemd/core/describe';
 import {
 	checkLabelOverlaps,
 	diagnoseSchematicStructured,
@@ -38,6 +37,7 @@ import {
 	patchSchematicSource
 } from '@schemd/core/format';
 import { buildDiagramTour } from '#lib/server/diagram-tour.ts';
+import { findingText } from '#lib/server/netlist-text.ts';
 import { HOST_COMPILER_LIMITS } from '#lib/compile-contract.ts';
 import { decodeWorkspaceState } from '#lib/state-uri.ts';
 import { tokenizeLine, type SchemdTokenLine } from '#lib/tokenizer.ts';
@@ -117,13 +117,14 @@ function astFields(record: Record<string, unknown>): AstNode['fields'] {
 }
 
 export const load: PageServerLoad = async ({ params, url }) => {
+	const locale = localeOf(url.pathname);
 	const registry = await getRegistry();
 	const version = resolveReleaseVersion(registry, params.version);
 	if (version === undefined) {
 		error(404, `No inspector release named ${params.version}.`);
 	}
 	if (params.version !== version) {
-		redirect(307, localized(`/inspector/${version}${url.search}`, localeOf(url.pathname)));
+		redirect(307, localized(`/inspector/${version}${url.search}`, locale));
 	}
 
 	const shared = url.searchParams.get('code');
@@ -183,9 +184,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 
 		const netlist = buildNetlist(compilation.document);
 		const diagnostics: readonly SchematicDiagnostic[] = verifyNetlist(netlist);
-		const description = describeNetlist(netlist);
 		/* Derived here so every visitor gets the same walk of the same diagram. */
-		const tour = buildDiagramTour(compilation.document);
+		const tour = buildDiagramTour(compilation.document, locale);
 
 		/* Pure-geometry label-overlap audit (`@schemd/core/diagnostics`) with
 		   server-computed `patchSchematicSource` fixes (`@schemd/core/format`). */
@@ -270,17 +270,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			diagnostics: diagnostics.map((diagnostic) => ({
 				code: diagnostic.code,
 				severity: diagnostic.severity,
-				message: diagnostic.message
+				message: findingText(diagnostic, locale)
 			})),
 			labelOverlaps,
 			formatted,
-			tour,
-			description: {
-				headline: description.headline,
-				inventory: description.inventory,
-				connections: description.connections,
-				counts: description.counts
-			}
+			tour
 		};
 	} catch (thrown) {
 		/*

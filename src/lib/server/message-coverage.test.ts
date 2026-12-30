@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'svelte/compiler';
+import { SCHEMATIC_RULES } from '@schemd/core';
+import { BOARD } from './labs/board.ts';
+import { LAB_IDS, labSource, lessonOf } from './labs/index.ts';
+import english from './messages.en.json';
 import spanish from './messages.es.json';
 import german from './messages.de.json';
 import french from './messages.fr.json';
@@ -54,6 +58,51 @@ function messageLiterals(directory: string): string[] {
 	}
 	return result;
 }
+
+/** The texts of a lesson. The named fields hold source, nets and units, as in collect-messages.ts. */
+function lessonTexts(value: unknown): string[] {
+	if (typeof value === 'string') return value.split('\n\n');
+	if (Array.isArray(value)) return value.flatMap(lessonTexts);
+	if (!value || typeof value !== 'object') return [];
+	return Object.entries(value).flatMap(([name, child]) =>
+		/^(?:find|put|of|to|take|part|unit|scale|follow|lanes|views?|along|spectrum|after)$/.test(name)
+			? []
+			: lessonTexts(child)
+	);
+}
+
+/** Texts that a page of this section would show in English. */
+function untranslated(texts: readonly string[], section: string): string[] {
+	const sections: Readonly<Record<string, readonly string[]>> = english;
+	return [...new Set(texts.map((text) => text.replace(/\s+/g, ' ').trim()))].filter(
+		(text) =>
+			// Bits and names of nets, such as "0000" and "OUT", are the same everywhere.
+			/[a-z]{2}/.test(text) &&
+			!(
+				sections[text]?.some((group) => group === section || group === 'global') &&
+				CATALOGS.every(([, catalog]) => Object.hasOwn(catalog, text))
+			)
+	);
+}
+
+describe('texts that no t() call names', () => {
+	it.each(['inspector', 'conformance'])('has every design rule on the %s page', (section) => {
+		const summaries = Object.values(SCHEMATIC_RULES).map((rule) => rule.summary);
+		expect(summaries.length).toBeGreaterThan(0);
+		expect(untranslated(summaries, section)).toEqual([]);
+	});
+	it.each([...LAB_IDS, 'new' as const])('has every text of the %s lab', (id) => {
+		const headings = [...labSource(id).matchAll(/^\/\/# (.+)$/gm)].map((match) => match[1]!);
+		const texts = lessonTexts(id === 'new' ? BOARD : lessonOf(id));
+		expect(texts.length).toBeGreaterThan(0);
+		expect(untranslated([...texts, ...headings], 'lab-text')).toEqual([]);
+	});
+	it('reports a text without an entry', () => {
+		const text = 'M9 is a sentence that nobody translated.';
+		expect(untranslated([text, 'D0', '0101'], 'lab-text')).toEqual([text]);
+		expect(untranslated(['M1 reads 1'], 'inspector')).toEqual(['M1 reads 1']);
+	});
+});
 
 describe('interface translation coverage', () => {
 	const literals = [...new Set(messageLiterals('src'))].filter((message) =>

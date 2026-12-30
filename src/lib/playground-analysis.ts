@@ -87,7 +87,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 	if (count > 1) {
 		try {
 			core.compileSchematic(corrected, { ...options, render: false });
-			repairs.unshift({ label: 'Apply ' + count + ' safe fixes', patch: { source: corrected } });
+			repairs.unshift({ label: `Apply ${count} safe fixes`, patch: { source: corrected } });
 		} catch {
 			/* Other errors still need individual decisions. */
 		}
@@ -139,7 +139,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 						bounds: { width: right, height: bottom }
 					});
 					repairs.push({
-						label: 'Expand sheet to ' + right + ' × ' + bottom,
+						label: `Expand sheet to ${right} × ${bottom}`,
 						patch: { width: right, height: bottom }
 					});
 				} catch {
@@ -164,7 +164,7 @@ export function explainFailure(request: CompileRequest, options: core.SchematicF
 				if (source !== request.source) {
 					core.compileSchematic(source, { ...options, render: false });
 					repairs.push({
-						label: 'Move ' + part.id + ' to (' + px + ', ' + py + ')',
+						label: `Move ${part.id} to (${px}, ${py})`,
 						patch: { source }
 					});
 				}

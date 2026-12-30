@@ -3,7 +3,7 @@
  *
  * The accessibility story for every diagram tool is "we put alt text on it",
  * which for a schematic is close to useless — one paragraph cannot carry
- * topology. `describeNetlist` already writes a sentence per net; what it lacks
+ * topology. `netlistText` already writes a sentence per net; what it lacks
  * is a way to say *which* net each sentence is about while it is being read.
  *
  * This pairs each sentence with the node and net identifiers it concerns, so a
@@ -13,8 +13,9 @@
  * two visitors are never given different tours of the same diagram.
  */
 import { buildNetlist } from '@schemd/core';
-import { describeNetlist } from '@schemd/core/describe';
 import type { SchematicDocument } from '@schemd/core';
+import { DEFAULT_LOCALE, type Locale } from '#lib/i18n/index.ts';
+import { netlistText } from './netlist-text.ts';
 
 /** One step of the tour: a sentence, and what it is talking about. */
 export interface DiagramTourStop {
@@ -47,14 +48,18 @@ export interface DiagramTour {
  * told, and `verifyNetlist` already treats it as a finding.
  *
  * @param document - A document the parser has already validated.
+ * @param locale - The language of the sentences.
  * @returns A stable sequence; the same document always yields the same tour.
  */
-export function buildDiagramTour(document: SchematicDocument): DiagramTour {
+export function buildDiagramTour(
+	document: SchematicDocument,
+	locale: Locale = DEFAULT_LOCALE
+): DiagramTour {
 	const netlist = buildNetlist(document);
-	const description = describeNetlist(netlist);
+	const description = netlistText(netlist, locale);
 
 	/*
-	 * `describeNetlist` returns one sentence per net in net order, so the two
+	 * `netlistText` returns one sentence per net in net order, so the two
 	 * arrays line up by index. Zipping on that is only safe while it holds, so
 	 * the pairing is bounded by the shorter of the two rather than assumed: a
 	 * future release that summarises two nets in one sentence would otherwise

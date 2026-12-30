@@ -5,7 +5,7 @@
 
 <!-- schemd-section: id=complete; eyebrow=01 / Versión; title=1.8 · Compilar sin dibujar; example-title=Cross-domain 1.8 specimen -->
 
-Con core 1.8.0 puedes comprobar las conexiones y medir la hoja antes de decidir si quieres dibujarla.
+Con core 1.8.0 puede comprobar las conexiones y medir la hoja antes de decidir si quiere dibujarla.
 
 1.7 añade el estándar de dibujo IEC 60617 a nivel de hoja y por componente (`standard="iec"` en resistencias y puertas lógicas clásicas, atributos de cabecera en cualquier orden, `SchematicDocument.standard` serializable y preservación de anulaciones IEEE en `@schemd/core/format`), nuevos glifos para `switch` (`spst-closed`, `pushbutton` con émbolo en T, `pushbutton-nc`), salida `<svg>` desnuda (`standalone`), `<desc>` personalizado (`description`) y renderizado `palette` compatible con CSP con atributos nativos `text-anchor` y rellenos explícitos en `gateLabel`. También corrige rutas ortogonales que se autocruzan (`#30`) con validación espacial `Buckets`, elimina claves de cadena en la rejilla de cruces para acelerar un 30% JavaScriptCore (`#31`), alinea las alturas verticales de pasivos y diodos, corrige la clasificación `component-out-of-bounds` en `@schemd/core/diagnostics` y decodifica `&#39;` en una sola pasada en `@schemd/core/decompile`. Los paquetes complementarios `@schemd/layout@0.1.1`, `@schemd/json@0.1.1` y `@schemd/mcp@0.1.1` ya están publicados en npm junto a `1.7.0`.
 

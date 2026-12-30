@@ -5,6 +5,7 @@ import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 import { format } from 'prettier';
 import prettierConfig from '../prettier.config.js';
+import { SCHEMATIC_RULES } from '@schemd/core';
 import { messageKey } from '../src/lib/i18n/message-key.ts';
 
 const inventory = new Map<string, Set<string>>();
@@ -13,7 +14,11 @@ function group(file: string): string {
 	if (route) return route.startsWith('+') ? 'home' : route;
 	// Lessons are translated on the server, so the browser never receives their messages.
 	if (file.includes('/server/labs/')) return 'lab-text';
+	// So are the sentences about a circuit's nets and findings.
+	if (file.endsWith('/server/netlist-text.ts')) return 'netlist-text';
 	if (/\/labs\/|curriculum-map/.test(file)) return 'simulations';
+	// Repairs such as "Use {0}" would match other sentences on every page.
+	if (/\/playground-(?:actions|analysis)\.ts$/.test(file)) return 'playground';
 	if (file.endsWith('/server/package-tasks.ts') || file.endsWith('/compilers/Workflow.svelte'))
 		return 'packages';
 	if (file.endsWith('/server/recipes.ts')) return 'guides';
@@ -28,13 +33,15 @@ function add(value: string, file: string, required = false): void {
 		(!source ||
 			!/[A-Za-z]/.test(source) ||
 			source.length > 2000 ||
-			/^(?:https?:|\/|[.#@]|--)/.test(source))
+			// A package name on its own is code. A sentence may begin with one.
+			/^(?:https?:|\/|[.#]|--|@(?!schemd\/[a-z]+ [a-z]+ ))/.test(source))
 	)
 		return;
 	// Files and markup that code writes, and lists of words a scanner looks for, are not copy.
+	// "M1 3 " begins a path or a SPICE card. "M1 reads 1" is a sentence about a part.
 	if (
 		!required &&
-		/^(?:\(kicad|<|\* |\[package|use |viewBox|function |import |M\d+ |PULSE\(|PWL\(|SIN\(|LearningResource|\{0\}\{1\})/.test(
+		/^(?:\(kicad|<|\* |\[package|use |viewBox|function |import |M\d+ [-\d{]|PULSE\(|PWL\(|SIN\(|LearningResource|\{0\}\{1\})/.test(
 			source
 		)
 	)
@@ -220,6 +227,25 @@ export async function collectMessages(): Promise<void> {
 	for (const file of readdirSync(labs))
 		for (const [, name] of readFileSync(join(labs, file), 'utf8').matchAll(/^\/\/# (.+)$/gm))
 			add(name!, 'src/lib/server/labs/index.ts', true);
+	// The compiler writes these, and the pages pass them on.
+	const inspector = 'src/routes/inspector/[version]/+page.svelte';
+	const conformance = 'src/routes/conformance/+page.svelte';
+	const playground = 'src/routes/playground/[version]/+page.svelte';
+	for (const { summary } of Object.values(SCHEMATIC_RULES))
+		for (const page of [inspector, conformance]) add(summary, page, true);
+	for (const severity of ['warning', 'info'])
+		for (const page of [inspector, conformance, playground]) add(severity, page, true);
+	add('warn', conformance, true);
+	add('classical', 'src/lib/server/netlist-text.ts', true);
+	// What the lexer calls a line, and what it calls a word.
+	for (const word of [
+		...['component', 'connection', 'reference', 'comment', 'blank', 'other'],
+		...['kind', 'id', 'string', 'keyword', 'number', 'color', 'option', 'punct', 'arrow', 'text']
+	])
+		add(word, inspector, true);
+	// The error page shows these. SvelteKit writes the first, and the guides' own file is not read.
+	add('Not Found', 'src/lib/shared.ts', true);
+	add('Unknown guide', 'src/routes/guides/[[slug]]/+page.svelte', true);
 	// These labels of the lab map are hyphenated, which the single-word filter skips.
 	for (const label of ['Class-D', 'Sigma-delta'])
 		add(label, 'src/lib/server/curriculum-map.ts', true);
