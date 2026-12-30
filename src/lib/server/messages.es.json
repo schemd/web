@@ -2131,7 +2131,7 @@
 	"Write a circuit as schemd source and run it in the browser, with its traces, its nets and the equation of every part beside the text.": "Escriba un circuito como código fuente de schemd y ejecútelo en el navegador, con sus trazas, sus redes y la ecuación de cada componente junto al texto.",
 	"Write a circuit once. Follow it into every file.": "Escriba un circuito una vez. Sígalo en cada archivo.",
 	"Writes": "Escribe",
-	"Written from the connections. Play it and each net lights up in the drawing.": "Escrito a partir de las conexiones. Reprodúcelo y cada red se iluminará en el dibujo.",
+	"Written from the connections. Play it and each net lights up in the drawing.": "Escrito a partir de las conexiones. Inicie el recorrido y cada red se iluminará en el dibujo.",
 	"Wrong numbers": "Números incorrectos",
 	"X1 did nothing. T0 should answer to the pattern 1 and 0, and without X1 it answered to 1 and 1. It flipped D0, which was intact.": "X1 no hacía nada. T0 debe responder al patrón 1 y 0, y sin X1 respondía a 1 y 1. Invertía D0, que estaba intacto.",
 	"Y1 was an OR gate. It behaves like an XOR gate until both of its inputs are 1, and this sum is the first to try that.": "Y1 era una puerta OR. Se comporta como una puerta XOR hasta que sus dos entradas son 1, y esta suma es la primera que lo prueba.",

@@ -79,7 +79,10 @@ export function findingText(
 ): string {
 	const sentence = FINDINGS[code];
 	if (locale === DEFAULT_LOCALE || !sentence) return message;
-	const form = sentence.replace(/[.]/g, '\\.').replace(/\{\d\}/g, '(.+?)');
+	const form = sentence
+		.split(/\{\d\}/)
+		.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		.join('(.+?)');
 	const values = new RegExp(`^${form}$`).exec(message)?.slice(1);
 	if (!values) return message;
 	const t = words(locale);
