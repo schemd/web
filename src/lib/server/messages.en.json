@@ -758,7 +758,7 @@
 	"Circuit diagrams with @schemd/core · v{0} documentation": ["docs"],
 	"Circuit guides": ["docs", "global", "guides", "home", "packages"],
 	"Circuit symbols and component reference · schemd": ["components"],
-	"CircuiTikZ": ["global", "home", "packages", "playground", "showcase"],
+	"CircuiTikZ": ["home", "packages", "playground", "showcase"],
 	"CircuiTikZ LaTeX source": ["global"],
 	"CircuiTikZ presets": ["global"],
 	"CircuiTikZ source of the bridge": ["showcase"],
@@ -1665,7 +1665,7 @@
 	"John Owolabi Idogun": ["docs", "global"],
 	"Join and measure": ["lab-text"],
 	"Join, then measure": ["lab-text"],
-	"JSON": ["global", "home", "packages", "playground", "showcase"],
+	"JSON": ["home", "packages", "playground", "showcase"],
 	"JSON and schemd text": ["home", "packages", "playground", "showcase"],
 	"JSON answers and SVG": ["home", "packages", "playground", "showcase"],
 	"JSON back to source. An invalid document returns issues and no source.": [

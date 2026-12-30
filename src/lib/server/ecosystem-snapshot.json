@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.11.0",
-			"publishedAt": "2026-12-29T04:48:44.117Z",
+			"latest": "1.11.1",
+			"publishedAt": "2026-12-30T04:56:05.189Z",
 			"description": "Zero-dependency TypeScript compiler for electrical schematics, digital and quantum circuit diagrams, and UML as SVG.",
-			"unpackedSize": 247041,
+			"unpackedSize": 245250,
 			"fileCount": 46,
 			"repo": "schemd/core",
-			"releaseCount": 40,
+			"releaseCount": 41,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
