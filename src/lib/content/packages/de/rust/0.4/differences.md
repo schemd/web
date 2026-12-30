@@ -33,7 +33,7 @@ Version 0.4.0 ändert Zeichnungen und behält die Typen und Funktionen von 0.3 b
 
 Eine fünfte Leitung an einem Knotenpunkt oder Prüfpunkt schließt nun daneben an ihr Netz an. In 0.3.1 war ein Knotenpunkt mit fünf Leitungen ein Fehler. Auf einem Blatt mit festen Maßen kann ein Prüfpunkt mit einem langen Namen nahe dem rechten Rand zurückgewiesen werden, weil der Text auf dieser Seite steht.
 
-`schemd-spice` 0.3.0 und `schemd-kicad` 0.2.0 benötigen `schemd-core` 0.3. Behalten Sie `schemd-core` 0.3.1 in einem Projekt bei, das dessen Typen an eines der beiden übergibt. Lesen Sie für einen Umstieg von 0.2 zuerst [die Änderungen in 0.3](/docs/rust/0.3/differences#upgrade).
+Aktualisieren Sie im selben Schritt `schemd-spice` auf 0.4.0 und `schemd-kicad` auf 0.3.0. Beide benötigen `schemd-core` 0.4, und Typen von `schemd-core` gehören zu ihren Schnittstellen. Lesen Sie für einen Umstieg von 0.2 zuerst [die Änderungen in 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 

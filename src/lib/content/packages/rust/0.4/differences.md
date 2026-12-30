@@ -33,7 +33,7 @@ Version 0.4.0 changes drawings and keeps the types and functions of 0.3. If you 
 
 A fifth wire at a junction or a test point now joins its net beside it. In 0.3.1 a junction with five wires was an error. On a sheet with fixed bounds, a test point with a long name near the right edge can be refused, because the text is on that side.
 
-`schemd-spice` 0.3.0 and `schemd-kicad` 0.2.0 require `schemd-core` 0.3. Keep `schemd-core` 0.3.1 in a project that passes its types to one of them. For an upgrade from 0.2, read [the changes in 0.3](/docs/rust/0.3/differences#upgrade) first.
+Update `schemd-spice` to 0.4.0 and `schemd-kicad` to 0.3.0 in the same step. Both require `schemd-core` 0.4, and types of `schemd-core` are part of their interfaces. For an upgrade from 0.2, read [the changes in 0.3](/docs/rust/0.3/differences#upgrade) first.
 
 <!-- /schemd-section -->
 

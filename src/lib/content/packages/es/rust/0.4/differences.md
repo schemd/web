@@ -33,7 +33,7 @@ La versión 0.4.0 cambia dibujos y conserva los tipos y las funciones de 0.3. Si
 
 Un quinto cable en una unión o en un punto de prueba se conecta ahora a su red junto a él. En 0.3.1, una unión con cinco cables era un error. En una hoja de tamaño fijo, un punto de prueba con un nombre largo cerca del borde derecho puede rechazarse, porque el texto está en ese lado.
 
-`schemd-spice` 0.3.0 y `schemd-kicad` 0.2.0 requieren `schemd-core` 0.3. Conserve `schemd-core` 0.3.1 en un proyecto que pase sus tipos a uno de ellos. Para actualizar desde 0.2, lea primero [los cambios de 0.3](/docs/rust/0.3/differences#upgrade).
+Actualice en el mismo paso `schemd-spice` a 0.4.0 y `schemd-kicad` a 0.3.0. Ambos requieren `schemd-core` 0.4, y tipos de `schemd-core` forman parte de sus interfaces. Para actualizar desde 0.2, lea primero [los cambios de 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 

@@ -33,7 +33,7 @@ La version 0.4.0 modifie des dessins et garde les types et les fonctions de 0.3.
 
 Un cinquième fil à une jonction ou à un point de test rejoint maintenant son réseau à côté. En 0.3.1, une jonction à cinq fils était une erreur. Sur une feuille de taille fixe, un point de test dont le nom est long peut être refusé près du bord droit, car le texte se trouve de ce côté.
 
-`schemd-spice` 0.3.0 et `schemd-kicad` 0.2.0 requièrent `schemd-core` 0.3. Gardez `schemd-core` 0.3.1 dans un projet qui transmet ses types à l’un d’eux. Pour une mise à niveau depuis 0.2, lisez d’abord [les changements de 0.3](/docs/rust/0.3/differences#upgrade).
+Mettez à niveau dans la même étape `schemd-spice` vers 0.4.0 et `schemd-kicad` vers 0.3.0. Les deux requièrent `schemd-core` 0.4, et des types de `schemd-core` font partie de leurs interfaces. Pour une mise à niveau depuis 0.2, lisez d’abord [les changements de 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 
