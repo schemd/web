@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.11.0",
-			"publishedAt": "2026-12-29T04:48:44.117Z",
+			"latest": "1.11.1",
+			"publishedAt": "2026-12-30T04:56:05.189Z",
 			"description": "Zero-dependency TypeScript compiler for electrical schematics, digital and quantum circuit diagrams, and UML as SVG.",
-			"unpackedSize": 247041,
+			"unpackedSize": 245250,
 			"fileCount": 46,
 			"repo": "schemd/core",
-			"releaseCount": 40,
+			"releaseCount": 41,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -288,8 +288,16 @@
 			"slug": "core-rs",
 			"changelog": "CHANGELOG.md",
 			"tag": "v",
-			"latest": "0.4.0",
+			"latest": "0.4.1",
 			"history": [
+				{
+					"version": "0.4.1",
+					"publishedAt": "2026-12-31T13:47:40.185816Z",
+					"downloadSize": 122229,
+					"rust": "1.85",
+					"peers": [],
+					"notes": "This release makes the compiler faster and smaller. The public API is the same as in `0.4.0`.\n\n### Changed\n\n- Automatic placement checks groups of nearby parts together. It keeps the same placement order and charges the same comparison budget when a whole group can be skipped.\n- The router reuses its search buffers and indexes component bodies, labels and wire terminals. Net construction records each terminal on its first visit and preserves source order.\n- `check_label_overlaps` searches nearby parts and wires while keeping the same order for reported conflicts and suggested positions.\n- SVG and document JSON writers use fewer temporary strings. Standalone SVG rendering reuses decoded artwork for repeated symbols, including when different kinds alternate.\n- The build script packs SVG artwork with a reusable frequency table. The CLI and browser builds use more compact symbol data.\n- The router counts its work by grid cell and search step. Dense sheets that stopped with `routing work limit` in `0.4.0` compile now, and sheets with many curved wires compile faster.\n- `tools/sync.mjs` generates the compact symbol tables, and the parity workflow checks that `src/generated.rs` matches it.\n\n### Fixed\n\n- Bridge endpoints and the coordinates of parts are rounded to thousandths before they are written. The SVG and the document JSON could print a value such as `144.44400000000002`.\n- A part in a subcircuit whose position ends in half a thousandth is rounded as in `@schemd/core`. It could be 0.001 units off.\n- When separate straight wires touch, the error names the same line as `@schemd/core`: that of the later wire in the first pair in source order."
+				},
 				{
 					"version": "0.4.0",
 					"publishedAt": "2026-12-29T04:50:34.962412Z",
@@ -345,8 +353,23 @@
 			"slug": "spice",
 			"changelog": "crates/schemd-spice/CHANGELOG.md",
 			"tag": "spice-v",
-			"latest": "0.4.0",
+			"latest": "0.4.1",
 			"history": [
+				{
+					"version": "0.4.1",
+					"publishedAt": "2026-12-31T13:46:48.143497Z",
+					"downloadSize": 42911,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.4.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- Import and export spend less time assigning suffixes when hierarchical names or case variants map to the same identifier. Explicit suffixes stay reserved, and names are still assigned in source order.\n- Import parses simple cards with fewer allocations and reuses the terminal lists for topology verification. Parameter expressions, continuations and strict-mode diagnostics keep their existing handling.\n- Export writes cards directly into the output buffer, reuses node names and emits each referenced model once in sorted order.\n- Standalone builds offer `--profile small --features cli` for the CLI and `--profile compact --lib` for the Rust library archive. Both profiles optimize for size and abort on panic. Use `--release` for speed."
+				},
 				{
 					"version": "0.4.0",
 					"publishedAt": "2026-12-30T01:28:28.159507Z",
@@ -414,8 +437,23 @@
 			"slug": "kicad",
 			"changelog": "crates/schemd-kicad/CHANGELOG.md",
 			"tag": "kicad-v",
-			"latest": "0.3.0",
+			"latest": "0.3.1",
 			"history": [
+				{
+					"version": "0.3.1",
+					"publishedAt": "2026-12-31T13:47:00.210352Z",
+					"downloadSize": 27573,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.4.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- Large sheets import faster. The importer uses a spatial index to find nearby pins, junctions and labels along each wire and to choose a safe scale for preserved layouts. It keeps the same contact tolerance, net order and topology check.\n- Importing repeated symbol references and pin names reuses the next available suffix. Netlist export writes quoted values directly to the output buffer.\n- Standalone builds offer `--profile small --features cli` for the CLI and `--profile compact --lib` for the Rust library archive. Both profiles optimize for size and abort on panic. Use `--release` for speed.\n\n### Fixed\n\n- A symbol that inherits through several levels of `extends` could receive the same pins twice depending on the order of the library definitions. The importer now reads the original definitions before applying inheritance."
+				},
 				{
 					"version": "0.3.0",
 					"publishedAt": "2026-12-30T01:28:23.704735Z",

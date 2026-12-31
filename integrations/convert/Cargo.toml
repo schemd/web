@@ -10,9 +10,9 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-schemd-core = { version = "=0.4.0", default-features = false }
-schemd-spice = "=0.4.0"
-schemd-kicad = "=0.3.0"
+schemd-core = { version = "=0.4.1", default-features = false }
+schemd-spice = "=0.4.1"
+schemd-kicad = "=0.3.1"
 
 [profile.release]
 # "z" keeps the module within the limits of scripts/check-build-budget.ts.

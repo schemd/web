@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.11.0; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con referencias de tensión y corriente, símbolos IEC 60617, renderizado diferido y salida compatible con CSP.; category=Primeros pasos; order=10 -->
+<!-- schemd-doc: id=overview; label=Inicio rápido; title=Primeros pasos con schemd 1.11.1; summary=Compile diagramas de ingeniería de varios dominios en SVG con trazado de conexiones, determinista y accesible, con referencias de tensión y corriente, símbolos IEC 60617, renderizado diferido y salida compatible con CSP.; category=Primeros pasos; order=10 -->
 
 Lleve cables a un punto de prueba desde cualquier lado. Se encuentran en su centro, como en una unión. [Vea las novedades de 1.11.0](/docs/1.11/overview#test-points).
 
@@ -395,6 +395,17 @@ La versión **1.11.0** cambia la forma de dibujar un punto de prueba. La gramát
 - Cuando una conexión se escribe dos veces, el orden de las dos líneas ya no cambia el dibujo.
 - [`schemd-core` 0.4.0](/docs/rust/0.4/differences#upgrade), el compilador para Rust, sigue esta versión.
 - El [contrato de la versión](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json) solo se diferencia del de 1.10.1 en el número de versión. Su [suma SHA-256](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json.sha256) se publica con él.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-11-1; release=true; title=1.11.1: compilación más rápida y un paquete más pequeño -->
+
+La versión **1.11.1** compila y dibuja más rápido. La gramática, las funciones públicas y los dibujos son los mismos que en 1.11.0, por lo que este parche comparte la documentación de 1.11.
+
+- El análisis, el trazado y la salida SVG tardan menos. Las mediciones del propio proyecto dan 1.3 veces la velocidad de 1.11.0 en una hoja de 512 componentes y 1.72 veces al dibujar de forma repetida un circuito con referencias.
+- El paquete descomprimido pasa de `247,041 B` a `245,250 B`. [Rendimiento](/docs/1.11/performance#budgets) indica el tamaño de cada paquete.
+- [`schemd-core` 0.4.1](/docs/rust/0.4/getting-started) para Rust se hizo para 1.11.0. Ningún dibujo ha cambiado, así que sigue coincidiendo.
+- El [contrato de la versión](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json) solo se diferencia del de 1.11.0 en el número de versión. Su [suma SHA-256](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json.sha256) se publica con él.
 
 <!-- /schemd-section -->
 

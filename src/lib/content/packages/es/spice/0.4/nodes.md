@@ -35,7 +35,7 @@ Un nombre SPICE también debe empezar por la letra de su tarjeta. Por ello, una 
 Este programa también usa `schemd-core` directamente, así que añada también ese crate:
 
 ```sh
-cargo add schemd-core@0.4.0
+cargo add schemd-core@0.4.1
 ```
 
 ```rust

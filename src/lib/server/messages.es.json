@@ -1551,7 +1551,6 @@
 	"Source lines": "Líneas del código",
 	"Source mode": "Modo de fuente",
 	"Source of the drawing in view": "Código del dibujo a la vista",
-	"Source of the voltage divider": "Fuente del divisor de tensión",
 	"Source of this lab": "Código fuente de este laboratorio",
 	"Source of {0}": "Fuente de {0}",
 	"Source on GitHub": "Código en GitHub",
@@ -2505,5 +2504,9 @@
 	"reference {0} removed": "referencia {0} eliminada",
 	"reference {0} relabelled": "referencia {0} con otra etiqueta",
 	"voltage reference": "referencia de tensión",
-	"current reference": "referencia de corriente"
+	"current reference": "referencia de corriente",
+	"This bridge measures temperature. Its output is the voltage between the two middle nodes, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": "Este puente mide la temperatura. Su salida es la tensión entre los dos nodos centrales, y ningún componente los une. Una anotación da nombre a esa tensión y apunta a su extremo positivo. Otras dos indican el sentido de cada corriente. Ninguna de ellas cambia un cable ni una red.",
+	"Mark voltages and currents": "Marcar tensiones y corrientes",
+	"Source of the thermistor bridge": "Fuente del puente con termistor",
+	"Thermistor bridge": "Puente con termistor"
 }

@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.11.0; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.; category=Get started; order=10 -->
+<!-- schemd-doc: id=overview; label=Quickstart; title=Start with schemd 1.11.1; summary=Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.; category=Get started; order=10 -->
 
 Lead wires to a test point from any side. They meet at its centre, as they do at a junction. [See what is new in 1.11.0](/docs/1.11/overview#test-points).
 
@@ -395,6 +395,17 @@ Version **1.11.0** changes how a test point is drawn. The grammar is the same as
 - When a connection is written twice, the order of the two lines no longer changes the drawing.
 - [`schemd-core` 0.4.0](/docs/rust/0.4/differences#upgrade), the compiler for Rust, follows this version.
 - The [release contract](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json) differs from that of 1.10.1 only in its version number. Its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json.sha256) is published with it.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-11-1; release=true; title=1.11.1: faster compilation and a smaller package -->
+
+Version **1.11.1** compiles and draws faster. The grammar, the public functions and the drawings are the same as in 1.11.0, so this patch shares the 1.11 documentation.
+
+- Parsing, routing and SVG output take less time. The project's own benchmark measures 1.3 times the speed of 1.11.0 on a sheet of 512 parts and 1.72 times on repeated drawing of a circuit with references.
+- The unpacked package goes from `247,041 B` to `245,250 B`. [Performance](/docs/1.11/performance#budgets) lists the size of each bundle.
+- [`schemd-core` 0.4.1](/docs/rust/0.4/getting-started) for Rust was made for 1.11.0. No drawing changed, so it still matches.
+- The [release contract](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json) differs from that of 1.11.0 only in its version number. Its [SHA-256 checksum](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json.sha256) is published with it.
 
 <!-- /schemd-section -->
 

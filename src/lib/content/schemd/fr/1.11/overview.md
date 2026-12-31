@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.11.0; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec références de tension et de courant, symboles IEC 60617, rendu différé et sortie compatible CSP.; category=Prise en main; order=10 -->
+<!-- schemd-doc: id=overview; label=Démarrage rapide; title=Débuter avec schemd 1.11.1; summary=Compilez des schémas d’ingénierie multi-domaines en SVG routé, déterministe et accessible, avec références de tension et de courant, symboles IEC 60617, rendu différé et sortie compatible CSP.; category=Prise en main; order=10 -->
 
 Amenez des fils à un point de test depuis n’importe quel côté. Ils se rejoignent en son centre, comme à une jonction. [Voir les nouveautés de 1.11.0](/docs/1.11/overview#test-points).
 
@@ -395,6 +395,17 @@ La version **1.11.0** modifie le dessin d’un point de test. La grammaire est l
 - Lorsqu’une connexion est écrite deux fois, l’ordre des deux lignes ne change plus le dessin.
 - [`schemd-core` 0.4.0](/docs/rust/0.4/differences#upgrade), le compilateur pour Rust, suit cette version.
 - Le [contrat de version](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json) ne diffère de celui de 1.10.1 que par son numéro de version. Sa [somme SHA-256](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json.sha256) est publiée avec lui.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-11-1; release=true; title=1.11.1 : une compilation plus rapide et un paquet plus petit -->
+
+La version **1.11.1** compile et dessine plus vite. La grammaire, les fonctions publiques et les dessins sont les mêmes qu’en 1.11.0. Ce correctif partage donc la documentation de 1.11.
+
+- L’analyse, le routage et la sortie SVG prennent moins de temps. Les mesures du projet donnent 1.3 fois la vitesse de 1.11.0 sur une feuille de 512 composants et 1.72 fois lors du dessin répété d’un circuit avec des références.
+- Le paquet décompressé passe de `247,041 B` à `245,250 B`. La page [Performances](/docs/1.11/performance#budgets) donne la taille de chaque bundle.
+- [`schemd-core` 0.4.1](/docs/rust/0.4/getting-started) pour Rust a été conçu pour 1.11.0. Aucun dessin n’a changé, il correspond donc toujours.
+- Le [contrat de version](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json) ne diffère de celui de 1.11.0 que par son numéro de version. Sa [somme SHA-256](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json.sha256) est publiée avec lui.
 
 <!-- /schemd-section -->
 

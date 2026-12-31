@@ -59,7 +59,7 @@
 	"type": "module",
 	"dependencies": {
 		"@schemd/circuitikz": "0.4.0",
-		"@schemd/core": "1.11.0",
+		"@schemd/core": "1.11.1",
 		"@schemd/json": "0.2.0",
 		"@schemd/layout": "0.1.1",
 		"@schemd/mcp": "0.1.2",

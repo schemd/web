@@ -127,7 +127,9 @@ for (const locale of ['en', 'es', 'de', 'fr'] as const) {
 		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.11/overview`);
 		await page.goto(`${prefix}/docs/1.11.0/overview#test-points`);
 		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.11/overview#test-points$`));
-		await expect(page.locator('h1')).toContainText('1.11.0');
+		await expect(page.locator('h1')).toContainText('1.11.1');
+		const patch = page.locator('details:has(#patch-1-11-1)');
+		await expect(patch.locator('a[href*="/download/v1.11.1/schemd-contract.json"]')).toHaveCount(2);
 		const note = page.locator('details:has(#test-points)');
 		await expect(note.locator('a[href*="/download/v1.11.0/schemd-contract.json"]')).toHaveCount(2);
 		await note.locator(`a[href="${prefix}/docs/rust/0.4/differences#upgrade"]`).click();

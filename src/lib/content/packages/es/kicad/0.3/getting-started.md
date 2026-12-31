@@ -7,7 +7,7 @@ El crate `schemd-kicad` lee un esquema guardado con KiCad 6, 7, 8 o 9 y devuelve
 Se requiere Rust 1.85 o posterior. `schemd-core` compila el código fuente que devuelve el importador.
 
 ```sh
-cargo add schemd-kicad@0.3.0 schemd-core@0.4.0
+cargo add schemd-kicad@0.3.1 schemd-core@0.4.1
 ```
 
 <!-- /schemd-section -->

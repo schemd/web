@@ -25,7 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 (export (version "E")
   (design
     (source "Engineering schematic")
-    (tool "schemd-kicad 0.3.0")
+    (tool "schemd-kicad 0.3.1")
   )
   (components
     (comp (ref "R1")
@@ -59,7 +59,7 @@ Les broches portent les noms de bornes de schemd, comme `in` et `out`, là où u
 <!-- schemd-section: id=install; title=Installer le programme -->
 
 ```sh
-cargo install schemd-kicad --version 0.3.0 --features cli --locked
+cargo install schemd-kicad --version 0.3.1 --features cli --locked
 ```
 
 Il a deux commandes, `import` et `export-netlist`.

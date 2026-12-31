@@ -31,7 +31,7 @@ With core 1.8.0, a build can check the wiring and measure the sheet before decid
 
 Earlier releases remain part of the same compiler: 0.8's sub-circuits and trunk syntax, 0.6's `snapshotSchematic` and `parseSchematicSvg`, 0.5's relative placement, and 0.4's removal of the global ceilings on components and connections. So do quarter-turn geometry, typed primitives, net semantics, collision checks, netlist inspection, structural design rules, accessible descriptions, deterministic fuzzing and source maps.
 
-`^1.11.0` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
+`^1.11.1` is the version to install. On the 1.0 line, 1.0.1 is the code of 1.0.0 under a new number, because it was tagged before the intended fixes had merged; 1.0.2 carries those fixes.
 
 ```schemd bounds="980x420" title="Cross-domain 1.11 specimen" labels="value" standard="iec"
 source:PU11 "V_\text{pulse}" at (90, 120) #cyan [type=voltage-pulse labels=both]
@@ -47,7 +47,7 @@ current "i_L" along LX11.in -> LX11.out #amber [side=bottom]
 
 <!-- schemd-section: id=verification; eyebrow=02 / Gate; title=Publish core before the website consumes it; example-title=Release signal -->
 
-The release gate runs type checking and holds statement, branch, function and line coverage at 100% across 1,452 tests in 44 suites. It runs bounded property fuzzing and a seeded property search over random layouts, which holds every drawing to the rules a draughtsman checks by eye. 257 targeted mutants must all be killed, a corpus of 271 documents must match its baseline, and nine Playwright Chromium checks (seven pixel-identical goldens, ARIA accessible-name verification, and stylesheet-free standalone rendering) must pass. Installed package-boundary tests across all 16 public entries, gzip and brotli-11 budgets, and ceilings on latency and scaling complete the gate. A contract fuzzer breaks real documents the way an editor does in the middle of a keystroke. It then checks that `compileSchematic` throws only `SchematicSyntaxError`, that `diagnoseSchematic` never throws, and that the two agree.
+The release gate runs type checking and holds statement, branch, function and line coverage at 100% across 1,456 tests in 44 suites. It runs bounded property fuzzing and a seeded property search over random layouts, which holds every drawing to the rules a draughtsman checks by eye. 257 targeted mutants must all be killed, a corpus of 271 documents must match its baseline, and nine Playwright Chromium checks (seven pixel-identical goldens, ARIA accessible-name verification, and stylesheet-free standalone rendering) must pass. Installed package-boundary tests across all 16 public entries, gzip and brotli-11 budgets, and ceilings on latency and scaling complete the gate. A contract fuzzer breaks real documents the way an editor does in the middle of a keystroke. It then checks that `compileSchematic` throws only `SchematicSyntaxError`, that `diagnoseSchematic` never throws, and that the two agree.
 
 Those gates prove the properties they assert. They do not prove that a circuit is electrically safe, correct in time, certified against a standard, or manufacturable.
 

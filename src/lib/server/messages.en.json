@@ -1849,6 +1849,7 @@
 	"Malformed verify request.": ["api"],
 	"Mark 111 in both rounds": ["lab-text"],
 	"Mark unconnected pins": ["playground"],
+	"Mark voltages and currents": ["home"],
 	"Markdown adapter fixture": ["components", "docs", "examples"],
 	"Markdown fence": ["playground"],
 	"Markers": ["grammar"],
@@ -2737,7 +2738,7 @@
 	"Source mode": ["playground"],
 	"Source of {0}": ["docs"],
 	"Source of the drawing in view": ["docs"],
-	"Source of the voltage divider": ["home"],
+	"Source of the thermistor bridge": ["home"],
 	"Source of this lab": ["simulations"],
 	"Source on GitHub": ["packages"],
 	"Source polarity": ["global", "packages"],
@@ -3416,6 +3417,7 @@
 	"There is no noise, so the locked oscillator does not wander as a real one does.": ["lab-text"],
 	"There is no output at all, although every part is connected.": ["lab-text"],
 	"There is no part called {0}.": ["global"],
+	"Thermistor bridge": ["global"],
 	"These comments configure the run, and every other tool ignores them. `//! run 5 ms step 5 us` sets its length and its smallest step. A capacitor is charged before the run by `//! start C1 5 V`, and `//! gate 10 ns` is the delay of each gate.": [
 		"lab-text"
 	],
@@ -3425,6 +3427,9 @@
 	"These versions work together.": ["packages"],
 	"This address could not be used": ["global"],
 	"This address leads to no page. It may have moved or been renamed.": ["global"],
+	"This bridge measures temperature. Its output is the voltage between the two middle nodes, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": [
+		"home"
+	],
 	"This browser cannot save a copy. Copy the source instead.": ["playground"],
 	"This browser cannot save it.": ["playground"],
 	"This browser could not finish the run. Try a shorter one.": ["simulations"],

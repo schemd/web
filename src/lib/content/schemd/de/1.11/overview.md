@@ -1,4 +1,4 @@
-<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.11.0; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG – mit Spannungs- und Stromreferenzen, Symbolen nach IEC 60617, verzögertem Rendering und CSP-sicherer Ausgabe.; category=Erste Schritte; order=10 -->
+<!-- schemd-doc: id=overview; label=Schnellstart; title=Einstieg in schemd 1.11.1; summary=Kompilieren Sie domänenübergreifende technische Diagramme in deterministisches, barrierefreies SVG – mit Spannungs- und Stromreferenzen, Symbolen nach IEC 60617, verzögertem Rendering und CSP-sicherer Ausgabe.; category=Erste Schritte; order=10 -->
 
 Führen Sie Leitungen von jeder Seite an einen Prüfpunkt. Sie treffen sich in seiner Mitte, wie an einem Knotenpunkt. [Neuheiten in 1.11.0 ansehen](/docs/1.11/overview#test-points).
 
@@ -395,6 +395,17 @@ Version **1.11.0** ändert, wie ein Prüfpunkt gezeichnet wird. Die Grammatik is
 - Ist eine Verbindung zweimal angegeben, ändert die Reihenfolge der beiden Zeilen die Zeichnung nicht mehr.
 - [`schemd-core` 0.4.0](/docs/rust/0.4/differences#upgrade), der Compiler für Rust, folgt dieser Version.
 - Der [Release-Vertrag](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json) unterscheidet sich von dem zu 1.10.1 nur in der Versionsnummer. Seine [SHA-256-Prüfsumme](https://github.com/schemd/core/releases/download/v1.11.0/schemd-contract.json.sha256) wird mit ihm veröffentlicht.
+
+<!-- /schemd-section -->
+
+<!-- schemd-section: id=patch-1-11-1; release=true; title=1.11.1: schnellere Kompilierung und ein kleineres Paket -->
+
+Version **1.11.1** kompiliert und zeichnet schneller. Grammatik, öffentliche Funktionen und Zeichnungen sind dieselben wie in 1.11.0, daher teilt sich dieser Patch die Dokumentation von 1.11.
+
+- Einlesen, Leitungsführung und SVG-Ausgabe benötigen weniger Zeit. Der Benchmark des Projekts misst auf einem Blatt mit 512 Bauteilen das 1,3-Fache der Geschwindigkeit von 1.11.0 und beim wiederholten Zeichnen einer Schaltung mit Referenzen das 1,72-Fache.
+- Das entpackte Paket schrumpft von `247.041 B` auf `245.250 B`. [Leistung](/docs/1.11/performance#budgets) nennt die Größe jedes Bundles.
+- [`schemd-core` 0.4.1](/docs/rust/0.4/getting-started) für Rust wurde für 1.11.0 erstellt. Keine Zeichnung hat sich geändert, daher stimmt er weiterhin überein.
+- Der [Release-Vertrag](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json) unterscheidet sich von dem zu 1.11.0 nur in der Versionsnummer. Seine [SHA-256-Prüfsumme](https://github.com/schemd/core/releases/download/v1.11.1/schemd-contract.json.sha256) wird mit ihm veröffentlicht.
 
 <!-- /schemd-section -->
 
