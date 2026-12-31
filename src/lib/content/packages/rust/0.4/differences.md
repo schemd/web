@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Differences from npm; title=Differences from the npm package; summary=What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.; category=Guides; order=90 -->
 
-Both compilers follow the same grammar and are tested against the same drawings. Version 0.4.0 of the crate matches `@schemd/core` 1.11.0. A drawing that compiles in one should compile in the other, with the same positions and routes.
+Both compilers follow the same grammar and are tested against the same drawings. Version 0.4.1 of the crate names `@schemd/core` 1.11.0 and also matches 1.11.1, which draws the same. A drawing that compiles in one should compile in the other, with the same positions and routes.
 
 <!-- schemd-section: id=version; title=Which versions belong together -->
 
@@ -33,7 +33,9 @@ Version 0.4.0 changes drawings and keeps the types and functions of 0.3. If you 
 
 A fifth wire at a junction or a test point now joins its net beside it. In 0.3.1 a junction with five wires was an error. On a sheet with fixed bounds, a test point with a long name near the right edge can be refused, because the text is on that side.
 
-Update `schemd-spice` to 0.4.0 and `schemd-kicad` to 0.3.0 in the same step. Both require `schemd-core` 0.4, and types of `schemd-core` are part of their interfaces. For an upgrade from 0.2, read [the changes in 0.3](/docs/rust/0.3/differences#upgrade) first.
+Version 0.4.1 is faster and smaller. The public interface did not change. Some dense sheets that stopped with `routing work limit` compile now. Coordinates in the SVG and the document JSON are rounded to thousandths, so a value such as `144.44400000000002` in a stored file becomes `144.444`.
+
+Update `schemd-spice` to 0.4.1 and `schemd-kicad` to 0.3.1 in the same step. Both require `schemd-core` 0.4, and types of `schemd-core` are part of their interfaces. For an upgrade from 0.2, read [the changes in 0.3](/docs/rust/0.3/differences#upgrade) first.
 
 <!-- /schemd-section -->
 

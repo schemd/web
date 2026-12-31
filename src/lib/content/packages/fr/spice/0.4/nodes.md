@@ -35,7 +35,7 @@ Un nom SPICE doit en outre commencer par la lettre de sa carte. Une résistance 
 Ce programme utilise également `schemd-core` directement. Ajoutez donc aussi ce crate :
 
 ```sh
-cargo add schemd-core@0.4.0
+cargo add schemd-core@0.4.1
 ```
 
 ```rust

@@ -3,6 +3,10 @@
 		"svg": "ee9bd934f3ddaef9b5335e8835eb9ea7b29b62af3800288afd8ab16ecacd317a",
 		"snapshot": "a9c825ce873677b2681a332d179845660a231331585eb37eac65d58ef8f60ec9"
 	},
+	"sensor-bridge": {
+		"svg": "ddb19df013d9e62aae55ffdbc0080e3c1f56da23115eddb46cbd6c6ffd8e5d04",
+		"snapshot": "1624bdcc87df21212e8ca00ba6fa3352c1a34b0fb833e88f484f1096f54c2ecf"
+	},
 	"sallen-key": {
 		"svg": "c708841c7ce17293312f3b94ee0de6e3d3f7b7e2c4000a62e991c3ae73163124",
 		"snapshot": "4ebf80eba95e31043d75ed7a975d7956bca4a7c6febddfdd42469aeda7691abb"

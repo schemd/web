@@ -41,6 +41,8 @@ export function guide(id: string | null) {
 		nodes: undefined as readonly (readonly [string, string])[] | undefined,
 		check: undefined as PinCheck | undefined,
 		rust,
+		/** The compiler that drew `example`. `rust.core` is the release that the crate says it follows. */
+		coreVersion: WEBSITE_CORE_VERSION,
 		files,
 		example: {
 			...fence,

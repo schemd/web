@@ -35,7 +35,7 @@ Ein SPICE-Name muss außerdem mit dem Buchstaben seiner Karte beginnen. Ein Wide
 Dieses Programm verwendet auch `schemd-core` direkt. Fügen Sie dieses Crate deshalb ebenfalls hinzu:
 
 ```sh
-cargo add schemd-core@0.4.0
+cargo add schemd-core@0.4.1
 ```
 
 ```rust

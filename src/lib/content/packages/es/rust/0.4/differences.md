@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Diferencias con npm; title=Diferencias con el paquete de npm; summary=Lo que comparten schemd-core y @schemd/core, qué nombres difieren, lo que solo tiene uno de ellos y cómo mantener ambos en la misma versión.; category=Guías; order=90 -->
 
-Ambos compiladores siguen la misma gramática y se prueban con los mismos dibujos. La versión 0.4.0 del crate corresponde a `@schemd/core` 1.11.0. Un dibujo que compila en uno debería compilar en el otro, con las mismas posiciones y recorridos.
+Ambos compiladores siguen la misma gramática y se prueban con los mismos dibujos. La versión 0.4.1 del crate indica `@schemd/core` 1.11.0 y coincide también con 1.11.1, que dibuja lo mismo. Un dibujo que compila en uno debería compilar en el otro, con las mismas posiciones y recorridos.
 
 <!-- schemd-section: id=version; title=Qué versiones van juntas -->
 
@@ -33,7 +33,9 @@ La versión 0.4.0 cambia dibujos y conserva los tipos y las funciones de 0.3. Si
 
 Un quinto cable en una unión o en un punto de prueba se conecta ahora a su red junto a él. En 0.3.1, una unión con cinco cables era un error. En una hoja de tamaño fijo, un punto de prueba con un nombre largo cerca del borde derecho puede rechazarse, porque el texto está en ese lado.
 
-Actualice en el mismo paso `schemd-spice` a 0.4.0 y `schemd-kicad` a 0.3.0. Ambos requieren `schemd-core` 0.4, y tipos de `schemd-core` forman parte de sus interfaces. Para actualizar desde 0.2, lea primero [los cambios de 0.3](/docs/rust/0.3/differences#upgrade).
+La versión 0.4.1 es más rápida y más pequeña. La interfaz pública no ha cambiado. Algunas hojas densas que se detenían con `routing work limit` ahora compilan. Las coordenadas del SVG y del JSON del documento se redondean a milésimas, así que un valor como `144.44400000000002` en un archivo guardado pasa a ser `144.444`.
+
+Actualice en el mismo paso `schemd-spice` a 0.4.1 y `schemd-kicad` a 0.3.1. Ambos requieren `schemd-core` 0.4, y tipos de `schemd-core` forman parte de sus interfaces. Para actualizar desde 0.2, lea primero [los cambios de 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 

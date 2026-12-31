@@ -81,12 +81,12 @@ test('the home circuit follows an edit into every format and says when it cannot
 	page
 }) => {
 	await page.goto('/');
-	const source = page.getByLabel('Source of the voltage divider');
+	const source = page.getByRole('textbox', { name: 'What you write', exact: true });
 	const show = page.getByRole('group', { name: 'Show', exact: true });
 	const before = await source.inputValue();
-	await source.fill(before.replace('2 k', '4.7 k'));
+	await source.fill(before.replace('1.1 k', '4.7 k'));
 	for (const [option, name, text] of [
-		['SPICE', 'SPICE', /R1 in out 4\.7k/],
+		['SPICE', 'SPICE', /RT b (?:0|gnd) 4\.7k/],
 		['KiCad', 'KiCad', /4\.7/],
 		['JSON', 'JSON', /4\.7 k/],
 		['Description', 'Description', /R1/]
@@ -94,6 +94,20 @@ test('the home circuit follows an edit into every format and says when it cannot
 		await show.getByRole('button', { name: option, exact: true }).click();
 		await expect(page.getByRole('textbox', { name, exact: true })).toHaveValue(text);
 	}
+	/* The voltage between the two middle nodes and both currents are drawn, and JSON keeps them. */
+	await expect(page.locator('.intro .schematic-annotation')).toHaveCount(3);
+	await show.getByRole('button', { name: 'JSON', exact: true }).click();
+	await expect(page.getByRole('textbox', { name: 'JSON', exact: true })).toHaveValue(
+		/"annotations"/
+	);
+	/* A visitor can delete the marks. The text below speaks of the first example, so it stays true. */
+	await source.fill(before.replace(/^(?:voltage|current) .*$/gm, ''));
+	await expect(page.locator('.intro .schematic-annotation')).toHaveCount(0);
+	await expect(page.getByRole('textbox', { name: 'JSON', exact: true })).not.toHaveValue(
+		/"annotations"/
+	);
+	await expect(page.locator('.marks')).toContainText('The example that this page opens with');
+	await expect(page.locator('.marks').getByRole('link')).toHaveAttribute('href', /\/references$/);
 	await source.fill(before + '\nresistr:R9 "1 k" at (80, 60)');
 	await expect(page.locator('.intro').getByRole('status').first()).toContainText('Line');
 	await expect(page.locator('.intro [data-node-id="R1"]')).toBeVisible();

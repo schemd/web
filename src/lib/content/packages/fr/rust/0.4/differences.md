@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Différences avec npm; title=Différences avec le paquet npm; summary=Ce que partagent schemd-core et @schemd/core, les noms qui diffèrent, ce qu’un seul des deux possède et comment garder les deux à la même version.; category=Guides; order=90 -->
 
-Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.4.0 du crate correspond à `@schemd/core` 1.11.0. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés.
+Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.4.1 du crate indique `@schemd/core` 1.11.0 et correspond aussi à 1.11.1, qui dessine la même chose. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés.
 
 <!-- schemd-section: id=version; title=Quelles versions vont ensemble -->
 
@@ -33,7 +33,9 @@ La version 0.4.0 modifie des dessins et garde les types et les fonctions de 0.3.
 
 Un cinquième fil à une jonction ou à un point de test rejoint maintenant son réseau à côté. En 0.3.1, une jonction à cinq fils était une erreur. Sur une feuille de taille fixe, un point de test dont le nom est long peut être refusé près du bord droit, car le texte se trouve de ce côté.
 
-Mettez à niveau dans la même étape `schemd-spice` vers 0.4.0 et `schemd-kicad` vers 0.3.0. Les deux requièrent `schemd-core` 0.4, et des types de `schemd-core` font partie de leurs interfaces. Pour une mise à niveau depuis 0.2, lisez d’abord [les changements de 0.3](/docs/rust/0.3/differences#upgrade).
+La version 0.4.1 est plus rapide et plus petite. L’interface publique n’a pas changé. Certaines feuilles denses qui s’arrêtaient avec `routing work limit` compilent désormais. Les coordonnées du SVG et du JSON du document sont arrondies au millième, si bien qu’une valeur comme `144.44400000000002` dans un fichier enregistré devient `144.444`.
+
+Mettez à niveau dans la même étape `schemd-spice` vers 0.4.1 et `schemd-kicad` vers 0.3.1. Les deux requièrent `schemd-core` 0.4, et des types de `schemd-core` font partie de leurs interfaces. Pour une mise à niveau depuis 0.2, lisez d’abord [les changements de 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 

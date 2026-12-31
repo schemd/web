@@ -25,7 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 (export (version "E")
   (design
     (source "Engineering schematic")
-    (tool "schemd-kicad 0.3.0")
+    (tool "schemd-kicad 0.3.1")
   )
   (components
     (comp (ref "R1")
@@ -59,7 +59,7 @@ Die Pins tragen die Anschlussnamen von schemd, etwa `in` und `out`, wo eine KiCa
 <!-- schemd-section: id=install; title=Programm installieren -->
 
 ```sh
-cargo install schemd-kicad --version 0.3.0 --features cli --locked
+cargo install schemd-kicad --version 0.3.1 --features cli --locked
 ```
 
 Es hat zwei Befehle, `import` und `export-netlist`.

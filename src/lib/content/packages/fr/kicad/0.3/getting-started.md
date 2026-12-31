@@ -7,7 +7,7 @@ Le crate `schemd-kicad` lit un schéma enregistré par KiCad 6, 7, 8 ou 9 et en 
 Rust 1.85 ou une version ultérieure est requis. `schemd-core` compile la source que renvoie l’import.
 
 ```sh
-cargo add schemd-kicad@0.3.0 schemd-core@0.4.0
+cargo add schemd-kicad@0.3.1 schemd-core@0.4.1
 ```
 
 <!-- /schemd-section -->

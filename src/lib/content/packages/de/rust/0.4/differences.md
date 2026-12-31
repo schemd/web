@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Unterschiede zu npm; title=Unterschiede zum npm-Paket; summary=Was schemd-core und @schemd/core gemeinsam haben, welche Namen abweichen, was nur eines davon bietet und wie Sie beide auf derselben Version halten.; category=Anleitungen; order=90 -->
 
-Beide Compiler folgen derselben Grammatik und werden mit denselben Zeichnungen getestet. Version 0.4.0 des Crates entspricht `@schemd/core` 1.11.0. Eine Zeichnung, die in dem einen kompiliert, sollte auch in dem anderen kompilieren, mit denselben Positionen und Leitungswegen.
+Beide Compiler folgen derselben Grammatik und werden mit denselben Zeichnungen getestet. Version 0.4.1 des Crates nennt `@schemd/core` 1.11.0 und entspricht auch 1.11.1, dessen Zeichnungen gleich sind. Eine Zeichnung, die in dem einen kompiliert, sollte auch in dem anderen kompilieren, mit denselben Positionen und Leitungswegen.
 
 <!-- schemd-section: id=version; title=Welche Versionen zusammengehören -->
 
@@ -33,7 +33,9 @@ Version 0.4.0 ändert Zeichnungen und behält die Typen und Funktionen von 0.3 b
 
 Eine fünfte Leitung an einem Knotenpunkt oder Prüfpunkt schließt nun daneben an ihr Netz an. In 0.3.1 war ein Knotenpunkt mit fünf Leitungen ein Fehler. Auf einem Blatt mit festen Maßen kann ein Prüfpunkt mit einem langen Namen nahe dem rechten Rand zurückgewiesen werden, weil der Text auf dieser Seite steht.
 
-Aktualisieren Sie im selben Schritt `schemd-spice` auf 0.4.0 und `schemd-kicad` auf 0.3.0. Beide benötigen `schemd-core` 0.4, und Typen von `schemd-core` gehören zu ihren Schnittstellen. Lesen Sie für einen Umstieg von 0.2 zuerst [die Änderungen in 0.3](/docs/rust/0.3/differences#upgrade).
+Version 0.4.1 ist schneller und kleiner. Die öffentliche Schnittstelle ist unverändert. Einige dichte Blätter, die mit `routing work limit` abbrachen, kompilieren jetzt. Koordinaten im SVG und im JSON des Dokuments werden auf Tausendstel gerundet. Ein Wert wie `144.44400000000002` in einer gespeicherten Datei wird daher zu `144.444`.
+
+Aktualisieren Sie im selben Schritt `schemd-spice` auf 0.4.1 und `schemd-kicad` auf 0.3.1. Beide benötigen `schemd-core` 0.4, und Typen von `schemd-core` gehören zu ihren Schnittstellen. Lesen Sie für einen Umstieg von 0.2 zuerst [die Änderungen in 0.3](/docs/rust/0.3/differences#upgrade).
 
 <!-- /schemd-section -->
 

@@ -116,7 +116,7 @@
 					bind:value={source}
 					editable
 					language="schemd"
-					label="Source of the voltage divider"
+					label="What you write"
 					lines={lines.left}
 					{follow}
 					errorLine={mistake?.line}
@@ -162,6 +162,12 @@
 			{/snippet}
 		</Harness>
 	</div>
+	<p class="marks">
+		{t(
+			'The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.'
+		)}
+		<a href={href(`/docs/${data.docLines[0]}/references`)}>{t('Mark voltages and currents')}</a>
+	</p>
 	<div class="next">
 		<a
 			class="btn primary"
@@ -228,11 +234,11 @@
 		max-inline-size: 58ch;
 	}
 	.intro {
-		--harness-height: 520px;
+		--harness-height: 560px;
 		margin-block-start: 30px;
 	}
 	.shown {
-		flex: 0 0 262px;
+		flex: 0 0 312px;
 		min-block-size: 0;
 	}
 	.mistake,
@@ -244,6 +250,11 @@
 		margin: 0;
 		padding: 12px 16px;
 		background: var(--bg);
+	}
+	.marks {
+		max-inline-size: 78ch;
+		margin-block: 16px 0;
+		color: var(--ink-mute);
 	}
 	.next {
 		display: flex;
@@ -302,8 +313,8 @@
 		color: var(--ink-mute);
 	}
 	@media (max-width: 819px) {
-		.intro {
-			--harness-height: 560px;
+		.shown {
+			flex-basis: 240px;
 		}
 		dl {
 			grid-template-columns: minmax(0, 1fr);

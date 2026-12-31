@@ -60,6 +60,29 @@ R2.out -> G1.in #slate [ortho net=gnd]
 V1.negative -> G1.in #slate [ortho net=gnd]`
 	},
 	{
+		id: 'sensor-bridge',
+		from: 'schemd',
+		title: 'Thermistor bridge',
+		text: String.raw`source:V1 "5 V" at (80, 125) #blue [type=voltage-dc orientation=up label-pos=left]
+resistor:R1 "1 k\Omega" at (230, 60) #amber
+resistor:R2 "1 k\Omega" at (450, 60) #amber
+resistor:R3 "1 k\Omega" at (230, 170) #amber
+resistor:RT "1.1 k\Omega" at (450, 170) #rose [type=thermistor]
+ground:G1 at (550, 280) #slate [labels=none]
+
+V1.positive -> R1.in #blue [ortho net=supply]
+V1.positive -> R3.in #blue [ortho net=supply]
+R1.out -> R2.in #cyan [ortho net=a]
+R3.out -> RT.in #emerald [ortho net=b]
+R2.out -> G1.in #slate [ortho net=gnd]
+RT.out -> G1.in #slate [ortho net=gnd]
+V1.negative -> G1.in #slate [ortho net=gnd]
+
+voltage "V_{out}" across RT.in -> R2.in #rose
+current "I_1" along R1.out -> R2.in #cyan [side=bottom]
+current "I_2" along R3.out -> RT.in #emerald [side=bottom]`
+	},
+	{
 		id: 'sallen-key',
 		from: 'schemd',
 		title: 'Sallen–Key low-pass filter',

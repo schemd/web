@@ -3,7 +3,7 @@
 The repository of the crate has adapters for Typst, mdBook and the browser. They are not published on crates.io, so you build them from a copy of the repository. The other examples on this page use the crate directly.
 
 ```sh
-git clone --branch v0.4.0 --depth 1 https://github.com/schemd/core-rs
+git clone --branch v0.4.1 --depth 1 https://github.com/schemd/core-rs
 ```
 
 <!-- schemd-section: id=typst; title=Typst -->

@@ -152,19 +152,21 @@
 					{output.same
 						? t(
 								'schemd-core {0} drew this here in {1} ms. Its SVG is the same as @schemd/core {2}, byte for byte.',
-								[data.rust.version, output.ms!, data.rust.core]
+								[data.rust.version, output.ms!, data.coreVersion]
 							)
 						: t('schemd-core {0} drew this here. Its SVG differs from @schemd/core {1}.', [
 								data.rust.version,
-								data.rust.core
+								data.coreVersion
 							])}
 				</span>
 			{:else if output?.state === 'failed'}
 				{t('The Rust compiler could not run here. This drawing is from @schemd/core {0}.', [
-					data.rust.core
+					data.coreVersion
 				])}
 			{:else}
-				{t('Drawn by @schemd/core {0}. The Rust compiler can draw it here too.', [data.rust.core])}
+				{t('Drawn by @schemd/core {0}. The Rust compiler can draw it here too.', [
+					data.coreVersion
+				])}
 			{/if}
 		</div>
 	{/snippet}

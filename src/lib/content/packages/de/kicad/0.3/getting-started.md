@@ -7,7 +7,7 @@ Das Crate `schemd-kicad` liest einen Schaltplan, den KiCad 6, 7, 8 oder 9 gespei
 Erforderlich ist Rust 1.85 oder neuer. `schemd-core` kompiliert den Quelltext, den der Import zurückgibt.
 
 ```sh
-cargo add schemd-kicad@0.3.0 schemd-core@0.4.0
+cargo add schemd-kicad@0.3.1 schemd-core@0.4.1
 ```
 
 <!-- /schemd-section -->

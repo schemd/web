@@ -5,7 +5,7 @@ Zum Crate gehört ein Programm namens `schemd`. Es ist eine einzelne Datei, star
 <!-- schemd-section: id=install; title=Programm installieren -->
 
 ```sh
-cargo install schemd-core --version 0.4.0 --features cli --locked
+cargo install schemd-core --version 0.4.1 --features cli --locked
 ```
 
 Wenn Sie `cargo-binstall` verwenden, lädt `cargo binstall schemd-core` das fertige Programm herunter. Dieselben Dateien für Linux, macOS und Windows liegen jedem [Release](https://github.com/schemd/core-rs/releases) bei, mit einer Liste von Prüfsummen.

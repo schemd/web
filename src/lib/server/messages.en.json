@@ -1849,6 +1849,7 @@
 	"Malformed verify request.": ["api"],
 	"Mark 111 in both rounds": ["lab-text"],
 	"Mark unconnected pins": ["playground"],
+	"Mark voltages and currents": ["home"],
 	"Markdown adapter fixture": ["components", "docs", "examples"],
 	"Markdown fence": ["playground"],
 	"Markers": ["grammar"],
@@ -2737,7 +2738,6 @@
 	"Source mode": ["playground"],
 	"Source of {0}": ["docs"],
 	"Source of the drawing in view": ["docs"],
-	"Source of the voltage divider": ["home"],
 	"Source of this lab": ["simulations"],
 	"Source on GitHub": ["packages"],
 	"Source polarity": ["global", "packages"],
@@ -3070,6 +3070,9 @@
 	"The error goes where it can be removed": ["lab-text"],
 	"The error is zero and the motor runs. Where does the drive come from?": ["lab-text"],
 	"The event \"{0}\" needs a name and a time, such as \"button at 2 s\".": ["simulations"],
+	"The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": [
+		"home"
+	],
 	"The exporter says: {0}": ["playground"],
 	"The falling edge wakes the receiver": ["lab-text"],
 	"The far end was a short circuit. Its echo is as large as the step and has the opposite sign.": [
@@ -3416,6 +3419,7 @@
 	"There is no noise, so the locked oscillator does not wander as a real one does.": ["lab-text"],
 	"There is no output at all, although every part is connected.": ["lab-text"],
 	"There is no part called {0}.": ["global"],
+	"Thermistor bridge": ["global"],
 	"These comments configure the run, and every other tool ignores them. `//! run 5 ms step 5 us` sets its length and its smallest step. A capacitor is charged before the run by `//! start C1 5 V`, and `//! gate 10 ns` is the delay of each gate.": [
 		"lab-text"
 	],

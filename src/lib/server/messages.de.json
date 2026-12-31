@@ -1551,7 +1551,6 @@
 	"Source lines": "Quelltextzeilen",
 	"Source mode": "Quellmodus",
 	"Source of the drawing in view": "Quelltext der sichtbaren Zeichnung",
-	"Source of the voltage divider": "Quelltext des Spannungsteilers",
 	"Source of this lab": "Quelltext dieses Labors",
 	"Source of {0}": "Quelle von {0}",
 	"Source on GitHub": "Quelltext auf GitHub",
@@ -2505,5 +2504,8 @@
 	"reference {0} removed": "Referenz {0} entfernt",
 	"reference {0} relabelled": "Referenz {0} umbeschriftet",
 	"voltage reference": "Spannungsreferenz",
-	"current reference": "Stromreferenz"
+	"current reference": "Stromreferenz",
+	"The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": "Das Beispiel, mit dem diese Seite öffnet, misst die Temperatur. Sein Ausgang ist die Spannung zwischen den beiden mittleren Knoten der Brücke, und kein Bauteil verbindet sie. Eine Annotation benennt diese Spannung und zeigt auf ihr positives Ende. Zwei weitere geben die Richtung jedes Stroms an. Keine von ihnen ändert eine Leitung oder ein Netz.",
+	"Mark voltages and currents": "Spannungen und Ströme kennzeichnen",
+	"Thermistor bridge": "Thermistorbrücke"
 }

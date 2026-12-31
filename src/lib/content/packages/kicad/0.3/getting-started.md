@@ -7,7 +7,7 @@ The `schemd-kicad` crate reads a schematic saved by KiCad 6, 7, 8 or 9 and retur
 Rust 1.85 or later is required. `schemd-core` compiles the source that the importer returns.
 
 ```sh
-cargo add schemd-kicad@0.3.0 schemd-core@0.4.0
+cargo add schemd-kicad@0.3.1 schemd-core@0.4.1
 ```
 
 <!-- /schemd-section -->

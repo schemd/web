@@ -7,7 +7,7 @@
 Se requiere Rust 1.85 o posterior.
 
 ```sh
-cargo add schemd-core@0.4.0
+cargo add schemd-core@0.4.1
 ```
 
 La salida SVG es una feature predeterminada. Si solo necesita las redes y las posiciones, desactívela con `--no-default-features` y obtendrá una biblioteca más pequeña.

@@ -35,7 +35,7 @@ A SPICE name must also begin with the letter of its card. A resistor called `LOA
 This program also uses `schemd-core` directly, so add that crate too:
 
 ```sh
-cargo add schemd-core@0.4.0
+cargo add schemd-core@0.4.1
 ```
 
 ```rust

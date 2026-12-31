@@ -2,12 +2,12 @@
 	{
 		"schema": 1,
 		"abi": 1,
-		"version": "0.4.0",
+		"version": "0.4.1",
 		"core": "1.11.0",
 		"digest": "e13a7b3fd88e04a465bdf536218930cc5aad8d6ae9f0460c366ef4e23a0e5950",
 		"artifact": "schemd_browser.wasm",
-		"bytes": 582621,
-		"sha256": "c1f7fcd26b554cf630784b074e8d7f04e8e59c69fd1269851d7d0d82f14dfd90",
+		"bytes": 409235,
+		"sha256": "b9aaf2c124efff5122d40ac303949329d071864b898a07a3b9fcd3991e2fe823",
 		"language": "Rust",
 		"repo": "schemd/core-rs"
 	}
