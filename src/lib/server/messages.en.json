@@ -2738,7 +2738,6 @@
 	"Source mode": ["playground"],
 	"Source of {0}": ["docs"],
 	"Source of the drawing in view": ["docs"],
-	"Source of the thermistor bridge": ["home"],
 	"Source of this lab": ["simulations"],
 	"Source on GitHub": ["packages"],
 	"Source polarity": ["global", "packages"],
@@ -3071,6 +3070,9 @@
 	"The error goes where it can be removed": ["lab-text"],
 	"The error is zero and the motor runs. Where does the drive come from?": ["lab-text"],
 	"The event \"{0}\" needs a name and a time, such as \"button at 2 s\".": ["simulations"],
+	"The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": [
+		"home"
+	],
 	"The exporter says: {0}": ["playground"],
 	"The falling edge wakes the receiver": ["lab-text"],
 	"The far end was a short circuit. Its echo is as large as the step and has the opposite sign.": [
@@ -3427,9 +3429,6 @@
 	"These versions work together.": ["packages"],
 	"This address could not be used": ["global"],
 	"This address leads to no page. It may have moved or been renamed.": ["global"],
-	"This bridge measures temperature. Its output is the voltage between the two middle nodes, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": [
-		"home"
-	],
 	"This browser cannot save a copy. Copy the source instead.": ["playground"],
 	"This browser cannot save it.": ["playground"],
 	"This browser could not finish the run. Try a shorter one.": ["simulations"],

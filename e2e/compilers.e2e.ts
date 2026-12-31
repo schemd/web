@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
+import manifest from '../package.json' with { type: 'json' };
+import ports from '../src/lib/server/port-snapshot.json' with { type: 'json' };
 import { failOnClientErrors } from './support';
+
+const core = '@schemd/core ' + manifest.dependencies['@schemd/core'];
+const crate = 'schemd-core ' + ports.find((port) => port.language === 'Rust')!.version;
 
 test('switch engines on one drawing, compare, export and restore a link', async ({ page }) => {
 	failOnClientErrors(page);
@@ -76,6 +81,27 @@ test('Rust compiles a guide in place and carries the same drawing to other sourc
 	/* The choice belongs to the reader, so a drawing from the docs opens in it too. */
 	await expect(picker).toHaveValue('rust');
 	await expect(page.locator('.preview-stage svg')).toBeVisible();
+});
+
+for (const line of ['rust', 'spice', 'kicad'])
+	test(`the ${line} guide names the compiler that drew its example`, async ({ page }) => {
+		failOnClientErrors(page);
+		await page.goto(`/docs/${line}/latest/getting-started`);
+		/* A crate can follow an older release than the one installed here, so both are named. */
+		const note = page.getByRole('status').filter({ hasText: '@schemd/core' });
+		await expect(note).toContainText('Drawn by ' + core + '.');
+		await page.getByRole('button', { name: 'Compile it with Rust' }).click();
+		await expect(note).toContainText(crate + ' drew this here in');
+		await expect(note).toContainText('the same as ' + core + ', byte for byte.');
+	});
+
+test('a guide names the compiler of its drawing when Rust cannot run', async ({ page }) => {
+	await page.route('**/*.wasm', (route) => route.fulfill({ body: 'invalid' }));
+	await page.goto('/docs/rust/latest/getting-started');
+	await page.getByRole('button', { name: 'Compile it with Rust' }).click();
+	await expect(
+		page.getByRole('status').filter({ hasText: 'The Rust compiler could not run here' })
+	).toContainText('This drawing is from ' + core + '.');
 });
 
 test('the Rust engine draws the same voltage and current references', async ({ page }) => {

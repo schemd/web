@@ -2505,8 +2505,7 @@
 	"reference {0} relabelled": "référence {0} renommée",
 	"voltage reference": "référence de tension",
 	"current reference": "référence de courant",
-	"This bridge measures temperature. Its output is the voltage between the two middle nodes, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": "Ce pont mesure la température. Sa sortie est la tension entre les deux nœuds du milieu, et aucun composant ne les relie. Une annotation nomme cette tension et pointe vers son extrémité positive. Deux autres indiquent le sens de chaque courant. Aucune ne modifie un fil ou une équipotentielle.",
+	"The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.": "L’exemple sur lequel s’ouvre cette page mesure la température. Sa sortie est la tension entre les deux nœuds du milieu du pont, et aucun composant ne les relie. Une annotation nomme cette tension et pointe vers son extrémité positive. Deux autres indiquent le sens de chaque courant. Aucune ne modifie un fil ou une équipotentielle.",
 	"Mark voltages and currents": "Indiquer les tensions et les courants",
-	"Source of the thermistor bridge": "Source du pont à thermistance",
 	"Thermistor bridge": "Pont à thermistance"
 }

@@ -116,7 +116,7 @@
 					bind:value={source}
 					editable
 					language="schemd"
-					label="Source of the thermistor bridge"
+					label="What you write"
 					lines={lines.left}
 					{follow}
 					errorLine={mistake?.line}
@@ -164,7 +164,7 @@
 	</div>
 	<p class="marks">
 		{t(
-			'This bridge measures temperature. Its output is the voltage between the two middle nodes, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.'
+			'The example that this page opens with measures temperature. Its output is the voltage between the two middle nodes of the bridge, and no part joins them. An annotation names that voltage and points to its positive end. Two more give the direction of each current. None of them changes a wire or a net.'
 		)}
 		<a href={href(`/docs/${data.docLines[0]}/references`)}>{t('Mark voltages and currents')}</a>
 	</p>
