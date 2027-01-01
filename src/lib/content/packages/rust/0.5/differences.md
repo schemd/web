@@ -31,7 +31,7 @@ Version 0.5.0 follows `@schemd/core` 1.12.0, adds `TransistorEnclosure` and `Com
 - Drawings with transistors, diodes, switches, relays, potentiometers, thermistors, AC current sources, polarized capacitors, IEC logic gates, tri-state/Schmitt buffers, quantum gates or UML deployment boxes, `package`, `component`, `artifact` or `partition` shapes. Pins, wire routes and netlists stay the same.
 - Drawings with a subscript above a `voltage` or `current` arrow or a superscript below it. The label moves further from the arrowhead and its collision box covers the gap, so `side=auto` avoids wires there and a full fixed-bounds sheet can reject a label that crosses its edge.
 
-`schemd-spice` 0.4.1 and `schemd-kicad` 0.3.1 still require `schemd-core` 0.4 until their next releases. For an upgrade from 0.3, read [the changes in 0.4](/docs/rust/0.4/differences#upgrade) first.
+Update `schemd-spice` to 0.5.0 and `schemd-kicad` to 0.4.0 in the same step. Both require `schemd-core` 0.5, and types of `schemd-core` are part of their interfaces. For an upgrade from 0.3, read [the changes in 0.4](/docs/rust/0.4/differences#upgrade) first.
 
 <!-- /schemd-section -->
 

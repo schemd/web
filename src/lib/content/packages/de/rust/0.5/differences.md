@@ -31,7 +31,7 @@ Version 0.5.0 folgt `@schemd/core` 1.12.0, ergänzt `TransistorEnclosure` und `C
 - Zeichnungen mit Transistoren, Dioden, Schaltern, Relais, Potentiometern, Thermistoren, Wechselstromquellen, gepolten Kondensatoren, IEC-Logikgattern, Tri-State-/Schmitt-Puffern, Quantengattern oder UML-Deployment-Kästen sowie `package`, `component`, `artifact` oder `partition`. Anschlüsse, Leitungswege und Netzlisten bleiben gleich.
 - Zeichnungen mit tiefgestellten Zeichen über einem `voltage`- oder `current`-Pfeil oder hochgestellten Zeichen darunter. Die Beschriftung rückt vom Pfeil ab und ihr Kollisionsrahmen deckt die Lücke ab, sodass `side=auto` Leitungen dort meidet und ein volles Blatt mit festen Maßen eine den Rand überschreitende Beschriftung ablehnen kann.
 
-`schemd-spice` 0.4.1 und `schemd-kicad` 0.3.1 benötigen bis zu ihrer nächsten Version weiterhin `schemd-core` 0.4. Lesen Sie für einen Umstieg von 0.3 zuerst [die Änderungen in 0.4](/docs/rust/0.4/differences#upgrade).
+Aktualisieren Sie `schemd-spice` auf 0.5.0 und `schemd-kicad` auf 0.4.0 im selben Schritt. Beide benötigen `schemd-core` 0.5, und Typen aus `schemd-core` sind Teil ihrer Schnittstellen. Lesen Sie für einen Umstieg von 0.3 zuerst [die Änderungen in 0.4](/docs/rust/0.4/differences#upgrade).
 
 <!-- /schemd-section -->
 

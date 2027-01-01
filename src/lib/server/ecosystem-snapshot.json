@@ -361,8 +361,23 @@
 			"slug": "spice",
 			"changelog": "crates/schemd-spice/CHANGELOG.md",
 			"tag": "spice-v",
-			"latest": "0.4.1",
+			"latest": "0.5.0",
 			"history": [
+				{
+					"version": "0.5.0",
+					"publishedAt": "2027-01-01T14:21:43.399382Z",
+					"downloadSize": 42909,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.5.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.5.0, which follows `@schemd/core` 1.12.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.4.1",
 					"publishedAt": "2026-12-31T13:46:48.143497Z",
@@ -445,8 +460,23 @@
 			"slug": "kicad",
 			"changelog": "crates/schemd-kicad/CHANGELOG.md",
 			"tag": "kicad-v",
-			"latest": "0.3.1",
+			"latest": "0.4.0",
 			"history": [
+				{
+					"version": "0.4.0",
+					"publishedAt": "2027-01-01T14:21:21.206157Z",
+					"downloadSize": 27573,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.5.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.5.0, which follows `@schemd/core` 1.12.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.3.1",
 					"publishedAt": "2026-12-31T13:47:00.210352Z",

@@ -13,24 +13,24 @@ dependencies = [
 
 [[package]]
 name = "schemd-core"
-version = "0.4.1"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb4464f8fb2241c5f1034c1d2c5ca1232664ab221baad100b68feea826879d82"
+checksum = "2f551c6913e344566c4e6c993d4d0b740506c6984bce999629c7ef9160a07bb2"
 
 [[package]]
 name = "schemd-kicad"
-version = "0.3.1"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f0cd379b93120da41a18ab078afa7446f7390afd29e5daa97d8a2ec53b931a3"
+checksum = "1741b2797c032e28414a278aef94772f13fec7a6eae573e457f3a01c287782d2"
 dependencies = [
  "schemd-core",
 ]
 
 [[package]]
 name = "schemd-spice"
-version = "0.4.1"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1237f84160ae8fdbbc07bffa66d6fd4161ebd6528174b777b81049232f3ff93a"
+checksum = "044ee7d1c32e9a18a9a4def797cacfb1e9b899ee61912167a9707125a6a166ec"
 dependencies = [
  "schemd-core",
 ]
