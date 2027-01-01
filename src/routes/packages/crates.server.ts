@@ -972,6 +972,7 @@ impl ComponentBuilder {
     pub fn dots(self, value: TransformerDots) -> Self;
     pub fn diode_type(self, value: DiodeType) -> Self;
     pub fn transistor_type(self, value: TransistorType) -> Self;
+    pub fn enclosure(self, value: TransistorEnclosure) -> Self;
     pub fn source_type(self, value: SourceType) -> Self;
     pub fn switch_type(self, value: SwitchType) -> Self;
     pub fn ground_style(self, value: GroundStyle) -> Self;
@@ -1323,6 +1324,11 @@ impl TransistorType {
     pub const ALL: &'static [Self];
     pub const fn as_str(self) -> &'static str;
 }
+pub enum TransistorEnclosure { Circle, None }
+impl TransistorEnclosure {
+    pub const ALL: &'static [Self];
+    pub const fn as_str(self) -> &'static str;
+}
 pub enum UmlRelation {
     Association, Dependency, Generalization, Realization, Aggregation, Composition,
     Message, Synchronous, Asynchronous, Return, ControlFlow, ObjectFlow, Assembly,
@@ -1399,7 +1405,7 @@ pub enum Script { Text, Subscript, Superscript }`,
 
 fn main() {
     let text = math_label_text(r"4.7 k\Omega");
-    assert_eq!(text, "4.7 kΩ");
+    assert_eq!(text, "4.7 k\u{03A9}");
     assert!(text_width(&text, 12.0, false) > 0.0);
 }`
 			}

@@ -1,4 +1,4 @@
-# schemd: complete machine reference (`@schemd/core@1.11.1`, docs v1.11)
+# schemd: complete machine reference (`@schemd/core@1.12.0`, docs v1.12)
 
 Generated directly from `@schemd/core/schema`, `@schemd/core/grammar` (rev 2), and `@schemd/core/diagnostics`; every example fence is compile-tested and label-overlap checked.
 
@@ -183,7 +183,7 @@ V1.negative -> G1.in #slate [ortho]
 | `capacitor` | in, out | type=fixed|variable|polarized (default fixed); orientation=right|down|left|up (default right) |
 | `inductor` | in, out | type=fixed|coupled|transformer (default fixed); standard=ieee|iec (default ieee) (coupled: ieee; transformer: ieee); orientation=right|down|left|up (default right) |
 | `diode` | anode, cathode | type=standard|schottky|zener|led|photodiode|varactor|scr|triac (default standard); orientation=right|down|left|up (default right) |
-| `transistor` | base, collector, emitter | type=npn|pnp|nmos|pmos|njfet|pjfet|nigbt|pigbt (default npn); orientation=right|down|left|up (default right) |
+| `transistor` | base, collector, emitter | type=npn|pnp|nmos|pmos|njfet|pjfet|nigbt|pigbt (default npn); enclosure=circle|none (default circle); orientation=right|down|left|up (default right) |
 | `port` | in, out | width:integer[1..256] (default 1); orientation=right|down|left|up (default right) |
 | `ground` | in | style=chassis|earth|signal (default signal); orientation=right|down|left|up (default right) |
 | `source` | negative, positive | type=voltage-dc|voltage-ac|voltage-pulse|current-dc|current-ac|battery|vcvs|vccs|ccvs|cccs (default voltage-dc); orientation=right|down|left|up (default right) |

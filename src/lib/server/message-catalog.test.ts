@@ -32,6 +32,6 @@ describe('localized server content', () => {
 	it('sends no lesson text to the browser', () => {
 		const lesson = lessonOf('rc').steps[0]!.title;
 		expect(translator(messagesFor('/lab-text', 'de'))(lesson)).not.toBe(lesson);
-		expect(translator(messagesFor('/simulations/1.11.0/rc', 'de'))(lesson)).toBe(lesson);
+		expect(translator(messagesFor('/simulations/1.12.0/rc', 'de'))(lesson)).toBe(lesson);
 	});
 });

@@ -4,9 +4,9 @@
 		"repo": "schemd/core-rs",
 		"language": "Rust",
 		"name": "schemd-core",
-		"version": "0.4.1",
-		"core": "1.11.0",
-		"digest": "e13a7b3fd88e04a465bdf536218930cc5aad8d6ae9f0460c366ef4e23a0e5950",
+		"version": "0.5.0",
+		"core": "1.12.0",
+		"digest": "da5160af1e093a767f9b7e0568fb79e1b8c74af9128f3e1de95e457cb0a97654",
 		"browser": {
 			"abi": 1,
 			"manifest": "browser.json"

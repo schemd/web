@@ -1,6 +1,6 @@
 <!-- schemd-doc: id=differences; label=Différences avec npm; title=Différences avec le paquet npm; summary=Ce que partagent schemd-core et @schemd/core, les noms qui diffèrent, ce qu’un seul des deux possède et comment garder les deux à la même version.; category=Guides; order=90 -->
 
-Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.4.1 du crate indique `@schemd/core` 1.11.0 et correspond aussi à 1.11.1, qui dessine la même chose. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés.
+Les deux compilateurs suivent la même grammaire et sont testés avec les mêmes dessins. La version 0.4.1 du crate indique `@schemd/core` 1.11.0 et correspond aussi à 1.11.1, qui dessine la même chose. Un dessin qui compile dans l’un devrait compiler dans l’autre, avec les mêmes positions et les mêmes tracés. Après cette version, `@schemd/core` 1.12.0 a corrigé des symboles dans les quatre familles et ajouté `enclosure=none` sur les transistors. [La version 0.5](/docs/rust/0.5/differences#upgrade) les dessine de la même manière.
 
 <!-- schemd-section: id=version; title=Quelles versions vont ensemble -->
 

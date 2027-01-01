@@ -1,6 +1,6 @@
 # schemd
 
-> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.11.1`, 115 component kinds, no DOM or font engine).
+> Zero-dependency, deterministic text-to-SVG compiler for electrical, digital, quantum, and UML diagrams (`@schemd/core@1.12.0`, 115 component kinds, no DOM or font engine).
 
 ## AI reference files
 
@@ -42,29 +42,29 @@ C1.out -> GND.in #slate [ortho]
 VIN.negative -> GND.in #slate [ortho]
 ```
 
-## Documentation (v1.11)
+## Documentation (v1.12)
 
-- [Quickstart](https://schemd.johnowolabiidogun.dev/docs/1.11/overview): Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.
-- [Grammar](https://schemd.johnowolabiidogun.dev/docs/1.11/grammar): Place typed nodes, select IEEE or IEC drafting standards, control labels, connect validated semantic ports and export EBNF/GBNF/JSON Schema.
-- [Nets and junctions](https://schemd.johnowolabiidogun.dev/docs/1.11/nets): How the compiler decides where wires go: every net is one tree, junctions are where you put them, and contact on the page always means contact in the circuit.
-- [Fit to wires](https://schemd.johnowolabiidogun.dev/docs/1.11/fit): fit=wires lines a gate's rails or a block's pins up with the terminals wired to them, so straight wires stay straight.
-- [Voltages and currents](https://schemd.johnowolabiidogun.dev/docs/1.11/references): Add voltage polarity and current direction to a schematic, choose where each mark goes, and read what the compiler rejects.
-- [Placement](https://schemd.johnowolabiidogun.dev/docs/1.11/placement): Six relations that resolve to absolute coordinates before anything else runs.
-- [Sub-circuits](https://schemd.johnowolabiidogun.dev/docs/1.11/subcircuits): Define reusable sub-circuits with parameters and exposed terminals, nest them, and know exactly what they lower to.
-- [Math labels](https://schemd.johnowolabiidogun.dev/docs/1.11/math-labels): Control label visibility and placement, and render 96 built-in math commands with upright text and spacing without a browser text-measurement pass.
-- [Component API](https://schemd.johnowolabiidogun.dev/docs/1.11/component-reference): Exhaustive families, variants, options, semantic ports, and canonical orientations.
-- [Netlist API](https://schemd.johnowolabiidogun.dev/docs/1.11/netlist): Extract nodes, nets, and edges from a validated document and check seven design rules against them.
-- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/1.11/diagnostics): diagnoseSchematic reports every problem in a document in one call, each with its line, its column range, and a stable code.
-- [Responsive SVG](https://schemd.johnowolabiidogun.dev/docs/1.11/responsive-svg): Reserve the aspect ratio, preserve the viewBox, and keep rotated labels and ports stable.
-- [Output modes](https://schemd.johnowolabiidogun.dev/docs/1.11/output-modes): Static output, embedded theme CSS, and full semantic hooks share identical geometry.
-- [Interaction](https://schemd.johnowolabiidogun.dev/docs/1.11/integrations): Use full-mode semantic datasets without regenerating the schematic for every state change.
-- [Reading it back](https://schemd.johnowolabiidogun.dev/docs/1.11/reading-back): A text digest of the geometry, and recovering declarations from the SVG itself.
-- [UI frameworks](https://schemd.johnowolabiidogun.dev/docs/1.11/framework-adapters): Render one deterministic SVG string in Svelte, React, Vue, Angular, or a build pipeline.
-- [Machine interfaces](https://schemd.johnowolabiidogun.dev/docs/1.11/machine-interfaces): Opt-in grammar export (EBNF, GBNF, JSON IR Schema), 41 diagnostic sub-codes, label-overlap auditing, canonical formatting, HTTP endpoints and companion packages.
-- [Markdown pipelines](https://schemd.johnowolabiidogun.dev/docs/1.11/markdown-adapters): Leave prose parsing to the host and compile bounded schemd blocks with exact diagnostics.
-- [Resource budgets](https://schemd.johnowolabiidogun.dev/docs/1.11/limits): Set a per-compilation budget so an oversized document is rejected at the declaration that crosses it, not after it is routed.
-- [Performance](https://schemd.johnowolabiidogun.dev/docs/1.11/performance): Separate compiler throughput, bundle cost, response amplification, and the limits a public service must add.
-- [Roadmap](https://schemd.johnowolabiidogun.dev/docs/1.11/roadmap): Release-ready capabilities, verification gates, publication order, and the boundaries outside the compiler.
+- [Quickstart](https://schemd.johnowolabiidogun.dev/docs/1.12/overview): Compile multi-domain engineering diagrams into routed, deterministic, accessible SVG, with voltage and current references, IEC 60617 symbols, deferred rendering and CSP-safe standalone output.
+- [Grammar](https://schemd.johnowolabiidogun.dev/docs/1.12/grammar): Place typed nodes, select IEEE or IEC drafting standards, control labels, connect validated semantic ports and export EBNF/GBNF/JSON Schema.
+- [Nets and junctions](https://schemd.johnowolabiidogun.dev/docs/1.12/nets): How the compiler decides where wires go: every net is one tree, junctions are where you put them, and contact on the page always means contact in the circuit.
+- [Fit to wires](https://schemd.johnowolabiidogun.dev/docs/1.12/fit): fit=wires lines a gate's rails or a block's pins up with the terminals wired to them, so straight wires stay straight.
+- [Voltages and currents](https://schemd.johnowolabiidogun.dev/docs/1.12/references): Add voltage polarity and current direction to a schematic, choose where each mark goes, and read what the compiler rejects.
+- [Placement](https://schemd.johnowolabiidogun.dev/docs/1.12/placement): Six relations that resolve to absolute coordinates before anything else runs.
+- [Sub-circuits](https://schemd.johnowolabiidogun.dev/docs/1.12/subcircuits): Define reusable sub-circuits with parameters and exposed terminals, nest them, and know exactly what they lower to.
+- [Math labels](https://schemd.johnowolabiidogun.dev/docs/1.12/math-labels): Control label visibility and placement, and render 96 built-in math commands with upright text and spacing without a browser text-measurement pass.
+- [Component API](https://schemd.johnowolabiidogun.dev/docs/1.12/component-reference): Exhaustive families, variants, options, semantic ports, and canonical orientations.
+- [Netlist API](https://schemd.johnowolabiidogun.dev/docs/1.12/netlist): Extract nodes, nets, and edges from a validated document and check seven design rules against them.
+- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/1.12/diagnostics): diagnoseSchematic reports every problem in a document in one call, each with its line, its column range, and a stable code.
+- [Responsive SVG](https://schemd.johnowolabiidogun.dev/docs/1.12/responsive-svg): Reserve the aspect ratio, preserve the viewBox, and keep rotated labels and ports stable.
+- [Output modes](https://schemd.johnowolabiidogun.dev/docs/1.12/output-modes): Static output, embedded theme CSS, and full semantic hooks share identical geometry.
+- [Interaction](https://schemd.johnowolabiidogun.dev/docs/1.12/integrations): Use full-mode semantic datasets without regenerating the schematic for every state change.
+- [Reading it back](https://schemd.johnowolabiidogun.dev/docs/1.12/reading-back): A text digest of the geometry, and recovering declarations from the SVG itself.
+- [UI frameworks](https://schemd.johnowolabiidogun.dev/docs/1.12/framework-adapters): Render one deterministic SVG string in Svelte, React, Vue, Angular, or a build pipeline.
+- [Machine interfaces](https://schemd.johnowolabiidogun.dev/docs/1.12/machine-interfaces): Opt-in grammar export (EBNF, GBNF, JSON IR Schema), 41 diagnostic sub-codes, label-overlap auditing, canonical formatting, HTTP endpoints and companion packages.
+- [Markdown pipelines](https://schemd.johnowolabiidogun.dev/docs/1.12/markdown-adapters): Leave prose parsing to the host and compile bounded schemd blocks with exact diagnostics.
+- [Resource budgets](https://schemd.johnowolabiidogun.dev/docs/1.12/limits): Set a per-compilation budget so an oversized document is rejected at the declaration that crosses it, not after it is routed.
+- [Performance](https://schemd.johnowolabiidogun.dev/docs/1.12/performance): Separate compiler throughput, bundle cost, response amplification, and the limits a public service must add.
+- [Roadmap](https://schemd.johnowolabiidogun.dev/docs/1.12/roadmap): Release-ready capabilities, verification gates, publication order, and the boundaries outside the compiler.
 
 ## Guides for `@schemd/layout` (v0.1)
 
@@ -93,17 +93,17 @@ VIN.negative -> GND.in #slate [ortho]
 - [Resources and prompts](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/resources-and-prompts): The five reference files and three prompts that the server offers, and when a client or a person should use them.
 - [Use it in your own program](https://schemd.johnowolabiidogun.dev/docs/mcp/0.1/embedding): Create the server with createSchemdMcpServer, call its tools directly, connect it to a stream and set limits for untrusted input.
 
-## Guides for `schemd-core` (v0.4)
+## Guides for `schemd-core` (v0.5)
 
-- [First diagram](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/getting-started): Add the schemd-core crate, compile a circuit at run time or keep it in a file, and write an SVG that needs no style sheet.
-- [Typed builder](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/builder): Create parts, wires and subcircuits with SchematicBuilder, let the Rust compiler check their names, and turn the result into source or SVG.
-- [SVG and printing](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/rendering): Write a self-contained SVG for print and images, or a figure for web pages, with your own colours and accessible text.
-- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/diagnostics): Read the fields of schemd_core::Error, print a report with the faulty line, collect several errors at once, and set limits.
-- [Command line](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/cli): Install the native schemd program, draw a file, check it in continuous integration, and write snapshots or JSON.
-- [Typst, mdBook and others](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/integrations): Draw schemd circuits in Typst and mdBook, in build scripts and web servers, as PNG files, and in the browser through WebAssembly.
-- [Nets and descriptions](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/inspecting): Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.
-- [Editing and recovery](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/editing): Apply edits that keep comments, fix positions in the text, format a drawing, and read the source back from an SVG.
-- [Differences from npm](https://schemd.johnowolabiidogun.dev/docs/rust/0.4/differences): What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.
+- [First diagram](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/getting-started): Add the schemd-core crate, compile a circuit at run time or keep it in a file, and write an SVG that needs no style sheet.
+- [Typed builder](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/builder): Create parts, wires and subcircuits with SchematicBuilder, let the Rust compiler check their names, and turn the result into source or SVG.
+- [SVG and printing](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/rendering): Write a self-contained SVG for print and images, or a figure for web pages, with your own colours and accessible text.
+- [Diagnostics](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/diagnostics): Read the fields of schemd_core::Error, print a report with the faulty line, collect several errors at once, and set limits.
+- [Command line](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/cli): Install the native schemd program, draw a file, check it in continuous integration, and write snapshots or JSON.
+- [Typst, mdBook and others](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/integrations): Draw schemd circuits in Typst and mdBook, in build scripts and web servers, as PNG files, and in the browser through WebAssembly.
+- [Nets and descriptions](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/inspecting): Walk through parts, ports and nets, audit the wiring, describe a circuit in words, and compare two versions with a snapshot.
+- [Editing and recovery](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/editing): Apply edits that keep comments, fix positions in the text, format a drawing, and read the source back from an SVG.
+- [Differences from npm](https://schemd.johnowolabiidogun.dev/docs/rust/0.5/differences): What schemd-core and @schemd/core share, which names differ, what only one of them has, and how to keep both on the same version.
 
 ## Guides for `schemd-spice` (v0.4)
 
@@ -133,9 +133,9 @@ VIN.negative -> GND.in #slate [ortho]
 - [schemd-kicad](https://schemd.johnowolabiidogun.dev/packages/kicad): KiCad schematic import and netlist export.
 - [Packages & pipeline](https://schemd.johnowolabiidogun.dev/packages): Interactive multi-package directory, live CircuiTikZ → JSON IR → Layout → Core → SVG pipeline, peer compatibility solver, and release comparisons.
 - [Playground](https://schemd.johnowolabiidogun.dev/playground): Live browser compiler running `@schemd/core` in a Web Worker.
-- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.11.1): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
+- [Inspector](https://schemd.johnowolabiidogun.dev/inspector/1.12.0): Eight-stage inspector with AST, netlist, design rules, label-overlap auditing, structured diagnostics, canonical formatting, and source maps.
 - [Machine grammar](https://schemd.johnowolabiidogun.dev/grammar): Copy or download EBNF, GBNF, JSON IR Schema, and descriptor JSON.
-- [HTTP APIs](https://schemd.johnowolabiidogun.dev/docs/1.11/machine-interfaces#endpoints-and-companions): `POST /api/verify`, `POST /api/format`, `GET /api/grammar`, `POST /api/compile`.
+- [HTTP APIs](https://schemd.johnowolabiidogun.dev/docs/1.12/machine-interfaces#endpoints-and-companions): `POST /api/verify`, `POST /api/format`, `GET /api/grammar`, `POST /api/compile`.
 - [Changelog](https://schemd.johnowolabiidogun.dev/changelog): Versioned release history.
 
 ## Packages & ecosystem
