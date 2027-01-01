@@ -2491,7 +2491,7 @@
 	"Writes the positions that the compiler chose into the source. Relative positions are replaced only if you ask for it.": "Schreibt die vom Compiler gewählten Positionen in den Quelltext. Relative Positionen werden nur auf Wunsch ersetzt.",
 	"Program output": "Programmausgabe",
 	"Capacitor that charges through a resistor": "Kondensator, der über einen Widerstand geladen wird",
-	"Cross-domain 1.11 specimen": "Bereichsübergreifendes Beispiel für 1.11",
+	"Cross-domain 1.12 specimen": "Bereichsübergreifendes Beispiel für 1.12",
 	"Currents at a node": "Ströme an einem Knoten",
 	"Divider with its voltages and current": "Spannungsteiler mit Spannungen und Strom",
 	"Follows @schemd/core {0}": "Folgt @schemd/core {0}",

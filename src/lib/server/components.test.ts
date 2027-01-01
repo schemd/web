@@ -86,6 +86,16 @@ describe('generated component references', () => {
 		expect(
 			sheet.variants!.specimens.find((item) => item.value === 'nmos')!.pins.map((pin) => pin.name)
 		).toContain('gate');
+		expect(sheet.options.find((opt) => opt.name === 'enclosure')?.values).toEqual([
+			'circle',
+			'none'
+		]);
+		expect(
+			core.compileSchematic('transistor:Q1 at (120, 136) #amber [type=npn enclosure=none]', {
+				bounds: { width: 320, height: 240 },
+				title: 'bare npn'
+			}).svg
+		).not.toContain('<circle');
 	});
 	it('exposes the four-terminal transformer datasheet and inductor valuesByType restrictions', () => {
 		const transformer = componentSheet('transformer')!;

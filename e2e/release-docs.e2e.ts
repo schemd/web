@@ -116,6 +116,24 @@ for (const locale of ['en', 'es']) {
 }
 
 for (const locale of ['en', 'es', 'de', 'fr'] as const) {
+	test(`1.12.0 ${locale} docs cover updated symbols, transistor enclosures and Rust 0.5`, async ({
+		page,
+		request
+	}) => {
+		failOnClientErrors(page);
+		const prefix = locale === 'en' ? '' : `/${locale}`;
+		const alias = await request.get(`${prefix}/docs/1.12.0/overview`, { maxRedirects: 0 });
+		expect(alias.status()).toBe(308);
+		expect(alias.headers()['location']).toBe(`${prefix}/docs/1.12/overview`);
+		await page.goto(`${prefix}/docs/1.12.0/overview#symbols-1-12`);
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/1\\.12/overview#symbols-1-12$`));
+		await expect(page.locator('h1')).toContainText('1.12.0');
+		const note = page.locator('details:has(#symbols-1-12)');
+		await expect(note.locator('a[href*="/download/v1.12.0/schemd-contract.json"]')).toHaveCount(2);
+		await note.locator(`a[href="${prefix}/docs/rust/0.5/differences#upgrade"]`).click();
+		await expect(page).toHaveURL(new RegExp(`${prefix}/docs/rust/0\\.5/differences#upgrade$`));
+	});
+
 	test(`1.11.0 ${locale} docs describe test points and draw wires to their centre`, async ({
 		page,
 		request

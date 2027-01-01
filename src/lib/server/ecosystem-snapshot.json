@@ -3,13 +3,13 @@
 	"packages": [
 		{
 			"name": "@schemd/core",
-			"latest": "1.11.1",
-			"publishedAt": "2026-12-30T04:56:05.189Z",
+			"latest": "1.12.0",
+			"publishedAt": "2027-01-01T04:30:18.820Z",
 			"description": "Zero-dependency TypeScript compiler for electrical schematics, digital and quantum circuit diagrams, and UML as SVG.",
-			"unpackedSize": 245250,
+			"unpackedSize": 243347,
 			"fileCount": 46,
 			"repo": "schemd/core",
-			"releaseCount": 41,
+			"releaseCount": 42,
 			"slug": "core",
 			"capability": "compile",
 			"autoAdopt": false,
@@ -288,8 +288,16 @@
 			"slug": "core-rs",
 			"changelog": "CHANGELOG.md",
 			"tag": "v",
-			"latest": "0.4.1",
+			"latest": "0.5.0",
 			"history": [
+				{
+					"version": "0.5.0",
+					"publishedAt": "2027-01-01T04:23:27.382968Z",
+					"downloadSize": 122793,
+					"rust": "1.85",
+					"peers": [],
+					"notes": "This release follows `@schemd/core` `1.12.0`.\n\n### Added\n\n- `enclosure=none` draws any of the eight transistor types without its circle, as in [schemd/core#56](https://github.com/schemd/core/pull/56). The circle stays the default. In the builder, use `.enclosure(TransistorEnclosure::None)`. Pins, wire routes and netlists are the same with both values.\n\n### Fixed\n\n- The electrical symbols follow [schemd/core#56](https://github.com/schemd/core/pull/56). Transistor arrows show the polarity of each type and the open switch and relay leads reach their pins.\n- Quantum wires stop at hollow controls and target boxes. Each target has a wider box. Long operator names turn with vertical wires. IEC gate labels stay upright.\n- Text inside gates, blocks and meters is no longer outlined when a stylesheet sets the stroke of a token.\n- A `delay` or `barrier` on one wire keeps its height with `fit=wires`.\n- The faces of UML deployment boxes meet at their corners. A package has its tab at the top left, including when resized. Port positions and netlists stay the same.\n- The label of a `voltage` or `current` above its arrow moves up when it has a subscript, and one below its arrow moves down when it has a superscript. Before, the `1` of `I_1` lay on the arrowhead.\n  - Labels without such a script keep their position, and so do all labels beside a vertical arrow. The netlist and the wires are the same.\n  - With automatic bounds the sheet can grow by a few units. On a full sheet with fixed `bounds`, the label can now cross the edge, which is an error. Choose another `side` or a larger sheet.\n- `check_annotation_overlaps` reports a wire between such a label and its arrow, and `side=auto` avoids it. On a crowded sheet the reference can take another place.\n- Labels that are not well formed, such as `I_\\rm{1` and `I_{_}`, are read as in `@schemd/core`. Offsets of deeply nested scripts round as they do there."
+				},
 				{
 					"version": "0.4.1",
 					"publishedAt": "2026-12-31T13:47:40.185816Z",
@@ -353,8 +361,23 @@
 			"slug": "spice",
 			"changelog": "crates/schemd-spice/CHANGELOG.md",
 			"tag": "spice-v",
-			"latest": "0.4.1",
+			"latest": "0.5.0",
 			"history": [
+				{
+					"version": "0.5.0",
+					"publishedAt": "2027-01-01T14:21:43.399382Z",
+					"downloadSize": 42909,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.5.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.5.0, which follows `@schemd/core` 1.12.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.4.1",
 					"publishedAt": "2026-12-31T13:46:48.143497Z",
@@ -437,8 +460,23 @@
 			"slug": "kicad",
 			"changelog": "crates/schemd-kicad/CHANGELOG.md",
 			"tag": "kicad-v",
-			"latest": "0.3.1",
+			"latest": "0.4.0",
 			"history": [
+				{
+					"version": "0.4.0",
+					"publishedAt": "2027-01-01T14:21:21.206157Z",
+					"downloadSize": 27573,
+					"rust": "1.85",
+					"peers": [
+						{
+							"name": "schemd-core",
+							"range": "^0.5.0",
+							"optional": true,
+							"automatic": true
+						}
+					],
+					"notes": "### Changed\n\n- The crate requires `schemd-core` 0.5.0, which follows `@schemd/core` 1.12.0. Types of `schemd-core` are part\n  of the API here, so a program that uses both crates has to update them together."
+				},
 				{
 					"version": "0.3.1",
 					"publishedAt": "2026-12-31T13:47:00.210352Z",
